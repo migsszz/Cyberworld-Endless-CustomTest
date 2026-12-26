@@ -92,6 +92,11 @@ MANY = {
                'the vegetables answer A all the same (src/emu/map_bodies.h).',
         START=green(depth=29, seed=2),
         STEPS=[*ARRIVE, *cut(1), ('expect', 'hp=126/200'), *cut(2), ('expect', 'hp=192/200')]),
+    'run-on-always': dict(
+        GUARDS='With Options\' Run on Always an arrow is that arrow alone: with the B the pad runs with on the floor beside it, BN6 took '
+               'every one for a wrong key.',
+        START=green(depth=4, seed=5, dev='quiet,hp=200/60,settings'), FILES={'settings.ini': 'run = always\nreach = wide\n'},
+        STEPS=[*ARRIVE, *cut(1), ('expect', 'grams=40'), ('expect', 'hp=126/200'), ('expect', 'vegetables=1')]),
     'switched-off': dict(
         GUARDS='Area games off on the EXTRAS page: nothing stands there and the Recovery Mr. Prog has his patch.',
         START=green() + ' --setup endless,0,0,0,0,128',
