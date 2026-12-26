@@ -141,6 +141,19 @@ MANY = {
             ('do', 'by strike1; wait 30; press A'), ('until', 'aim=knife', 200), ('do', 'wait 10; press DOWN; wait 10'), ('expect', 'aim=sword'),
             ('do', 'press B; wait 60'), ('expect', 'held=none'), ('expect', 'aim=none'), ('expect', 'strikes=2 1 1 0'), ('expect', 'spirits=6'),
         ]),
+    'run-on-always': dict(
+        GUARDS='With Options\' Run on Always the pad picks the weapon as ever, and B alone puts the aim away: the B the pad runs with on '
+               'the floor went into the aim too, which closed at every DOWN and UP.',
+        START=haunt(dev='quiet,settings'), FILES={'settings.ini': 'run = always\n'},
+        STEPS=[
+            *ARRIVE, *SEEN,
+            ('do', 'by strike1; wait 30; press A'), ('until', 'aim=knife', 200),
+            ('do', 'wait 10; press DOWN; wait 10'), ('expect', 'aim=sword'),
+            ('do', 'press DOWN; wait 10'), ('expect', 'aim=axe'),
+            ('do', 'press UP; wait 10'), ('expect', 'aim=sword'),
+            ('do', 'press B; wait 60'), ('expect', 'held=none'), ('expect', 'aim=none'), ('expect', 'strikes=2 1 1 0'),
+            *strike(1, SWORD), FREE, ('expect', 'spirits=4'), ('expect', 'strikes=2 0 1 0'),
+        ]),
     'the-short-net': dict(
         GUARDS='The short net\'s third act lies above its Nest, whatever its area.',
         START='CYBERWORLD_STATE_POS=1 --scene emu --net-biome 1 --run-depth 7 --seed 3 --dev quiet --setup short,0,0,0',

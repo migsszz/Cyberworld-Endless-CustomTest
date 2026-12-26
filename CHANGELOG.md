@@ -3,6 +3,14 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## Unreleased
+
+- **SoulWeapons and vegetables.** With Options' Run on **Always** you
+  couldn't pick a SoulWeapon. Every press of up or down closed the aim as if
+  you had pressed B. Green's vegetables took every arrow for a wrong key for
+  the same reason, so they healed little or nothing. Both take your keys as
+  you press them now. Thanks to Shiro the sun kitsune and Tosm.
+
 ## 0.30.1 (2026-12-26)
 
 Stuck behind a guardian on a dark layer? Load that run, you can fight it

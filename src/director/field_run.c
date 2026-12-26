@@ -4,7 +4,9 @@
  * it is, its speed and its steps the game's (docs/game/fidelity.md); only
  * the button that asks for it changes. Everywhere else B is BN6's: a
  * battle's buster, a menu's and the PET's back, a chat box's, a talk's,
- * a cutscene's, a liberation board's. The pad alone decides: with none
+ * a cutscene's (the SoulWeapons' aim is one, which reads B before UP and
+ * DOWN, and so is a vegetable's cut, where a second key makes the right
+ * one wrong), a liberation board's. The pad alone decides: with none
  * held the keys go as they came, so nothing that holds MegaMan still
  * (our screens over the map) sees a B it did not press. */
 #include "director.h"
@@ -19,10 +21,11 @@
 
 #define FIELD_PAD (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)
 
-/* MegaMan or Lan free on the field: BN6's map, no chat box, no talk of
- * ours, no staging holding or walking him, no liberation board */
+/* MegaMan or Lan free on the field: BN6's map, no chat box, no cutscene of
+ * BN6's, no talk of ours, no staging holding or walking him, no liberation
+ * board */
 static bool field_free(void) {
-	return on_map() && !emu_read8(BN6_CHATBOX) && !talk_busy() && cinema_input_mode() == CINEMA_FREE && !lib_on();
+	return on_map() && !emu_read8(BN6_CHATBOX) && !emu_read32(BN6_CUTSCENE_POS) && !talk_busy() && cinema_input_mode() == CINEMA_FREE && !lib_on();
 }
 
 bool director_reach_wide(void) { return reach_wide(); }
