@@ -293,6 +293,14 @@
   ],
   "experiments": [
     {
+      "feature": "The games BN6 plays on its maps",
+      "date": "2026-12-26",
+      "name": "How the aim and a vegetable's cut read the pad",
+      "result": "The aim (0x0808A8A0) tests the keys just pressed for A, then for B, and only then the repeating ones for UP and DOWN. A cut (0x0808D620) holds all the keys just pressed against one at a time from the table at 0x0808D654. With B added to the pad, as Options' Run on Always does on the floor, the first DOWN left the aim and six arrows cut 0 g.",
+      "meaning": "A key beside the one the player pressed is never harmless in BN6's own scenes, so nothing of ours adds one there.",
+      "link": "../rom/field-games.md"
+    },
+    {
       "feature": "A virus called beside MegaMan",
       "date": "2026-12-24",
       "name": "A virus's frame run twice, and whose hits it feels",
