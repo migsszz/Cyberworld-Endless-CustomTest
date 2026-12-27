@@ -22,6 +22,10 @@ Commands, apart by ';':
   mash BTN N      press BTN every 10 frames for N frames
   shot            a picture now (one is always taken at the end)
   second          ... and of the second screen (the 3DS's bottom one)
+  stap X Y [N]    a tap on the second screen at its pixel (320 x 240, or the
+                  start's --second-size): a finger down N frames (6), let go there
+  sfinger X Y [N] ... a finger put down or slid there, N frames (0); sfinger
+                  off lifts it with no tap
 Dev steps: place X Y FACING (MegaMan there), flags FROM TO 1|0 (event
 flags set, then back as they were), battle (the layer's next random
 battle, as soon as MegaMan is free on its map; on an older net's area,
@@ -96,7 +100,7 @@ ROM_DIR = os.environ.get('CYBERWORLD_ROM_DIR', os.path.expanduser('~/.cache/mmbn
 BUTTONS = {'A', 'B', 'L', 'R', 'START', 'SELECT', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'FAST', 'CAPSULE', 'AHEAD', 'ASKED'}   # (FAST and CAPSULE: the engine's own buttons, BTN_FAST and BTN_CAPSULE; AHEAD: the d-pad the way MegaMan faces; ASKED: the key the area's game asks for)
 SCALE = 3
 DEV_STEPS = ('place', 'flags', 'battle', 'home', 'onehit', 'wipe', 'foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'sig', 'guardian', 'by', 'board', 'camera', 'dump', 'second',
-             'stuck', 'drop', 'emote', 'trade', 'reconnect', 'look', 'keynote')   # (steps of no frames)
+             'stuck', 'drop', 'emote', 'trade', 'reconnect', 'look', 'keynote', 'stap', 'sfinger')   # (steps of no frames)
 MAX_SHOTS = 24
 
 
@@ -134,6 +138,16 @@ def steps(commands):
                 out.append('shot')
             elif op == 'second':
                 out.append(('second',))
+            elif op in ('stap', 'sfinger'):
+                if op == 'sfinger' and args[0].lower() == 'off':
+                    out.append(('sfinger', 'off'))
+                    continue
+                at, frames = f'{int(args[0])} {int(args[1])}', int(args[2]) if len(args) > 2 else 6 * (op == 'stap')
+                out.append(('sfinger', at))
+                if frames:
+                    out.append((frames, ''))
+                if op == 'stap':   # (the tap is told before the finger is gone, as Android's is)
+                    out += [('stap', at), ('sfinger', 'off'), (6, '')]
             elif op == 'place':
                 # (a fourth word, `panel`: at the centre of the panel that holds X, Y)
                 out.append(('place', int(args[0]), int(args[1]), int(args[2]) if len(args) > 2 else -1, *args[3:4]))
@@ -174,7 +188,7 @@ def steps(commands):
                 # (a file dropped on the game's window: a ROM on the ROMs screen, a .cwsave on the title)
                 out.append(('drop', args[0]))
             else:
-                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot; dev: place, flags, battle, home, onehit, wipe, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look, keynote)')
+                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot, second, stap, sfinger; dev: place, flags, battle, home, onehit, wipe, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look, keynote)')
         except (IndexError, ValueError):
             sys.exit(f'bad command {cmd.strip()!r}')
     return out
@@ -431,7 +445,7 @@ def send(h, seq, record=None):
             items.append(s[0])
         elif s[0] == 'stuck':
             items.append(f'stuck {s[1]}')
-        elif s[0] in ('foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'by', 'board', 'camera', 'emote', 'trade', 'reconnect', 'look', 'keynote'):
+        elif s[0] in ('foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'by', 'board', 'camera', 'emote', 'trade', 'reconnect', 'look', 'keynote', 'stap', 'sfinger'):
             items.append(f'{s[0]} {s[1]}'.strip())
         elif s[0] == 'drop':
             items.append(f'drop {short(s[1]) if os.path.isabs(s[1]) else s[1]}')

@@ -7,6 +7,7 @@ on the other."""
 
 # (settings: a headless start reads the data folder's settings.ini, as a player's start does)
 TITLE = '--scene title --dev settings'
+TWO = TITLE + ' --second-size 413x360'   # a second screen beside the game's, an AYN Thor's
 PAGES = ('display', 'audio', 'game')
 
 
@@ -67,6 +68,16 @@ MANY = {
     ]),
     # a controller's line (a virtual one, --pad): Vibration
     'vibration-kept': dict(START=TITLE + ' --pad xbox', STEPS=kept('audio', 'vibration', 'Medium', 'press RIGHT', 'Strong', TITLE + ' --pad xbox')),
+    # a second screen's line, Chip select: kept, put back by START's question, and not there without the screen
+    'chips-kept': dict(START=TWO, STEPS=kept('display', 'chips', 'Main screen', 'press RIGHT', '2nd screen', TWO)),
+    'chips-reset': dict(START=TWO, STEPS=[
+        *line('display', 'chips'), ('do', 'press A; wait 6'), ('expect', 'value=2nd screen'),
+        ('do', 'press START; wait 6; press LEFT; wait 6; press A; wait 6'), ('expect', 'value=Main screen'),
+    ]),
+    'chips-asks-for-a-second-screen': dict(START=TITLE, STEPS=[
+        *line('display', 'tilt'), ('do', 'press DOWN; wait 6'), ('expect', 'line=jackin'),
+        ('restart', TWO), *line('display', 'tilt'), ('do', 'press DOWN; wait 6'), ('expect', 'line=chips'),
+    ]),
     # the levels stop at their ends by Left and Right: no leap from silence to the loudest
     'levels-stop-at-their-ends': dict(START=TITLE, STEPS=[
         *line('audio', 'music'),

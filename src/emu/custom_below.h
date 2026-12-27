@@ -9,6 +9,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /* The window, as wide and as high as BN6 draws it */
 #define CUSTOM_BELOW_W 120
@@ -24,5 +25,8 @@ bool custom_below_up(void);
 const uint32_t *custom_below_picture(void);
 /* ... whether it is sliding in or out, another picture every frame */
 bool custom_below_slides(void);
+/* Which screen the window is on and the element under its cursor, for a
+ * headless run's state (docs/devtools/scenarios.md); none off the Custom screen */
+void custom_below_describe(FILE *f);
 
 #endif

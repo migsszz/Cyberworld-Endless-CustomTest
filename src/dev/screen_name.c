@@ -4,6 +4,7 @@
 #include "screen_name.h"
 
 #include "arena_bn4.h"
+#include "custom_below.h"
 #include "devtools.h"
 #include "director.h"
 #include "game.h"
@@ -44,8 +45,9 @@ const char *screen_name(void) {
 	return second_screen_word();
 }
 
-/* (Options and what shows over it, SAVES, the ROMs: each its own lines
- * where it is up, docs/devtools/scenarios.md, The screens' lines) */
+/* (Options and what shows over it, SAVES, the ROMs, a battle's chip
+ * window: each its own lines where it is up, docs/devtools/scenarios.md,
+ * The screens' lines) */
 void screens_describe(FILE *f) {
 	director_archive_describe(f);
 	options_describe(f);
@@ -53,6 +55,7 @@ void screens_describe(FILE *f) {
 	saves_cloud_describe(f);
 	launcher_describe(f);
 	trade_preview_describe(f);
+	if (scene_current() == &scene_emu) custom_below_describe(f);
 #ifndef __PSP__
 	if (dev.arena_bn4 && scene_current() == &scene_arena) arena_scene_describe(f);
 #endif

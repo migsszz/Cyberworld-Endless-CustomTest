@@ -122,6 +122,11 @@ void custom_below_frame(void) {
 bool custom_below_up(void) { return B && B->up; }
 bool custom_below_slides(void) { return B && B->up && !B->whole; }
 
+void custom_below_describe(FILE *f) {
+	if (!choosing()) return;
+	fprintf(f, "chipwindow %s\nchipcursor %d\n", custom_below_up() ? "second" : emu_read8(BN6_CUSTOM_WINDOW) ? "main" : "hidden", emu_read8(BN6_CUSTOM_CURSOR));
+}
+
 const uint32_t *custom_below_picture(void) {
 	if (!custom_below_up()) return NULL;
 	if (!B->drawn) {
