@@ -18,12 +18,24 @@
 #define ART_W (56 * ART_SCALE)   /* a card's picture */
 #define ART_H (48 * ART_SCALE)
 
+/* Chip `chip`'s picture from (x, y), `scale` times its size, or its icon
+ * in the middle where BN6 has none: a Program Advance in hand */
+static void picture(int chip, int x, int y, int scale) {
+	if (second_chip_pictured(chip)) {
+		second_chip_art(chip, x, y, scale);
+		return;
+	}
+	int w = 56 * scale, h = 48 * scale, icon = 16 * (scale + 1);
+	fill_rect(x, y, w, h, PET_SLOT);
+	second_chip_icon_large(chip, x + (w - icon) / 2, y + (h - icon) / 2, scale + 1);
+}
+
 /* Chip `chip` (its record `ci`) as a card from (x, y), w wide, `codes` in
  * gold beside its element: the code of a folder's entry, or those it
  * comes in */
 static void card(int chip, const ChipInfo *ci, const char *codes, int x, int y, int w) {
 	fill_rect(x, y, ART_W + 4, SECOND_CARD_H, PET_SLOT_EDGE);
-	second_chip_art(chip, x + 2, y + 2, ART_SCALE);
+	picture(chip, x + 2, y + 2, ART_SCALE);
 	int tx = x + ART_W + 12;
 	text_draw(tx, y + 2, ci->name, PET_WHITE, TEXT_LEFT);
 	text_draw_scaled(tx, y + 18, codes, PET_GOLD, TEXT_LEFT, 2);
@@ -70,7 +82,7 @@ int second_chip_card_large(int chip, const char *codes, const char *power, int x
 	int tx = x + SECOND_LARGE_W + 10;
 	chip_info(chip, &ci);
 	fill_rect(x, y, SECOND_LARGE_W, SECOND_LARGE_H, second_rank_colour(second_chip_rank(chip)));
-	second_chip_art(chip, x + 2, y + 2, 3);
+	picture(chip, x + 2, y + 2, 3);
 	text_draw_scaled(tx, y, ci.name, PET_WHITE, TEXT_LEFT, 2);
 	text_draw_scaled(tx, y + LARGE_CODE_Y, codes, PET_GOLD, TEXT_LEFT, 2);
 	second_element_icon(second_chip_element(chip), tx + (*codes ? 2 * text_width(codes) + 8 : 0), y + LARGE_CODE_Y + 4);

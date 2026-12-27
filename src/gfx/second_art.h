@@ -3,6 +3,7 @@
 #ifndef CW_SECOND_ART_H
 #define CW_SECOND_ART_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* A chip's rank, as BN5 DS frames its chips' pictures: standard, Mega,
@@ -13,6 +14,10 @@ int second_chip_rank(int chip);
 int second_chip_element(int chip);
 /* A chip's icon, 16 x 16 from (x, y), as the folder's list shows it */
 void second_chip_icon(int chip, int x, int y);
+/* ... `scale` times as large */
+void second_chip_icon_large(int chip, int x, int y, int scale);
+/* Whether a chip has a picture: a Program Advance has none */
+bool second_chip_pictured(int chip);
 /* An element's icon, 16 x 16 from (x, y), as the folder's list shows it */
 void second_element_icon(int element, int x, int y);
 /* A chip's picture, its card's (56 x 48), `scale` times as large */
