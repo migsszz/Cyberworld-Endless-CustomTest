@@ -33,11 +33,9 @@ final class WholeScreen {
             w.setStatusBarContrastEnforced(false);
             w.setNavigationBarContrastEnforced(false);
         }
-        if (Build.VERSION.SDK_INT >= 28) {   // under a camera's hole too, as SDL asks for its window
+        if (Build.VERSION.SDK_INT >= 28) {   // beside a phone's camera too, as SDL asks for its window; clear of one on a long edge
             WindowManager.LayoutParams p = w.getAttributes();
-            p.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
-                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             w.setAttributes(p);
         }
         decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
