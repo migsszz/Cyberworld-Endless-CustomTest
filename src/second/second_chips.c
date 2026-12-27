@@ -40,6 +40,8 @@ static Layout layout(int w, int h) {
 
 bool second_chips_up(void) { return custom_below_up(); }
 
+bool second_chips_coming(void) { return custom_below_coming(); }
+
 /* (x, y) of the w x h picture in the window's own pixels */
 static void to_window(int w, int h, int *x, int *y) {
 	Layout l = layout(w, h);

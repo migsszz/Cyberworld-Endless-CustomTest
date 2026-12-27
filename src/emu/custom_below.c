@@ -111,6 +111,7 @@ void custom_below_frame(void) {
 
 bool custom_below_up(void) { return B && B->up; }
 bool custom_below_slides(void) { return B && B->up && !B->whole; }
+bool custom_below_coming(void) { return display_chips_below() && !custom_below_up() && choosing() && emu_read8(BN6_CUSTOM_MODE) == BN6_MODE_SLIDING; }
 
 void custom_below_describe(FILE *f) {
 	fprintf(f, "corepicture %s\n", emu_video_drawn() ? "drawn" : "covered");

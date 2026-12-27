@@ -54,7 +54,7 @@ stood empty. On a larger display:
 | Panel | A larger display adds |
 | --- | --- |
 | Battle, the Custom screen | The picks by name; MegaMan's buster while there is no more to say; what he knows of the guardian, or the request held |
-| Battle, the fight | His next chip as the large card, his hand under it; a guardian's face and title under his HP |
+| Battle, the fight | His next chip as the large card, his hand under it (a Program Advance, which BN6 has no picture of, by its icon); a guardian's face and title under his HP |
 | Layer map | Floor steps up to 16 pixels, marks twice as large, the next step and the request held under it |
 | Home | The next step and the request beside his face, all the ways, the run so far or the Library's games as they fill |
 | Folder | Its thirty chips in three rows of ten (eight to a row held upright) |
@@ -67,6 +67,10 @@ stood empty. On a larger display:
 Each enemy's slot has a line under his name for how much of his HP is
 left, and a turn fought with no chips says so where the hand would stand,
 on every display.
+
+The fight's page stays until the next Custom screen is there to tell of,
+so no other card shows for a frame between the two. The picks' empty
+places go as OK is pressed.
 
 The title's PET stays up while SAVES and Options are open from it, where
 SAVES left the display black. While BN6's PET menu is open the home dims

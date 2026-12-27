@@ -108,7 +108,7 @@ static void panel_read(Panel p) {
 	platform_second_size(&w, &h);
 	bool large = second_large(second_frame_body(w, h));
 	if (p == PANEL_FOLDER) second_read_folder();
-	if (p == PANEL_BATTLE || p == PANEL_CHIPS) second_read_battle();
+	if (p == PANEL_BATTLE || p == PANEL_CHIPS) second_read_battle(second_chips_coming());
 	if (p == PANEL_NAVICUST) second_read_navicust();
 	if (p == PANEL_HOME || (large && (p == PANEL_MAP || p == PANEL_BATTLE))) second_read_home();
 	if (p == PANEL_STATUS || (large && p == PANEL_HOME)) second_read_status();

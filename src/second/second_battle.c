@@ -293,7 +293,7 @@ static void large(SDL_Rect b) {
 	int under = y + SECOND_LARGE_H + 6, at = large_card(x, y, w) + 4;
 	foes_column((SDL_Rect){ x, under, SECOND_LARGE_W, bottom - under });
 	if (S2.custom) {
-		open_places(tx, at);
+		if (!S2.sent) open_places(tx, at);
 		card_picks(tx, at, tw);
 		at += 16 + BN6_CUSTOM_PICKS_MOST * ROW_H;
 	} else at = hand(tx, at, tw);

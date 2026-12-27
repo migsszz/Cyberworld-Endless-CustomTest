@@ -174,18 +174,24 @@ static bool under_button(void) {
 	return capsule;
 }
 
+/* CROSSSELECT up in the screen's `mode`: open, sliding, a Cross just taken */
+static bool crossing(int mode) {
+	return mode == BN6_MODE_CROSS_OPEN || mode == BN6_MODE_CROSS || mode == BN6_MODE_CROSS_SHUT || mode == BN6_MODE_CROSS_TAKEN;
+}
+
 /* The Custom screen: its hand, the card it shows (the chip under the
  * cursor, CROSSSELECT's Cross, Beast Out on its emblem, the picks on OK)
  * and the picks in order; once sent, as they were (a garbled chip, "*
  * 65132", stood in for them as the screen slid away) */
 static void read_custom(void) {
-	if (picks_sent()) return;
+	int mode = emu_read8(BN6_CUSTOM_MODE);
+	bool used = picks_sent();
+	S2.sent = used || mode == BN6_MODE_OK || mode == BN6_MODE_WAIT;
+	if (used) return;
 	S2.nhand = emu_read8(BN6_CUSTOM_HAND);
 	if (S2.nhand > 10) S2.nhand = 10;
 	for (int i = 0; i < S2.nhand; ++i) S2.hand[i] = emu_read16(BN6_BATTLE_DECK + 2u * (uint32_t)i);
-	int mode = emu_read8(BN6_CUSTOM_MODE);
-	bool crossing = mode == BN6_MODE_CROSS_OPEN || mode == BN6_MODE_CROSS || mode == BN6_MODE_CROSS_SHUT || mode == BN6_MODE_CROSS_TAKEN;
-	S2.cross_under = crossing ? cross_at(emu_read8(BN6_CUSTOM_CROSS_ROW)) : 0;
+	S2.cross_under = crossing(mode) ? cross_at(emu_read8(BN6_CUSTOM_CROSS_ROW)) : 0;
 	S2.cursor = emu_read8(BN6_CUSTOM_CURSOR);
 	/* (the emblem's place is UNITE's while the last chip picked lights a
 	 * held Soul, docs/multirom/) */
@@ -244,13 +250,17 @@ static void read_fight(void) {
 	S2.tip = S2.guardian && guardian_known(S2.guardian) ? guardian_tip(S2.guardian) : NULL;
 }
 
-/* The battle: the Custom screen while it is open, and the fight; none
- * of it as a battle begins, whose memory still holds the last battle's
- * MegaMan and hand (its Recov10 used) until BN6 clears them */
-void second_read_battle(void) {
+/* The battle: the Custom screen while it is open, and the fight, whose
+ * page stays until that screen is there to tell of. BN6 sets it up a frame
+ * after its phase says so (its bytes are the last turn's or the map's till
+ * then: another chip's card stood there for that frame), and a window on
+ * its way to this display shows two frames on. None of it as a battle
+ * begins, whose memory still holds the last battle's MegaMan and hand (its
+ * Recov10 used) until BN6 clears them */
+void second_read_battle(bool coming) {
 	int phase = emu_read8(BN6_BATTLE_PHASE);
-	S2.custom = phase == BN6_PHASE_CUSTOM;
-	S2.fight = phase == BN6_PHASE_FIGHT;
+	S2.custom = phase == BN6_PHASE_CUSTOM && emu_read8(BN6_CUSTOM_SCREEN) == BN6_CUSTOM_OPENING && !coming;
+	if (S2.custom || phase != BN6_PHASE_CUSTOM) S2.fight = phase == BN6_PHASE_FIGHT;
 	read_fight();
 	if (S2.custom) read_custom();
 	if (emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE_INIT) return;

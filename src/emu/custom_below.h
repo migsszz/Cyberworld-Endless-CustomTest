@@ -22,10 +22,12 @@ void custom_below_frame(void);
  * screen is up and the window goes below, whose frames' pictures
  * custom_below_frame makes, else 0 */
 unsigned custom_below_how(void);
-/* Whether the last frame's window is below, and whether it is sliding in
- * or out there, another picture every frame */
+/* Whether the last frame's window is below, whether it is sliding in or
+ * out there, another picture every frame, and whether it is about to slide
+ * in, none of it to be seen yet */
 bool custom_below_up(void);
 bool custom_below_slides(void);
+bool custom_below_coming(void);
 /* The window as the frame's video memory has it, for whoever draws it: BG3
  * at the frame's own registers, its map (BN6_WINDOW_MAP_COLS a row) with
  * the window alone on it, and OAM with the sprites on it alone; the tiles

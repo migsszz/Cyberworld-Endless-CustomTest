@@ -16,6 +16,7 @@
 #define BN6_WINDOW_EDGE_ROW   10          /* ... whose last column is never blank on this row while any of it shows, */
 #define BN6_WINDOW_HP_COLS    6           /* ... MegaMan's HP in 15-20, right of it, the foes' names in 22-30 */
 #define BN6_WINDOW_STEP       12          /* the pixels a frame it slides by: BG3's scroll from 108 to 0 opening, 12 to 120 as SELECT hides it */
+#define BN6_MODE_SLIDING      0x00        /* BN6_CUSTOM_MODE: sliding in as a turn begins, ten frames, the first two with none of it in the picture */
 /* The sprites on the window (the cursor, the picks, the emblem, a Cross's row) are its objects of priority 1; the field's
  * have others. MegaMan's mood under his HP is two objects of these tiles in this palette (0x0801CDEC), which slide with it */
 #define BN6_WINDOW_PRIORITY   1

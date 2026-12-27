@@ -11,8 +11,10 @@
 /* Once a frame, after the game's: the finger handed to the window (a tap
  * with none up goes nowhere), and the next draw asked for as it moves */
 void second_chips_update(void);
-/* Whether the window is up: its panel then, else the battle's */
+/* Whether the window is up: its panel then, else the battle's; and whether
+ * it is on its way, the Custom screen open and none of it here yet */
 bool second_chips_up(void);
+bool second_chips_coming(void);
 /* The panel in w x h: where the memory still holds its last picture
  * (`stands`) only what is not as it was then, and with `same` no more than
  * the window's */
