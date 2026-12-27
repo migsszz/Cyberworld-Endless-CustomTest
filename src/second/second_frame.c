@@ -17,7 +17,7 @@
 #define STRIP_H 16
 #define BODY_Y  44   /* the body, to the bottom */
 
-bool second_large(SDL_Rect b) { return b.w >= 380 && b.h >= 250; }
+bool second_large(SDL_Rect b) { return b.w >= 340 && b.h >= 250; }
 
 void second_slot(int x, int y, int w, int h) {
 	fill_rect(x + 1, y, w - 2, h, LOOK_GREEN_LO);

@@ -154,16 +154,17 @@ int second_folder_makeup(int x, int y, int right, int code) {
 }
 
 /* A display with the room (second_large): the chips twice as large, ten to
- * a row; the spare height between the parts */
+ * a row (eight on one held upright); the spare height between the parts */
 static void large(SDL_Rect b) {
-	const Cells g = { 10, (b.w - 4) / 10, 48, 2 };
-	int x = b.x + 2 + (b.w - 4 - 10 * g.w) / 2, lx = x + (g.w - 36) / 2, right = b.x + b.w - 6;
-	int gap = SDL_clamp((b.h - 270) / 4, 0, 14), y = b.y + 4 + gap / 2;
+	const int cols = b.w >= 380 ? 10 : 8, rows = (BN6_FOLDER_ENTRIES + cols - 1) / cols;
+	const Cells g = { cols, (b.w - 4) / cols, 48, 2 };
+	int x = b.x + 2 + (b.w - 4 - cols * g.w) / 2, lx = x + (g.w - 36) / 2, right = b.x + b.w - 6;
+	int gap = SDL_clamp((b.h - 126 - rows * g.h) / 4, 0, 14), y = b.y + 4 + gap / 2;
 	text_draw(lx, y, "Folder", S2.pack_side ? PET_CYAN_HI : PET_GOLD, TEXT_LEFT);
 	ranks_line(lx + 100, y);
 	y += LINE_H;
 	folder_grid(&g, x, y);
-	y += 3 * g.h + gap;
+	y += rows * g.h + gap;
 	fill_rect(b.x + 4, y, b.w - 8, 1, PET_SLOT_EDGE);
 	codes_line(lx, y + 4 + gap / 2, right, -1);
 	elements_line(lx, y + 4 + gap / 2 + LINE_H + 2, right);

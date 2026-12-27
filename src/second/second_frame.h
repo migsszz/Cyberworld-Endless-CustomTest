@@ -23,9 +23,9 @@
 
 /* Whether the panel in `b` stands on a display with the room for more than
  * the 3DS's bottom screen, whose layout every panel keeps on a smaller one:
- * the AYN Thor's (405 x 312) and the Retroid Pocket Duo's (418 x 272), and
- * larger. Its pictures are larger there, and what the 3DS's leaves out has
- * its place. */
+ * the AYN Thor's (405 x 312) and the Retroid Pocket Duo's (418 x 272),
+ * a phone's held upright (352 x 432), and larger. Its pictures are larger
+ * there, and what the 3DS's leaves out has its place. */
 bool second_large(SDL_Rect b);
 
 /* Text in lines no wider than `w` (a '|' breaks one too), at most `most`

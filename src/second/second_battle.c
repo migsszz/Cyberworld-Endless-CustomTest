@@ -261,11 +261,15 @@ static int large_card(int x, int y, int w) {
 	return second_face_card_large(face_under(), *name ? name : "MegaMan", *name ? lines : second_no_chip(S2.nqueue), x, y, w);
 }
 
-/* His buster's levels, side by side from (x, y) */
-static void buster(int x, int y, int w) {
+/* His buster's levels at the foot of the column, side by side, or one
+ * under another where it is too narrow for that; none where the words
+ * above, to `top`, leave them no room */
+static void buster(int x, int w, int top, int bottom) {
 	SecondRow r[3];
-	int n = second_buster(r, 3, &S2), col = (w + 2) / 3;
-	for (int i = 0; i < n; ++i) second_row(x + i * col, y, col - 2, r[i].name, r[i].value);
+	int n = second_buster(r, 3, &S2), across = w >= 190 ? 3 : 1, rows = (n + across - 1) / across, col = (w + 2) / across;
+	if (top + rows * SECOND_ROW_H > bottom) return;
+	for (int i = 0; i < n; ++i)
+		second_row(x + i % across * col, bottom + 2 - (rows - i / across) * SECOND_ROW_H, col - 2, r[i].name, r[i].value);
 }
 
 /* The enemies one to a line in `b`, as tall as their number lets them be;
@@ -306,7 +310,7 @@ static void large(SDL_Rect b) {
 	at += 6;
 	if (at + 2 * SECOND_LINE_H <= bottom) at = megaman(tx, at);
 	at = S2.tip ? tip(tx, at, tw, bottom) : second_request(tx, at, tw, bottom);
-	if (at + SECOND_ROW_H <= bottom) buster(tx, bottom - SECOND_ROW_H + 2, tw);
+	buster(tx, tw, at, bottom);
 }
 
 void second_battle_draw(SDL_Rect b) {
