@@ -3,13 +3,32 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
-## Unreleased
+## 0.30.2 (2026-12-27)
 
+Beat Gregar and the screen stayed white? You won. You can see your
+score and reward again. On the old build, tap A twice to get back to
+the arena.
+
+- **After the flash.** Gregar and Gregar SP left their last flash over
+  both results pages. It clears now, including in the Battle Lab and
+  shared dives. Thanks to Slui.
+- **Ice.** Facing left in a Surrounded battle could send you sliding
+  left even when you stepped right. You slide the way you pressed now,
+  whichever way you're facing. Thanks to Agergo100.
 - **SoulWeapons and vegetables.** With Options' Run on **Always** you
   couldn't pick a SoulWeapon. Every press of up or down closed the aim as if
   you had pressed B. Green's vegetables took every arrow for a wrong key for
   the same reason, so they healed little or nothing. Both take your keys as
   you press them now. Thanks to Shiro the sun kitsune and Tosm.
+- **A partner for your folder.** Keep a healthy Gunner's call chip in
+  your active folder and MachGun1 through MachGun3 hit harder, even
+  before you draw Gunner. Check Team in the Virus Den for each family's
+  chips. The boost is 5% for V1, 10% for V2, 15% for V3 or Rare and 20%
+  for SP or Rare2. It stays out of weekly dives and competitive play.
+- **Your jack-in.** In Options > Display, choose Endless, BN6, BN5 DS
+  or BN4 for the trip into the Net.
+- **Battle tilt.** Turn it on under Display to make the back rows look
+  smaller. On the 3DS the depth slider already gives you that view.
 
 ## 0.30.1 (2026-12-26)
 

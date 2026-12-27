@@ -440,6 +440,7 @@ hold no cycle, so every pair has a baselined include in it.
 | v0.29.2 | 256400 | 48164 | 1769 | 34 | 35 | 133 |
 | v0.30.0 | 310010 | 48183 | 2143 | 34 | 36 | 131 |
 | v0.30.1 | 310260 | 48183 | 2147 | 34 | 36 | 131 |
+| v0.30.2 | 310751 | 48183 | 2149 | 34 | 36 | 131 |
 <!-- numbers: tools/layers.py --record adds a row above this line -->
 
 (v0.10.0's row is the count of that tag's `src/`, before the tool: its
