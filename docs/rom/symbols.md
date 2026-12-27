@@ -103,11 +103,11 @@ how to verify it.
 | ROM, code or data not told | 1090 | 829 | 531 |
 | RAM (variables, structures) | 196 | 67 | 44 |
 | I/O registers | 4 | 0 | 0 |
-| Fields of structures | 217 | 47 | 3 |
+| Fields of structures | 220 | 47 | 3 |
 | Event flags | 61 | 3 | 5 |
 | Values of fields | 124 | 16 | 3 |
-| Constants, sizes and counts | 1015 | 321 | 451 |
-| All | 3726 | 1646 | 1523 |
+| Constants, sizes and counts | 1017 | 321 | 451 |
+| All | 3731 | 1646 | 1523 |
 
 | Part of the game | BN6 Gregar | BN5 Team Colonel | BN4 Red Sun |
 | --- | ---: | ---: | ---: |
@@ -120,7 +120,7 @@ how to verify it.
 | Sound | 48 | 31 | 14 |
 | Maps and the overworld | 232 | 50 | 36 |
 | Events and progress | 110 | 21 | 18 |
-| Engine core | 1927 | 753 | 882 |
+| Engine core | 1932 | 753 | 882 |
 
 <!-- end of what tools/symbols.py writes -->
 
