@@ -323,12 +323,28 @@ static void lean_row(int id) {
 	}
 }
 
+/* Gregar's deletion leaves the palettes white over both pages of RESULT.
+ * Only turn around that completed fade. Kinds 4 and 0 use the same palettes
+ * and colour. Give BN6 the target and speed of its fade in at battle entry
+ * (docs/rom/game-state.md) and let it run on the core showing the result. */
+void emu_battle_reveal(void *user) {
+	(void)user;
+	if (hook_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE || hook_read8(BN6_BATTLE_PHASE) != BN6_PHASE_RESULTS ||
+		hook_read8(BN6_BATTLE_RESULT) != BN6_RESULT_WON) return;
+	if (hook_read8(BN6_SCREEN_FADE) != 1 || hook_read8(BN6_FADE_ACTIVE) ||
+		hook_read8(BN6_FADE_KIND) != BN6_FADE_TO_WHITE || hook_read16(BN6_FADE_LEVEL) != 0x100) return;
+	hook_write8(BN6_FADE_KIND, BN6_FADE_FROM_WHITE);
+	hook_write16(BN6_FADE_END, 0);
+	hook_write16(BN6_FADE_STEP, 0x10);
+	hook_write8(BN6_FADE_ACTIVE, 1);
+}
+
 /* The reward pick, as a battle ends (bn6f sub_80AA910, the rows' one
  * reader): the rows of the enemies it picks from, leaned just before. */
 static bool unpaid;   /* the battle watched pays nothing (emu_battle_unpaid) */
 
 static HookAct picking(HookRegs *r, void *user) {
-	(void)user;
+	emu_battle_reveal(user);
 	/* (a battle that pays nothing: the pick answered at its first instruction with no entry of any row, as a row's
 	 * empty entry is, so BN6's results screen has nothing to show or give) */
 	if (unpaid) {

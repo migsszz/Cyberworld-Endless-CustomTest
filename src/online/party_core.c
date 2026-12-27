@@ -18,6 +18,7 @@
 #include "bytes.h"
 #include "core_boot.h"
 #include "emu.h"
+#include "encounter.h"
 #include "free_space.h"
 #include "hook.h"
 #include "party_looks.h"
@@ -394,6 +395,8 @@ unsigned party_core_navi_hp(PartyCore *pc) { return (unsigned)(uint16_t)pc->core
 
 void party_core_results_as(PartyCore *pc, unsigned seat) {
 	struct mCore *c = pc->core;
+	/* This core has its own RESULT and never runs the director's reward hook. */
+	hook_run_on(c, emu_battle_reveal, NULL);
 	if (!seat || seat >= PARTY_MOST || (int)seat >= pc->field.standing) return;
 	uint32_t lead = (uint32_t)c->rawRead32(c, BN6_BATTLE_PLAYERS, -1), his = (uint32_t)c->rawRead32(c, BN6_BATTLE_PLAYERS + seat * BN6_SIDE_PARTNER, -1);
 	uint16_t hp = (uint16_t)pc->hp[seat], max = pc->field.max_hp[seat];
