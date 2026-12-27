@@ -22,9 +22,9 @@ enum { NEWS_PROG = 0x0F, CLASSMATE = 0x34, NEIGHBOR = 0x38, LAB = 0x2D, GOSSIP =
 
 int town_news_guardian(int *biome) {
 	int depth = run_reached(), p = (depth - 1) % CYCLE_LAYERS;
-	if (depth <= 1) return 0;
+	if (depth <= 3) return 0;
 	/* (past the endless Nest, the next cycle's start) */
-	if (p == 0) { *biome = BIOME_NEST; return run.boss_order[BIOME_NEST]; }
+	if (p < 3) { *biome = BIOME_NEST; return run.boss_order[BIOME_NEST]; }
 	*biome = run.biome_order[p / 3 - 1];
 	return run_guardian(*biome);
 }

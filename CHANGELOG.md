@@ -20,6 +20,8 @@ the arena.
   you had pressed B. Green's vegetables took every arrow for a wrong key for
   the same reason, so they healed little or nothing. Both take your keys as
   you press them now. Thanks to Shiro the sun kitsune and Tosm.
+- **Real Operation.** Deal the parts for BigNoise twice in one battle
+  and you could play it twice. The second hand stays three chips now.
 - **A partner for your folder.** Keep a healthy Gunner's call chip in
   your active folder and MachGun1 through MachGun3 hit harder, even
   before you draw Gunner. Check Team in the Virus Den for each family's

@@ -183,7 +183,7 @@ static void faces(const Glass *g, uint32_t *to) {
 /* ---- the picture itself ---- */
 
 static unsigned rough(int a, int b, int c) {
-	unsigned h = (unsigned)(a * 374761393 + b * 668265263 + c * 69069 + 12345);
+	unsigned h = a * 374761393u + b * 668265263u + c * 69069u + 12345u;
 	h = (h ^ h >> 13) * 1274126177u;
 	return h ^ h >> 16;
 }

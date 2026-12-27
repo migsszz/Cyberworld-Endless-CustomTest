@@ -7,7 +7,7 @@
 
 /* -1 to 1, the same each time */
 static float crooked(int a, int b) {
-	unsigned h = (unsigned)(a * 374761393 + b * 668265263 + 12345);
+	unsigned h = a * 374761393u + b * 668265263u + 12345u;
 	h = (h ^ h >> 13) * 1274126177u;
 	return (float)((h ^ h >> 16) & 0xFFFF) / 32768 - 1;
 }

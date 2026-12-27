@@ -76,6 +76,10 @@ bottom of the screen.
     the armed boosts added to a number, `???` where the battle alone knows it.
   - Program Advances are matched live across the 3 slots by reading BN6's own PA
     recipe list (`BN6_PA_LIST_REF`, covering BN6, BN5, and BN4 recipes).
+    A used Advance stays used for the battle. The operator reads and sets
+    [the same bits as the Custom screen](../rom/chips-code.md), including
+    ids 352–383 in the second word. The Lab's `opadvance` gives the id
+    formed by the three slots, or 0 after a second deal of the same parts.
 - **Autonomous MegaMan AI (`src/director/op_battle_ai.c`):**
   Reads `BN6_T1_OBJECTS`, `BN6_T3_OBJECTS`, and `BN6_FIELD_PANELS` to dodge
   incoming threats on a 6-frame human reaction cadence, respect the player's

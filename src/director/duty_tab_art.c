@@ -274,14 +274,14 @@ uint32_t tab_picture(int thing, int x, int y) {
 enum { STICKER = 9 };
 
 static uint32_t sticker(int thing, int x, int y) {
-	static const char *const flame[] = { "...r...", "..rr...", "..rrr..", ".rrrrr.", ".ryyrr.", ".ryyyr.", "..rrr.." };
-	static const char *const flake[] = { "...b...", ".b.b.b.", "..bbb..", "bbb.bbb", "..bbb..", ".b.b.b.", "...b..." };
-	static const char *const arrows[] = { ".......", ".g...g.", "ggg.ggg", ".g...g.", ".g...g.", ".g...g.", "......." };
+	static const char flame[STICKER - 2][STICKER - 1] = { "...r...", "..rr...", "..rrr..", ".rrrrr.", ".ryyrr.", ".ryyyr.", "..rrr.." };
+	static const char flake[STICKER - 2][STICKER - 1] = { "...b...", ".b.b.b.", "..bbb..", "bbb.bbb", "..bbb..", ".b.b.b.", "...b..." };
+	static const char arrows[STICKER - 2][STICKER - 1] = { ".......", ".g...g.", "ggg.ggg", ".g...g.", ".g...g.", ".g...g.", "......." };
 	if (x < 0 || y < 0 || x >= STICKER || y >= STICKER) return 0;
 	int in = x > 0 && x < STICKER - 1, on = y > 0 && y < STICKER - 1, stuck = tab_stickers(thing);
 	if (!in && !on) return 0;
 	if (!in || !on) return 0xFF000000u | DARK;
-	switch ((stuck & STICK_HOT ? flame : stuck & STICK_COLD ? flake : arrows)[y - 1][x - 1]) {
+	switch (stuck & STICK_HOT ? flame[y - 1][x - 1] : stuck & STICK_COLD ? flake[y - 1][x - 1] : arrows[y - 1][x - 1]) {
 	case 'r': return 0xFFDE2929u;
 	case 'y': return 0xFFFFCE18u;
 	case 'b': return 0xFF107BE7u;
