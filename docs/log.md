@@ -1,6 +1,7 @@
 # The knowledge base's log
 
 ## 2026-12-27
+* **Update**: game/real-op.md (the two words of Program Advances), code/tests.md (BigNoise dealt twice), releases/v0.30.2.md (both hands), code/layers.md (final release counts).
 * **Create**: releases/v0.30.2.md (the hotfix's notes). **Update**: releases/overview.md (link to 0.30.2), code/layers.md (release counts), GUIDE.md (Display choices and partner bonuses).
 * **Update**: rom/game-state.md (the white flash over Gregar's results and the fade back in), research/sources.md (Slui's report reproduced), code/tests.md (both results pages in the Nest and Battle Lab).
 * **Update**: world/home/jack-in.md (four animation choices), rom/bn4.md (the four tile streams), rom/bn5-ds.md (the seventeen plug maps), code/director.md (guest reader), game/virus-partner.md (matching chip power), rom/chips-code.md (reward rows and sliding while turned), research/sources.md (Agergo100's ice report and cartridge checks), design/settings.md (Display examples), engine/settings-screens.md (preview and reset), engine/stereo.md (Battle tilt on a single screen).

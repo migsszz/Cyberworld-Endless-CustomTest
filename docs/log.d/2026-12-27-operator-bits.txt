@@ -1,3 +1,0 @@
-by: codex/gpt-6.3-astra
-at: 2026-12-27T03:05:50Z
-* **Update**: game/real-op.md (the two words of Program Advances), code/tests.md (BigNoise dealt twice), releases/v0.30.2.md (both hands), code/layers.md (final release counts).
