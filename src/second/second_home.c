@@ -148,6 +148,13 @@ bool second_title_draw(int w, int h) {
 	SecondRow r[5];
 	int n = second_record(r, 5);
 	for (int i = 0; i < n; ++i) second_row(tx, y + 30 + i * SECOND_ROW_H, rw, r[i].name, r[i].value);
+	if (large) {
+		/* (the games by their pages of the Library, as they fill) */
+		y += SECOND_FACE_LARGE_H + 10;
+		text_draw(x, y, "Library", PET_GOLD, TEXT_LEFT);
+		second_library_bars(x, y + SECOND_LINE_H + 3, b.w - 12, false);
+		return true;
+	}
 	second_wrapped(second_nets, x, b.y + b.h - 6 - 2 * SECOND_LINE_H, b.w - 12, 2, PET_CYAN_HI);
 	return true;
 }

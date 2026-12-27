@@ -62,7 +62,7 @@ static void library_large(SDL_Rect b) {
 		for (int i = 0; i < n; ++i) second_row(tx, at + i * SECOND_ROW_H, x + w - tx, h[i].name, h[i].value);
 		y += SECOND_LARGE_H + 8;
 	}
-	y = second_library_bars(x, y, w) + 4;
+	y = second_library_bars(x, y, w, true) + 4;
 	if (y + 2 * SECOND_LINE_H <= b.y + b.h) second_wrapped(second_library_line(), x, y, w, 2, PET_CYAN_HI);
 }
 

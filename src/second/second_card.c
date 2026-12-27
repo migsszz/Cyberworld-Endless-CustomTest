@@ -145,13 +145,15 @@ int second_rows_two(const SecondRow *r, int n, int x, int y, int w) {
 	return y + (n + 1) / 2 * SECOND_ROW_H;
 }
 
-int second_library_bars(int x, int y, int w) {
+int second_library_bars(int x, int y, int w, bool run) {
 	SecondRow r[5];
 	int n = second_library(r, 5);
 	for (int i = 0; i < n; ++i, y += SECOND_ROW_H + 3) {
 		int held, of;
+		bool page = sscanf(r[i].value, "%d/%d", &held, &of) == 2 && of > 0;
+		if (!page && !run) break;
 		second_row(x, y, w, r[i].name, r[i].value);
-		if (sscanf(r[i].value, "%d/%d", &held, &of) != 2 || of <= 0) continue;
+		if (!page) continue;
 		fill_rect(x, y + SECOND_ROW_H - 2, w, 2, PET_SLOT_EDGE);
 		fill_rect(x, y + SECOND_ROW_H - 2, w * held / of, 2, PET_LINE);
 	}

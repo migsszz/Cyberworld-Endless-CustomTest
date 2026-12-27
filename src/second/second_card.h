@@ -35,8 +35,8 @@ SDL_Color second_rank_colour(int rank);
 /* Rows two to a line from (x, y), `w` wide: the y under them */
 int second_rows_two(const SecondRow *r, int n, int x, int y, int w);
 /* The Library's pages, a row each across `w` with how much of it is filled
- * under its count, and the chips new this run: the y under them */
-int second_library_bars(int x, int y, int w);
+ * under its count, and in a `run` the chips new in it: the y under them */
+int second_library_bars(int x, int y, int w, bool run);
 /* The programs on MegaMan's board (S2.nc_board), each by its colour, under
  * a heading, three to a line or as many more as keep them above `bottom`:
  * the y under them */

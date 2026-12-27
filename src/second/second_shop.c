@@ -90,5 +90,5 @@ void second_trader_draw(SDL_Rect b) {
 	second_trader_lines(S2.trader, S2.pack_chips, lines, sizeof lines);
 	y = second_wrapped(lines, x, y + 32, b.w - 12, 4, PET_WHITE);
 	/* (what it gives is new to the Library: how much of it is there) */
-	if (second_large(b)) second_library_bars(x, y + 14, b.w - 12);
+	if (second_large(b)) second_library_bars(x, y + 14, b.w - 12, true);
 }

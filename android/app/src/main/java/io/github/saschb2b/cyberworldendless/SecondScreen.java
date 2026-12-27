@@ -1,6 +1,7 @@
 package io.github.saschb2b.cyberworldendless;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.Presentation;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -34,7 +35,8 @@ import java.util.List;
  * AYN Thor's lower screen), as the 3DS's bottom screen shows it. The game
  * draws it every fifth frame (second_android.c) into pixels this copies
  * into a Bitmap; a Presentation on that display shows it at a whole scale,
- * black round it. The Presentation never takes focus: the game's keys,
+ * black round it, or SecondActivity's window where the game is the one on
+ * the other display. Neither takes focus: the game's keys,
  * Back and touch controls stay on the game's screen. A finger on the
  * picture is handed to the game at its pixel, and a tap as it is let go,
  * as the 3DS's bottom screen's stylus is (the Net Square's palette, issue
@@ -50,6 +52,9 @@ final class SecondScreen {
     /* the game's pixels, the first w * h * 4 bytes each picture's */
     private final ByteBuffer pixels = nativePixels();
     private Panel panel;        // shown, null none
+    private SecondActivity own; // ... or the window on Android's own display
+    private boolean asked;      // ... asked for, on its way
+    private boolean put;        // ... and put away by the player since the game came up
     private Picture view;       // its picture's view
     private boolean started, slept;
     private Bitmap picture;     // the game's last, kept across panels
@@ -63,10 +68,16 @@ final class SecondScreen {
         activity.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
     }
 
+    /* the game's, for SecondActivity, which Android makes: main thread */
+    private static SecondScreen now;
+
+    static SecondScreen now() { return now; }
+
     /** The second screen, or null where it cannot be: it is never worth the game. */
     static SecondScreen open(Activity activity) {
         try {
-            return new SecondScreen(activity);
+            now = new SecondScreen(activity);
+            return now;
         } catch (Throwable e) {
             Log.w(TAG, "second screen: none, " + e);
             return null;
@@ -77,6 +88,7 @@ final class SecondScreen {
     void start() {
         if (started) return;
         started = true;
+        put = false;
         try {
             displays.registerDisplayListener(listener, main);
             pick();
@@ -103,6 +115,7 @@ final class SecondScreen {
 
     void close() {
         stop();
+        if (now == this) now = null;
         try {
             activity.unregisterReceiver(screenOff);
         } catch (RuntimeException ignored) {
@@ -118,8 +131,11 @@ final class SecondScreen {
                 int on = panel.getDisplay().getDisplayId();
                 for (Display d : all) if (d.getDisplayId() == on) return;
             }
+            boolean across = all.isEmpty() && ownFree();
+            if (across && (own != null || asked)) return;
             hide();
             for (Display d : all) if (show(d)) return;
+            if (across && !put) ask();
         } catch (RuntimeException e) {
             Log.w(TAG, "second screen: " + e);
         }
@@ -160,9 +176,73 @@ final class SecondScreen {
     }
 
     @SuppressWarnings("deprecation")
+    private Display gameOn() {
+        return Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+    }
+
     private int gameDisplay() {
-        Display d = Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+        Display d = gameOn();
         return d != null ? d.getDisplayId() : Display.DEFAULT_DISPLAY;
+    }
+
+    /* Whether Android's own display is beside the game's: the game on
+     * another, no monitor on a cable (the phone under it is the player's),
+     * and an Android that runs an activity on each (10 on; before, the one
+     * would stop the other). */
+    private boolean ownFree() {
+        Display phone = displays.getDisplay(Display.DEFAULT_DISPLAY), game = gameOn();
+        return Build.VERSION.SDK_INT >= 29 && phone != null && lit(phone) && game != null
+                && game.getDisplayId() != Display.DEFAULT_DISPLAY && !cabled(game);
+    }
+
+    private void ask() {
+        asked = true;
+        activity.startActivity(new Intent(activity, SecondActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
+                ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+    }
+
+    /** SecondActivity made: whether it is still wanted; then its picture. */
+    boolean arrived(SecondActivity a) {
+        boolean wanted = started && asked && !activity.isFinishing();
+        asked = false;
+        if (!wanted) return false;
+        own = a;
+        view = new Picture(a);
+        a.setContentView(view);
+        Log.i(TAG, "second screen: the map on Android's own display");
+        return true;
+    }
+
+    /** SecondActivity gone from sight. By the player, unless hide() closed
+     *  it: it stays away until the game comes up again. */
+    void left(SecondActivity a) {
+        if (own != a) return;
+        Log.i(TAG, "second screen: put away");
+        put = true;
+        hide();
+    }
+
+    /** SecondActivity up: the display last opened on is where Android sends
+     *  the gamepad's keys, and that window takes none. So the game is
+     *  started again on its own display, which for the one there is brings
+     *  it to the front (a task's own moveToFront also raised the home
+     *  screen, over the picture: Android 13). */
+    void toFront(SecondActivity a) {
+        if (own != a || !started) return;
+        try {
+            activity.startActivity(new Intent(activity, activity.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
+                    ActivityOptions.makeBasic().setLaunchDisplayId(gameDisplay()).toBundle());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "second screen: the game not brought to the front, " + e);
+        }
+    }
+
+    /** A window that takes no keys (a focused one took the gamepad's from
+     *  the game, and Back, a gamepad's B too, closed it: tmc-android, on the
+     *  Thor) and keeps its display on. */
+    static void passive(Window w) {
+        w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private static boolean lit(Display d) {
@@ -198,9 +278,13 @@ final class SecondScreen {
 
     private void hide() {
         Panel p = panel;
+        SecondActivity a = own;
         panel = null;   // (first: the dismissal's listener then knows it for ours)
+        own = null;
+        asked = false;
         view = null;
         nativeDisplay(0, 0);
+        if (a != null) a.finish();
         if (p == null) return;
         Log.i(TAG, "second screen: off");
         try {
@@ -260,11 +344,9 @@ final class SecondScreen {
         if (view != null) view.invalidate();
     };
 
-    /* The map's window on its display: never focused (a focused one took
-     * the gamepad's keys from the game, and Back, a gamepad's B too,
-     * cancelled it: tmc-android, on the Thor), never cancelled, with the
-     * system's bars hidden on it (the Thor's lower screen keeps a band for
-     * its navigation bar otherwise). */
+    /* The map's window on its display: never focused (passive), never
+     * cancelled, with the system's bars hidden on it (the Thor's lower
+     * screen keeps a band for its navigation bar otherwise). */
     private final class Panel extends Presentation {
         Panel(Display d) {
             super(activity, d);
@@ -277,8 +359,7 @@ final class SecondScreen {
             super.onCreate(state);
             Window w = getWindow();
             if (w != null) {
-                w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                passive(w);
                 WholeScreen.take(w);
             }
             Picture v = new Picture(getContext());
