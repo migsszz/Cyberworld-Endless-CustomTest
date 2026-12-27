@@ -4,19 +4,20 @@ title: "Companion frame"
 description: "The companion display keeps the current place and resources above a changing panel."
 tags: [design, pet, ui]
 group: Components
-symbols: ["second_frame", "second_frame_body", "second_frame_rest", "second_stripes"]
+symbols: ["second_frame", "second_frame_body", "second_frame_rest", "second_stripes", "second_large"]
 roles: ["LOOK_BAND", "LOOK_GREEN", "LOOK_EDGE", "LOOK_EDGE_HI", "LOOK_EDGE_LO"]
 contains: ["resource-strip", "companion-detail"]
 variants:
   lower: [0, 0, 320, 44, ["Folder · at home", "フォルダ・自宅"]]
   custom: [0, 0, 320, 44, ["Battle · area and layer", "バトル・場所と階層"]]
+  chips: [0, 0, 320, 27, ["Chip window below · the place alone", "下のチップ選択・場所のみ"]]
   second-library: [48, 264, 320, 44, ["Two displays · Library", "2画面・ライブラリ"]]
   second-status: [48, 264, 320, 44, ["Two displays · Status", "2画面・ステータス"]]
   second-mail: [48, 264, 320, 44, ["Two displays · Mail", "2画面・メール"]]
   second-shop: [48, 264, 320, 44, ["Two displays · Shop", "2画面・ショップ"]]
   second-navicust: [48, 264, 320, 44, ["Two displays · NaviCust", "2画面・ナビカス"]]
   second-town: [48, 264, 320, 44, ["Two displays · Home", "2画面・自宅"]]
-ja: ["サブ画面の外枠", "サブ画面では変化するパネルの上に現在地と資源を残します。", "サブ画面用の内枠を使います。周回中はメインが切り替わってもHP、ゼニー、バグのかけらを同じ位置に保ちます。", "メインのレールを拡大せず、別の選択も作りません。サブ画面はメインに従います。", "サブ画面の見出しは20ピクセルで、y=24から高さ16の資源帯が入ります。本文は周回中ならy=44、周回外ならy=26からです。", "メインを切り替えてから下を見て、見出しと選択が一致するか確認します。サブ画面を見なくてもメインを操作できるか試します。"]
+ja: ["サブ画面の外枠", "サブ画面では変化するパネルの上に現在地と資源を残します。", "サブ画面用の内枠を使います。周回中はメインが切り替わってもHP、ゼニー、バグのかけらを同じ位置に保ちます。", "メインのレールを拡大せず、別の選択も作りません。サブ画面はメインに従います。", "サブ画面の見出しは20ピクセルで、y=24から高さ16の資源帯が入ります。本文は周回中ならy=44、周回外ならy=26からです。チップ選択のウィンドウを置くときは、資源帯を外してy=26から使います。", "メインを切り替えてから下を見て、見出しと選択が一致するか確認します。サブ画面を見なくてもメインを操作できるか試します。"]
 generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
 sources:
   - resource: docs/design/second-screen.md
@@ -24,6 +25,7 @@ sources:
   - resource: src/gfx/pet_look.h
   - resource: docs/screenshots/ui-lower.png
   - resource: docs/screenshots/ui-custom.png
+  - resource: docs/screenshots/ui-chips.png
   - resource: docs/screenshots/second-library.png
   - resource: docs/screenshots/second-status.png
   - resource: docs/screenshots/second-mail.png
@@ -38,7 +40,7 @@ The companion display keeps the current place and resources above a changing pan
 
 ## Specs
 
-The lower display has a 20-pixel header and a 16-pixel resource strip at y = 24. The run panel begins at y = 44. Outside a run, the body starts at y = 26.
+The lower display has a 20-pixel header and a 16-pixel resource strip at y = 24. The run panel begins at y = 44. Outside a run, the body starts at y = 26. So it does while the chip window stands there, which needs the strip’s height. On a display where the window fills it, the header gives way too.
 
 ## Do
 

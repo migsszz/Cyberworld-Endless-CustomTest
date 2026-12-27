@@ -11,7 +11,7 @@ variants:
   lower: [3, 23, 314, 18, ["Folder · HP, Zenny and BugFrags", "フォルダ・HPと所持情報"]]
   custom: [3, 23, 314, 18, ["Battle · same positions", "バトル・同じ配置"]]
   second-shop: [51, 287, 314, 18, ["Shop · check funds against the price", "ショップ・所持金と価格"]]
-ja: ["資源表示", "サブ画面が切り替わっても3つの固定欄で所持情報を読めます。", "名前に対応する値を右にそろえ、戦闘の内外で順番を保ちます。", "資源欄に操作を置いたり、自分のHPの場所に敵のHPを入れたりしません。", "地名の下に3つの欄を並べます。各欄で名前は左、数値は右にそろえます。", "大きな所持金と少ないHPを並べ、値が枠内に収まるか、自宅と戦闘で同じ位置か確認します。"]
+ja: ["資源表示", "サブ画面が切り替わっても3つの固定欄で所持情報を読めます。", "名前に対応する値を右にそろえ、戦闘の内外で順番を保ちます。", "資源欄に操作を置いたり、自分のHPの場所に敵のHPを入れたりしません。", "地名の下に3つの欄を並べます。各欄で名前は左、数値は右にそろえます。チップ選択のウィンドウを置くときは、この帯を外します。HPはメイン画面に残ります。", "大きな所持金と少ないHPを並べ、値が枠内に収まるか、自宅と戦闘で同じ位置か確認します。"]
 generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
 sources:
   - resource: docs/design/second-screen.md
@@ -28,7 +28,7 @@ Three fixed slots keep the player’s resources readable across the companion pa
 
 ## Specs
 
-Three slots share a horizontal strip below the place name. Each label sits left and each value aligns to its own right edge.
+Three slots share a horizontal strip below the place name. Each label sits left and each value aligns to its own right edge. The strip gives way while the chip window stands below, and MegaMan’s HP stays on the primary display.
 
 ## Do
 

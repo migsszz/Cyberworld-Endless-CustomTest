@@ -37,7 +37,7 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 
 ## Differences
 
-**The two screens.** The bottom screen is the PET beside the game, framed like BN6's own PET screens, with HP, Zenny and BugFrags. On the net it shows the layer's map, always open; in the folder editor the whole folder; in a battle the chip under the Custom screen's cursor and the fight; in the NaviCustomizer the program under the cursor and what RUN would bring. [[Second_screen]] lists every panel.
+**The two screens.** The bottom screen is the PET beside the game, framed like BN6's own PET screens, with HP, Zenny and BugFrags. On the net it shows the layer's map, always open; in the folder editor the whole folder; in a battle the chip under the Custom screen's cursor and the fight; in the NaviCustomizer the program under the cursor and what RUN would bring. [[Second_screen]] lists every panel. With [[Options]]' **Chip select** on **2nd screen**, BN6's own chip window stands there in a battle, to pick the chips with the stylus or the buttons ([[Second_screen#The_chip_window]]).
 
 **The picture.** It fills the top screen's height at 1.5x, its pixels mixed at their edges. Options' [[Display]] page sets **Scale**: **Integer** shows it sharp at 1x in the middle, **Stretch** over the top screen's whole width.
 
@@ -70,6 +70,7 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 ## Gallery
 
 ![A battle: the Custom screen above, the chip under its cursor below](shots/second-battle.png)
+![Chip select on 2nd screen: the field above, BN6's chip window below](shots/second-chips.png)
 ![The folder editor above, the whole folder below](shots/second-folder.png)
 ![The NaviCustomizer above, the program under the cursor below](shots/second-navicust.png)
 ![The title with BN5's and BN4's ROMs found](shots/3ds-both-roms.png)

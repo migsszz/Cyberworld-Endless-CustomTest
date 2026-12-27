@@ -355,7 +355,7 @@ What makes it so:
   (`netmap_serial` says when the layer is another).
 - **Reads by the row.** The backgrounds are read a screen entry and a row
   of its tile for every eight pixels (`gba_tiles.h`), video memory copied
-  whole (`emu_read_bytes`), and every colour the world shows comes from a
+  whole (`emu_shown_bytes`), and every colour the world shows comes from a
   table of the 32,768 made once for each colour correction and town hour.
 - **Shadows by who throws them.** Each is made once over its own few hundred
   cells of the ground, not looked for from every pixel of the floor.

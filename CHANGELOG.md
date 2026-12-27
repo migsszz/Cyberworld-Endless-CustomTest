@@ -3,6 +3,30 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## Unreleased
+
+- **The cut-off top.** On the AYN Thor and other Android handhelds with
+  two screens, a black strip lay over the top of the game. It's gone.
+  Thanks to M0on.
+- **Your chips on the lower screen.** Set **Chip select** to **2nd
+  screen** in Options > Display and BN6's chip window opens down there,
+  with the whole field still in view on top. Tap a chip to pick it and tap
+  it again to give it back. Rest your finger on one to read it. OK,
+  the Crosses, Beast Out and every Soul's button take a tap, too, and your
+  buttons work as before. It's off until you turn it on, and the New 3DS
+  has it as well. M0on asked for this one.
+- **A bigger lower screen.** The PET was laid out for the 3DS, so half of
+  a Thor's or a Retroid Pocket Duo's lower screen stayed empty. Every page
+  uses the room now. The map is twice as large with your next step and
+  request under it, your folder shows all thirty chips in three rows, and a
+  shop shows what you already have beside what it sells.
+- **HP at a glance.** On the second screen each enemy has a line for how
+  much HP it has left, on the 3DS, too. MegaMan's own HP there read 0/0
+  whenever you opened the PET in Green Area, and jumped back for a moment
+  as a battle ended. Both are fixed.
+- **Swapping the screens.** If you moved the game to the other screen, it
+  closed. It plays on now, and the PET takes the screen you left.
+
 ## 0.30.2 (2026-12-27)
 
 Beat Gregar and the screen stayed white? You won. You can see your

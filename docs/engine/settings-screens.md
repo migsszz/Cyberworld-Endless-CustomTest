@@ -280,6 +280,10 @@ whole field in the sample so both far corners are visible. The note
 says what changes on the field. The 3DS keeps its existing depth row.
 [Jack-in](../world/home/jack-in.md#choosing-the-animation) selects
 the picture for the next throw. Both choices are saved immediately.
+[Chip select](second-screen.md#the-chip-window-below) stands between them
+where a second screen is there to put the chips on, and nowhere else: a
+line that does nothing is not shown. Its values are the two screens by
+name and its note what each gives, beside the battle most lines have.
 The `screens-options/display-reset` scenario checks cancelling and
 confirming a reset of the two rows.
 

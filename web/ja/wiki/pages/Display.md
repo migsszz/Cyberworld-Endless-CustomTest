@@ -2,7 +2,7 @@
 title: 画面
 summary: Cyberworld Endlessがゲームの240x160の映像をどう見せるか：拡大のしかた（Auto、Integer、Fill、Stretch）、フルスクリーン、Smooth motion、GBAの液晶の色とフレームブレンド、LCD 3x、Depth lighting、New 3DSの3D depth。
 categories: Setup, Options
-sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
+sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/second-screen.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
 redirects: Screen
 image: shots/options-display.png
 caption: OptionsのDisplayページ
@@ -79,6 +79,10 @@ VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArch�
 ### 3D depth
 
 New 3DSでは、同じ行が**3D depth**になります。3Dボリュームで映像に奥行きがつき、世界は画面の奥へ下がり、ロックマンとウイルスも一緒に下がります。HUDと会話の枠は画面の位置です。最初から入っています（`depth_3d`）。切ると、3Dボリュームを動かしても何も起きません。
+
+## Chip select
+
+[[New_3DS]]と、2つ目のディスプレイがある[[Android]]携帯機では、**Chip select**でバトルのチップをどちらの画面で選ぶかを決めます。**Main screen**はエグゼ6と同じ場所、**2nd screen**はもう一つの画面で、メインの画面にはフィールド全体が残り、指でチップを選べます（`chip_select = main`または`second`）。くわしくは[[Second_screen#The_chip_window|チップ選択のウィンドウ]]へ。
 
 ## 行の横のバトル
 

@@ -371,8 +371,11 @@ screen again. A handheld's own controls, a Bluetooth or USB
 controller (two Joy-Cons as one) and the touch screen all work: the game
 draws touch controls round the picture until a controller's button is
 pressed, and Back asks before it quits. On a handheld with a second
-screen, such as the AYN Thor, the lower one is the PET beside the game, as
-on a 3DS ([android/README.md](../android/README.md#the-second-screen)).
+screen, such as the AYN Thor or the Retroid Pocket Duo, the lower one is
+the PET beside the game, as on a 3DS, with more on it where the screen is
+larger ([android/README.md](../android/README.md#the-second-screen)). BN6's
+chip window can stand there too, to pick your chips by touch
+([Chip select](#the-chip-window-on-the-second-screen)).
 
 For [updates](#updates), the game shows what's new and can open the
 download page for you. It never needs permission to install apps.
@@ -482,7 +485,9 @@ battle the Custom screen's chip and the fight, in the NaviCustomizer the
 program under the cursor and what RUN would bring, in the Library the
 chip under the cursor, in E-Mail the mail's sender, in a shop the entry
 under the cursor, and in the town and on the title the PET at home with
-MegaMan's face.
+MegaMan's face. Options' **Chip select** can put BN6's chip window there
+as well, to pick your chips with the stylus
+([below](#the-chip-window-on-the-second-screen)).
 The older 3DS and 2DS are too slow for it.
 [3ds/README.md](../3ds/README.md) has the rest.
 
@@ -2403,6 +2408,30 @@ gauge stay in place. On the 3DS, use the depth slider for this view.
 **Jack-in** sets the animation you see when Lan throws the plug.
 Choose **Endless**, **BN6**, **BN5 DS** or **BN4**. They all take the
 same time.
+
+### The chip window on the second screen
+
+On a New 3DS, and on an Android handheld with a second screen, Display
+has **Chip select**. **Main screen**, as it comes, leaves BN6's chip
+window over the field's left half, where a GBA has it. **2nd screen** puts
+it on the lower screen, and the upper one keeps the whole field while you
+choose (`chip_select = second` in `settings.ini`).
+
+<img src="screenshots/second-chips.png" width="208" alt="A New 3DS's two screens as a turn begins: the whole field above, both sides' panels clear; below, BN6's chip window, the text of the chip under the cursor beside it">
+<img src="screenshots/second-chips-thor.png" width="312" alt="The same window on an AYN Thor's lower screen at twice its size; beside it the chip's text, and the enemies' HP under it">
+
+Every button works as before. You can also touch the window:
+
+- **Tap a chip, OK or another button** to take it. BN6's cursor walks
+  there first.
+- **Tap a chip you picked** to give it back, with any picked after it.
+- **Tap the tab under the chip's picture** for the Crosses, then the one
+  you want. A tap on the empty picks gives a Cross back.
+- **Rest a finger on a chip, or slide along your chips,** to read them
+  without taking one.
+
+Beside the window is what it has no room for: the chip's text, what a
+Cross or Beast Out gives, your picks by name and the enemies' HP.
 
 ## Sound
 

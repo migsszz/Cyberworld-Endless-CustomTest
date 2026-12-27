@@ -43,6 +43,7 @@ How the picture is shown. [[Display]] explains each line.
 | **LCD 3x** | On, Off | Off | Everywhere but the New 3DS |
 | **Depth lighting** | On, Off | Off | Everywhere but the New 3DS, the [[PS_Vita]] and the [[PSP]] |
 | **3D depth** | On, Off | On | The New 3DS, in Depth lighting's place |
+| **Chip select** | Main screen, 2nd screen | Main screen | Where a [[Second_screen|second screen]] is there |
 
 ## Audio
 

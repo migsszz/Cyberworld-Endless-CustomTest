@@ -57,6 +57,10 @@ GBA core alone takes longer than a frame there.
   shows the entry under the cursor with what the run holds of it, at a
   trader what it takes and gives; on the title, the PET at rest with
   the profile's record and the three games.
+- Options' Display has **Chip select**: **2nd screen** puts BN6's chip
+  window on the bottom screen, to pick your chips with the stylus or the
+  buttons, and the top screen keeps the whole field while you choose
+  (docs/GUIDE.md, The chip window on the second screen).
 - Saves, `settings.ini`, `keys.ini` and `log.txt` are in
   `sdmc:/3ds/cyberworld-endless/`.
 - The 3DS's buttons are the GBA's: A, B, L, R, START, SELECT, and the D-Pad
@@ -171,9 +175,17 @@ What differs from the other builds:
   draws it on the bottom screen once for each of the screen's two buffers,
   then leaves it until the next. A panel the game's state left as it was
   (a battle's, the folder's: not the map, where MegaMan's mark pulses) is
-  not drawn again, nor copied, but once a second. Through the software
+  not drawn again, nor copied, but once a second. It is never drawn in two
+  frames on end: the GPU has the memory until the next refresh, and the
+  wait for it lost the second frame. Through the software
   renderer and read back, the map had taken 20 ms, a frame lost at each
   redraw.
+- **The chip window on the bottom screen** costs less than BN6's own
+  layout, by the count of the main core's instructions: BN6's picture is
+  made once a frame there too. The core leaves that one to the engine,
+  which draws the field from the GBA's own video memory without the window
+  (`src/emu/emu_redraw.c`), and of the window only the bands of eight rows
+  that changed (docs/engine/emulation/redraw.md, Within the 3DS's budget).
   `--second-shot FRAME:PATH` saves the same picture on any build, and
   `frame_log`'s lines give the map's own time.
 - **The GBA core** (`src/emu/emu.c`) runs on the New 3DS's third core where
