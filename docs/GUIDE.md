@@ -996,6 +996,13 @@ after your first run with the card. Look for **VP**
 equips it if there's room for a Mega. Otherwise it waits in the Pack.
 Move it in **ChipFolder**. A new partner takes the same place.
 
+The **Team** panel lists the chips your partner powers up. With a
+living Gunner's call chip in your active folder, for example, MachGun1,
+MachGun2 and MachGun3 hit harder even before you draw Gunner. The bonus
+is **5%** for V1, **10%** for V2, **15%** for V3 or Rare, and **20%** for
+SP or Rare2. It stops while your partner rests or its chip is in the
+Pack. Weekly dives and competitive battles leave the bonus off.
+
 Play the chip with an open panel in your row. Your partner comes out
 in front, strikes once for the power on its chip and goes home. Most
 hit along your row, so line it up like a Cannon. If nobody's there it
@@ -2389,6 +2396,13 @@ broken panels, and gives the net and town depth while keeping the HUD,
 dialogue boxes, Custom screen and Battle Result crisp at the screen. It is
 on as it comes (`depth_3d`); off, the slider does nothing. How it works
 is in [3D depth](engine/stereo.md).
+
+**Battle tilt** makes the back rows look smaller. Your HP and Custom
+gauge stay in place. On the 3DS, use the depth slider for this view.
+
+**Jack-in** sets the animation you see when Lan throws the plug.
+Choose **Endless**, **BN6**, **BN5 DS** or **BN4**. They all take the
+same time.
 
 ## Sound
 

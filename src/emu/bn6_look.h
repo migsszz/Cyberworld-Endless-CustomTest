@@ -91,8 +91,8 @@
 #define BN6_OBJ_PAL_WORK      0x03001550u /* the OBJ work palette, 16 slots of 0x20 (to palette RAM through 0x03001750) */
 #define BN6_OBJ_PAL_FADED     0x03001750u /* ... as the screen's fade leaves it, DMA'd to 0x05000200 */
 #define BN6_FADE_KIND         (BN6_SCREEN_FADE + 0x01) /* u8: SetScreenFade's kind (docs/rom/game-state.md) */
-#define BN6_FADE_FROM_WHITE   0x00
-#define BN6_FADE_TO_WHITE     0x04
+#define BN6_FADE_FROM_WHITE   0x00        /* fade kind that brings the picture back from white */
+#define BN6_FADE_TO_WHITE     0x04        /* fade kind that ends Gregar's deletion in white */
 #define BN6_FADE_STEP         (BN6_SCREEN_FADE + 0x04) /* u16: change in level per frame */
 #define BN6_FADE_LEVEL        (BN6_SCREEN_FADE + 0x06) /* u16: how far that fade is, both ways: 0 the whole picture, 0x100 black or white alone (the
                                                  * palettes shown against BN6_BG_PALETTE's, a frame at a time as a battle begins). Palette RAM has it
