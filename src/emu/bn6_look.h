@@ -90,11 +90,16 @@
  * (+0x15's high nibble, 0x08002818 copies its palette there) */
 #define BN6_OBJ_PAL_WORK      0x03001550u /* the OBJ work palette, 16 slots of 0x20 (to palette RAM through 0x03001750) */
 #define BN6_OBJ_PAL_FADED     0x03001750u /* ... as the screen's fade leaves it, DMA'd to 0x05000200 */
+#define BN6_FADE_KIND         (BN6_SCREEN_FADE + 0x01) /* u8: SetScreenFade's kind (docs/rom/game-state.md) */
+#define BN6_FADE_FROM_WHITE   0x00
+#define BN6_FADE_TO_WHITE     0x04
+#define BN6_FADE_STEP         (BN6_SCREEN_FADE + 0x04) /* u16: change in level per frame */
 #define BN6_FADE_LEVEL        (BN6_SCREEN_FADE + 0x06) /* u16: how far that fade is, both ways: 0 the whole picture, 0x100 black or white alone (the
                                                  * palettes shown against BN6_BG_PALETTE's, a frame at a time as a battle begins). Palette RAM has it
                                                  * a frame later, in all its 512 entries: black shows as 31 * level >> 8 (a jack-in, each frame) */
 #define BN6_FADE_TO           (BN6_SCREEN_FADE + 0x08) /* u16: where it goes, BN6_FADE_WHITE (a battle, a pad) or 0x0C for black (a page of the PET) */
 #define BN6_FADE_WHITE        8
+#define BN6_FADE_END          (BN6_SCREEN_FADE + 0x0A) /* u16: the level where BN6 stops the fade */
 #define BN6_OBJ_PAL_ALLOC     0x03006108u /* IWRAM Thumb: a sprite's palette into a slot (its ROM copy 0x081D6608, */
 #define BN6_IWRAM_CODE_ROM    0x081D0500u /* ... as the IWRAM code's: IWRAM 0x03000000 + x is this + x) */
 #define BN6_OBJ_PAL_COUNT     0x0200F340u /* u32 the slots given this frame */

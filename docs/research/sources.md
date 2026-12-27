@@ -78,6 +78,17 @@ article; nothing was done, and its facts below come from search excerpts.
 - A negative claim ("BN6 has no X") needs the search that came up empty:
   the names, structs and lines looked for, and the community's pages read.
 
+## A white screen after Gregar
+
+Slui on Discord, 27 December 2026, showed a white upper screen after
+defeating Gregar on a 3DS. **Verified** on US Gregar in the host build
+with fast-forward on and off. Both Gregar and Gregar SP left their
+[last flash](../rom/game-state.md) over RESULT. The win had registered.
+Two presses of A advanced the hidden pages and returned to the arena.
+The Battle Lab and a simulated two-player dive showed the same white
+screen. With the fade reversed at RESULT, the reward was visible in the
+Nest and the Lab still showed NO DATA.
+
 ## Sliding left on ice
 
 Agergo100 on Discord, 27 December 2026, showed a left-facing player
