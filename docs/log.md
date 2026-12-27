@@ -1,5 +1,8 @@
 # The knowledge base's log
 
+## 2026-12-27
+* **Update**: world/home/jack-in.md (four animation choices), rom/bn4.md (the four tile streams), rom/bn5-ds.md (the seventeen plug maps), code/director.md (guest reader), game/virus-partner.md (matching chip power), rom/chips-code.md (reward rows and sliding while turned), research/sources.md (Agergo100's ice report and cartridge checks), design/settings.md (Display examples), engine/settings-screens.md (preview and reset), engine/stereo.md (Battle tilt on a single screen).
+
 ## 2026-12-26
 * **Update**: rom/field-games.md (how the aim and a vegetable's cut read the pad), code/tests.md (both with Run on Always).
 * **Create**: releases/v0.30.1.md (the hotfix's notes). **Update**: releases/overview.md (link to 0.30.1), code/layers.md (release counts).

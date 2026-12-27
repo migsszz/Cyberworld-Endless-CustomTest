@@ -2,8 +2,8 @@
   "schema": "re-status/1",
   "written_by": "tools/re_status.py from docs/re/ledger/",
   "project": "Cyberworld Endless: online Net Squares (epic #120)",
-  "updated": "2026-12-26",
-  "previous": "2026-12-25",
+  "updated": "2026-12-27",
+  "previous": "2026-12-26",
   "features": [
     {
       "name": "Net Square",
@@ -277,21 +277,40 @@
     }
   ],
   "decisions": [],
-  "since": [
-    {
-      "date": "2026-12-26",
-      "what": "BN6's chip charge test (BN6_CHARGE_TEST 0x08013236) refuses every id from 0x190 on before it reads the chip's record (0x08013238, its literal 0x080133E4): in BN6 the eleven pseudo-chips 400-410 alone, in this game every chip of BN5's and BN4's in the registry too. Found through a player's report (SideBub1 in SpoutCross). The engine writes the comparison as a range of eleven (src/emu/xchips_charge.c). Past it (0x08013244, on to its no at 0x08013360) five chips are kept out by a hook, BN4's GunSol1-3 and GunSolEX and BN5's GunDelEX: they shine only while A is held, a chip that charges is used as A is let go, and a Beast form charges every Null chip. The three places that load 0x190 as a chip id, and what each Cross's charge does, are in docs/rom/chips-code.md and docs/multirom/chips-code.md (A chip charged in a Cross)."
-    },
-    {
-      "date": "2026-12-26",
-      "what": "A form of the swap taken off has the strikes of the objects bound to it off the panels before they are ended (end_strike, src/emu/battle_swap.c). BN6_PANEL_STRIKES (0x02034F60, a u32 a panel) lists what strikes on each panel by its collision data's bit, and the hit test (IWRAM 0x030075F8) goes by the bits alone: object_genericDestroy frees the data and leaves them. BlastMan's flamethrower (the third kind's 0x44) left that way took 50 HP from MegaMan every 120 frames under TenguMan. Measured in Gregar with each Navi taken off as an object bound to him struck, V1, EX and SP: ElecMan, SlashMan, ChargeMan, TomahawkMan, TenguMan, GroundMan, BlastMan, JudgeMan and ElementMan left strikes before, none after. docs/rom/battle.md, What strikes on each panel; docs/game/glitch-layer.md, A form's strikes; held by tests/scenarios/battle_swap_leftovers.py."
-    },
-    {
-      "date": "2026-12-26",
-      "what": "A battle's object we end by hand has its strike off the panels first in one place, panel_strikes_end (src/emu/panel_strikes.c), for the swap's form taken off and for a called pet's parts (src/emu/partner_call.c). A HeadyA called at a foe of the front column went home while its face still struck the last panel of the row, and the bit stayed on BN6_PANEL_STRIKES until the battle's end, dealing the damage of whatever took the collision data next. Every battle's state says strays, the panels struck on by collision data nobody holds. Counted over every pet's call at two distances (350 calls): six left one before, all HeadyA's, none now. docs/rom/battle.md, What strikes on each panel; held by tests/scenarios/virus_partner_calls.py, headya-near."
-    }
-  ],
+  "since": [],
   "experiments": [
+    {
+      "feature": "A virus called beside MegaMan",
+      "date": "2026-12-27",
+      "name": "Matching drops in a partner hand",
+      "result": "Gregar has MachGun1 to 3 across Gunner's original reward rows. A V1 call in the folder gives four hits of 32, the Pack four of 30.",
+      "meaning": "Use BN6_CHIP_POWER_OF for the player's base power. Checked in virus-partner/gunner.",
+      "link": "../rom/chips-code.md"
+    },
+    {
+      "feature": "BN5's Liberation Missions",
+      "date": "2026-12-27",
+      "name": "Sliding while turned on a Surrounded field",
+      "result": "Gregar's step calls the enemy direction helper with Thumb return BN6_STEP_DIRECTION_LR. Before the fix each horizontal step onto ice returned a left-facing player to the starting column. Both directions and the plain and vertical controls passed after it.",
+      "meaning": "Preserve the alliance for the movement caller. Keep the existing aim correction for attacks. Recheck with battle-ice and battle-turned.",
+      "link": "../rom/chips-code.md"
+    },
+    {
+      "feature": "BN4 Red Sun's ROM",
+      "date": "2026-12-27",
+      "name": "The four jack-in frames",
+      "result": "US Red Sun mode 0x0C reads four palette and tile pairs at 0x08029A78 and 0x08029B80. The streams start at BN4_JACK_TILES and each expands to 19200 bytes. Checked in home-jackin/bn4.",
+      "meaning": "The four pictures cover the screen in tile order. Other editions still need a cartridge check.",
+      "link": "../rom/bn4.md"
+    },
+    {
+      "feature": "Double Team DS as a BN5 source",
+      "date": "2026-12-27",
+      "name": "The plug maps",
+      "result": "US file 1790 starts 17 triples. The first map names tiles 1 to 768. On frame 6 tile 97 is solid white, while tile 98 makes a checkerboard at the centre.",
+      "meaning": "Read the name table bounded by BN5_DS_FNT_SIZE and subtract one from each tile number. Checked in home-jackin/bn5-ds.",
+      "link": "../rom/bn5-ds.md"
+    },
     {
       "feature": "The games BN6 plays on its maps",
       "date": "2026-12-26",
