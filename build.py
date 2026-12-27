@@ -2182,8 +2182,8 @@ SCREENSHOTS = [
      [(1925, 'second-library')], {}, '3ds'),
     # (issue #83: Dad's Dive report open in E-Mail, his face beside it; the
     # PET's menu over the home panel in Lan's HP, ACCESSING)
-    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,' + '6:DOWN,8:,' * 4 + '6:A,90:,6:A,90:'],
-     [(2050, 'second-mail')], {}, '3ds'),
+    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,6:RIGHT,8:,6:DOWN,8:,6:A,90:,6:A,90:'],
+     [(2020, 'second-mail')], {}, '3ds'),
     ('second-accessing', ['--scene', 'home', '--run-depth', '4', '--seed', '3', '--setup', 'short,0,0,0', '--dev', 'job=2,jobstate=1',
                           '--input', '600:,' + '6:A,94:,' * 8 + '6:START,60:'], [(1460, 'second-accessing')], {}, '3ds'),
     ('second-shop', ['--scene', 'emu', '--run-depth', '4', '--seed', '3', '--dev', 'quiet', '--talk', 'shop:430',

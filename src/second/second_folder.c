@@ -13,6 +13,7 @@
 #include <stdio.h>
 
 #include "second_art.h"
+#include "second_card.h"
 #include "second_frame.h"
 #include "second_state.h"
 
@@ -20,11 +21,6 @@
 #define CELL_H  30
 #define COLS    15
 #define LINE_H  16   /* a line of the makeup */
-
-static SDL_Color rank_colour(int rank) {
-	static const SDL_Color c[4] = { { 165, 189, 214, 255 }, { 66, 140, 239, 255 }, { 231, 66, 57, 255 }, { 165, 82, 222, 255 } };
-	return c[rank];
-}
 
 /* A label in the PET's gold, the x after it */
 static int label(int x, int y, const char *s) {
@@ -38,10 +34,9 @@ static void corner(int x, int y, SDL_Color c) {
 	fill_rect(x + 1, y + 1, 3, 3, c);
 }
 
-/* Chip entry `e` in the cell at (x, y): its icon in its rank's frame, its
- * code under it; the cursor's in a gold frame */
-static void cell(int x, int y, uint16_t e, int count, bool cursor, int mark) {
-	int chip = (int)chip_entry_id(e), code = (int)chip_entry_code(e);
+/* the picture of a cell at (x, y): chip `chip`'s icon in its rank's frame,
+ * the cursor's in a gold one */
+static void picture(int x, int y, int chip, bool cursor, int mark) {
 	if (cursor) {
 		fill_rect(x - 1, y - 1, 20, 20, PET_GOLD);
 		fill_rect(x, y, 18, 18, PET_NAVY);
@@ -50,28 +45,43 @@ static void cell(int x, int y, uint16_t e, int count, bool cursor, int mark) {
 		fill_rect(x + 1, y + 1, 16, 16, PET_SLOT);
 		return;
 	}
-	SDL_Color rc = rank_colour(second_chip_rank(chip));
+	SDL_Color rc = second_rank_colour(second_chip_rank(chip));
 	SDL_Rect frame[4] = { { x, y, 18, 1 }, { x, y + 17, 18, 1 }, { x, y + 1, 1, 16 }, { x + 17, y + 1, 1, 16 } };
 	fill_rects(frame, 4, rc);
 	second_chip_icon(chip, x + 1, y + 1);
 	if (mark == 1) corner(x + 13, y, rgba(231, 66, 57, 255));
 	if (mark == 2) corner(x + 13, y, rgba(74, 231, 115, 255));
+}
+
+/* Chip entry `e` in the cell at (x, y): its picture `z` times as large,
+ * its code under it */
+static void cell(int x, int y, int z, uint16_t e, int count, bool cursor, int mark) {
+	int chip = (int)chip_entry_id(e), code = (int)chip_entry_code(e);
+	gfx_magnify(z, x, y);
+	picture(x, y, chip, cursor, mark);
+	gfx_magnify(1, 0, 0);
+	if (!chip) return;
 	char s[8];
 	if (count > 1) snprintf(s, sizeof s, "%c%d", code >= 26 ? '*' : 'A' + code, count);
 	else snprintf(s, sizeof s, "%c", code >= 26 ? '*' : 'A' + code);
-	text_draw(x + 9, y + 17, s, cursor ? PET_GOLD : PET_WHITE, TEXT_CENTER);
+	text_draw(x + 9 * z, y + 17 * z + (z > 1), s, cursor ? PET_GOLD : PET_WHITE, TEXT_CENTER);
 }
 
-/* the folder's thirty chips, two rows of fifteen from (x, y) */
-static void folder_grid(int x, int y) {
+/* How a panel sets its cells: `cols` to a row, a cell's place w x h, its
+ * picture `z` times as large */
+typedef struct { int cols, w, h, z; } Cells;
+static const Cells SMALL = { COLS, CELL_W, CELL_H, 1 };
+
+/* the folder's thirty chips in their rows from (x, y) */
+static void folder_grid(const Cells *g, int x, int y) {
 	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) {
 		int mark = i == S2.reg ? 1 : i == S2.tag[0] || i == S2.tag[1] ? 2 : 0;
-		cell(x + (i % COLS) * CELL_W + 1, y + (i / COLS) * CELL_H, S2.folder[i], 1, i == S2.entry, mark);
+		cell(x + (i % g->cols) * g->w + (g->w - 18 * g->z) / 2, y + (i / g->cols) * g->h, g->z, S2.folder[i], 1, i == S2.entry, mark);
 	}
 }
 
-/* its codes, the most held first: "A4 B4 *3" */
-static void codes_line(int x, int y, int right) {
+/* its codes, the most held first: "A4 B4 *3", `code` lit */
+static void codes_line(int x, int y, int right, int code) {
 	int count[27] = { 0 };
 	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i)
 		if (chip_entry_id(S2.folder[i])) ++count[chip_entry_code(S2.folder[i]) < 27 ? chip_entry_code(S2.folder[i]) : 26];
@@ -84,7 +94,7 @@ static void codes_line(int x, int y, int right) {
 		char s[8];
 		snprintf(s, sizeof s, "%c%d", best == 26 ? '*' : 'A' + best, count[best]);
 		if (x + text_width(s) > right) break;
-		text_draw(x, y, s, PET_WHITE, TEXT_LEFT);
+		text_draw(x, y, s, best == code ? PET_GOLD : PET_WHITE, TEXT_LEFT);
 		x += text_width(s) + 7;
 		count[best] = 0;
 	}
@@ -127,24 +137,57 @@ static void ranks_line(int x, int y) {
 
 /* the pack: its chips as the folder's, their copies beside their codes,
  * as many as fit around the cursor's */
-static void pack_row(int x, int y, int right) {
-	int fit = (right - x) / CELL_W, first = S2.pack_entry - fit / 2;
+static void pack_row(const Cells *g, int x, int y, int right) {
+	int fit = (right - x) / g->w, first = S2.pack_entry - fit / 2;
 	if (first > S2.npack - fit) first = S2.npack - fit;
 	if (first < 0) first = 0;
-	for (int i = first; i < S2.npack && i < first + fit; ++i, x += CELL_W) cell(x + 1, y, S2.pack[i], S2.pack_count[i], i == S2.pack_entry, 0);
+	for (int i = first; i < S2.npack && i < first + fit; ++i, x += g->w)
+		cell(x + (g->w - 18 * g->z) / 2, y, g->z, S2.pack[i], S2.pack_count[i], i == S2.pack_entry, 0);
+}
+
+int second_folder_makeup(int x, int y, int right, int code) {
+	text_draw(x, y, "Folder", PET_CYAN_HI, TEXT_LEFT);
+	codes_line(x, y + LINE_H, right, code);
+	elements_line(x, y + 2 * LINE_H + 2, right);
+	ranks_line(x, y + 3 * LINE_H + 4);
+	return y + 4 * LINE_H + 4;
+}
+
+/* A display with the room (second_large): the chips twice as large, ten to
+ * a row; the spare height between the parts */
+static void large(SDL_Rect b) {
+	const Cells g = { 10, (b.w - 4) / 10, 48, 2 };
+	int x = b.x + 2 + (b.w - 4 - 10 * g.w) / 2, lx = x + (g.w - 36) / 2, right = b.x + b.w - 6;
+	int gap = SDL_clamp((b.h - 270) / 4, 0, 14), y = b.y + 4 + gap / 2;
+	text_draw(lx, y, "Folder", S2.pack_side ? PET_CYAN_HI : PET_GOLD, TEXT_LEFT);
+	ranks_line(lx + 100, y);
+	y += LINE_H;
+	folder_grid(&g, x, y);
+	y += 3 * g.h + gap;
+	fill_rect(b.x + 4, y, b.w - 8, 1, PET_SLOT_EDGE);
+	codes_line(lx, y + 4 + gap / 2, right, -1);
+	elements_line(lx, y + 4 + gap / 2 + LINE_H + 2, right);
+	y += 2 * LINE_H + 6 + gap;
+	fill_rect(b.x + 4, y, b.w - 8, 1, PET_SLOT_EDGE);
+	text_draw(lx, y + 3 + gap / 2, S2.npack ? "Pack" : "Pack: empty", S2.pack_side ? PET_GOLD : PET_CYAN_HI, TEXT_LEFT);
+	pack_row(&g, x, y + 3 + gap / 2 + LINE_H, right + 4);
 }
 
 void second_folder_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
+	if (second_large(b)) {
+		large(b);
+		return;
+	}
 	int x = b.x + (b.w - COLS * CELL_W) / 2, right = b.x + b.w - 4;
 	int y = b.y + 3;
 	/* (the side the editor is on: its name lit) */
 	text_draw(x + 1, y, "Folder", S2.pack_side ? PET_CYAN_HI : PET_GOLD, TEXT_LEFT);
 	y += LINE_H;
-	folder_grid(x, y);
+	folder_grid(&SMALL, x, y);
 	y += 2 * CELL_H + 2;
 	fill_rect(b.x + 4, y, b.w - 8, 1, PET_SLOT_EDGE);
-	codes_line(x + 1, y + 3, right);
+	codes_line(x + 1, y + 3, right, -1);
 	elements_line(x + 1, y + 3 + LINE_H + 2, right);
 	ranks_line(x + 1, y + 3 + 2 * LINE_H + 4);
 	y += 3 * LINE_H + 10;
@@ -152,5 +195,5 @@ void second_folder_draw(SDL_Rect b) {
 	char s[24];
 	snprintf(s, sizeof s, S2.npack ? "Pack" : "Pack: empty");
 	text_draw(x + 1, y + 3, s, S2.pack_side ? PET_GOLD : PET_CYAN_HI, TEXT_LEFT);
-	pack_row(x, y + 3 + LINE_H, right);
+	pack_row(&SMALL, x, y + 3 + LINE_H, right);
 }

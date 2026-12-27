@@ -7,6 +7,7 @@
 
 #include "gfx.h"
 #include "navicust.h"
+#include "second_text.h"
 
 /* A chip as a card: its picture twice as large, its name, code, element
  * and power beside it, its text under them; `e` chip | code << 9 */
@@ -23,17 +24,31 @@ void second_library_card(int chip, int x, int y, int w);
 #define SECOND_LARGE_W (56 * 3 + 4)
 #define SECOND_LARGE_H (48 * 3 + 4)
 int second_chip_card_large(int chip, const char *codes, const char *power, int x, int y, int w);
+/* ... the Library's, as second_library_card */
+int second_library_card_large(int chip, int x, int y, int w);
 /* ... `face` (a mugshot, FACE_NONE an empty frame) in the picture's place,
  * `name` and `lines` in the chip's */
 int second_face_card_large(int face, const char *name, const char *lines, int x, int y, int w);
 /* The colour a chip of `rank` (second_art.h) is framed in, as BN5 DS frames
  * its chips' pictures */
 SDL_Color second_rank_colour(int rank);
+/* Rows two to a line from (x, y), `w` wide: the y under them */
+int second_rows_two(const SecondRow *r, int n, int x, int y, int w);
+/* The Library's pages, a row each across `w` with how much of it is filled
+ * under its count, and the chips new this run: the y under them */
+int second_library_bars(int x, int y, int w);
+/* The programs on MegaMan's board (S2.nc_board), each by its colour, under
+ * a heading, three to a line or as many more as keep them above `bottom`:
+ * the y under them */
+int second_board_list(int x, int y, int w, int bottom);
 /* A program's shape on its own 7 x 7 grid in its colour, from (x, y),
  * SECOND_SHAPE_W square */
 #define SECOND_SHAPE_CELL 8
 #define SECOND_SHAPE_W (7 * SECOND_SHAPE_CELL + 4)
 void second_program_shape(const NaviShape *s, int x, int y);
+/* ... twice as large, SECOND_SHAPE_LARGE_W square */
+#define SECOND_SHAPE_LARGE_W (2 * SECOND_SHAPE_W)
+void second_program_shape_large(const NaviShape *s, int x, int y);
 /* ... a colour's swatch, `size` square, from (x, y) */
 void second_color_swatch(int color, int x, int y, int size);
 

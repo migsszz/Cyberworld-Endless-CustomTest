@@ -50,12 +50,17 @@ static int pack_now(uint16_t *entry, uint8_t *count, int most, bool editing) {
 /* an entry of the folder's (0xFF none) as an index, -1 for none */
 static int entry_of(int v) { return v < BN6_FOLDER_ENTRIES ? v : -1; }
 
-/* The folder, its limits and its marks; in the editor its cursor, and the
- * pack (read every quarter second: 314 chips' counts) */
-void second_read_folder(void) {
+/* The folder and the Megas and Gigas it may hold */
+static void read_makeup(void) {
 	director_folder_now(S2.folder);
 	S2.mega_level = emu_read8(BN6_NAVI_MEGA_LEVEL);
 	S2.giga_level = emu_read8(BN6_NAVI_GIGA_LEVEL);
+}
+
+/* The folder, its limits and its marks; in the editor its cursor, and the
+ * pack (read every quarter second: 314 chips' counts) */
+void second_read_folder(void) {
+	read_makeup();
 	S2.reg = entry_of(emu_read8(BN6_NAVI_FOLDER1_REG));
 	S2.tag[0] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG));
 	S2.tag[1] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG2));
@@ -92,6 +97,18 @@ static void navicust_cursor(uint32_t m, int mode) {
 	}
 }
 
+/* the programs on MegaMan's board, by name and colour */
+static void read_board(void) {
+	S2.nc_nboard = 0;
+	for (int e = 0; e < BN6_NAVICUST_SLOTS && S2.nc_nboard < SECOND_BOARD; ++e) {
+		int p = director_board_program(e);
+		NaviShape s;
+		if (!p) continue;
+		program_name(p / 4, S2.nc_board[S2.nc_nboard].name, sizeof S2.nc_board[0].name);
+		S2.nc_board[S2.nc_nboard++].color = p < 47 * 4 && navicust_shape(p, &s) ? s.color : 0;
+	}
+}
+
 /* The NaviCustomizer: the program its cursor is on (in the list, on the
  * board, or held: the one taken up), its name and its shape as the PET
  * has it, whether it fits and turns; and why RUN would bug as the board
@@ -107,14 +124,7 @@ void second_read_navicust(void) {
 		navicust_cursor(m, mode);
 		held = S2.nc_variant;
 	}
-	S2.nc_nboard = 0;
-	for (int e = 0; S2.nc_on == NC_RUN && e < BN6_NAVICUST_SLOTS && S2.nc_nboard < 8; ++e) {
-		int p = director_board_program(e);
-		NaviShape s;
-		if (!p) continue;
-		program_name(p / 4, S2.nc_board[S2.nc_nboard].name, sizeof S2.nc_board[0].name);
-		S2.nc_board[S2.nc_nboard++].color = p < 47 * 4 && navicust_shape(p, &s) ? s.color : 0;
-	}
+	if (S2.nc_on == NC_RUN || S2.since % 30 == 0 || S2.since < 2) read_board();
 	int v = S2.nc_variant;
 	*S2.nc_name = 0;
 	if (v) {
@@ -260,6 +270,7 @@ void second_read_home(void) {
 void second_read_status(void) {
 	S2.st_max_hp = emu_read16(BN6_NAVI_MAX_HP);
 	S2.st_base_hp = emu_read16(BN6_NAVI_BASE_MAX_HP);
+	if (S2.since % 30 == 0 || S2.since < 2) read_board();
 	char *p = S2.st_programs;
 	size_t left = sizeof S2.st_programs;
 	*p = 0;
@@ -384,10 +395,9 @@ static int pack_of(uint16_t entry, int *copies) {
 /* A shop's chip: its copies in the folder and the pack (read every
  * quarter second: the pack's 314 chips) */
 static void shop_chip(uint16_t entry) {
-	uint16_t folder[BN6_FOLDER_ENTRIES];
-	director_folder_now(folder);
+	read_makeup();
 	S2.sh_folder = 0;
-	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) S2.sh_folder += folder[i] == entry;
+	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) S2.sh_folder += S2.folder[i] == entry;
 	if (S2.since % 15 == 0 || S2.since < 2) S2.pack_chips = pack_of(entry, &S2.sh_pack);
 }
 
@@ -420,7 +430,10 @@ void second_read_shop(void) {
 	S2.sh_code = emu_read8(e + 4);
 	S2.sh_currency = (int)emu_read32(desc);
 	if (S2.sh_kind == BN6_SHOP_KIND_CHIP) shop_chip(chip_entry((unsigned)S2.sh_id, (unsigned)S2.sh_code));
-	else if (S2.sh_kind == BN6_SHOP_KIND_PROGRAM) shop_program(S2.sh_id / 4, S2.sh_code);
+	else if (S2.sh_kind == BN6_SHOP_KIND_PROGRAM) {
+		shop_program(S2.sh_id / 4, S2.sh_code);
+		if (S2.since % 30 == 0 || S2.since < 2) read_board();
+	}
 	else if (S2.sh_kind == BN6_SHOP_KIND_ITEM) {
 		second_item_name(S2.sh_id, S2.sh_name, sizeof S2.sh_name);
 		S2.sh_held = key_count(S2.sh_id);

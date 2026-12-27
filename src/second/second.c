@@ -121,7 +121,7 @@ void second_update(void) {
 	if (p == PANEL_BATTLE || p == PANEL_CHIPS) second_read_battle();
 	if (p == PANEL_NAVICUST) second_read_navicust();
 	if (p == PANEL_HOME || (large && (p == PANEL_MAP || p == PANEL_BATTLE))) second_read_home();
-	if (p == PANEL_STATUS) second_read_status();
+	if (p == PANEL_STATUS || (large && p == PANEL_HOME)) second_read_status();
 	if (p == PANEL_LIBRARY) second_read_library();
 	if (p == PANEL_FORMS) second_read_forms();
 	if (p == PANEL_MAIL) second_read_mail();

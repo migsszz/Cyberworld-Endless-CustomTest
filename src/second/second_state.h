@@ -48,6 +48,8 @@ typedef enum { CARD_CHIP, CARD_CROSS, CARD_BEAST, CARD_UNITE, CARD_BUTTON, CARD_
  * program on the board, one held over it; or none of them */
 typedef enum { NC_NONE, NC_LIST, NC_RUN, NC_PLACED, NC_HELD } SecondNaviOn;
 
+#define SECOND_BOARD 15   /* the board's programs a panel can list */
+
 typedef struct {
 	SecondContext context;
 	int since;                    /* frames since it came */
@@ -139,7 +141,7 @@ typedef struct {
 	bool nc_turns;                /* ... L and R turn it (its colour's Spin) */
 	NaviShape nc_shape;           /* ... its shape as the PET has it */
 	char nc_bug[128];             /* why RUN would bug as the board stands, "" for none */
-	struct { char name[ROM_NAME]; int color; } nc_board[8];   /* on RUN: the programs on the board */
+	struct { char name[ROM_NAME]; int color; } nc_board[SECOND_BOARD];   /* the programs on the board */
 	int nc_nboard;
 	/* the Net Square (issue #178): the button lit, the favourites, whom an aimed emote goes to */
 	PaletteView palette;

@@ -20,9 +20,11 @@ void second_mail_draw(SDL_Rect b) {
 		return;
 	}
 	int tx = x;
+	bool large = second_large(b);
 	if (S2.mail_face >= 0) {
-		second_mugshot(S2.mail_face, x, y);
-		tx = x + SECOND_FACE_W + 10;
+		if (large) second_mugshot_large(S2.mail_face, x, y);
+		else second_mugshot(S2.mail_face, x, y);
+		tx = x + (large ? SECOND_FACE_LARGE_W : SECOND_FACE_W) + 10;
 	}
 	text_draw_scaled(tx, y, S2.mail_from, PET_GOLD, TEXT_LEFT, 2);
 	SecondRow r[2];

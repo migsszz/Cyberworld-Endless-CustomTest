@@ -298,11 +298,19 @@ int second_copies(SecondRow *out, int most, int folder, int pack) {
 	return rows_of(out, most, copies_in, values, 2, 2);
 }
 
+int second_held_rows(SecondRow *out, int most, const SecondState *s) {
+	static const char *const of_program[2] = { "Held", "On the board" };
+	const int values[2] = { s->sh_held, s->sh_placed };
+	if (s->sh_kind == BN6_SHOP_KIND_CHIP) return second_copies(out, most, s->sh_folder, s->sh_pack);
+	if (s->sh_kind == BN6_SHOP_KIND_PROGRAM) return rows_of(out, most, of_program, values, 2, 2);
+	return s->sh_kind == BN6_SHOP_KIND_ITEM ? rows_of(out, most, of_program, values, 1, 1) : 0;
+}
+
 void second_held_lines(const SecondState *s, char *out, size_t n) {
-	if (s->sh_kind == BN6_SHOP_KIND_CHIP) snprintf(out, n, "%s: %d|%s: %d", copies_in[0], s->sh_folder, copies_in[1], s->sh_pack);
-	else if (s->sh_kind == BN6_SHOP_KIND_PROGRAM) snprintf(out, n, "Held: %d|On the board: %d", s->sh_held, s->sh_placed);
-	else if (s->sh_kind == BN6_SHOP_KIND_ITEM) snprintf(out, n, "Held: %d", s->sh_held);
-	else if (n) *out = 0;
+	SecondRow r[2];
+	int rows = second_held_rows(r, 2, s), k = 0;
+	if (n) *out = 0;
+	for (int i = 0; i < rows && k >= 0 && (size_t)k < n; ++i) k += snprintf(out + k, n - (size_t)k, "%s%s: %s", i ? "|" : "", r[i].name, r[i].value);
 }
 
 /* (BN6's own trader lines: "Insert 3 BtlChips?", the Special's 10, the

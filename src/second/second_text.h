@@ -110,6 +110,8 @@ void second_layer_next(int guardian, char *out, size_t n);
 /* What the run holds of the shop's entry under the cursor (s->sh_*):
  * lines apart by '|', into `out` */
 void second_held_lines(const SecondState *s, char *out, size_t n);
+/* ... as rows; how many of `most` */
+int second_held_rows(SecondRow *out, int most, const SecondState *s);
 /* What a key item a shop sells does in the run, a line; "" where the
  * PET's own description says it */
 void second_item_name(int id, char *out, size_t n);

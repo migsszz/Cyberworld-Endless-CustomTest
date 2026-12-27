@@ -3,6 +3,8 @@
  * NaviCust program as BN6's board draws its blocks. */
 #include "second_card.h"
 
+#include <stdio.h>
+
 #include "chip_entry.h"
 
 #include "chip_power.h"
@@ -10,6 +12,7 @@
 #include "second_art.h"
 #include "second_frame.h"
 #include "second_home.h"
+#include "second_state.h"
 
 #define ART_SCALE 2
 #define ART_W (56 * ART_SCALE)   /* a card's picture */
@@ -39,19 +42,6 @@ void second_chip_card(uint16_t e, int x, int y, int w) {
 	char code[2] = { (char)(chip_entry_code(e) >= 26 ? '*' : 'A' + chip_entry_code(e)), 0 };
 	chip_info((int)chip_entry_id(e), &ci);
 	card((int)chip_entry_id(e), &ci, code, x, y, w);
-}
-
-void second_library_card(int chip, int x, int y, int w) {
-	if (chip) {
-		ChipInfo ci;
-		chip_info(chip, &ci);
-		card(chip, &ci, ci.codes, x, y, w);
-		return;
-	}
-	/* (a number never seen: BN6's own "??", its card blank) */
-	fill_rect(x, y, ART_W + 4, SECOND_CARD_H, PET_SLOT_EDGE);
-	fill_rect(x + 2, y + 2, ART_W, ART_H, PET_SLOT);
-	text_draw(x + ART_W + 12, y + 2, "??", PET_WHITE, TEXT_LEFT);
 }
 
 SDL_Color second_rank_colour(int rank) {
@@ -92,6 +82,33 @@ int second_face_card_large(int face, const char *name, const char *lines, int x,
 	return y + LARGE_TEXT_Y + LARGE_LINES * SECOND_LINE_H;
 }
 
+int second_library_card_large(int chip, int x, int y, int w) {
+	if (chip) {
+		ChipInfo ci;
+		char power[16];
+		chip_info(chip, &ci);
+		chip_power_words(chip, power, sizeof power);
+		return second_chip_card_large(chip, ci.codes, power, x, y, w);
+	}
+	fill_rect(x, y, SECOND_LARGE_W, SECOND_LARGE_H, PET_SLOT_EDGE);
+	fill_rect(x + 2, y + 2, SECOND_LARGE_W - 4, SECOND_LARGE_H - 4, PET_SLOT);
+	text_draw_scaled(x + SECOND_LARGE_W + 10, y, "??", PET_WHITE, TEXT_LEFT, 2);
+	return large_text("", x, y, w);
+}
+
+void second_library_card(int chip, int x, int y, int w) {
+	if (chip) {
+		ChipInfo ci;
+		chip_info(chip, &ci);
+		card(chip, &ci, ci.codes, x, y, w);
+		return;
+	}
+	/* (a number never seen: BN6's own "??", its card blank) */
+	fill_rect(x, y, ART_W + 4, SECOND_CARD_H, PET_SLOT_EDGE);
+	fill_rect(x + 2, y + 2, ART_W, ART_H, PET_SLOT);
+	text_draw(x + ART_W + 12, y + 2, "??", PET_WHITE, TEXT_LEFT);
+}
+
 /* BN6's program colours 1-6 as its blocks draw them, a face and its
  * shade: measured from the NaviCustomizer's preview of a program of each
  * colour (white, yellow, pink, red, blue, green) */
@@ -115,6 +132,49 @@ void second_program_shape(const NaviShape *s, int x, int y) {
 		}
 }
 
+
+void second_program_shape_large(const NaviShape *s, int x, int y) {
+	gfx_magnify(2, x, y);
+	second_program_shape(s, x, y);
+	gfx_magnify(1, 0, 0);
+}
+
+int second_rows_two(const SecondRow *r, int n, int x, int y, int w) {
+	int half = (w - 4) / 2;
+	for (int i = 0; i < n; ++i) second_row(x + i % 2 * (half + 4), y + i / 2 * SECOND_ROW_H, half, r[i].name, r[i].value);
+	return y + (n + 1) / 2 * SECOND_ROW_H;
+}
+
+int second_library_bars(int x, int y, int w) {
+	SecondRow r[5];
+	int n = second_library(r, 5);
+	for (int i = 0; i < n; ++i, y += SECOND_ROW_H + 3) {
+		int held, of;
+		second_row(x, y, w, r[i].name, r[i].value);
+		if (sscanf(r[i].value, "%d/%d", &held, &of) != 2 || of <= 0) continue;
+		fill_rect(x, y + SECOND_ROW_H - 2, w, 2, PET_SLOT_EDGE);
+		fill_rect(x, y + SECOND_ROW_H - 2, w * held / of, 2, PET_LINE);
+	}
+	return y;
+}
+
+int second_board_list(int x, int y, int w, int bottom) {
+	text_draw(x, y, "On the board", PET_GOLD, TEXT_LEFT);
+	y += SECOND_LINE_H + 3;
+	/* (three to a line, up to five where a full board would run past `bottom`) */
+	int across = 3;
+	while (across < 5 && y + (S2.nc_nboard + across - 1) / across * (SECOND_LINE_H + 3) > bottom) ++across;
+	if (!S2.nc_nboard) {
+		text_draw(x, y, "No programs", PET_WHITE, TEXT_LEFT);
+		return y + SECOND_LINE_H + 3;
+	}
+	for (int i = 0; i < S2.nc_nboard; ++i) {
+		int cx = x + i % across * (w / across), cy = y + i / across * (SECOND_LINE_H + 3);
+		second_color_swatch(S2.nc_board[i].color, cx, cy + 1, SECOND_SHAPE_CELL);
+		text_draw(cx + SECOND_SHAPE_CELL + 6, cy, S2.nc_board[i].name, PET_WHITE, TEXT_LEFT);
+	}
+	return y + (S2.nc_nboard + across - 1) / across * (SECOND_LINE_H + 3);
+}
 
 void second_color_swatch(int color, int x, int y, int size) {
 	int c = color >= 1 && color <= 6 ? color : 0;
