@@ -109,6 +109,7 @@ typedef struct {
 	int npack;
 	/* a battle (issue #74): its Custom screen, MegaMan's hand, the enemies */
 	bool custom;                  /* the Custom screen open */
+	bool fight;                   /* a turn being fought (BN6_PHASE_FIGHT): not before the first, nor as the results show */
 	SecondCard card;              /* ... the card it shows */
 	uint16_t hand[10];            /* ... its chips (chip | code << 9) */
 	int nhand;

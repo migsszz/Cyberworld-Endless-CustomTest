@@ -248,12 +248,14 @@ static void read_fight(void) {
  * of it as a battle begins, whose memory still holds the last battle's
  * MegaMan and hand (its Recov10 used) until BN6 clears them */
 void second_read_battle(void) {
-	S2.custom = emu_read8(BN6_BATTLE_PHASE) == BN6_PHASE_CUSTOM;
+	int phase = emu_read8(BN6_BATTLE_PHASE);
+	S2.custom = phase == BN6_PHASE_CUSTOM;
+	S2.fight = phase == BN6_PHASE_FIGHT;
 	read_fight();
 	if (S2.custom) read_custom();
 	if (emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE_INIT) return;
 	S2.form = S2.beast_turns = S2.nqueue = S2.nfoes = S2.soul = S2.soul_turns = 0;
-	S2.beast = S2.synchro = S2.soul_chaos = false;
+	S2.fight = S2.beast = S2.synchro = S2.soul_chaos = false;
 }
 
 /* where at home Lan or MegaMan stands, for its next step (second_home_next) */

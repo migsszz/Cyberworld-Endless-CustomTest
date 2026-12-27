@@ -248,7 +248,7 @@ static int large_card(int x, int y, int w) {
 		return second_chip_card_large((int)chip_entry_id(S2.queue[S2.queue_at]), "", power, x, y, w);
 	}
 	if (S2.custom) under_cursor(name, sizeof name, lines, sizeof lines);
-	return second_face_card_large(face_under(), *name ? name : "MegaMan", *name ? lines : second_no_chip(S2.nqueue), x, y, w);
+	return second_face_card_large(face_under(), *name ? name : "MegaMan", *name ? lines : S2.fight ? second_no_chip(S2.nqueue) : "", x, y, w);
 }
 
 /* His buster's levels at the foot of the column, side by side, or one
@@ -316,6 +316,7 @@ void second_battle_draw(SDL_Rect b) {
 	}
 	int half = w / 2;
 	int y = hand(x, b.y + 6, half - 8);
+	if (S2.fight && !S2.nqueue) text_draw(x, y, second_no_chip(0), PET_WHITE, TEXT_LEFT);
 	int y2 = megaman(x + half + 4, b.y + 6);
 	tip(x, (y > y2 ? y : y2) + 4, w, top - 4);
 }
