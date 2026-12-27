@@ -250,11 +250,6 @@ void platform_second_screen(SecondScreen draw, SecondChanged changed);
 /* Whether there is one to show it on now: the 3DS's always, Android's
  * while a display beside the game's shows it, a test's with --second-size */
 bool platform_second_screen_there(void);
-/* The picture's size for a display of dw x dh pixels, shown at a whole
- * scale: the largest that leaves room for the panels' roomy layout (the
- * AYN Thor's 1240 x 1080 drawn at 413 x 360, the Retroid Pocket Duo's
- * 1280 x 960 at 426 x 320), or on a small one the 3DS's */
-void platform_second_fit(int dw, int dh, int *w, int *h);
 /* The size it is drawn at: as it was last, a test's as --second-size says;
  * 0 x 0 before the first picture. What a panel reads for it can depend on
  * its room. */

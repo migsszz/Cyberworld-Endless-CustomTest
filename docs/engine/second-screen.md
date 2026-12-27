@@ -19,7 +19,7 @@ there.
 
 A panel is drawn into memory at a size of its own and shown at a whole
 scale, so its letters stay crisp. `platform_second_fit`
-(`src/core/platform_second.c`) takes the largest scale that still leaves a
+(`src/core/platform_second.h`) takes the largest scale that still leaves a
 panel's larger layout its room, else the 3DS's 320 x 240:
 
 | Display | Picture | Shown at | Layout |

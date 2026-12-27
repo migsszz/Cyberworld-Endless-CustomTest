@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "platform_paint.h"
+#include "platform_second.h"
 
 static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { ++failures; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -75,6 +76,22 @@ static void paint(const char *name, int w, int h, const PaintLayer *under, const
 	}
 }
 
+/* The second screen's picture for the displays docs/engine/second-screen.md
+ * lists (The picture's size), one held upright and one smaller than the
+ * 3DS's */
+static void second_sizes(void) {
+	static const struct { int dw, dh, w, h; } as[] = {
+		{ 320, 240, 320, 240 }, { 640, 480, 320, 240 }, { 800, 480, 400, 240 }, { 1240, 1080, 413, 360 }, { 1280, 960, 426, 320 },
+		{ 960, 720, 480, 360 }, { 1024, 768, 512, 384 }, { 1280, 720, 640, 360 }, { 1920, 1080, 640, 360 }, { 1080, 1240, 360, 413 },
+		{ 1080, 2400, 360, 480 }, { 240, 160, 320, 240 },
+	};
+	for (size_t i = 0; i < sizeof as / sizeof *as; ++i) {
+		int w, h;
+		platform_second_fit(as[i].dw, as[i].dh, &w, &h);
+		CHECK(w == as[i].w && h == as[i].h, "the second screen: %dx%d drawn at %dx%d, not %dx%d", as[i].dw, as[i].dh, w, h, as[i].w, as[i].h);
+	}
+}
+
 int test_paint(void) {
 	static uint32_t c[CANVAS_W * CANVAS_H], u[UNDER_W * UNDER_H], columns[128];
 	static uint8_t rows[128];
@@ -98,5 +115,6 @@ int test_paint(void) {
 	paint("Fill over a picture smoothed too", 75, 55, &(PaintLayer){ u, UNDER_W, UNDER_H, 9, 8, 57, 37, 1, 1 }, &fill, NULL, 5);
 	paint("Stretch, whole one way", 80, 47, NULL, &(PaintLayer){ c, CANVAS_W, CANVAS_H, 0, 0, 80, 47, 6, 5 }, NULL, 4);
 	paint("a canvas past every edge", 40, 20, NULL, &(PaintLayer){ c, CANVAS_W, CANVAS_H, -7, -3, 64, 40, 0, 0 }, &grid, 2);
+	second_sizes();
 	return failures;
 }

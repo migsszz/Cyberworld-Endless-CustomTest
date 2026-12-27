@@ -84,24 +84,6 @@ static bool draw_second(uint32_t *px, int w, int h, int pitch) {
 	return drew;
 }
 
-/* The least a picture leaves the panels' roomy layout (the chip window
- * twice its size with what it holds beside it: second_chips.c), where the
- * 3DS's 320 x 240 has the close one */
-#define ROOMY_W 360
-#define ROOMY_H 320
-
-void platform_second_fit(int dw, int dh, int *w, int *h) {
-	int k = 1, small = 1;
-	while (dw / (k + 1) >= ROOMY_W && dh / (k + 1) >= ROOMY_H) ++k;
-	while (dw / (small + 1) >= SECOND_W && dh / (small + 1) >= SECOND_H) ++small;
-	/* (a display with a roomy picture at its own pixels alone, a 640 x 480
-	 * one: too fine to read, so the 3DS's at twice its size) */
-	if (k == 1) k = small;
-	*w = SDL_min(dw / k, SECOND_MAX_W);
-	*h = SDL_min(dh / k, SECOND_MAX_H);
-	if (*w < SECOND_W || *h < SECOND_H) { *w = SECOND_W; *h = SECOND_H; }
-}
-
 /* (a shot's size: the 3DS's, or an Android display's, --second-size, which
  * says there is a second screen too) */
 static int shot_w = SECOND_W, shot_h = SECOND_H;
