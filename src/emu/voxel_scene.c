@@ -15,6 +15,7 @@
 #include "director.h"
 #include "display.h"
 #include "emu.h"
+#include "emu_redraw.h"
 #include "floor_sprites.h"
 #include "frame_log.h"
 #include "gba_world.h"
@@ -413,10 +414,10 @@ int voxel_scene_hud_rows(int kind) { return emu_read8(BN6_CHATBOX) ? CHAT_TOP : 
  * (the map's whole tile map where it is found, else the frame alone);
  * false where the frame cannot be read */
 static bool scene_read(int kind, int cam_u, int cam_v) {
-	emu_read_bytes(0x06000000u, V.vram, sizeof V.vram);
-	emu_read_bytes(0x07000000u, V.oam, sizeof V.oam);
-	emu_read_bytes(0x04000000u, V.io, sizeof V.io);
-	emu_read_bytes(0x05000000u, V.pal, sizeof V.pal);
+	emu_shown_bytes(0x06000000u, V.vram, sizeof V.vram);
+	emu_shown_bytes(0x07000000u, V.oam, sizeof V.oam);
+	emu_shown_bytes(0x04000000u, V.io, sizeof V.io);
+	emu_shown_bytes(0x05000000u, V.pal, sizeof V.pal);
 	GbaWorld world;
 	GbaVideo video = { V.vram, V.oam, V.io, V.pal, kind == SCENE_BATTLE ? NULL : V.laid };
 	if (video.laid) floor_sprites(V.oam, V.io, V.laid);

@@ -310,8 +310,16 @@ int emu_draw_waits;
 unsigned emu_draw_waits_all;
 const char *emu_draw_part, *emu_draw_waited;
 
-static void (*after_frame)(void);
-void emu_after_frame(void (*step)(void)) { after_frame = step; }
+static void (*after_frame[EMU_STEPS])(void);
+void emu_after_frame(int place, void (*step)(void)) { after_frame[place] = step; }
+static void after_steps(void) {
+	for (int i = 0; i < EMU_STEPS; ++i)
+		if (after_frame[i]) after_frame[i]();
+}
+
+/* (a picture in the core's place until its next: emu_redraw.h) */
+static const uint32_t *instead;
+void emu_video_instead(const uint32_t *picture) { instead = picture; }
 
 static void wait_frame(void) {
 	if (!in_flight) return;
@@ -323,10 +331,13 @@ static void wait_frame(void) {
 	SDL_SemWait(done);
 	in_flight = false;
 	/* (a frame run without its picture left the one before it: nothing to take) */
-	if (!flight_unshown) memcpy(shown, video, sizeof shown);
+	if (!flight_unshown) {
+		memcpy(shown, video, sizeof shown);
+		instead = NULL;
+	}
 	if (!flight_unshown || flight_covered) {
 		++pictures;
-		if (after_frame) after_frame();
+		after_steps();
 	}
 }
 
@@ -425,13 +436,14 @@ void emu_frame_as(uint32_t keys, unsigned how) {
 	if ((keys & KEY_START) && !emu_video_layer_shown(0)) unshown = false;
 	if (unshown) ((struct GBA *)core->board)->video.frameskipCounter = 1;
 	run_frame(unshown);
+	if (!unshown) instead = NULL;
 	if (!unshown || ((how & EMU_FRAME_COVERED) && !behind)) {
 		++pictures;
-		if (after_frame) after_frame();
+		after_steps();
 	}
 }
 
-const uint32_t *emu_video(void) { return threaded ? shown : video; }
+const uint32_t *emu_video(void) { return instead ? instead : threaded ? shown : video; }
 const PictureInk *emu_video_inks(void) { return emu_video(); }
 
 uint32_t emu_pictures(void) { return pictures; }

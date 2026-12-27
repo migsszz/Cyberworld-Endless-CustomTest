@@ -91,7 +91,7 @@ static void enter(void) {
 	game_hooks_install();
 	music_ds_install();
 	effects_ds_install();
-	emu_video_before_frame(emu_picture_prepare);
+	emu_picture_install();
 	cinema_reset();
 	if (emu_resume_requested) {
 		emu_resume_requested = false;
@@ -147,7 +147,7 @@ static uint32_t frame_keys(void) {
 	/* (BN6's save holding the RAM masked: the player's keys as they are,
 	 * none of ours read from it, save_mask.h) */
 	if (save_masked()) return autopilot_on() ? 0 : keys_from_buttons();
-	uint32_t keys = autopilot_on() ? autopilot_keys() : capsule_keys(keys_from_buttons());
+	uint32_t keys = autopilot_on() ? autopilot_keys() : second_keys(capsule_keys(keys_from_buttons()));
 	/* (in the Net Square the run's own keys rest: docs/online/) */
 	if (online_visit_away()) return field_run(online_visit_keys(keys));
 	if (director_keynote_on()) return director_keynote_keys(keys);

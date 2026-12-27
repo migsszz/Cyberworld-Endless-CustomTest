@@ -130,6 +130,10 @@ void fill_rects(const SDL_Rect *r, int n, SDL_Color c);
  * and reading its pixels back took more than a frame there, issue #9.) */
 bool gfx_in_memory(void);
 void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
+/* ... the w x h pixels of a picture of the core's (emu_video's order,
+ * EMU_W a row), `scale` times as large, from (x, y); what nothing was drawn
+ * on (EMU_REDRAW_BARE) left as it was */
+void gfx_core_picture(const uint32_t *px, int w, int h, int x, int y, int scale);
 /* Sprites drawn from here kept inside `r` (the canvas's, or the memory's
  * while drawing into it), NULL for none again: an icon's cell */
 void gfx_clip(const SDL_Rect *r);

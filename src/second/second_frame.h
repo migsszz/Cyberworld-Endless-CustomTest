@@ -46,5 +46,7 @@ SDL_Rect second_frame_body(int w, int h);
 SDL_Rect second_frame_rest(int w, int h, const char *title, const char *where);
 /* ... its body alone, not drawn (where a panel's taps land) */
 SDL_Rect second_frame_rest_body(int w, int h);
+/* ... in a run, the place on the header's right as second_frame has it */
+SDL_Rect second_frame_run(int w, int h, const char *title);
 
 #endif

@@ -131,6 +131,7 @@ static const char *value_word(int kind) {
 		return options_word(style[display_jack()]);
 	}
 	case LINE_SCALE: return options_word((OptionsWord)(OW_AUTO + display_scale()));
+	case LINE_CHIPS: return options_word(display_chips_below() ? OW_SECOND : OW_MAIN);
 	case LINE_COLOUR: return options_word(colour_words[lcd_colour()]);
 	case LINE_BLEND: return options_word(lcd_blend() == LCD_BLEND_OFF ? OW_OFF : (OptionsWord)(OW_SIMPLE + lcd_blend() - LCD_BLEND_SIMPLE));
 	case LINE_MUSIC: return options_level_word(sound_heard_music());
@@ -169,7 +170,7 @@ static const char *line_name(int kind) {
 	static const OptionsWord names[] = { [LINE_CONTROLS] = OW_CONTROLS, [LINE_FULLSCREEN] = OW_FULLSCREEN, [LINE_SCALE] = OW_SCALE,
 		[LINE_SMOOTH] = OW_SMOOTH, [LINE_SOUND] = OW_SOUND, [LINE_MUSIC] = OW_MUSIC, [LINE_EFFECTS] = OW_EFFECTS, [LINE_FAST] = OW_FAST,
 		[LINE_VIBRATION] = OW_VIBRATION, [LINE_TRIGGERS] = OW_TRIGGERS, [LINE_COLOUR] = OW_COLOUR, [LINE_BLEND] = OW_BLEND, [LINE_LCD3X] = OW_LCD3X,
-		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_JACK] = OW_JACK,
+		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_CHIPS] = OW_CHIPS, [LINE_JACK] = OW_JACK,
 		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS };
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
@@ -184,7 +185,7 @@ void options_describe(FILE *f) {
 	static const char *const lines[] = { [LINE_CONTROLS] = "controls", [LINE_STATS] = "statistics", [LINE_UPDATE] = "update",
 		[LINE_FULLSCREEN] = "fullscreen", [LINE_SCALE] = "scale", [LINE_SMOOTH] = "smooth", [LINE_SOUND] = "sound", [LINE_MUSIC] = "music",
 		[LINE_EFFECTS] = "effects", [LINE_FAST] = "fast", [LINE_VIBRATION] = "vibration", [LINE_TRIGGERS] = "triggers", [LINE_COLOUR] = "colour",
-		[LINE_BLEND] = "blend", [LINE_LCD3X] = "lcd3x", [LINE_OUTPUT] = "output", [LINE_VOXEL] = "depth", [LINE_TILT] = "tilt", [LINE_JACK] = "jackin", [LINE_UPDATES] = "updates",
+		[LINE_BLEND] = "blend", [LINE_LCD3X] = "lcd3x", [LINE_OUTPUT] = "output", [LINE_VOXEL] = "depth", [LINE_TILT] = "tilt", [LINE_CHIPS] = "chips", [LINE_JACK] = "jackin", [LINE_UPDATES] = "updates",
 		[LINE_DISCORD] = "discord", [LINE_TOUCH] = "touch", [LINE_RUN] = "run", [LINE_REACH] = "reach", [LINE_BN5_MUSIC] = "bn5music", [LINE_OP_HUD] = "ophud", [LINE_TITLE] = "title", [LINE_SAVES] = "saves", [LINE_ROMS] = "roms" };
 	analytics_ask_describe(f);
 	news_box_describe(f);
@@ -248,6 +249,7 @@ static const char *display_note(int kind) {
 	case LINE_LCD3X: return options_word(lcd_grid() ? OW_LCD3X_ON_NOTE : OW_LCD3X_OFF_NOTE);
 	case LINE_JACK: return options_word((OptionsWord)(OW_ENDLESS_NOTE + display_jack()));
 	case LINE_TILT: return options_word(OW_TILT_NOTE);
+	case LINE_CHIPS: return options_word(display_chips_below() ? OW_CHIPS_SECOND_NOTE : OW_CHIPS_MAIN_NOTE);
 	case LINE_VOXEL:
 		if (display_has_stereo()) return options_word(display_stereo() ? OW_STEREO_ON_NOTE : OW_STEREO_OFF_NOTE);
 		return options_word(display_voxel() ? OW_VOXEL_ON_NOTE : OW_VOXEL_OFF_NOTE);

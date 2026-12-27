@@ -84,14 +84,43 @@ static bool draw_second(uint32_t *px, int w, int h, int pitch) {
 	return drew;
 }
 
-/* (a shot's size: the 3DS's, or an Android display's, --second-size) */
-#define SHOT_MAX_W (SECOND_W * 2)
-#define SHOT_MAX_H (SECOND_H * 2)
+/* The least a picture leaves the panels' roomy layout (the chip window
+ * twice its size with what it holds beside it: second_chips.c), where the
+ * 3DS's 320 x 240 has the close one */
+#define ROOMY_W 360
+#define ROOMY_H 320
+
+void platform_second_fit(int dw, int dh, int *w, int *h) {
+	int k = 1, small = 1;
+	while (dw / (k + 1) >= ROOMY_W && dh / (k + 1) >= ROOMY_H) ++k;
+	while (dw / (small + 1) >= SECOND_W && dh / (small + 1) >= SECOND_H) ++small;
+	/* (a display with a roomy picture at its own pixels alone, a 640 x 480
+	 * one: too fine to read, so the 3DS's at twice its size) */
+	if (k == 1) k = small;
+	*w = SDL_min(dw / k, SECOND_MAX_W);
+	*h = SDL_min(dh / k, SECOND_MAX_H);
+	if (*w < SECOND_W || *h < SECOND_H) { *w = SECOND_W; *h = SECOND_H; }
+}
+
+/* (a shot's size: the 3DS's, or an Android display's, --second-size, which
+ * says there is a second screen too) */
 static int shot_w = SECOND_W, shot_h = SECOND_H;
+static bool shot_sized;
 
 void platform_second_shot_size(int w, int h) {
-	shot_w = w < SECOND_W ? SECOND_W : w > SHOT_MAX_W ? SHOT_MAX_W : w;
-	shot_h = h < SECOND_H ? SECOND_H : h > SHOT_MAX_H ? SHOT_MAX_H : h;
+	shot_w = SDL_clamp(w, SECOND_W, SECOND_MAX_W);
+	shot_h = SDL_clamp(h, SECOND_H, SECOND_MAX_H);
+	shot_sized = true;
+}
+
+bool platform_second_screen_there(void) {
+#if defined(__3DS__)
+	return true;
+#elif defined(__ANDROID__)
+	return second_android_there();
+#else
+	return shot_sized;
+#endif
 }
 
 bool platform_save_second_screen(const char *path) {
@@ -130,20 +159,41 @@ void platform_second_tap_at(int x, int y, int w, int h) {
 	tap_h = h;
 }
 
+/* The finger on it, kept while it is down: x -1 none */
+static int finger_x = -1, finger_y, finger_w, finger_h;
+
+bool platform_second_finger(int *x, int *y, int *w, int *h) {
+	if (finger_x < 0) return false;
+	*x = finger_x;
+	*y = finger_y;
+	*w = finger_w;
+	*h = finger_h;
+	return true;
+}
+
+void platform_second_finger_at(int x, int y, int w, int h) {
+	if (w <= 0 || h <= 0) { w = shot_w; h = shot_h; }
+	finger_x = x < 0 || y < 0 || x >= w || y >= h ? -1 : x;
+	finger_y = y;
+	finger_w = w;
+	finger_h = h;
+}
+
 void platform_second_poll(void) {
 #if defined(__3DS__)
 	/* (the touch panel as SDL's event pump left it: a stylus let go is a
 	 * tap where it last was, the panel reading 0, 0 once it is up) */
-	static bool down;
-	static int last_x, last_y;
 	touchPosition t;
 	hidTouchRead(&t);
 	bool now = t.px || t.py;
-	if (now) { last_x = t.px; last_y = t.py; }
-	else if (down) platform_second_tap_at(last_x, last_y, SECOND_W, SECOND_H);
-	down = now;
+	if (!now && finger_x >= 0) platform_second_tap_at(finger_x, finger_y, SECOND_W, SECOND_H);
+	platform_second_finger_at(now ? t.px : -1, t.py, SECOND_W, SECOND_H);
 #elif defined(__ANDROID__)
+	/* (the finger first: Java sends the tap before it lifts it, so one let
+	 * go since is never seen lifted without its tap) */
 	int x, y, w, h;
+	if (second_android_finger(&x, &y, &w, &h)) platform_second_finger_at(x, y, w, h);
+	else finger_x = -1;
 	if (second_android_tap(&x, &y, &w, &h)) platform_second_tap_at(x, y, w, h);
 #endif
 }

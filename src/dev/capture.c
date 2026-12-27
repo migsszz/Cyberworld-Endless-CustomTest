@@ -39,7 +39,7 @@
 /* ---- scripted input and captures for headless tests ---- */
 /* A step holds buttons for some frames; one of no frames takes a picture
  * or writes the state instead (remote play). */
-typedef struct { int frames; uint32_t buttons; uint64_t pad; int key; char shot[160], second[160], state[160], dump[160], foes[64], swap[48], status[48], xrecord[32], bracket[64], chip[24], trade[40], reconnect[16], by[16], board[16], camera[8], drop[160], look[32], keynote[24]; int place[4], flags[3], stap[3], cross, folder, emote, sig, onehit; unsigned hold; bool asked, placed, flagged, battle, held, lab, ahead, home; } InputStep;
+typedef struct { int frames; uint32_t buttons; uint64_t pad; int key; char shot[160], second[160], state[160], dump[160], foes[64], swap[48], status[48], xrecord[32], bracket[64], chip[24], trade[40], reconnect[16], by[16], board[16], camera[8], drop[160], look[32], keynote[24]; int place[4], flags[3], stap[3], sfinger[3], cross, folder, emote, sig, onehit; unsigned hold; bool asked, placed, flagged, battle, held, lab, ahead, home; } InputStep;
 /* (the steps taken from the heap by the first script, as only headless
  * tests and remote play have one: a megabyte no game holds otherwise) */
 #define SCRIPT_MAX 1024
@@ -141,6 +141,11 @@ static bool text_step(const char *tok, InputStep *s) {
 	else if (!strncmp(tok, "emote ", 6)) s->emote = 1 + (int)strtol(tok + 6, NULL, 0);
 	/* (a tap on the second screen at its pixel, --second-size's or the 3DS's: the Square's palette) */
 	else if (!strncmp(tok, "stap ", 5)) s->stap[2] = sscanf(tok + 5, "%d %d", &s->stap[0], &s->stap[1]) == 2;
+	/* (... a finger put down there and held, or moved there; "sfinger off" lifts it, a stap before it its tap) */
+	else if (!strncmp(tok, "sfinger ", 8)) {
+		s->sfinger[2] = 1;
+		if (sscanf(tok + 8, "%d %d", &s->sfinger[0], &s->sfinger[1]) != 2) s->sfinger[0] = s->sfinger[1] = -1;
+	}
 	else return false;
 	return true;
 }
@@ -154,7 +159,7 @@ static bool named_step(const InputStep *s) {
 /* whether a step is one of the dev steps (no buttons, no frames of its own) */
 static bool dev_step(const InputStep *s) {
 	return s->placed || s->flagged || s->battle || s->home || s->cross || s->folder || s->sig || s->held ||
-		s->onehit || s->emote || s->stap[2] || named_step(s);
+		s->onehit || s->emote || s->stap[2] || s->sfinger[2] || named_step(s);
 }
 
 /* "30:,2:A,10:,2:RIGHT" -> steps of (frames, buttons). */
@@ -317,6 +322,7 @@ static void emu_steps(const InputStep *s) {
 	if (s->reconnect[0]) reconnect_preview(s->reconnect);
 	if (s->emote) online_chat_emote(s->emote - 1);
 	if (s->stap[2]) platform_second_tap_at(s->stap[0], s->stap[1], 0, 0);
+	if (s->sfinger[2]) platform_second_finger_at(s->sfinger[0], s->sfinger[1], 0, 0);
 }
 
 /* A file dropped on the window, as SDL says a player's: the event's path

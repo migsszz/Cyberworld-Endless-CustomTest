@@ -12,6 +12,7 @@
  * folder's draw, not an enemy's next move. */
 #include "second_battle.h"
 
+#include "bn6_custom.h"
 #include "chip_entry.h"
 
 #include <stdio.h>
@@ -28,6 +29,8 @@
 
 #define ROW_H     18                     /* a chip's line */
 #define FOE_H     16                     /* an enemy's line */
+#define CODE_W    140                    /* the least width a chip's line has its code in */
+#define TEXT_LINES 5                     /* the text beside BN6's window: the picks under it stand still from chip to chip */
 
 /* A card of words alone: its name twice as large, its lines under it */
 static void card_words(const char *name, const char *lines, int x, int y, int w) {
@@ -51,7 +54,7 @@ static void chip_row(uint16_t chip, char code, const char *power, SDL_Rect r, SD
 	fill_rect(r.x, r.y, 18, 18, PET_SLOT_EDGE);
 	second_chip_icon(chip, r.x + 1, r.y + 1);
 	text_draw(r.x + 24, r.y + 3, ci.name, c, TEXT_LEFT);
-	if (code) {
+	if (code && r.w >= CODE_W) {
 		char s[2] = { code, 0 };
 		text_draw(r.x + r.w - 64, r.y + 3, s, c, TEXT_LEFT);
 	}
@@ -156,33 +159,75 @@ static void tip(int x, int y, int w, int bottom) {
 	}
 }
 
-/* The enemies, two to a line, each in a slot: its name and HP (a Navi's
- * element before his name, as the guardian's card told it): the y they
- * start at */
-static int foes(SDL_Rect b) {
-	if (!S2.nfoes) return b.y + b.h;
-	int rows = (S2.nfoes + 1) / 2, col = (b.w - 8) / 2, y0 = b.y + b.h - 4 - rows * (FOE_H + 2);
-	for (int i = 0; i < S2.nfoes; ++i) {
-		int x = b.x + 4 + (i % 2) * col, y = y0 + (i / 2) * (FOE_H + 2);
-		second_slot(x, y, col - 2, FOE_H);
-		char name[ROM_NAME], hp[16];
-		enemy_name(S2.foe[i].name, name, sizeof name);
-		snprintf(hp, sizeof hp, "%d", S2.foe[i].hp);
-		text_draw(x + col - 6, y + 2, hp, S2.foe[i].hp * 4 <= S2.foe[i].max_hp ? PET_GOLD : PET_WHITE, TEXT_RIGHT);
-		/* (BN6's elements 1-4, Heat to Wood: its icons' 0-3) */
-		int el = S2.foe[i].element;
-		if (S2.foe[i].name > 0xFF && el >= 1 && el <= 4) {
-			second_element_icon(el - 1, x + 2, y);
-			x += 18;
-		}
-		text_draw(x + 4, y + 2, name, PET_WHITE, TEXT_LEFT);
+/* one enemy's slot, `w` wide from (x, y): its name and HP (a Navi's
+ * element before his name, as the guardian's card told it), and under them
+ * how much of it is left */
+static void foe(int i, int x, int y, int w) {
+	int most = S2.foe[i].max_hp, left = S2.foe[i].hp, el = S2.foe[i].element;
+	bool low = left * 4 <= most;
+	second_slot(x, y, w, FOE_H);
+	if (most > 0) fill_rect(x + 1, y + FOE_H - 2, (w - 2) * SDL_min(left, most) / most, 1, low ? PET_GOLD : PET_LINE);
+	char name[ROM_NAME], hp[16];
+	enemy_name(S2.foe[i].name, name, sizeof name);
+	snprintf(hp, sizeof hp, "%d", left);
+	text_draw(x + w - 4, y + 2, hp, low ? PET_GOLD : PET_WHITE, TEXT_RIGHT);
+	/* (BN6's elements 1-4, Heat to Wood: its icons' 0-3) */
+	if (S2.foe[i].name > 0xFF && el >= 1 && el <= 4) {
+		second_element_icon(el - 1, x + 2, y);
+		x += 18;
 	}
+	text_draw(x + 4, y + 2, name, PET_WHITE, TEXT_LEFT);
+}
+
+int second_battle_foes(SDL_Rect b, int across) {
+	int rows = (S2.nfoes + across - 1) / across, col = b.w / across, y0 = b.y + b.h - rows * (FOE_H + 2);
+	for (int i = 0; i < S2.nfoes; ++i) foe(i, b.x + (i % across) * col, y0 + (i / across) * (FOE_H + 2), col - (across > 1 ? 2 : 0));
 	return y0;
+}
+
+/* What BN6's cursor is on, in words: `name` empty for a chip, whose window has it */
+static void under_cursor(char *name, size_t nn, char *lines, size_t n) {
+	*name = *lines = 0;
+	switch (S2.card) {
+	case CARD_CHIP: chip_desc((int)chip_entry_id(S2.hand[S2.cursor]), lines, n); break;
+	case CARD_CROSS:
+		snprintf(name, nn, "%s", powers_cross_name(S2.cross_under));
+		second_cross_lines(S2.cross_under, lines, n);
+		break;
+	case CARD_BEAST:
+		snprintf(name, nn, "Beast Out");
+		second_beast_lines(S2.beast_turns, lines, n);
+		break;
+	case CARD_UNITE: second_unite_lines(&S2, name, nn, lines, n); break;
+	case CARD_BUTTON:
+		snprintf(name, nn, "Chip button");
+		second_button_lines(&S2, lines, n);
+		break;
+	case CARD_PICKS: break;
+	}
+}
+
+void second_battle_side(SDL_Rect b) {
+	char name[ROM_NAME], lines[200];
+	int y = b.y, bottom = b.y + b.h, rows = 16 + BN6_CUSTOM_PICKS_MOST * ROW_H;
+	under_cursor(name, sizeof name, lines, sizeof lines);
+	if (*name) text_draw(b.x, y, name, PET_GOLD, TEXT_LEFT);
+	second_wrapped(lines, b.x, y + (*name ? SECOND_LINE_H + 1 : 0), b.w, TEXT_LINES - (*name != 0), PET_WHITE);
+	y += TEXT_LINES * SECOND_LINE_H + 6;
+	if (y + rows <= bottom) {
+		card_picks(b.x, y, b.w);
+		y += rows + 6;
+	} else {
+		picks_row(b.x, y);
+		y += ROW_H + 6;
+	}
+	if (y + 2 * SECOND_LINE_H <= bottom) y = megaman(b.x, y);
+	tip(b.x, y + 4, b.w, bottom);
 }
 
 void second_battle_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
-	int x = b.x + 6, w = b.w - 12, top = foes(b);
+	int x = b.x + 6, w = b.w - 12, top = second_battle_foes((SDL_Rect){ b.x + 4, b.y, b.w - 8, b.h - 4 }, 2);
 	if (S2.custom) {
 		custom(x, b.y + 6, w);
 		return;

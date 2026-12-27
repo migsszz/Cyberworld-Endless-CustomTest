@@ -35,10 +35,11 @@ import java.util.List;
  * draws it every fifth frame (second_android.c) into pixels this copies
  * into a Bitmap; a Presentation on that display shows it at a whole scale,
  * black round it. The Presentation never takes focus: the game's keys,
- * Back and touch controls stay on the game's screen. A finger let go on
- * the picture is handed to the game at its pixel, as the 3DS's bottom
- * screen's stylus is (the Net Square's palette, issue #178); elsewhere
- * the game has no use for one.
+ * Back and touch controls stay on the game's screen. A finger on the
+ * picture is handed to the game at its pixel, and a tap as it is let go,
+ * as the 3DS's bottom screen's stylus is (the Net Square's palette, issue
+ * #178, and the chip window: custom_touch.c); elsewhere the game has no
+ * use for one.
  */
 final class SecondScreen {
     private static final String TAG = RomLook.TAG;
@@ -317,16 +318,20 @@ final class SecondScreen {
             c.drawBitmap(b, null, to, k >= 1 ? sharp : soft);
         }
 
-        /* a finger let go on the picture: its pixel in the game's picture, by onDraw's placement */
+        /* the finger's pixel in the game's picture, by onDraw's placement, while it is down; a tap
+         * where it is let go, handed over before it is lifted (second_android.c reads them so) */
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
-            performClick();
+            int act = e.getActionMasked();
+            boolean up = act == MotionEvent.ACTION_UP;
+            if (up) performClick();
             Bitmap b = picture;
-            if (b == null || dark || to.width() <= 0 || to.height() <= 0) return true;
-            int x = (int) ((e.getX() - to.left) * b.getWidth() / to.width());
-            int y = (int) ((e.getY() - to.top) * b.getHeight() / to.height());
-            if (x >= 0 && y >= 0 && x < b.getWidth() && y < b.getHeight()) nativeTap(x, y);
+            boolean on = b != null && !dark && to.contains((int) e.getX(), (int) e.getY());
+            int x = on ? (int) (e.getX() - to.left) * b.getWidth() / to.width() : -1;
+            int y = on ? (int) (e.getY() - to.top) * b.getHeight() / to.height() : -1;
+            if (up && on) nativeTap(x, y);
+            if (up || act == MotionEvent.ACTION_CANCEL) nativeFinger(-1, -1);
+            else nativeFinger(x, y);
             return true;
         }
 
@@ -340,4 +345,5 @@ final class SecondScreen {
     private static native void nativeDisplay(int w, int h);
     private static native void nativeCopied();
     private static native void nativeTap(int x, int y);
+    private static native void nativeFinger(int x, int y);
 }

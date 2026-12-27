@@ -98,6 +98,12 @@ SDL_Rect second_frame_rest(int w, int h, const char *title, const char *where) {
 	return body;
 }
 
+SDL_Rect second_frame_run(int w, int h, const char *title) {
+	SDL_Rect body = frame(w, h, title, 0, HEAD_H + 6);
+	place(w, S2.area, S2.layer);
+	return body;
+}
+
 int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most) {
 	int n = 0;
 	char line[SECOND_WRAP] = "";

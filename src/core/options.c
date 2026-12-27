@@ -51,6 +51,7 @@ int options_lines(int kinds[LINES_MAX]) {
 		if (display_has_lcd3x()) kinds[n++] = LINE_LCD3X;
 		if (display_has_voxel() || display_has_stereo()) kinds[n++] = LINE_VOXEL;
 		if (display_has_tilt()) kinds[n++] = LINE_TILT;
+		if (display_has_chips_below()) kinds[n++] = LINE_CHIPS;
 		kinds[n++] = LINE_JACK;
 	} else {
 		if (update_line_shown()) kinds[n++] = LINE_UPDATE;
@@ -317,6 +318,7 @@ static void turn(int kind, int dir) {
 	case LINE_LCD3X: display_lcd3x_keep(!lcd_grid()); break;
 	case LINE_VOXEL: display_voxel_keep(!display_voxel() && !display_stereo()); break;
 	case LINE_TILT: display_tilt_keep(!display_tilt()); break;
+	case LINE_CHIPS: display_chips_below_keep(!display_chips_below()); break;
 	case LINE_JACK: display_jack_keep((JackStyle)((display_jack() + (dir < 0 ? JACK_COUNT - 1 : 1)) % JACK_COUNT)); break;
 	case LINE_MUSIC:
 	case LINE_EFFECTS: heard_keep(kind, level_next(kind == LINE_MUSIC ? sound_heard_music() : sound_heard_effects(), dir)); break;
@@ -341,6 +343,7 @@ static void defaults(void) {
 		if (display_has_lcd3x() && lcd_grid()) display_lcd3x_keep(false);
 		if ((display_voxel() || display_stereo()) != display_depth_default()) display_voxel_keep(display_depth_default());
 		if (display_tilt()) display_tilt_keep(false);
+		if (display_chips_below()) display_chips_below_keep(false);
 		if (display_jack() != JACK_ENDLESS) display_jack_keep(JACK_ENDLESS);
 	} else if (O.page == PAGE_AUDIO) {
 		if (sound_heard_music() != SOUND_LEVELS) heard_keep(LINE_MUSIC, SOUND_LEVELS);

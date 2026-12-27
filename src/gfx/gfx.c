@@ -8,6 +8,8 @@
 #include "bn6_chips.h"
 #include "bn6_expression.h"
 #include "chips.h"
+#include "emu.h"
+#include "emu_redraw.h"
 #include "gfx_raw.h"
 #include "lean.h"
 #include "platform.h"
@@ -634,6 +636,15 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch) {
 	gfx_raw.w = w;
 	gfx_raw.h = h;
 	gfx_raw.stride = pitch / 4;
+}
+
+void gfx_core_picture(const uint32_t *px, int w, int h, int x, int y, int scale) {
+	for (int j = 0; gfx_raw.px && j < h * scale && y + j < gfx_raw.h; ++j) {
+		const uint32_t *row = px + j / scale * EMU_W;
+		uint32_t *out = gfx_raw.px + (y + j) * gfx_raw.stride + x;
+		for (int i = 0; i < w * scale && x + i < gfx_raw.w; ++i)
+			if (!EMU_REDRAW_BARE(row[i / scale])) out[i] = SDL_Swap32(row[i / scale]) | 0xFF;
+	}
 }
 
 static void raw_fill(int x, int y, int w, int h, SDL_Color c) {

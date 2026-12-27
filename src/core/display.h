@@ -68,6 +68,12 @@ bool display_stereo(void);
 bool display_has_tilt(void);
 bool display_tilt(void);
 void display_tilt_keep(bool on);
+/* Options' Chip select (settings.ini's chip_select): the chip window of a
+ * battle on the second screen, where there is one, or over the field as on
+ * a GBA, as it comes (custom_below.h) */
+bool display_has_chips_below(void);
+bool display_chips_below(void);
+void display_chips_below_keep(bool on);
 
 typedef enum { JACK_ENDLESS, JACK_BN6, JACK_BN5, JACK_BN4, JACK_COUNT } JackStyle;
 JackStyle display_jack(void);

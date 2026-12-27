@@ -60,7 +60,7 @@ void pet_menu_frame(void);
 /* Before each frame of the game: BG0 drawn off on the frames the map's
  * field is kept from, so the map's name label is not in the field under
  * the menu, and in a film's take the upper left corner without the HP or
- * the PET's icon (pet_menu_frame.c); called by emu_picture_prepare */
+ * the PET's icon (pet_menu_frame.c); called by emu_picture.c */
 void pet_menu_label(void);
 /* Whether the map's picture was kept for the menu to stand on */
 bool pet_menu_field_kept(void);
