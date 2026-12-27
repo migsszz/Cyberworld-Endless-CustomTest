@@ -29,6 +29,10 @@
 
 /* ---- effects ---- */
 
+/* The software view of the battle stage needs mGBA's layer tags and
+ * the full-colour canvas. gpSP supplies neither. */
+#define LEAN_NO_BATTLE_TILT (LEAN_LEVEL >= 2)
+
 /* half the motes, bubbles, streaks and light bands of the garden's games
  * and the Virus evolutions, and a guardian's shadow in two steps */
 #define LEAN_FEW_SPARKS (LEAN_LEVEL >= 1)

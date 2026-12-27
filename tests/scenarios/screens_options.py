@@ -15,7 +15,7 @@ def line(page, name):
     return [
         ('repeat', 'press SELECT; wait 40', 'screen~options', 3),
         ('repeat', 'press R; wait 20', f'screen=options-{page}', 3),
-        ('repeat', 'press DOWN; wait 6', f'line={name}', 8),
+        ('repeat', 'press DOWN; wait 6', f'line={name}', 10),
     ]
 
 
@@ -43,6 +43,8 @@ LINES = [
     ('display', 'blend', 'Off', 'press RIGHT', 'Simple'),
     ('display', 'lcd3x', 'Off', 'press A', 'On'),
     ('display', 'depth', 'Off', 'press RIGHT', 'On'),
+    ('display', 'tilt', 'Off', 'press A', 'On'),
+    ('display', 'jackin', 'Endless', 'press LEFT', 'BN4'),
     ('audio', 'music', '10', 'press LEFT; wait 6; press LEFT; wait 6; press LEFT', '7'),
     ('audio', 'effects', '10', 'press A', 'Off'),               # (A from the loudest: round to Off)
     ('audio', 'output', 'Speakers', 'press RIGHT', 'Headphones'),
@@ -55,6 +57,14 @@ LINES = [
 
 MANY = {
     **{f'{name}-kept': dict(START=TITLE, STEPS=kept(page, name, came, press, value)) for page, name, came, press, value in LINES},
+    'display-reset': dict(START=TITLE, STEPS=[
+        *line('display', 'tilt'), ('do', 'press RIGHT; wait 6'),
+        *line('display', 'jackin'), ('do', 'press LEFT; wait 6; press START; wait 6; press B; wait 6'),
+        ('expect', 'value=BN4'),
+        ('do', 'press START; wait 6; press LEFT; wait 6; press A; wait 6'),
+        ('expect', 'value=Endless'),
+        *line('display', 'tilt'), ('expect', 'value=Off'),
+    ]),
     # a controller's line (a virtual one, --pad): Vibration
     'vibration-kept': dict(START=TITLE + ' --pad xbox', STEPS=kept('audio', 'vibration', 'Medium', 'press RIGHT', 'Strong', TITLE + ' --pad xbox')),
     # the levels stop at their ends by Left and Right: no leap from silence to the loudest

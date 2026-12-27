@@ -64,6 +64,14 @@ bool display_film_bare(void);
  * The 3DS's alone. */
 bool display_has_stereo(void);
 bool display_stereo(void);
+/* The centre view of the 3DS battle stage on a single screen. */
+bool display_has_tilt(void);
+bool display_tilt(void);
+void display_tilt_keep(bool on);
+
+typedef enum { JACK_ENDLESS, JACK_BN6, JACK_BN5, JACK_BN4, JACK_COUNT } JackStyle;
+JackStyle display_jack(void);
+void display_jack_keep(JackStyle style);
 /* The line's own default: on where it is the 3DS's 3D depth, off for depth lighting */
 bool display_depth_default(void);
 /* ... and its key in settings.ini: depth_3d on the 3DS, depth_lighting elsewhere */

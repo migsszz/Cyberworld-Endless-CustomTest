@@ -155,6 +155,24 @@ never in a kept file.
 | Rows `0x1B1` to `0x1D4` of `BN5_DS_SONGS` | Empty in the prepared view, whose last row is effect `0x1A2`. GBA song N gets row `0x1B0` + N, with `0x1C3` for ACDC Area's `0x13`. | `--bn5-music gba --render-song x0/0x1C3:20:PATH`, or `python3 tools/mp2k_verify.py x0/13` against the cartridge playing it. |
 | From `rom_ds_music_end` to `BN5_DS_SEQ_END` | Zeroes after the DS's sequences and tables, 356,800 bytes on A5TE. Team Colonel's 35 songs take 264,788 of them, what they share laid out once. The PSP's page allocator leaves the whole span to `BN5_DS_SEQ_END` alone. | Compare the end of the last song laid out with `BN5_DS_SEQ_END`. A song that doesn't fit turns the GBA's music down as a whole. |
 
+## Jack-in
+
+In Double Team DS USA, the ARM9 table at file offset `0x15DE04`
+names 17 sets of three files. Find `b_plug00.clt` in the file
+name table (`BN5_DS_FNT` and `BN5_DS_FNT_SIZE`, header words at
+`0x40` and `0x44`). It is file 1790 in USA. Use its number and
+the next 50 entries of `BN5_DS_FAT` to read the sequence, from
+`0x990600` to `0xA62E9C` exclusive in USA.
+
+Each set has 256 BGR555 colours, plain 8-bit tiles despite the
+`_pix_lz.bin` suffix, and an LZ map of 32 by 24 cells. Tile 1 starts
+at byte zero. The first map runs from 1 to 768. Repeated cells in
+frame 6 select the solid white tile 97, a visible check at the centre.
+The [jack-in](../world/home/jack-in.md#choosing-the-animation) takes
+the middle 30 by 20 cells and spaces the 17 pictures over Gregar's
+tunnel. Checked in `home-jackin/bn5-ds` and in full frames. The
+Japanese file order is **assumed**.
+
 ## The DS sound test
 
 Only the developer's `--rom-content` check plays these clips.

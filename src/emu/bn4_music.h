@@ -28,6 +28,9 @@
 #define BN4_BATTLE_LOST       0x08007252u /* ... its step 3, a battle lost (its count of losses kept): for the modes from 0x46 */
 #define BN4_SONG_DEFEAT       0x19        /* ... this */
 #define BN4_SONG_TUTORIAL     0x21        /* the story battles 0-2 and 7's (BN4_STORY_BATTLES; modes 0x40-0x43, Mettaurs) */
+/* The four tile streams following four palettes (docs/rom/bn4.md).
+ * Search up to one page either side for other editions. */
+#define BN4_JACK_TILES        0x6A04BCu
 #define BN4_MODE_JACK_IN      0x0C        /* the main mode of a jack-in's tunnel (its step in 0x0200A140): its first step (0x080298E0) */
 #define BN4_SONG_JACK_IN      0x0E        /* ... plays this */
 #define BN4_MODE_TITLE        0x00        /* the title's main mode (0x14 goes back to it); its start (0x08025424) begins song 0x00 by */

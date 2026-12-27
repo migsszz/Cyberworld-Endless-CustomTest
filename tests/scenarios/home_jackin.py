@@ -4,7 +4,7 @@ MegaMan to Lan's HP, and R away from it has him say where the PC is; in
 Lan's HP the pink pad leads to the first layer, walked onto from the
 corridor, from its left rim and stood on its pink middle (BN6's trigger
 stops short of the pad's art, sessions 74 and 75). What is seen on the
-way is ours (docs/world/home/jack-in.md)."""
+way follows the Display choice (docs/world/home/jack-in.md)."""
 
 ROOM = 'room'
 FREE = ('until', 'held=none', 600)
@@ -28,7 +28,24 @@ def pad(steps, guards):
     return dict(GUARDS=guards, START=ROOM, STEPS=JACK_IN + [('expect', 'portals=on 1 back 0'), ('do', steps)] + ARRIVED)
 
 
+def tunnel(style, turns, needs=('bn4', 'bn5')):
+    """Choose on Display, relaunch and play the whole transition, including the handoff."""
+    return dict(START='--scene title --dev settings', NEEDS=needs, STEPS=[
+        ('do', 'wait 60; press SELECT; wait 40; press UP; wait 10'),
+        ('expect', 'line=jackin'),
+        ('do', 'press RIGHT; wait 8; ' * turns + 'press B; wait 20'),
+        ('restart', 'room --dev settings'), JACK_IN[0],
+        ('until', 'jackin>65', 600), ('expect', f'jackinstyle={style}'),
+        ('expect', 'jackinfloors=0'),
+        ('until', "place=Lan's HP", 900), ('expect', 'jackinstyle=none'),
+    ])
+
+
 MANY = {
+    'bn6': tunnel('bn6', 1),
+    'bn5-ds': tunnel('bn5', 2),
+    'bn4': tunnel('bn4', 3),
+    'guest-unavailable': tunnel('bn6', 2, ()),
     'pc-on-its-cells': dict(
         GUARDS="R on the PC's cells in Lan's room: BN6's jack-in to Lan's HP, MegaMan on its blue pad, one portal lit, the first layer ahead.",
         START=ROOM,
@@ -61,6 +78,7 @@ MANY = {
             ('expect', 'jackin=0'),
             ('do', 'place -40 -8 7; wait 10; press R; wait 40'),
             ('until', 'jackin>100', 600),
+            ('expect', 'jackinstyle=endless'),
             ('expect', 'jackinfloors=1'),       # (the great hole: a first run has won no act to fall past)
             ('until', "place=Lan's HP", 900),
             ('expect', 'jackin=0'),

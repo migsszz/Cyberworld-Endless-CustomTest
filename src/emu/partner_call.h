@@ -14,6 +14,7 @@ bool partner_call_install(void);
 int partner_call_out(void);
 void partner_call_share(int slot, unsigned seat, uint16_t hp);
 bool partner_call_take(int slot, unsigned seat);
-void partner_call_begin(int chip, int hp);
+void partner_call_begin(int chip, int hp, bool equipped);
+void partner_call_end(void);
 PartnerResult partner_call_result(void);
 #endif

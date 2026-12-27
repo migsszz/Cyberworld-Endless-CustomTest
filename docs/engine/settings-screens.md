@@ -273,6 +273,16 @@ shows its impact. Built so ([The PET's screens](ui.md), Ours):
   side read below the rest's finish), the Display page's notes cut to
   fit.
 
+## Field and jack-in choices
+
+[Battle tilt](stereo.md#battle-tilt-on-a-single-screen) shows the
+whole field in the sample so both far corners are visible. The note
+says what changes on the field. The 3DS keeps its existing depth row.
+[Jack-in](../world/home/jack-in.md#choosing-the-animation) selects
+the picture for the next throw. Both choices are saved immediately.
+The `screens-options/display-reset` scenario checks cancelling and
+confirming a reset of the two rows.
+
 ## Return to title
 
 In a run, the Game page's last line is Return to title (`LINE_TITLE`,

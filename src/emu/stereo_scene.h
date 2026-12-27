@@ -30,6 +30,14 @@ int stereo_scene_sky(void);
 /* Whether the frame uses battle perspective. */
 bool stereo_scene_battle(void);
 void stereo_scene_battle_floor(const uint32_t *px, const uint32_t *tags);
+#else
+#include "gba_layers.h"
+/* The preview core's own stage. The caller frees *space on close. */
+struct Stereo;
+const uint32_t *stereo_scene_sample(struct Stereo **space, const GbaVideo *video, const uint32_t *frame);
+/* True when a single screen takes the projected battle picture.
+ * hud marks unlit pixels when depth lighting is active, otherwise NULL. */
+bool stereo_scene_tilt(uint32_t *frame, const uint8_t *hud);
 #endif
 
 #endif

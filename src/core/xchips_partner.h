@@ -34,6 +34,9 @@ PartnerBlow partner_blow(int ai, int form);
  * the front, as BN6's V2, SP and Rare2 do (BN6_WINDBOX_BLOWS), where the
  * others push them back. */
 int partner_wind(int form);
+/* An equipped partner boosts the base power of its family's attack chips. */
+int partner_percent(int form);
+int partner_power(int form, int base);
 static inline bool partner_pulls(int form) { return form & 1; }
 
 static inline int partner_mb(int form) {

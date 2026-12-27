@@ -128,6 +128,16 @@ static const char *const words[] = {
 	"BN5 music",   /* OW_BN5_MUSIC */
 	"BN5's songs as Double Team DS plays them",   /* OW_BN5_DS_NOTE */
 	"BN5's songs as its GBA versions play them",   /* OW_BN5_GBA_NOTE */
+	"Battle tilt",   /* OW_TILT */
+	"Back rows look smaller.",   /* OW_TILT_NOTE */
+	"Jack-in",   /* OW_JACK */
+	"Endless",   /* OW_ENDLESS */
+	"BN5 DS",   /* OW_BN5 */
+	"BN4",   /* OW_BN4 */
+	"Dive past the areas you cleared",   /* OW_ENDLESS_NOTE */
+	"Take the tunnel from BN6",   /* OW_BN6_NOTE */
+	"Take the tunnel from BN5 DS",   /* OW_BN5_NOTE */
+	"Take the tunnel from BN4",   /* OW_BN4_NOTE */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 
@@ -283,6 +293,15 @@ const char *options_lcd3x_note(void) {
 		"# screen's own pixels: each of the game's pixels striped red, green and\n"
 		"# blue, a dark line through each row, the picture darker for it. Not on\n"
 		"# the 3DS. Options' Display changes it too.\n";
+}
+
+const char *options_jack_note(void) {
+	return "\n# jack_in selects the animation on the way into the Net.\n"
+		"# Choose endless, bn6, bn5 (Double Team DS) or bn4.\n";
+}
+
+const char *options_tilt_note(void) {
+	return "\n# battle_tilt = on tilts the field back so distant rows look smaller.\n";
 }
 
 const char *options_voxel_note(void) {

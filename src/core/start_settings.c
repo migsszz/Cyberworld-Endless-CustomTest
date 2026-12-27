@@ -61,6 +61,8 @@ void settings_load(const char *path) {
 			options_output_note(), options_music_note(), SOUND_LEVELS, options_effects_note(), SOUND_LEVELS,
 			options_fast_note(), fast_speed_word(FAST_DEFAULT), options_fast_music_note(), options_run_note(), run_word(false), options_reach_note(), reach_word(false), options_realop_hud_note(), realop_hud_word(false), options_vibration_note(), feel_level_word(FEEL_DEFAULT), options_triggers_note(),
 			options_colour_note(), options_blend_note(), options_lcd3x_note(), options_voxel_note(), display_depth_key(), display_depth_default() ? "on" : "off");
+		if (display_has_tilt()) fprintf(f, "%sbattle_tilt = off\n", options_tilt_note());
+		fprintf(f, "%sjack_in = endless\n", options_jack_note());
 		fclose(f);
 		platform_persist();
 		return;

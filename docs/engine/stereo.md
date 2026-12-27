@@ -48,6 +48,27 @@ screen shows the left eye alone and nothing is sorted. Off, the screen is
 not in 3D and the slider does nothing. Its notes: "The 3D slider sets the
 world's depth" and "The picture flat, as BN6 draws it".
 
+## Battle tilt on a single screen
+
+In **Options > Display**, Battle tilt starts off. With it on, the
+back rows look smaller. The field narrows toward the back, the fighters
+stand upright over their shadows and the player's HP and Custom gauge
+stay in place. Enemy HP follows the fighter at native pixel size to
+keep every digit readable. The Custom controls and menus stay flat.
+Walking keeps its regular view.
+
+The setting `battle_tilt` selects one centred view of the
+[battle stage](#battle-floor-perspective-tilt) at the same perspective
+as full depth on the 3DS. Both eye shift and separation are zero.
+[Depth lighting](voxel.md) can light the picture before projection.
+A frame without a recognised stage stays flat. The Display preview
+reads its own core's floor and sprites, separate from the paused game.
+
+The 3DS omits the row and ignores a copied `battle_tilt` setting,
+including with 3D depth off. The hardware slider keeps its existing
+role. The PSP's gpSP canvas lacks the layer tags needed to separate
+the field and actors, so it leaves out this effect.
+
 ## What goes where
 
 Nothing comes out of the screen: the picture goes back into it, so the

@@ -99,6 +99,21 @@ void den_team_note(char *s, size_t n) {
 	}
 }
 
+/* Name each affected chip in turn. Keep the Pack and resting warnings
+ * ahead of the bonus, and keep the code's preview in place. */
+static const char *team_tag(const char *fallback) {
+	const PartnerTrip *t = &partner_run()->family[den.ai];
+	if (!den.place.in_use || (t->forms && !t->hp) || save_slot_weekly()) return fallback;
+	PartnerDrop drops[PARTNER_FORMS];
+	int count = chips_call_attacks(den.ai, drops);
+	if (!count) return fallback;
+	char name[ROM_NAME] = "";
+	static char tag[ROM_NAME + 10];
+	chips_name(drops[(den.ticks / 90) % count].chip, name, sizeof name);
+	snprintf(tag, sizeof tag, "%s +%d%%", name, partner_percent(partner_form_now(den.ai)));
+	return tag;
+}
+
 static const char *team(char *s, size_t n) {
 	char call[32];
 	xchips_text_call(call, sizeof call, den.ai, partner_form_now(den.ai));
@@ -121,7 +136,7 @@ const char *den_note(char *line, size_t n, const PartnerTrip *t, const PartnerHi
 	int game = den_host_index(den.ai);
 	if (den.action == DEN_STORY) { journal(line, n, t, h); title = h->runs ? "DEN RECORD" : "THIS RUN"; }
 	else if (den.action == DEN_TEAM) {
-		title = team(line, n);
+		title = team_tag(team(line, n));
 	} else if (den.action == DEN_GROW) {
 		title = partner_goal(line, n);
 	} else if (game >= 0) {

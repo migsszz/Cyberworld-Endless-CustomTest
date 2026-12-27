@@ -1,0 +1,8 @@
+{
+  "feature": "Double Team DS as a BN5 source",
+  "date": "2026-12-27",
+  "name": "The plug maps",
+  "result": "US file 1790 starts 17 triples. The first map names tiles 1 to 768. On frame 6 tile 97 is solid white, while tile 98 makes a checkerboard at the centre.",
+  "meaning": "Read the name table bounded by BN5_DS_FNT_SIZE and subtract one from each tile number. Checked in home-jackin/bn5-ds.",
+  "link": "../rom/bn5-ds.md"
+}
