@@ -118,6 +118,7 @@ typedef struct {
 	int unite_soul;               /* ... UNITE where the emblem stands (BN6_SOUL_SLOT): the Soul the last pick lights (BN5's 7-12), 0 none */
 	bool unite_chaos;             /* ... its Chaos Unison */
 	int unite_state;              /* ... 0 lit, 1 grey, 2 chosen (BN6_ELEMENT_STATE) */
+	int buster[3];                /* MegaMan's buster: its Attack, Speed and Charge levels, 1-5 */
 	int form;                     /* MegaMan's Cross or Beast Out (BN6_BATTLE_FORM) */
 	int soul, soul_turns;         /* ... the Soul he is united with (BN5's 7-12; souls.h), 0 none, and its turns left */
 	bool soul_chaos;              /* ... its Chaos Unison */

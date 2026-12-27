@@ -249,6 +249,8 @@ static void raw_text(int x, int y, const char *s, SDL_Color c, int scale) {
 	 * colour; every texel drawn is opaque) */
 	unsigned sa = c.a;
 	if (!sa) return;
+	gfx_raw_place(&x, &y);
+	scale *= gfx_raw.mul;
 	unsigned tone[2][3] = { { c.r, c.g, c.b }, { 0x18 * c.r / 255u, 0x20 * c.g / 255u, 0x40 * c.b / 255u } };
 	if (sa < 255)
 		for (int k = 0; k < 2; ++k)

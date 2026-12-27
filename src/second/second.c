@@ -113,10 +113,14 @@ void second_update(void) {
 	snprintf(S2.layer, sizeof S2.layer, "%s", S2.town ? "" : director_layer_label(run_reached()));
 	snprintf(S2.area, sizeof S2.area, "%s", S2.town ? director_place_name() : guardian_area_in_text(run.biome, run.side_kind));
 	Panel p = panel_for(c);
+	/* (a large display's map and battle have the request held too) */
+	int w, h;
+	platform_second_size(&w, &h);
+	bool large = second_large(second_frame_body(w, h));
 	if (p == PANEL_FOLDER) second_read_folder();
 	if (p == PANEL_BATTLE || p == PANEL_CHIPS) second_read_battle();
 	if (p == PANEL_NAVICUST) second_read_navicust();
-	if (p == PANEL_HOME) second_read_home();
+	if (p == PANEL_HOME || (large && (p == PANEL_MAP || p == PANEL_BATTLE))) second_read_home();
 	if (p == PANEL_STATUS) second_read_status();
 	if (p == PANEL_LIBRARY) second_read_library();
 	if (p == PANEL_FORMS) second_read_forms();
@@ -231,7 +235,7 @@ bool second_draw(int w, int h) {
 	else if (panel == PANEL_TRADER) second_trader_draw(body);
 	else {
 		/* (a dive's crew's rows over the layer's map: second_crew.h) */
-		SDL_Rect map = second_crew_draw(body);
+		SDL_Rect map = second_map_foot(second_crew_draw(body));
 		director_draw_layer_map(map.x, map.y, map.w, map.h);
 	}
 	return true;

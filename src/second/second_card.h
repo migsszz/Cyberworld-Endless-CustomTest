@@ -1,5 +1,5 @@
-/* Cards the second screen's panels share (second_card.c): a chip's and a
- * NaviCust program's shape. */
+/* Cards the second screen's panels share (second_card.c): a chip's, a
+ * face's and a NaviCust program's shape. */
 #ifndef CW_SECOND_CARD_H
 #define CW_SECOND_CARD_H
 
@@ -15,6 +15,20 @@ void second_chip_card(uint16_t e, int x, int y, int w);
 /* ... the Library's: chip `chip` with the codes it comes in (its record's),
  * or for 0 a number never seen, BN6's "??" and a blank card */
 void second_library_card(int chip, int x, int y, int w);
+/* On a display with the room (second_large), a chip's picture three times as
+ * large from (x, y) in a frame of its rank's colour, SECOND_LARGE_W wide,
+ * and beside it, to x + w, its name, `codes` ("" none) and element, `power`
+ * as the caller writes it, and its text: the y under them, the same for
+ * every chip */
+#define SECOND_LARGE_W (56 * 3 + 4)
+#define SECOND_LARGE_H (48 * 3 + 4)
+int second_chip_card_large(int chip, const char *codes, const char *power, int x, int y, int w);
+/* ... `face` (a mugshot, FACE_NONE an empty frame) in the picture's place,
+ * `name` and `lines` in the chip's */
+int second_face_card_large(int face, const char *name, const char *lines, int x, int y, int w);
+/* The colour a chip of `rank` (second_art.h) is framed in, as BN5 DS frames
+ * its chips' pictures */
+SDL_Color second_rank_colour(int rank);
 /* A program's shape on its own 7 x 7 grid in its colour, from (x, y),
  * SECOND_SHAPE_W square */
 #define SECOND_SHAPE_CELL 8

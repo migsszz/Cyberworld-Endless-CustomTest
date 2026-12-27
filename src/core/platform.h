@@ -255,6 +255,10 @@ bool platform_second_screen_there(void);
  * AYN Thor's 1240 x 1080 drawn at 413 x 360, the Retroid Pocket Duo's
  * 1280 x 960 at 426 x 320), or on a small one the 3DS's */
 void platform_second_fit(int dw, int dh, int *w, int *h);
+/* The size it is drawn at: as it was last, a test's as --second-size says;
+ * 0 x 0 before the first picture. What a panel reads for it can depend on
+ * its room. */
+void platform_second_size(int *w, int *h);
 /* Whether the memory the second screen draws into now still holds the
  * last picture drawn there (the 3DS's bottom screen's): what did not
  * change need not be drawn again */

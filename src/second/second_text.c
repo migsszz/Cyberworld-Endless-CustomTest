@@ -115,6 +115,18 @@ int second_state_lines(const SecondState *s, SecondStateLine *out, int most) {
 	return k;
 }
 
+int second_buster(SecondRow *out, int most, const SecondState *s) {
+	static const char *const names[3] = { "Attack", "Speed", "Charge" };
+	int k = 0;
+	for (; k < 3 && k < most; ++k) {
+		out[k].name = names[k];
+		snprintf(out[k].value, sizeof out[k].value, "%d", s->buster[k]);
+	}
+	return k;
+}
+
+const char *second_no_chip(int held) { return held ? "Every chip used" : "No chips this turn"; }
+
 void second_program_lines(const SecondState *s, char *out, size_t n) {
 	static const char *const kinds[] = { [NAVI_PART] = "program part|Goes on the command line",
 		[NAVI_PLUS] = "plus part|Stays off the command line", [NAVI_EITHER] = "part|On the command line or off it" };

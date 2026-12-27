@@ -494,7 +494,7 @@ void rom_tiles(uint32_t first, uint32_t pal, int x, int y, int w, int h, int fli
 		}
 }
 
-static void raw_tile_scaled(uint32_t tile, uint32_t pal, int x, int y, int scale);
+static void raw_tile_scaled(uint32_t tile, uint32_t pal, int x, int y, int flip, int scale);
 
 void rom_tiles_scaled(uint32_t first, uint32_t pal, int x, int y, int w, int h, int scale) {
 	for (int ty = 0; ty < h; ++ty)
@@ -502,7 +502,7 @@ void rom_tiles_scaled(uint32_t first, uint32_t pal, int x, int y, int w, int h, 
 			uint32_t tile = first + (uint32_t)(ty * w + tx) * 32;
 			int dx = x + tx * 8 * scale, dy = y + ty * 8 * scale;
 			if (gfx_in_memory()) {
-				raw_tile_scaled(tile, pal, dx, dy, scale);
+				raw_tile_scaled(tile, pal, dx, dy, 0, scale);
 				continue;
 			}
 			SDL_Texture *t = tile_texture(tile, pal, 0);
@@ -567,9 +567,11 @@ static const uint32_t *raw_tile_px(uint32_t tile, uint32_t pal, int flip) {
 }
 
 /* ... `scale` times as large, a block of pixels each */
-static void raw_tile_scaled(uint32_t tile, uint32_t pal, int x, int y, int scale) {
-	const uint32_t *px = raw_tile_px(tile, pal, 0);
+static void raw_tile_scaled(uint32_t tile, uint32_t pal, int x, int y, int flip, int scale) {
+	const uint32_t *px = raw_tile_px(tile, pal, flip);
 	if (!px) return;
+	gfx_raw_place(&x, &y);
+	scale *= gfx_raw.mul;
 	for (int j = 0; j < 8 * scale; ++j) {
 		int qy = y + j;
 		if (qy < 0 || qy >= gfx_raw.h) continue;
@@ -583,6 +585,7 @@ static void raw_tile_scaled(uint32_t tile, uint32_t pal, int x, int y, int scale
 
 /* A ROM tile into memory: its colours in RGBA8888, colour 0 left as it was */
 static void raw_tile(uint32_t tile, uint32_t pal, int x, int y, int flip) {
+	if (gfx_raw.mul > 1) { raw_tile_scaled(tile, pal, x, y, flip, 1); return; }
 	const uint32_t *px = raw_tile_px(tile, pal, flip);
 	if (!px) return;
 	for (int j = 0; j < 8; ++j)
@@ -596,6 +599,8 @@ static void raw_tile(uint32_t tile, uint32_t pal, int x, int y, int flip) {
 
 /* A frame's kept pixels into memory */
 static void raw_frame(const CachedFrame *c, int x, int y, int scale) {
+	gfx_raw_place(&x, &y);
+	scale *= gfx_raw.mul;
 	x += c->ox * scale;
 	y += c->oy * scale;
 	int x0 = 0, y0 = 0, x1 = gfx_raw.w, y1 = gfx_raw.h;
@@ -636,6 +641,13 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch) {
 	gfx_raw.w = w;
 	gfx_raw.h = h;
 	gfx_raw.stride = pitch / 4;
+	gfx_magnify(1, 0, 0);
+}
+
+void gfx_magnify(int n, int x, int y) {
+	gfx_raw.mul = n;
+	gfx_raw.mx = x;
+	gfx_raw.my = y;
 }
 
 void gfx_core_picture(const uint32_t *px, int w, int h, int x, int y, int scale) {
@@ -648,6 +660,11 @@ void gfx_core_picture(const uint32_t *px, int w, int h, int x, int y, int scale)
 }
 
 static void raw_fill(int x, int y, int w, int h, SDL_Color c) {
+	if (gfx_raw.mul > 1) {
+		gfx_raw_place(&x, &y);
+		w *= gfx_raw.mul;
+		h *= gfx_raw.mul;
+	}
 	int x1 = x + w, y1 = y + h;
 	if (x < 0) x = 0;
 	if (y < 0) y = 0;

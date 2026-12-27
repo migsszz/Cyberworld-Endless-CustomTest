@@ -16,10 +16,19 @@
 #define FACE_H 48
 #define SLOT_W SECOND_FACE_W
 
+void second_mugshot_at(int face, int x, int y, int scale) {
+	Sprite *s = face >= 0 ? sprite_get(SPR_MUGSHOT, face) : NULL;
+	if (s) sprite_draw_into(s, 0, 0, x, y, 0, scale);
+}
+
 void second_mugshot(int face, int x, int y) {
 	second_slot(x, y, SLOT_W, SECOND_FACE_H);
-	Sprite *s = sprite_get(SPR_MUGSHOT, face);
-	if (s) sprite_draw_into(s, 0, 0, x + 3 + FACE_W, y + 3 + FACE_H, 0, 2);
+	second_mugshot_at(face, x + 3 + FACE_W, y + 3 + FACE_H, 2);
+}
+
+void second_mugshot_large(int face, int x, int y) {
+	second_slot(x, y, SECOND_FACE_LARGE_W, SECOND_FACE_LARGE_H);
+	second_mugshot_at(face, x + SECOND_FACE_LARGE_W / 2, y + SECOND_FACE_LARGE_H / 2, 3);
 }
 
 void second_face(int x, int y) { second_mugshot(FACE_MEGAMAN, x, y); }
@@ -34,6 +43,30 @@ static int item_of(const char *head, const char *text, int x, int y, int w, int 
 }
 
 static int item(const char *head, const char *text, int x, int y, int w, int bottom) { return item_of(head, text, x, y, w, bottom, 3); }
+
+int second_request(int x, int y, int w, int bottom) {
+	char lines[4][SECOND_WRAP];
+	int n = second_wrap(S2.home_job, w, lines, 4);
+	return y + (n + 1) * SECOND_LINE_H > bottom ? y : item_of("Request", S2.home_job, x, y, w, bottom + SECOND_LINE_H, n);
+}
+
+SDL_Rect second_map_foot(SDL_Rect b) {
+	const char *const name[2] = { "Next", "Request" }, *const says[2] = { S2.home_next, S2.home_job };
+	char lines[2][2][SECOND_WRAP];
+	int n[2], x = b.x + 6, tx = x + text_width(name[1]) + 10;
+	if (!second_large(b)) return b;
+	for (int i = 0; i < 2; ++i) n[i] = second_wrap(says[i], b.x + b.w - 6 - tx, lines[i], 2);
+	int h = (n[0] + n[1]) * SECOND_LINE_H + 5, y = b.y + b.h - h;
+	fill_rect(b.x, y, b.w, h, PET_NAVY);
+	fill_rect(b.x, y, b.w, 1, PET_LINE);
+	y += 3;
+	for (int i = 0; i < 2; ++i) {
+		if (n[i]) text_draw(x, y, name[i], PET_GOLD, TEXT_LEFT);
+		for (int k = 0; k < n[i]; ++k, y += SECOND_LINE_H) text_draw(tx, y, lines[i][k], PET_WHITE, TEXT_LEFT);
+	}
+	b.h -= h;
+	return b;
+}
 
 /* The PET's menu open on the top screen: the home behind glass under a
  * band, ACCESSING, as BN5 DS dims its field while its PET menu is open;

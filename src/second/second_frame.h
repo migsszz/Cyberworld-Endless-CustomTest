@@ -3,6 +3,8 @@
 #ifndef CW_SECOND_FRAME_H
 #define CW_SECOND_FRAME_H
 
+#include <stdbool.h>
+
 #include "pet_look.h"
 
 /* The second screen, launcher and SAVES use the same PET palette. */
@@ -18,6 +20,13 @@
 #define PET_GOLD      LOOK_LABEL_GOLD
 #define PET_WHITE     LOOK_TEXT
 #define PET_DIM       LOOK_SPENT
+
+/* Whether the panel in `b` stands on a display with the room for more than
+ * the 3DS's bottom screen, whose layout every panel keeps on a smaller one:
+ * the AYN Thor's (405 x 312) and the Retroid Pocket Duo's (418 x 272), and
+ * larger. Its pictures are larger there, and what the 3DS's leaves out has
+ * its place. */
+bool second_large(SDL_Rect b);
 
 /* Text in lines no wider than `w` (a '|' breaks one too), at most `most`
  * of them, each SECOND_WRAP long at most: how many it made */

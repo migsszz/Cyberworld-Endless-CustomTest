@@ -111,7 +111,7 @@ const MapPalette *map_art_palette(int biome, int side_kind, bool dark) {
 
 void map_art_backdrop(const MapView *m, const MapPalette *pal, int frame, bool glitch, bool has_md) {
 	fill_rect(m->bx, m->by, m->bw, m->bh, pal->void_bg);
-	const int step = 16;
+	const int step = 16 * m->u;
 	int gx0 = m->bx + (((m->ox - m->cu * m->s - m->bx) % step) + step) % step;
 	int gy0 = m->by + (((m->oy - m->cv * (m->s / 2) - m->by) % step) + step) % step;
 	Batch lines = { .c = pal->grid_line }, nodes = { .c = pal->grid_node };
@@ -192,7 +192,7 @@ static void cell_walls(LevelDraw *d, const MapView *m, int x, int y, int sx, int
 }
 
 static void cell_surface(LevelDraw *d, const MapView *m, int cell, int sx, int sy) {
-	int s = m->s, h = s / 2;
+	int s = m->s, h = s / 2, u = m->u;
 	for (int r = -h; r <= h; ++r) {
 		int hw = s - 2 * abs(r);
 		if (hw > 0) batch_put(&d->seam, m, sx - hw, sy + r, 2 * hw, 1);
@@ -203,8 +203,8 @@ static void cell_surface(LevelDraw *d, const MapView *m, int cell, int sx, int s
 		if (hw > 0) batch_put(top, m, sx - hw + 1, sy + r, 2 * hw - 1, 1);
 	}
 	if (s < 6 || cell == C_SOLID) return;
-	for (int k = 0; k < h - 1; ++k) batch_put(&d->hi, m, sx - s + 3 + 2 * k, sy - k, 2, 1);
-	if (s >= 8) batch_put(&d->hi, m, sx - 2, sy, 4, 1);
+	for (int k = 0; k < h - u; ++k) batch_put(&d->hi, m, sx - s + 1 + 2 * u + 2 * k, sy - k, 2, u);
+	if (s >= 8) batch_put(&d->hi, m, sx - 2 * u, sy, 4 * u, u);
 }
 
 static void cell_rims(LevelDraw *d, const MapView *m, int x, int y, int sx, int sy) {
@@ -229,7 +229,7 @@ static void draw_level(const MapView *m, const MapPalette *pal, int lvl) {
 		.rim    = { .c = lvl ? pal->raise_rim  : pal->floor_rim },
 		.prop   = { .c = pal->counter_col },
 		.elev   = map_elev(m, lvl != 0),
-		.base_wh = m->s >= 8 ? 4 : m->s >= 6 ? 3 : 2,
+		.base_wh = m->s / 2,
 		.lvl    = lvl,
 	};
 	int s = m->s, h = s / 2, margin = h + d.base_wh + d.elev;
@@ -294,8 +294,9 @@ static void draw_lanes(const MapView *m, int frame) {
 			int sx = map_x(m, x, y), sy = map_y_raw(m, x, y) - map_elev(m, layer.level[y][x] != 0);
 			if (!map_inside(m, sx, sy, 2)) continue;
 			bool lit = (k % 3) == pulse;
-			clip_fill(m, sx - 2, sy, 5, 1, lit ? hi : glow);
-			clip_fill(m, sx - 1, sy - 1, 3, 1, lit ? glow : MAP_OUTLINE);
+			int u = m->u;
+			clip_fill(m, sx - 2 * u, sy, 5 * u, u, lit ? hi : glow);
+			clip_fill(m, sx - u, sy - u, 3 * u, u, lit ? glow : MAP_OUTLINE);
 		}
 	}
 }
@@ -303,10 +304,11 @@ static void draw_lanes(const MapView *m, int frame) {
 static void draw_pad_ring(const MapView *m, int x, int y, SDL_Color rim, SDL_Color core) {
 	if (!in_grid(x, y) || !D.seen[y][x]) return;
 	int sx = map_x(m, x, y), sy = map_y_raw(m, x, y) - map_elev(m, layer.level[y][x] != 0);
-	if (!map_inside(m, sx, sy, 3)) return;
-	clip_fill(m, sx - 3, sy, 7, 1, rim);
-	clip_fill(m, sx - 2, sy - 1, 5, 3, rim);
-	clip_fill(m, sx - 1, sy, 3, 1, core);
+	int u = m->u;
+	if (!map_inside(m, sx, sy, 3 * u)) return;
+	clip_fill(m, sx - 3 * u, sy, 7 * u, u, rim);
+	clip_fill(m, sx - 2 * u, sy - u, 5 * u, 3 * u, rim);
+	clip_fill(m, sx - u, sy, 3 * u, u, core);
 }
 
 void map_art_features(const MapView *m, int frame) {
@@ -335,12 +337,13 @@ void map_art_way(const MapView *m, const int16_t (*legs)[4], int nlegs, SDL_Colo
 		int bx = map_x(m, x1, y1), by = map_y_raw(m, x1, y1) - map_elev(m, in_grid(x1, y1) && layer.level[y1][x1] != 0);
 		int dx = abs(bx - ax), dy = abs(by - ay), steps = dx > dy ? dx : dy;
 		if (steps <= 0) continue;
-		for (int t = 2; t <= steps; t += 3) {
+		int u = m->u;
+		for (int t = 2 * u; t <= steps; t += 3 * u) {
 			int lx = ax + (bx - ax) * t / steps, ly = ay + (by - ay) * t / steps;
-			if (!map_inside(m, lx, ly, 2)) { ++acc; continue; }
+			if (!map_inside(m, lx, ly, 2 * u)) { ++acc; continue; }
 			bool beat = (acc % 12) == phase;
-			fill_rect(lx - 1, ly + 1, 2, 1, MAP_OUTLINE);
-			fill_rect(lx - 1, ly - 1, 2, 2, beat ? hi : c);
+			fill_rect(lx - u, ly + u, 2 * u, u, MAP_OUTLINE);
+			fill_rect(lx - u, ly - u, 2 * u, 2 * u, beat ? hi : c);
 			++acc;
 		}
 	}

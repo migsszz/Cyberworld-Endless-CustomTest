@@ -130,6 +130,10 @@ void fill_rects(const SDL_Rect *r, int n, SDL_Color c);
  * and reading its pixels back took more than a frame there, issue #9.) */
 bool gfx_in_memory(void);
 void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
+/* ... each pixel of what is drawn there from here `n` x `n` of them, about
+ * (x, y), which stays where it is; 1: as it is again. A mark, an icon or a
+ * cell drawn for the 3DS's bottom screen, larger on a larger one. */
+void gfx_magnify(int n, int x, int y);
 /* ... the w x h pixels of a picture of the core's (emu_video's order,
  * EMU_W a row), `scale` times as large, from (x, y); what nothing was drawn
  * on (EMU_REDRAW_BARE) left as it was */

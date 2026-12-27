@@ -9,6 +9,7 @@
 #include "data.h"
 #include "second_art.h"
 #include "second_frame.h"
+#include "second_home.h"
 
 #define ART_SCALE 2
 #define ART_W (56 * ART_SCALE)   /* a card's picture */
@@ -51,6 +52,44 @@ void second_library_card(int chip, int x, int y, int w) {
 	fill_rect(x, y, ART_W + 4, SECOND_CARD_H, PET_SLOT_EDGE);
 	fill_rect(x + 2, y + 2, ART_W, ART_H, PET_SLOT);
 	text_draw(x + ART_W + 12, y + 2, "??", PET_WHITE, TEXT_LEFT);
+}
+
+SDL_Color second_rank_colour(int rank) {
+	static const SDL_Color c[4] = { { 165, 189, 214, 255 }, { 66, 140, 239, 255 }, { 231, 66, 57, 255 }, { 165, 82, 222, 255 } };
+	return c[rank];
+}
+
+#define LARGE_CODE_Y 28   /* the codes' line under the name */
+#define LARGE_TEXT_Y 57   /* ... the text, three lines of it at the most */
+#define LARGE_LINES  3
+
+/* the words beside a large picture: the y under them */
+static int large_text(const char *text, int x, int y, int w) {
+	second_wrapped(text, x + SECOND_LARGE_W + 10, y + LARGE_TEXT_Y, w - SECOND_LARGE_W - 10, LARGE_LINES, PET_WHITE);
+	return y + LARGE_TEXT_Y + LARGE_LINES * SECOND_LINE_H;
+}
+
+int second_chip_card_large(int chip, const char *codes, const char *power, int x, int y, int w) {
+	ChipInfo ci;
+	char desc[160];
+	int tx = x + SECOND_LARGE_W + 10;
+	chip_info(chip, &ci);
+	fill_rect(x, y, SECOND_LARGE_W, SECOND_LARGE_H, second_rank_colour(second_chip_rank(chip)));
+	second_chip_art(chip, x + 2, y + 2, 3);
+	text_draw_scaled(tx, y, ci.name, PET_WHITE, TEXT_LEFT, 2);
+	text_draw_scaled(tx, y + LARGE_CODE_Y, codes, PET_GOLD, TEXT_LEFT, 2);
+	second_element_icon(second_chip_element(chip), tx + (*codes ? 2 * text_width(codes) + 8 : 0), y + LARGE_CODE_Y + 4);
+	text_draw_scaled(x + w, y + LARGE_CODE_Y, power, PET_WHITE, TEXT_RIGHT, 2);
+	chip_desc(chip, desc, sizeof desc);
+	return large_text(desc, x, y, w);
+}
+
+int second_face_card_large(int face, const char *name, const char *lines, int x, int y, int w) {
+	second_slot(x, y, SECOND_LARGE_W, SECOND_LARGE_H);
+	second_mugshot_at(face, x + SECOND_LARGE_W / 2, y + SECOND_LARGE_H / 2, 3);
+	text_draw_scaled(x + SECOND_LARGE_W + 10, y, name, PET_GOLD, TEXT_LEFT, 2);
+	second_wrapped(lines, x + SECOND_LARGE_W + 10, y + LARGE_CODE_Y, w - SECOND_LARGE_W - 10, 6, PET_WHITE);
+	return y + LARGE_TEXT_Y + LARGE_LINES * SECOND_LINE_H;
 }
 
 /* BN6's program colours 1-6 as its blocks draw them, a face and its

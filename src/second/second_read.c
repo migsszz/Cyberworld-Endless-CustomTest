@@ -183,6 +183,8 @@ static void read_custom(void) {
 /* The fight: MegaMan's Cross or Beast Out and his emotion, the chips he
  * holds after OK, the enemies in play, and the guardian's */
 static void read_fight(void) {
+	static const uint32_t level[3] = { BN6_NAVI_ATTACK, BN6_NAVI_SPEED, BN6_NAVI_CHARGE };
+	for (int i = 0; i < 3; ++i) S2.buster[i] = emu_read8(level[i]) + 1;
 	S2.form = emu_read8(BN6_BATTLE_FORM);
 	S2.beast_turns = emu_read8(BN6_BATTLE_BEAST_TURNS);
 	S2.beast = flag_get(BN6_FLAG_BEAST_OUT);

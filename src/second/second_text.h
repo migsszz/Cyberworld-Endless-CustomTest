@@ -9,6 +9,9 @@
 #include "director.h"   /* DirectorWay */
 #include "second_state.h"
 
+/* A row of the PET's: its name and its value */
+typedef struct { const char *name; char value[24]; } SecondRow;
+
 /* A Cross's card in CROSSSELECT (navi 1-5): what hits him twice as hard,
  * what it gives, what it does to Navis; lines apart by '|', into `out` */
 void second_cross_lines(int navi, char *out, size_t n);
@@ -34,6 +37,12 @@ typedef struct { char name[ROM_NAME], line[40]; } SecondStateLine;
  * BeastOver, tired (Beast Out his and the EmotionCounter at 0), Full
  * Synchro: how many of `most` it wrote into `out` */
 int second_state_lines(const SecondState *s, SecondStateLine *out, int most);
+
+/* MegaMan's buster where he holds no chip (s->buster): a row a level, as
+ * BN6's STATUS writes them; how many of `most` */
+int second_buster(SecondRow *out, int most, const SecondState *s);
+/* ... and a line for it: of the `held` he sent none is left, or he sent none */
+const char *second_no_chip(int held);
 
 /* The NaviCust program the NaviCustomizer's cursor is on (s->nc_*): its
  * colour and kind and where that may go, the copies left or where it is,
@@ -71,8 +80,6 @@ void second_home_ways(const DirectorWay *ways, int n, char *out, size_t size);
 void second_home_job(char *out, size_t n);
 /* The town's hour (director_town_hour: 0 morning .. 3 night) as a word. */
 const char *second_hour_name(int hour);
-/* A row of the PET's: its name and its value */
-typedef struct { const char *name; char value[24]; } SecondRow;
 /* The profile's record: how many rows of `most` */
 int second_record(SecondRow *out, int most);
 /* The run's record for MegaMan's status: the layer, the guardians
