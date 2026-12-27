@@ -140,7 +140,7 @@ JackStyle display_jack(void) { return jack; }
 bool display_has_tilt(void) { return !display_has_stereo() && !LEAN_NO_BATTLE_TILT; }
 bool display_tilt(void) { return tilt && display_has_tilt(); }
 
-static bool chips_below;
+static bool chips_below, chips_forced;
 bool display_has_chips_below(void) { return platform_second_screen_there(); }
 bool display_chips_below(void) { return chips_below && display_has_chips_below(); }
 
@@ -156,7 +156,7 @@ bool display_setting(const char *key, const char *val) {
 	else if (!strcmp(key, "jack_in")) jack = read_jack(val);
 	else if (!strcmp(key, "battle_tilt")) tilt = display_has_tilt() && yes(val);
 	/* (kept where no second screen is there now: it may come later) */
-	else if (!strcmp(key, "chip_select")) chips_below = !strcmp(val, "second");
+	else if (!strcmp(key, "chip_select")) chips_below = chips_forced ? chips_below : !strcmp(val, "second");
 	/* (voxel: its name in the first builds that had it) */
 	else if (display_has_stereo() ? !strcmp(key, "depth_3d") : !strcmp(key, "depth_lighting") || !strcmp(key, "voxel")) {
 		if (!voxel_forced) voxel = voxel_read(val);
@@ -169,6 +169,11 @@ bool display_arg(const char *flag, const char *val) {
 	if (!strcmp(flag, "--depth-lighting") || !strcmp(flag, "--voxel")) {
 		voxel = voxel_read(val);
 		voxel_forced = true;
+		return true;
+	}
+	if (!strcmp(flag, "--chip-select")) {
+		chips_below = !strcmp(val, "second");
+		chips_forced = true;
 		return true;
 	}
 	if (!strcmp(flag, "--film")) {

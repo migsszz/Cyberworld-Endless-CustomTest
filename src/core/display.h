@@ -32,8 +32,9 @@ DisplayScale display_scale_read(const char *word);
  * smooth_motion, the GBA's screen's): true where `key` was one */
 bool display_setting(const char *key, const char *val);
 /* A command line's --colour-correction off|gba|vba|nds|psp,
- * --interframe-blending off|simple|smart|lcd_ghosting|lcd_ghosting_fast or
- * --lcd3x on|off: set, over settings.ini's line; true where `flag` was one */
+ * --interframe-blending off|simple|smart|lcd_ghosting|lcd_ghosting_fast,
+ * --lcd3x on|off or --chip-select main|second: set, over settings.ini's
+ * line; true where `flag` was one */
 bool display_arg(const char *flag, const char *val);
 
 /* What this system offers: the scale (all but the browser's page, which

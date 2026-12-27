@@ -1,5 +1,5 @@
 /* BN6's chip window (its Custom screen's) on the second screen, where
- * Options' Chip select says so (docs/design/second-screen.md, The chip
+ * Options' Chip select says so (docs/engine/second-screen.md, The chip
  * window below): the window's pixels go to the second screen's panel as
  * BN6 draws them, and the game's screen keeps the whole field, as SELECT
  * shows it, with the foes' names. The battle runs as it always does: the

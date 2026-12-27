@@ -311,7 +311,7 @@ def docker(*cmd, mounts=(), image=IMAGE, env=()):
     args += ['-e', 'CYBERWORLD_KEYNOTE=off']
     for name, value in env:
         args += ['-e', f'{name}={value}']
-    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
+    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_SECOND_KEPT', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
         if os.environ.get(var):
             args += ['-e', f'{var}={os.environ[var]}']
     args += [image, *cmd]
@@ -2189,6 +2189,10 @@ SCREENSHOTS = [
     ('second-shop', ['--scene', 'emu', '--run-depth', '4', '--seed', '3', '--dev', 'quiet', '--talk', 'shop:430',
                      '--input', '500:' + ',4:A,96:' * 8 + ',4:A,56:' * 6 + ',6:DOWN,24:' * 2 + ',60:'], [(1740, 'second-shop')], {}, '3ds'),
     ('second-thor', SECOND_7 + ['--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-thor')], {}, 'second'),
+    # (the same Custom screen with Options' Chip select at Second: the chip window below, on a New 3DS's two screens and on an AYN Thor's lower one)
+    ('second-chips', SECOND_7 + ['--chip-select', 'second', '--second-size', '320x240', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-chips')], {}, '3ds'),
+    ('second-chips-thor', SECOND_7 + ['--chip-select', 'second', '--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'],
+     [(2230, 'second-chips-thor')], {}, 'second'),
     # (the layer's map on a second screen, the guardian's mark on it)
     ('second-screen', ['--scene', 'emu', '--run-depth', '3', '--seed', '7', '--net-biome', '11', '--guardian', '12'],
      [(1250, 'second-screen')], {'CYBERWORLD_AUTOPILOT': 'weak'}, '3ds'),

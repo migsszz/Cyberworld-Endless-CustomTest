@@ -1,5 +1,5 @@
 """The chip window on the second screen (Options' Chip select;
-docs/design/second-screen.md, The chip window below): on the main screen as
+docs/engine/second-screen.md, The chip window below): on the main screen as
 the game comes, and where there is no second one; below where the player
 said so, and a finger takes there what it taps, by BN6's own keys."""
 

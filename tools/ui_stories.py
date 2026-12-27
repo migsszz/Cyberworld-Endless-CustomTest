@@ -187,4 +187,10 @@ def stories():
         Story('item', 'Key items · reference', 'pet/keyitem', 'screen=keyitem'),
         Story('lower', 'Folder · second display', 'pet/folder', 'screen=folders', second=True),
         Story('custom', 'Battle · second display', 'battle', 'screen=battle', second=True),
+        # (the chip window there, Options' Chip select at Second; the same on an AYN Thor's display, and the folder on one)
+        Story('chips', 'Battle · chip window on the second display', 'battle --chip-select second --second-size 320x240', 'chipwindow=second', ['wait 60'], second=True),
+        Story('chips-large', 'Battle · chip window on a larger second display', 'battle --chip-select second --second-size 413x360', 'chipwindow=second',
+              ['wait 60'], second=True),
+        Story('custom-large', 'Battle · larger second display', 'battle --second-size 413x360', 'screen=battle', ['wait 60'], second=True),
+        Story('lower-large', 'Folder · larger second display', 'pet/folder --second-size 413x360', 'screen=folders', second=True),
     ]

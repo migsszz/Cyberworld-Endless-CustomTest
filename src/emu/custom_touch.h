@@ -1,5 +1,5 @@
 /* A finger on BN6's chip window where the second screen has it
- * (custom_below.h; docs/design/second-screen.md, The chip window below).
+ * (custom_below.h; docs/engine/second-screen.md, The chip window below).
  * BN6's own keys, pressed for the player, take its cursor to what the
  * finger is on, and A takes it as a tap ends there: a chip, OK, the
  * emblem, a Cross. A finger held longer, or slid off, has only looked. A
