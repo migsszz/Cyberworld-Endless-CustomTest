@@ -26,13 +26,32 @@ sources:
 # The way into the Net
 
 Lan throws the plug, the screen goes white, and BN6 draws a blue tunnel
-for two and a half seconds. We draw something else there. Everything
+for two and a half seconds. Endless replaces that tunnel by default. Everything
 around it is the game's: Lan's line, the throw, the song, the white
 before and after, MegaMan's landing on the blue pad of
 [Lan's HP](lans-hp.md).
 
 It lasts as long as BN6's tunnel, to the frame, so no dive starts later
 than it did.
+
+## Choosing the animation
+
+**Options > Display > Jack-in** cycles through Endless, BN6, BN5 DS and
+BN4. The value in `settings.ini` is `jack_in` (`endless`, `bn6`, `bn5`,
+`bn4`). START resets Display to Endless after confirmation.
+
+BN6 shows Gregar's own tunnel directly. The other two choices read the
+[DS tunnel](../../rom/bn5-ds.md#jack-in) or the
+[BN4 tunnel](../../rom/bn4.md#jack-in) from the player's file at the
+throw. Both follow Gregar's 161-frame clock and fade to the same white.
+The animation adds no sound and leaves the arrival and the run alone.
+A short read or a failed allocation leaves Gregar's tunnel visible.
+The frames are freed on exit. Only Endless prepares floors and plays
+the extra cues described below.
+
+`home-jackin` chooses each tunnel, restarts the game and checks
+`jackinstyle` during the transition and again at the landing. It also
+covers a missing guest cartridge.
 
 ## What is seen
 

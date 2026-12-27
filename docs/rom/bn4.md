@@ -189,6 +189,24 @@ free space with the enemies given (`--enemies 7@4,1 13@5,2`).
 | The venues' holograms and pairings boards (read, not moved: BN6 shows a hologram its own way, `xnavi_hologram`) | The holograms are cutscene actors (command `46 02 ptr`; GutsMan's match `0x0808DC8C` loads `0x0805BC24`), 42 of them from `0x0805BD3B` to `0x080664C8`: the Navi's own overworld sprite (list 6, MegaMan `0x40`, GutsMan `0x42`) in an animation whose palette is cyan (MegaMan's `0x20` in the DenDome, `0x42` in the other two; his cyan palette at ROM `0x46242C`), no OBJ blending. The light cone under them is BG3, a native effect (`56 E5ED1008 0DEE1008 vv000000`; update `0x0810EDE4`, end `0x0810EE0C`, init `0x0810EE1C`; its records at `0x0810ED6C`, `0x14` bytes each, two a venue). The pairings boards are background tiles of the waiting rooms, a picture a venue: The Red Sun Tournament's at tiles x 19-23, y 11-15 of map `0x04:0x03`'s layer 0 (tile set `0x54DA64`, palette `0x54FBA0`, tile map `0x54FDA4`) | Watched in romlab on 30 November 2026 for the DenDome's hologram (story progress `0x32`, GutsMan's match) and The Red Sun Tournament's board with its announcement (cutscene `0x0808AB88` from `0x04:0x03`'s frame script `0x080632F8`, flag `0x052F`, progress `0x22`); with MegaMan's animation patched to 0 he stood in his own blue, with the shader `0x0842` patched to 0 he stayed cyan. Assumed: the other venues' holograms the same (read from their scripts, not played); the DenDome's and The Eagle Tournament's boards seen in a drawing of their maps, their tiles not measured. The owner's call: no board in a run (a net layer has no wall), the projector alone. |
 | The map objects, and the mirror among them (`src/emu/bn4_objects.h`: `BN4_SPRITES_7`, `BN4_OW_OBJECTS`, `BN4_OW_OBJECTS_6`, `BN4_SPAWNERS_TOWN`, `BN4_SPAWNERS_NET`, `BN4_MIRROR_TALK`, `BN4_MIRROR_SCENE`, `BN4_MIRROR_BATTLE`, `BN4_FLAG_MIRROR`; [Doodads nobody has stood yet](../multirom/doodads.md)) | list 7 `0x08027E80` (110 sprites); handler 0's objects `0x080AE050`, 74 of 12 bytes; handler 6's `0x080AEA00`, 74 of 16; the spawners `0x08029CAC` (towns, by group from 0) and `0x08029E68` (net, from `0x80`); the mirror's text `0x08777E08`, its scene `0x0809D638`, record `0xAF` of `BN4_STORY_BATTLES`, flag `0x0C1A` | A spawner loads its group's lists with its first `ldr r1, [pc]`, as BN5's and BN6's do. Each list is 20-byte records (type, handler, x, y and z in 16.16, an id) ended by `0xFF`. The id indexes the handler's own table, whose first byte is the sprite list times four and whose second is the sprite. Read this way for every map and drawn: 9 torches a map on 8D:4 to 8D:7, 10 bombs on 8C:3, 10 crates on 91:0, one mirror on 94:7, one coffin on 94:3. The mirror's text asks a question, its Yes sets `0x0C1A`, 94:7's script at `0x08083465` starts the scene on that flag, and the scene's record names one foe of kind 4. That the fight is MegaMan's own reflection follows from the words around it (assumed, not played). 26 of the sprites the audit names stand in Blue Moon byte for byte at other places. |
 
+## Jack-in
+
+Red Sun USA's mode `BN4_MODE_JACK_IN` starts at `0x080298E0`.
+Its steps at `0x08029982` and `0x080299EC` use the tables at
+`0x08029A78` and `0x08029B80`. The 32 and 8 entries repeat four
+palette and tile pairs. The four 16-colour palettes start at file
+offset `0x6A043C`. The first LZ stream is `BN4_JACK_TILES`
+(`0x6A04BC`), followed at word boundaries by `0x6A39E0`,
+`0x6A7158` and `0x6AA630`. Each expands to 600 tiles of 32 bytes,
+in screen order. Checked against the tables, the BIOS LZ calls and
+whole frames from `home-jackin/bn4`.
+
+The [animation](../world/home/jack-in.md#choosing-the-animation) reads
+the original file because gpSP reuses this part of the working copy.
+For other editions the reader checks for that sequence up to 4096
+bytes either side of Red Sun USA's offset. Coverage of Blue Moon
+and Japanese cartridges is **assumed** until checked on those files.
+
 ## Chip units and their battle checks
 
 The chip generators use the entries in `src/emu/bn4_chip_units.h`,

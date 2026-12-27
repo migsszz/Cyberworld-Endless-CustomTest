@@ -12,6 +12,7 @@
 #endif
 
 #include "game.h"
+#include "lean.h"
 #include "options_text.h"
 #include "platform.h"
 #include "settings_line.h"
@@ -131,9 +132,25 @@ bool display_has_voxel(void) {
 #endif
 }
 
+static const char *const jack_key[JACK_COUNT] = { "endless", "bn6", "bn5", "bn4" };
+static JackStyle jack;
+static bool tilt;
+
+JackStyle display_jack(void) { return jack; }
+bool display_has_tilt(void) { return !display_has_stereo() && !LEAN_NO_BATTLE_TILT; }
+bool display_tilt(void) { return tilt && display_has_tilt(); }
+
+static JackStyle read_jack(const char *val) {
+	for (int k = 0; k < JACK_COUNT; ++k)
+		if (!strcmp(val, jack_key[k])) return (JackStyle)k;
+	return JACK_ENDLESS;
+}
+
 bool display_setting(const char *key, const char *val) {
 	if (!strcmp(key, "smooth_motion")) P.blend = yes(val);
 	else if (!strcmp(key, "screen")) set(display_scale_read(val));
+	else if (!strcmp(key, "jack_in")) jack = read_jack(val);
+	else if (!strcmp(key, "battle_tilt")) tilt = display_has_tilt() && yes(val);
 	/* (voxel: its name in the first builds that had it) */
 	else if (display_has_stereo() ? !strcmp(key, "depth_3d") : !strcmp(key, "depth_lighting") || !strcmp(key, "voxel")) {
 		if (!voxel_forced) voxel = voxel_read(val);
@@ -214,6 +231,17 @@ static void keep(const char *key, const char *value, const char *note) {
 	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
 	settings_line_write(path, key, value, note);
 	platform_persist();
+}
+
+void display_jack_keep(JackStyle style) {
+	jack = (unsigned)style < JACK_COUNT ? style : JACK_ENDLESS;
+	keep("jack_in", jack_key[jack], options_jack_note());
+}
+
+void display_tilt_keep(bool on) {
+	if (!display_has_tilt()) return;
+	tilt = on;
+	keep("battle_tilt", on ? "on" : "off", options_tilt_note());
 }
 
 void display_scale_use(DisplayScale s) {

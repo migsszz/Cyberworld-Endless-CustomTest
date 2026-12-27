@@ -5,7 +5,7 @@ description: "Use a stable tab row, a list and one area for the setting’s effe
 tags: [design, pet, ui]
 group: Screens
 symbols: ["title_setup_draw", "options_draw", "controls_draw", "saves_draw", "launcher_draw_all", "title_runs_draw", "options_scene_draw", "look_pointer", "looks_screen_draw"]
-stories: ["setup", "display", "audio", "game", "defaults", "keys", "pad", "saves", "launcher", "title"]
+stories: ["setup", "display", "tilt", "jackin", "audio", "game", "defaults", "keys", "pad", "saves", "launcher", "title"]
 roles: ["LOOK_PILL_H", "LOOK_TABS_IN", "LOOK_TAB_GAP", "LOOK_ADJUST", "LOOK_ARROW_W", "LOOK_CURSOR_W"]
 ja_rules: {"Usage": "調整できる値は左右の印、子画面は進む矢印で示します。ゲームのタブで操作設定と早送りを比べます。", "Avoid": "見本にカーソルを移すと設定に戻りにくくなります。編集中の行で操作します。", "Accessibility": "パッドとタップでページを移動します。見本を隠してもページ、項目、値が読め、取り消すと以前の値が保たれるか確認します。", "Behaviour": "タブをタップ可能にし、対応する画面では復帰時に前のページと行を保ちます。起動時やセーブでは原作フォントが使えない場合もあり、スロットの状態を文と印で示します。途中のダイブは、CONTINUE、RUNS、セーブの欄のどこでもWeeklyと呼び、自分のランと見分けられるようにします。", "Review": "長い機器名、キーとパッドのタブ、初期化の取消、空きスロット、選択中のソフトを確認します。見本と操作を分けます。"}
 site: {"story": "game", "label": ["Game", "ゲーム"], "also": {"defaults": ["Reset options", "設定の初期化"]}}

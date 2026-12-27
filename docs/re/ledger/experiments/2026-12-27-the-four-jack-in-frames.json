@@ -1,0 +1,8 @@
+{
+  "feature": "BN4 Red Sun's ROM",
+  "date": "2026-12-27",
+  "name": "The four jack-in frames",
+  "result": "US Red Sun mode 0x0C reads four palette and tile pairs at 0x08029A78 and 0x08029B80. The streams start at BN4_JACK_TILES and each expands to 19200 bytes. Checked in home-jackin/bn4.",
+  "meaning": "The four pictures cover the screen in tile order. Other editions still need a cartridge check.",
+  "link": "../rom/bn4.md"
+}

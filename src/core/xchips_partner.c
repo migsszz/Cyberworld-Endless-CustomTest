@@ -54,6 +54,15 @@ PartnerBlow partner_blow(int ai, int form) {
 	return (PartnerBlow){ f->power[form], f->hits[form], f->reach[form] };
 }
 
+int partner_percent(int form) {
+	static const uint8_t amount[PARTNER_FORMS] = { 5, 10, 15, 20, 15, 20 };
+	return form >= 0 && form < PARTNER_FORMS ? amount[form] : 0;
+}
+
+int partner_power(int form, int base) {
+	return base + (base * partner_percent(form) + 50) / 100;
+}
+
 int partner_wind(int form) {
 	static const uint8_t seconds[PARTNER_FORMS] = { 6, 8, 10, 12, 10, 12 };
 	return form >= 0 && form < PARTNER_FORMS ? seconds[form] : 0;

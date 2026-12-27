@@ -31,7 +31,7 @@ void options_scene_update(void) {
 	}
 	if (O.page != PAGE_DISPLAY || !showcase_here()) return;
 	showcase_want(scene_of(options_line_kind()));
-	showcase_frame();
+	showcase_frame(options_line_kind() == LINE_TILT && display_tilt());
 }
 
 void options_scene_grab(void) {
@@ -66,6 +66,8 @@ void options_scene_draw(SDL_Rect f) {
 	int fx, fy;
 	showcase_focus(&fx, &fy);
 	SDL_Rect src = { fx - f.w / 2, fy - f.h / 2, f.w, f.h };
+	/* The whole field, including the two edges that narrow at the back. */
+	if (options_line_kind() == LINE_TILT) src = (SDL_Rect){ 0, 32, EMU_W, EMU_H - 32 };
 	if (scene_picture()) SDL_RenderCopy(P.renderer, V.tex, &src, &f);
 	else if (V.grabbed) {
 		/* (the paused game's own, from its middle) */

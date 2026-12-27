@@ -54,7 +54,9 @@ static HookAct row_start(HookRegs *r, void *user) {
 static HookAct enemy_direction(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t o = r->r[5];
-	if (!mends(o) || !turned()) return HOOK_CONTINUE;
+	/* Ice continues the step recorded relative to the alliance. Facing
+	 * left changes a chip's aim, but must not reverse that step. */
+	if (r->lr == BN6_STEP_DIRECTION_LR || !mends(o) || !turned()) return HOOK_CONTINUE;
 	r->r[0] = bn4_code(r->lr) || (hook_read8(o + BN6_T1_FLIP) & 1) ? (uint32_t)-1 : 1u;
 	return HOOK_RETURN;
 }

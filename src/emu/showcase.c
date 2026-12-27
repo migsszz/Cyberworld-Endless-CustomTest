@@ -23,6 +23,7 @@
 #include "free_space.h"
 #include "hook.h"
 #include "rom.h"
+#include "stereo_scene.h"
 
 /* a stretch of frames with these keys held */
 typedef struct { uint16_t frames, keys; } Beat;
@@ -68,6 +69,8 @@ static struct {
 	CoreBoot boot;
 	HookCore *hooks;
 	uint32_t video[EMU_W * EMU_H];
+	struct Stereo *preview;
+	const uint32_t *tilted;
 	uint8_t *base;      /* the boot's end: MegaMan on the net (RAM alone) */
 	size_t base_size;
 	uint8_t *loop[SCENE_COUNT];   /* each scene's loop start, kept once staged */
@@ -212,7 +215,19 @@ void showcase_want(ShowScene s) {
 	if (S.stage == ST_NONE && !make()) fail("its core could not be made (too little memory?)");
 }
 
-void showcase_frame(void) {
+static const uint32_t *tilt_sample(void) {
+	uint8_t io[0x60];
+	size_t n;
+	const uint8_t *vram = S.core->getMemoryBlock(S.core, 6, &n);
+	const uint8_t *oam = S.core->getMemoryBlock(S.core, 7, &n);
+	const uint8_t *pal = S.core->getMemoryBlock(S.core, 5, &n);
+	if (!vram || !oam || !pal) return NULL;
+	for (unsigned i = 0; i < sizeof io; ++i) io[i] = S.core->rawRead8(S.core, 0x04000000u + i, -1);
+	GbaVideo video = { vram, oam, io, pal, NULL };
+	return stereo_scene_sample(&S.preview, &video, S.video);
+}
+
+void showcase_frame(bool tilt) {
 	switch (S.stage) {
 	case ST_BOOT:
 		for (int i = 0; i < SLICE && S.stage == ST_BOOT; ++i) {
@@ -231,11 +246,12 @@ void showcase_frame(void) {
 		break;
 	default: break;
 	}
+	S.tilted = tilt && S.stage == ST_LOOP ? tilt_sample() : NULL;
 }
 
 const uint32_t *showcase_picture(uint32_t *made) {
 	*made = S.made;
-	return S.stage == ST_LOOP ? S.video : NULL;
+	return S.tilted ? S.tilted : S.stage == ST_LOOP ? S.video : NULL;
 }
 
 void showcase_focus(int *x, int *y) {
@@ -249,6 +265,7 @@ void showcase_close(void) {
 		if (S.hooks || S.stage == ST_BOOT) hook_detach(S.core);
 		arena_core_free(S.core);
 	}
+	free(S.preview);
 	free(S.base);
 	for (int k = 0; k < SCENE_COUNT; ++k) free(S.loop[k]);
 	memset(&S, 0, sizeof S);
@@ -260,7 +277,7 @@ void showcase_close(void) {
 bool showcase_here(void) { return false; }
 void showcase_want(ShowScene s) { (void)s; }
 void showcase_close(void) {}
-void showcase_frame(void) {}
+void showcase_frame(bool tilt) { (void)tilt; }
 const uint32_t *showcase_picture(uint32_t *made) { *made = 0; return NULL; }
 void showcase_focus(int *x, int *y) { *x = 120; *y = 80; }
 

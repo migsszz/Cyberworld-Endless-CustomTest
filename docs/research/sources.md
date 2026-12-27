@@ -78,6 +78,26 @@ article; nothing was done, and its facts below come from search excerpts.
 - A negative claim ("BN6 has no X") needs the search that came up empty:
   the names, structs and lines looked for, and the community's pages read.
 
+## Sliding left on ice
+
+Agergo100 on Discord, 27 December 2026, showed a left-facing player
+on the two middle columns of a Surrounded field. **Verified** in
+`battle-ice` on US Gregar. With the player turned, either horizontal
+step onto ice sent him back to his starting column. The
+[aim hook](../rom/chips-code.md) answered a movement call as if it
+were an attack. Leaving the step's alliance alone preserves the
+direction of travel and vertical sliding.
+
+## The tunnels and the family drops
+
+**Verified** on the supplied USA cartridges. The
+[Red Sun tables](../rom/bn4.md#jack-in) reference four tile streams,
+and [Double Team DS](../rom/bn5-ds.md#jack-in) lists 17 sets of files.
+The timing here follows Gregar. The same layouts in other regions
+remain **assumed**. Gregar's reward rows give Gunner MachGun1 through
+MachGun3 across its forms. The [power bonus](../game/virus-partner.md#matching-chips)
+is an Endless rule chosen on 27 December.
+
 ## Mick’s Navi on the field
 
 Verified on 22 December 2026 in Gregar USA. The [graduation dialogue](lan-and-friends.md#mick-and-tab-already-have-a-life-in-central-town)

@@ -10208,6 +10208,12 @@ static void test_area_views(void) {
 /* What each family's call deals: a step up a form, its hits even shares of
  * what the chip shows, a V1's about a Navi chip's V1, an SP's its SP. */
 static void test_partner_blows(void) {
+	const int expected[PARTNER_FORMS] = { 32, 33, 35, 36, 35, 36 };
+	for (int form = 0; form < PARTNER_FORMS; ++form) {
+		CHECK(partner_power(form, 30) == expected[form], "MachGun1 in form %d", form);
+		CHECK(partner_power(form, 0) == 0, "a support chip acquired damage");
+	}
+	CHECK(partner_power(-1, 100) == 100 && partner_power(PARTNER_FORMS, 100) == 100, "unknown partner form");
 	for (int ai = 0; ai <= PARTNER_FAMILIES + 1; ++ai) {
 		int power[PARTNER_FORMS];
 		for (int f = 0; f < PARTNER_FORMS; ++f) {

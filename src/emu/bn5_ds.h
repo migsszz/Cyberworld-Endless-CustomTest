@@ -104,6 +104,7 @@
 #define BN5_DS_ARM9_RAM       0x28u  /* ARM9 load address, used by the chip icons */
 #define BN5_DS_ARM9_SIZE     0x2Cu
 #define BN5_DS_FNT           0x40u
+#define BN5_DS_FNT_SIZE      0x44u
 #define BN5_DS_FAT           0x48u
 #define BN5_DS_FAT_SIZE      0x4Cu
 #define BN5_DS_ROOT          0xF000u

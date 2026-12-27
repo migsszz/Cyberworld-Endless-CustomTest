@@ -31,6 +31,9 @@ void chips_vp_mark(uint8_t *out, bool chat);
 
 #define CHIPS_CALL_DESC 64
 int chips_call_drop(int ai, int form);
+/* A family's distinct damaging drops in form order, at most PARTNER_FORMS. */
+typedef struct { uint16_t chip, power; } PartnerDrop;
+int chips_call_attacks(int ai, PartnerDrop *out);
 /* Change the registry's one active call. Returns its live description
  * to copy into the core at the same offset. */
 const uint8_t *chips_call(int id, int code, int hp, int max);

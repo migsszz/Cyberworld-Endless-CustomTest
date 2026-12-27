@@ -19,6 +19,7 @@
 #include "emu.h"
 #include "jack_in_art.h"
 #include "jack_in_diver.h"
+#include "jack_in_native.h"
 #include "lanhp.h"
 #include "lean.h"
 #include "mapslot.h"
@@ -35,7 +36,7 @@ enum { THE_NET, LANDS, NEXT, WON, MOST_WON = LEAN_FEW_AREAS_SEEN ? 1 : 2, MAPS =
 enum { NET_GROUP = 0x90, NET_NUMBER = 2 };   /* (Central Area 3, the great hole's) */
 /* The frames of it: out of white the ride, then his body, then the dive,
  * and white again */
-enum { CLEAR = 14, BODY_FROM = JACK_RIDE, DIVE_FROM = BODY_FROM + JACK_BODY, DIVE_TO = 153, WHITE_FROM = 141, LAST = 161 };
+enum { CLEAR = 14, BODY_FROM = JACK_RIDE, DIVE_FROM = BODY_FROM + JACK_BODY, DIVE_TO = 153, WHITE_FROM = 141, LAST = JACK_FRAMES };
 
 static struct {
 	bool on;                      /* a jack-in under way, from Lan's line on */
@@ -46,6 +47,8 @@ static struct {
 	FallFloor floor[FLOORS];
 	int floors, above;            /* those there are; those he falls past before he lands */
 	int t, heard;                 /* BN6's frame of its tunnel, 0 outside it; the last one heard */
+	JackStyle style;
+	JackFilm *film;
 	JackArt *art;
 	Diver *diver;
 	bool drawn;                   /* both are whole */
@@ -59,6 +62,12 @@ static void want(int slot, int rom, int group, int number, uint32_t recolour) {
 }
 
 static void choose(void) {
+	J.style = display_jack();
+	if (J.style != JACK_ENDLESS) {
+		J.film = jack_film_read(J.style);
+		if (!J.film) J.style = JACK_BN6;
+		return;
+	}
 	int group, number, facing;
 	if (!mapslot_jack_original(emu_read8(BN6_CUTSCENE_ARG), &group, &number, &J.land_x, &J.land_y, &facing)) return;
 	const Look worn = looks_worn();
@@ -140,6 +149,7 @@ static void hear(int from, int to) {
 
 void jack_in_shut(void) {
 	for (int k = 0; k < MAPS; ++k) net_picture_free(J.map[k]);
+	free(J.film);
 	jack_art_free(J.art);
 	diver_free(J.diver);
 	memset(&J, 0, sizeof J);
@@ -152,8 +162,9 @@ void jack_in_see(void) {
 }
 
 void jack_in_describe(FILE *f) {
-	bool seen = J.t && J.floors;
-	fprintf(f, "jackin %d\njackinfloors %d\n", seen ? J.t : 0, seen ? J.above : 0);
+	static const char *const names[JACK_COUNT] = { "endless", "bn6", "bn5", "bn4" };
+	JackStyle visible = J.floors || J.film ? J.style : JACK_BN6;
+	fprintf(f, "jackin %d\njackinfloors %d\njackinstyle %s\n", J.t, J.t ? J.above : 0, J.t ? names[visible] : "none");
 }
 
 void jack_in_frame(void) {
@@ -161,10 +172,11 @@ void jack_in_frame(void) {
 	int mode = main_mode();
 	bool throws = D.active && mode == BN6_MODE_GAME && emu_read8(BN6_MAP_GROUP) < REAL_WORLD && emu_read32(BN6_CUTSCENE_POS)
 		&& emu_read32(BN6_CUTSCENE_POS0) == BN6_CUTSCENE_JACK_IN;
-	if (throws && !J.on) { J.on = true; choose(); }
-	else if (throws) make();
-	else if (J.on && mode != BN6_MODE_JACK_IN) jack_in_shut();
-	else if (J.on && !J.floors) plan();
+	if (throws) {
+		if (!J.on) { J.on = true; choose(); }
+		else if (J.style == JACK_ENDLESS) make();
+	} else if (J.on && mode != BN6_MODE_JACK_IN) jack_in_shut();
+	else if (J.on && J.style == JACK_ENDLESS && !J.floors) plan();
 	if (J.t > J.heard && J.floors) { hear(J.heard, J.t); J.heard = J.t; }
 }
 
@@ -256,13 +268,14 @@ static void dive(uint32_t *px, int t) {
 }
 
 /* (not its last: the frame after it is the game's) */
-unsigned director_frame_how(void) { return J.t && J.floors && J.t < LAST - 1 ? EMU_FRAME_COVERED : 0; }
+unsigned director_frame_how(void) { return J.t && (J.floors || J.film) && J.t < LAST - 1 ? EMU_FRAME_COVERED : 0; }
 
 void director_jack_in_picture(void) {
-	if (!J.t || !J.floors || (P.skip_present && !P.blend)) return;   /* (a frame nobody sees, played to catch up) */
+	if (!J.t || (!J.floors && !J.film) || (P.skip_present && !P.blend)) return;   /* (a frame nobody sees, played to catch up) */
 	uint32_t *px = emu_picture_blank();
 	float t = (float)J.t;
-	if (J.t < BODY_FROM) jack_art_ride(J.art, px, t);
+	if (J.film) jack_film_draw(J.film, J.t, px);
+	else if (J.t < BODY_FROM) jack_art_ride(J.art, px, t);
 	else if (J.t < DIVE_FROM) jack_art_body(J.art, px, t - BODY_FROM);
 	else dive(px, J.t);
 	int white = (int)(256 * (1 - smooth(t, 1, CLEAR) + smooth(t, WHITE_FROM, LAST - 4)));

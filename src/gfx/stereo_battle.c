@@ -477,6 +477,13 @@ static void draw_bodies(const StereoBattlePicture *p, int eye, float sep, int sc
 	stereo_battle_bodies(p->base->bodies, p->battle, p->persp, sep, pl, &nb);
 	for (int i = 0; i < nb; ++i) {
 		float dx0 = pl[i].dst_x + (float)eye * pl[i].shift, dy0 = pl[i].dst_y, sc = pl[i].scale;
+		/* A single native-size view loses strokes if the HP digits
+		 * shrink. Keep their projected centre, with one pixel per dot. */
+		if (!eye && scale == 1 && pl[i].mark != 255 && (pl[i].mark & STEREO_PLATE_BIT)) {
+			dx0 += 0.5f * (float)(pl[i].x1 - pl[i].x0) * (sc - 1.0f);
+			dy0 += 0.5f * (float)(pl[i].y1 - pl[i].y0) * (sc - 1.0f);
+			sc = 1.0f;
+		}
 		int ox0 = (int)floorf(dx0 * (float)scale), ox1 = (int)ceilf((dx0 + (float)(pl[i].x1 - pl[i].x0) * sc) * (float)scale);
 		int oy0 = (int)floorf(dy0 * (float)scale), oy1 = (int)ceilf((dy0 + (float)(pl[i].y1 - pl[i].y0) * sc) * (float)scale);
 		if (ox0 < 0) ox0 = 0;

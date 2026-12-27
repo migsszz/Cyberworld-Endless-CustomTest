@@ -58,6 +58,34 @@ restored card skip it.
 The profile already has the family when the picture starts. A quit
 during the warp keeps the resident without replaying the animation.
 
+## Matching chips
+
+The owner's choice on 27 December 2026 gives the active partner a
+second use. A living Gunner boosts MachGun1, MachGun2 and MachGun3
+while its call chip is in the equipped folder. It works before the
+player draws or uses the call. The Den's Team panel cycles through
+the matching chips and shows the percentage for the current form.
+Moving the call to the Pack or equipping another folder loses the
+bonus. Weekly dives and competitive battles get no bonus.
+
+| Partner form | Increase to base power |
+| --- | ---: |
+| V1 | 5% |
+| V2 | 10% |
+| V3 or Rare | 15% |
+| SP or Rare2 | 20% |
+
+Each family uses its [original damaging drops](../rom/chips-code.md),
+across all six forms and all codes. A chip counts once even if several
+versions drop it. A support chip such as WindBox stays at zero.
+When the battle asks for base power, round the increase to the nearest
+point, halves up. Ordinary attack modifiers follow. The call's own
+attack and the rewards are unchanged.
+
+`virus-partner/gunner` checks the hand and the hits. At V1 a MachGun1
+takes 32 HP each hit, leaving a 180 HP RareMttr2 with 52 after four.
+With the call in the Pack it takes 30 each time and leaves 60.
+
 ## Kept across runs
 
 The den belongs to the player, not to a run. The BtlrCard and its

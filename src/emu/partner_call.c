@@ -17,6 +17,7 @@
 
 #include "bn6.h"
 #include "bn6_called.h"
+#include "chips.h"
 #include "claims.h"
 #include "debug.h"
 #include "emu.h"
@@ -59,16 +60,41 @@ typedef struct {
 	uint32_t clock;
 	unsigned which, enemy, px, py, side;
 	uint16_t crew_hp[SEATS];
+	PartnerDrop drop[PARTNER_FORMS];
+	int drops;
 	bool loading, crew, active;
 } Field;
 static Field field[HOOK_CORES];
 
-void partner_call_begin(int chip, int hp) {
+void partner_call_begin(int chip, int hp, bool equipped) {
 	emu_sync();
 	Field *f = &field[hook_slot()];
 	memset(f, 0, sizeof *f);
 	f->seat[0].result.chip = (uint16_t)chip;
 	f->seat[0].result.hp = (uint16_t)hp;
+	if (chip && hp && equipped && !hook_slot())
+		f->drops = chips_call_attacks(partner_ai(chip), f->drop);
+}
+
+void partner_call_end(void) {
+	emu_sync();
+	field[hook_slot()].drops = 0;
+}
+
+/* The hand and Custom both ask this routine for a chip's base power.
+ * BN6 adds Atk+, Cross and field effects afterwards. Only the player's
+ * side of an ordinary battle can have a set of drops. */
+static HookAct boost(HookRegs *r, void *user) {
+	(void)user;
+	const Field *f = &field[hook_slot()];
+	const PartnerResult *c = &f->seat[0].result;
+	if (!f->drops || r->r[1] || !c->hp || f->crew) return HOOK_CONTINUE;
+	for (int i = 0; i < f->drops; ++i) {
+		if (f->drop[i].chip != r->r[0]) continue;
+		r->r[0] = (uint32_t)partner_power(partner_form(c->chip), f->drop[i].power);
+		return HOOK_RETURN;
+	}
+	return HOOK_CONTINUE;
 }
 
 PartnerResult partner_call_result(void) {
@@ -91,7 +117,7 @@ bool partner_call_take(int slot, unsigned seat) {
 	if ((unsigned)slot >= HOOK_CORES || seat >= SEATS) return false;
 	PartnerResult r = field[slot].seat[seat].result;
 	if (!r.calls) return false;
-	partner_call_begin(r.chip, r.hp);
+	partner_call_begin(r.chip, r.hp, false);
 	field[hook_slot()].seat[0].result = r;
 	return true;
 }
@@ -579,7 +605,7 @@ static HookAct dies_white(HookRegs *r, void *user) {
 
 bool partner_call_install(void) {
 	static const struct { uint32_t at; EmuHook run; } hooks[] = {
-		{ FREE_PARTNER, begin }, { FREE_PARTNER + 4, returned }, { BN6_PARTNER_TICK, tick }, { BN6_PARTNER_CHILD, spawned },
+		{ BN6_CHIP_POWER_OF, boost }, { FREE_PARTNER, begin }, { FREE_PARTNER + 4, returned }, { BN6_PARTNER_TICK, tick }, { BN6_PARTNER_CHILD, spawned },
 		{ BN6_VIRUS_STRUCK, shrugs }, { BN6_HP_STORED, struck }, { BN6_COLL_DAMAGE_READ, deals }, { BN6_ACTION_RUN, acts }, { BN6_VIRUS_RAN, hurries }, { BN6_ARRIVAL_PLATE, plate },
 		{ BN6_DYING_COUNTS, dies_uncounted }, { BN6_DYING_TALLY, dies_first }, { BN6_DYING_BLINK, dies_white },
 	};

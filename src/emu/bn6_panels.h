@@ -204,6 +204,7 @@
                                              {r4,lr} and sub sp,#16, where BN5's tests kind 3 (BN5_STEP_PULL), */
 #define BN6_STEP_DIRECTION    0x0800E4C8u /* ... a direction's step (BN5's 0x0800C998): r0 the direction, back r0 and r1 its columns and rows,
                                              r2 its third byte */
+#define BN6_STEP_DIRECTION_LR (BN6_STEP_DIRECTION + 8u + 1u) /* Thumb return from its BL to BN6_ENEMY_DIRECTION, before the step table */
 #define BN6_STEP_PANEL_TAKES  0x0800E5ACu /* ... whether the object may step onto (r0, r1): its flags as the answer (BN5's 0x0800CA2C) */
 #define BN6_SLIDE_ROW_MUL     0x08016822u /* the kind-3 slide's move a frame down a row: muls r2,r0 (r2 BN6_SLIDE_ROWS, r0 the step's row, r5 the
                                              object), then added to its +0x38 */

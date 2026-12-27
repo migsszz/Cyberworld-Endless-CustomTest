@@ -53,6 +53,9 @@ typedef enum {
 	OW_OP_HUD, OW_DETAILED, OW_OP_HUD_DETAILED_NOTE, OW_OP_HUD_SIMPLE_NOTE,   /* ... its Real-Op HUD line (field_buttons.h) */
 	OW_SAVES, OW_SAVES_NOTE, OW_ROMS, OW_ROMS_NOTE,   /* ... its Saves and ROMs lines on the title */
 	OW_BN5_MUSIC, OW_BN5_DS_NOTE, OW_BN5_GBA_NOTE,   /* the Audio page's BN5 music (bn5_gba.h): OW_NDS or OW_GBA */
+	OW_TILT, OW_TILT_NOTE,
+	OW_JACK, OW_ENDLESS, OW_BN5, OW_BN4,
+	OW_ENDLESS_NOTE, OW_BN6_NOTE, OW_BN5_NOTE, OW_BN4_NOTE,
 	OW_COUNT
 } OptionsWord;
 const char *options_word(OptionsWord w);
@@ -81,6 +84,8 @@ const char *options_colour_note(void);
 const char *options_blend_note(void);
 const char *options_lcd3x_note(void);
 const char *options_voxel_note(void);
+const char *options_jack_note(void);
+const char *options_tilt_note(void);
 /* ... before fast forward's */
 const char *options_fast_note(void);
 const char *options_fast_music_note(void);

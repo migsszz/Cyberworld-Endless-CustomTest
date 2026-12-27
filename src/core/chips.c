@@ -480,6 +480,23 @@ int chips_call_drop(int ai, int form) {
 	return 0;
 }
 
+/* Each of Gregar's six original rows gives at most one distinct chip,
+ * in several codes. Ignore non-attacks and computed powers. */
+int chips_call_attacks(int ai, PartnerDrop *out) {
+	int count = 0;
+	for (int form = 0; form < PARTNER_FORMS; ++form) {
+		int id = chips_call_drop(ai, form);
+		const uint8_t *record = id ? chips_record(id) : NULL;
+		if (!record || !(record[BN6_CHIP_EFFECT_FLAGS] & BN6_CHIP_SHOWS_POWER)) continue;
+		uint16_t power = get16(record + BN6_CHIP_ATTACK_POWER);
+		if (!power || power >= BN6_CHIP_POWER_FIRST) continue;
+		int i = 0;
+		while (i < count && out[i].chip != id) ++i;
+		if (i == count) out[count++] = (PartnerDrop){ (uint16_t)id, power };
+	}
+	return count;
+}
+
 /* A call's element, its virus's own: the first wheel's its attack's too,
  * the second's its icon alone. */
 static void call_element(uint8_t *out, int element) {

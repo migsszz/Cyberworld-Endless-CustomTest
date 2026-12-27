@@ -657,6 +657,21 @@ static void test_battle_perspective(void) {
 	stereo_battle_compose(&bp, -1, 10.0f, 1, eye[0]);
 	stereo_battle_compose(&bp, 1, 10.0f, 1, eye[1]);
 	CHECK(eye[0][98 * STEREO_W + 120] != 0 && eye[1][98 * STEREO_W + 120] != 0, "battle: compose draws BG1 sky through broken panel");
+	/* A single screen keeps the whole HP plate at native size, even
+	 * though the body shrinks. The banner stays at its original spot. */
+	uint8_t digit = (uint8_t)(bodies.mark[0] | STEREO_PLATE_BIT);
+	b.objects.plates = 1;
+	b.objects.plate[0] = (StereoPlate){ { 40, 104, 56, 112 }, digit };
+	for (int y = 104; y < 112; ++y)
+		for (int x = 40; x < 56; ++x) {
+			part[y * STEREO_W + x] = digit;
+			pic[y * STEREO_W + x] = 0xFFAB1234u;
+		}
+	stereo_battle_compose(&bp, 0, 0, 1, eye[0]);
+	int ink = 0;
+	for (int i = 0; i < STEREO_N; ++i) ink += eye[0][i] == 0xFFAB1234u;
+	CHECK(ink == 16 * 8, "one screen lost HP pixels: %d", ink);
+	CHECK(eye[0][66 * STEREO_W + 104] == 0xFF00FFFFu, "one screen moved the battle banner");
 	/* Custom screen downward BG2VOFS (-15 => 497) keeps battle perspective active */
 	put16(io, 0x1A, 497u);
 	StereoBattle bc;

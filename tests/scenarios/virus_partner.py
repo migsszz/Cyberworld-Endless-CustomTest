@@ -51,7 +51,31 @@ FIND = ('do', 'wait 150; mash A 300; wait 20; press A; wait 60; press A; wait 60
               'by green; wait 10; press A; wait 40; mash A 90; wait 20')
 
 
+def gunner(chip, code, count, power):
+    """Team up with Gunner. Fill up to its slot, or send the call to the Pack."""
+    first_hit = [
+        ('do', 'status paralysis 600'), ('until', 'custom>=20', 900),
+        ('expect', 'enemyhp=180'), ('do', 'press A; wait 13'),
+        ('expect', f'enemyhp={180 - power}'), ('do', 'wait 90'),
+        ('expect', f'enemyhp={180 - 4 * power}'),
+    ] if chip == 43 else []
+    return dict(START=HOME.replace('onehit', 'quiet,hp=2000'), STEPS=ENTER + [
+        ('do', 'press L; wait 30; press RIGHT; wait 10'), ('expect', 'den~23 action 1'),
+        ('do', 'press A; wait 12; press A; wait 70; press B; wait 20'),
+        ('expect', 'partner~23 chip 900 A hp 60 form V1'),
+    ] + BACK + LAYER + [
+        ('do', f'chip {chip} {code} {count}; foes 06@52'), ('until', f'drawn~{chip}{code}', 900),
+        ('repeat', 'press A; wait 10', 'handpicks=1'), ('do', 'press START; wait 10; press A'),
+        ('until', 'hand=1', 600), ('expect', f'nextchip={chip}'), ('expect', f'nextpower={power}'),
+    ] + first_hit)
+
+
 MANY = {
+    'gunner-machgun': gunner(43, 'A', 29, 32),
+    'gunner-machgun2': dict(gunner(44, 'E', 29, 53), NEEDS=('bn4', 'bn5')),
+    'gunner-machgun3': gunner(45, 'B', 29, 74),
+    'gunner-pack': gunner(43, 'A', 30, 30),
+    'gunner-other': gunner(131, 'A', 29, 60),
     'quiet-lawn': dict(
         GUARDS="Walking beside the pond in the Virus Den is safe. Random encounters resume on the next layer.",
         NEEDS=('bn5', 'bn4'), START=HOME,
