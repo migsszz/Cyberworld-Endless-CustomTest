@@ -209,12 +209,12 @@ bool second_changed(void) { return panel == PANEL_MAP || panel_since < 2 || !as_
 uint32_t second_keys(uint32_t keys) { return second_chips_keys(keys); }
 
 bool second_draw(int w, int h) {
-	bool same = as_drawn() && platform_second_screen_kept();
+	bool same = as_drawn(), stands = panel == drawn_panel && platform_second_screen_kept();
 	drawn_panel = panel;
 	drawn = S2;
 	if (panel == PANEL_DARK) return false;
 	if (panel == PANEL_CHIPS) {
-		second_chips_draw(w, h, same);
+		second_chips_draw(w, h, stands, same);
 		second_frame_forget();   /* (its frame has no strip: the next panel's is drawn whole) */
 		return true;
 	}

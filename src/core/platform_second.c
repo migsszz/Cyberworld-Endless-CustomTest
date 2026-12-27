@@ -1,6 +1,9 @@
 /* The second screen's part of platform.h (issue #9; its panels, src/second/):
  * drawn into memory where it is shown, the 3DS's bottom screen and
- * Android's second display, and for --second-shot on any build. */
+ * Android's second display, and for --second-shot on any build. With
+ * CYBERWORLD_SECOND_KEPT set a computer draws it as the 3DS does, at its
+ * pace into the same memory each time, and a shot shows that memory: what
+ * was left standing there, or not drawn in time, is seen without a 3DS. */
 #include "platform_second.h"
 
 #include <stdlib.h>
@@ -35,12 +38,12 @@ static bool drawing_kept;
 
 bool platform_second_screen_kept(void) { return drawing_kept; }
 
-#if defined(__3DS__) || defined(__ANDROID__)
 static SecondChanged second_changed;
 static bool second_soon;   /* a draw at the next frame (platform_second_screen_soon) */
 static uint64_t drawn_at;  /* the frame of the last draw */
 
 void platform_second_screen_soon(void) { second_soon = true; }
+int platform_second_screen_still(void) { return drawn_at ? (int)(P.frame - drawn_at) : -1; }
 
 /* Whether a draw is due at this frame: asked for, or the pace's frame and
  * a picture that changed since the last (or a second old: Android makes
@@ -52,17 +55,10 @@ static bool second_due(unsigned pace) {
 	if (P.frame % pace) return false;
 	return !second_changed || second_changed() || P.frame - drawn_at >= 60;
 }
-#else
-void platform_second_screen_soon(void) {}
-#endif
 
 void platform_second_screen(SecondScreen draw, SecondChanged changed) {
 	second = draw;
-#if defined(__3DS__) || defined(__ANDROID__)
 	second_changed = changed;
-#else
-	(void)changed;
-#endif
 	/* (none: black at once, the scene that drew it gone; the title keeps
 	 * it dark, where the 3DS had kept the run's last map) */
 	if (draw) return;
@@ -137,11 +133,53 @@ bool platform_second_screen_there(void) {
 #endif
 }
 
+#if defined(__3DS__)
+/* The memory the bottom screen's picture is drawn into each time, and
+ * whether it is free now; the picture then put on, or none */
+static uint32_t *memory(int *w, int *h, int *pitch) {
+	*w = SECOND_W;
+	*h = SECOND_H;
+	return present3ds_bottom(pitch);
+}
+static bool memory_free(void) { return present3ds_bottom_free(); }
+static void memory_show(bool on) { present3ds_bottom_show(on); }
+#elif !defined(__ANDROID__)
+/* ... CYBERWORLD_SECOND_KEPT's in its place, of the shot's size: never
+ * free without it, nor in two frames on end */
+static uint32_t *kept_px;
+static bool kept_on;
+static uint32_t *memory(int *w, int *h, int *pitch) {
+	*w = shot_w;
+	*h = shot_h;
+	*pitch = shot_w * 4;
+	return kept_px;
+}
+static bool memory_free(void) {
+	static bool asked;
+	const char *e = asked ? NULL : getenv("CYBERWORLD_SECOND_KEPT");
+	if (e && *e && strcmp(e, "0")) kept_px = calloc((size_t)shot_w * (size_t)shot_h, sizeof *kept_px);
+	asked = true;
+	return kept_px && P.frame - drawn_at > 1;
+}
+static void memory_show(bool on) { kept_on = on; }
+#endif
+
+/* A shot's pixels: drawn for it, or as the kept memory has them */
+static bool shot_pixels(uint32_t *px) {
+#if !defined(__3DS__) && !defined(__ANDROID__)
+	if (kept_px) {
+		memcpy(px, kept_px, (size_t)shot_w * (size_t)shot_h * sizeof *px);
+		return kept_on;
+	}
+#endif
+	return draw_second(px, shot_w, shot_h, shot_w * 4);
+}
+
 bool platform_save_second_screen(const char *path) {
 	/* (the picture from the heap for the shot alone: a test's, 1.2 MB) */
 	uint32_t *px = calloc((size_t)shot_w * (size_t)shot_h, sizeof *px);
 	if (!px) return false;
-	bool ok = draw_second(px, shot_w, shot_h, shot_w * 4);
+	bool ok = shot_pixels(px);
 	SDL_Surface *s = ok ? SDL_CreateRGBSurfaceWithFormatFrom(px, shot_w, shot_h, 32, shot_w * 4, SDL_PIXELFORMAT_RGBA8888) : NULL;
 	ok = s && SDL_SaveBMP(s, path) == 0;
 	if (s) SDL_FreeSurface(s);
@@ -216,24 +254,26 @@ void platform_second_poll(void) {
  * on it pulses), drawn straight into the memory the GPU copies from; the
  * scene calls it as its update begins, where the GBA's frame still runs on
  * its own core and this one would wait for it anyway (drawn with the
- * present, it made that frame late, 2 ms of 3DS time six times a second) */
+ * present, it made that frame late, 2 ms of 3DS time six times a second).
+ * Never in two frames on end: the GPU has the memory until the next refresh,
+ * and the wait for it lost the second frame. */
 void platform_second_screen_draw(void) {
-#if defined(__3DS__)
-	if (!second_due(10)) return;
+#ifndef __ANDROID__
+	if (!memory_free() || !second_due(10)) return;
 	second_soon = false;
 	drawn_at = P.frame;
-	int pitch;
+	int w, h, pitch;
 	static uint32_t *kept;
-	uint32_t *px = present3ds_bottom(&pitch);
+	uint32_t *px = memory(&w, &h, &pitch);
 	uint64_t t0 = SDL_GetPerformanceCounter();
 	drawing_kept = px && px == kept;
-	bool on = px && draw_second(px, SECOND_W, SECOND_H, pitch);
+	bool on = px && draw_second(px, w, h, pitch);
 	kept = on ? px : NULL;
 	drawing_kept = false;
 	part_second += SDL_GetPerformanceCounter() - t0;
 	++part_seconds;
-	present3ds_bottom_show(on);
-#elif defined(__ANDROID__)
+	memory_show(on);
+#else
 	/* (a display beside the game's, the AYN Thor's lower screen: every
 	 * fifth frame, so MegaMan's mark keeps up with his walk, at the size
 	 * picked for the display, handed to Java to show; drawn in 0.15 ms and

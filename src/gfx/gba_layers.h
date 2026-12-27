@@ -116,4 +116,20 @@ bool gba_layers(const GbaVideo *v, GbaLayers *out);
 bool gba_layers_sprites(const GbaVideo *v, GbaLayers *out);
 void gba_layers_rows(const GbaVideo *v, GbaLayers *out, int from, int to);
 
+/* A piece of the picture drawn by itself, the w x h pixels from its top
+ * left (h 160 at most): background `bg`, of sixteen-colour tiles, its
+ * 32 x 32 map read at `map` and not from VRAM, and over it the sprites of
+ * `v.oam`, whatever their priorities. No blend or fade of the registers' is
+ * followed. (The 3DS draws BN6's chip window so on its bottom screen, a
+ * tile's row at a time straight into the memory shown and only where it
+ * changed: docs/engine/emulation/redraw.md.) */
+typedef struct { GbaVideo v; const uint8_t *map; unsigned bg; int w, h; } GbaPiece;
+#define GBA_PIECE_BANDS 20   /* ... in bands of eight rows, a bit each */
+/* ... its `bands` in RGBA8888 (gfx_draw_into's), `stride` pixels a row,
+ * each pixel `scale` times as large; `ground` where neither shows */
+void gba_piece_draw(const GbaPiece *p, uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale);
+/* A number for each band mixed of all it is made of: where it is the last
+ * one's, so are the band's pixels */
+void gba_piece_sums(const GbaPiece *p, uint32_t sum[GBA_PIECE_BANDS]);
+
 #endif

@@ -1,6 +1,6 @@
 /* second_chips.h. The window stands on the left, where BN6 has it, at the
  * largest whole scale that leaves the PET's column its room: twice its size
- * on the AYN Thor's and the Retroid Pocket Duo's pictures, as it is on the
+ * on the AYN Thor's and the Retroid Pocket Duo's pictures, at its own on the
  * 3DS's. It says each chip's name, code and power itself, so the column has
  * what it does not: the chip's text, the picks by name, MegaMan's state,
  * the foes' HP (second_battle.c). The PET's header stands over them where
@@ -9,6 +9,7 @@
 
 #include "custom_below.h"
 #include "custom_touch.h"
+#include "gba_layers.h"
 #include "gfx.h"
 #include "platform.h"
 #include "second_battle.h"
@@ -46,14 +47,24 @@ static void to_window(int w, int h, int *x, int *y) {
 	*y = *y < l.window.y ? -1 : (*y - l.window.y) / l.scale;
 }
 
-/* The window's cursor blinks and its picks fly on the GBA's every frame: a
- * redraw of two (four on the 3DS, whose core draws for both screens) shows
- * them, each frame as it slides */
-#ifdef __3DS__
-#define PACE 4
-#else
-#define PACE 2
-#endif
+/* The window to draw: BG3 and its sprites (custom_below.h) */
+static bool window_piece(GbaPiece *p) {
+	CustomWindow w;
+	if (!custom_below_window(&w)) return false;
+	*p = (GbaPiece){ { w.vram, w.oam, w.io, w.pal, NULL }, w.map, 3, CUSTOM_BELOW_W, CUSTOM_BELOW_H };
+	return true;
+}
+
+/* What each band of the window drawn last was made of (gba_piece_sums), and
+ * those that are something else now, a bit each */
+static uint32_t drawn_of[GBA_PIECE_BANDS];
+
+static uint32_t window_moved(const GbaPiece *p, uint32_t now[GBA_PIECE_BANDS]) {
+	uint32_t moved = 0;
+	gba_piece_sums(p, now);
+	for (int i = 0; i < GBA_PIECE_BANDS; ++i) moved |= (uint32_t)(now[i] != drawn_of[i]) << i;
+	return moved;
+}
 
 void second_chips_update(void) {
 	int x = 0, y = 0, w = 0, h = 0;
@@ -65,20 +76,39 @@ void second_chips_update(void) {
 	bool on = up && platform_second_finger(&x, &y, &w, &h);
 	if (on) to_window(w, h, &x, &y);
 	custom_touch_finger(on, x, y);
-	if (up && (custom_below_slides() || P.frame % PACE == 0)) platform_second_screen_soon();
+	/* (its cursor blinks and its picks fly at the GBA's pace, a frame of two
+	 * shows them, and it slides in every one's; a window standing still is
+	 * not drawn again. The 3DS never draws in two on end: platform_second.c) */
+	GbaPiece p;
+	uint32_t now[GBA_PIECE_BANDS];
+	if ((custom_below_slides() || P.frame % 2 == 0) && window_piece(&p) && window_moved(&p, now)) platform_second_screen_soon();
 }
 
 uint32_t second_chips_keys(uint32_t keys) { return custom_touch_keys(keys); }
 
-void second_chips_draw(int w, int h, bool same) {
+void second_chips_draw(int w, int h, bool stands, bool same) {
 	Layout l = layout(w, h);
-	if (!same) {
-		SDL_Rect b = l.head ? second_frame_run(w, h, "BATTLE") : (SDL_Rect){ 0, 0, w, h };
+	const SDL_Rect b = l.head ? second_frame_rest_body(w, h) : (SDL_Rect){ 0, 0, w, h };
+	if (!stands) {
+		if (l.head) second_frame_run(w, h, "BATTLE");
 		fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
+	} else if (!same) {
+		/* (all that is not the window: the column, and the foes under it) */
+		const int right = l.window.x + l.window.w, foot = l.window.y + l.window.h;
+		fill_rect(right, b.y, b.x + b.w - right, foot - b.y, PET_NAVY);
+		fill_rect(b.x, foot, b.w, b.y + b.h - foot, PET_NAVY);
+	}
+	if (!stands || !same) {
 		int top = second_battle_foes(l.foes, l.across);
 		if (l.foes.w == l.side.w) l.side.h = top - GAP - l.side.y;
 		second_battle_side(l.side);
-	} else fill_rect(l.window.x, l.window.y, l.window.w, l.window.h, PET_NAVY);
-	const uint32_t *px = custom_below_picture();
-	if (px) gfx_core_picture(px, CUSTOM_BELOW_W, CUSTOM_BELOW_H, l.window.x, l.window.y, l.scale);
+	}
+	GbaPiece p;
+	int stride;
+	uint32_t *px = gfx_memory(&l.window, &stride), now[GBA_PIECE_BANDS];
+	if (!px || !window_piece(&p)) return;
+	uint32_t moved = window_moved(&p, now);
+	const SDL_Color c = PET_NAVY;
+	gba_piece_draw(&p, stands ? moved : ~0u, (uint32_t)c.r << 24 | (uint32_t)c.g << 16 | (uint32_t)c.b << 8 | 255u, px, stride, l.scale);
+	SDL_memcpy(drawn_of, now, sizeof drawn_of);
 }

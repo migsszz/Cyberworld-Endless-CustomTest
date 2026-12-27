@@ -185,6 +185,7 @@ void emu_picture_install(void) {
 	emu_video_before_frame(prepare);
 	emu_after_frame(EMU_STEP_PICTURE, custom_below_frame);
 }
+unsigned emu_picture_how(void) { return custom_below_how(); }
 
 /* (a part of the picture timed for the frame log, and named while it runs: a read of the game in it that waits is told by it) */
 #define PART(name, call) do { \

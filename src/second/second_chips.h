@@ -13,9 +13,10 @@
 void second_chips_update(void);
 /* Whether the window is up: its panel then, else the battle's */
 bool second_chips_up(void);
-/* The panel in w x h: with `same`, what stands beside the window drawn
- * already as it is, the window alone */
-void second_chips_draw(int w, int h, bool same);
+/* The panel in w x h: where the memory still holds its last picture
+ * (`stands`) only what is not as it was then, and with `same` no more than
+ * the window's */
+void second_chips_draw(int w, int h, bool stands, bool same);
 /* The keys of this frame with the finger's */
 uint32_t second_chips_keys(uint32_t keys);
 

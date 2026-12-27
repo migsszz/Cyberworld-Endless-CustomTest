@@ -77,6 +77,9 @@ static SDL_Rect frame(int w, int h, const char *title, int slide, int top) {
 	SDL_Rect body = { 4, top, w - 8, h - top - 4 };
 	SDL_Rect light[2] = { { 3, top - 2, w - 6, 1 }, { 2, top - 1, 1, body.h + 2 } }, dark[2] = { { 3, h - 3, w - 6, 1 }, { w - 3, top - 1, 1, body.h + 2 } };
 	SDL_Rect band[4] = { { 3, top - 1, w - 6, 1 }, { 3, h - 4, w - 6, 1 }, { 3, top, 1, body.h }, { w - 4, top, 1, body.h } };
+	/* (the edge's corners, round: the green's, or the memory's last picture shows there) */
+	SDL_Rect corner[4] = { { 2, top - 2, 1, 1 }, { w - 3, top - 2, 1, 1 }, { 2, h - 3, 1, 1 }, { w - 3, h - 3, 1, 1 } };
+	fill_rects(corner, 4, PET_GREEN);
 	fill_rects(light, 2, LOOK_EDGE_HI);
 	fill_rects(dark, 2, LOOK_EDGE_LO);
 	fill_rects(band, 4, LOOK_EDGE);

@@ -18,15 +18,25 @@
 /* After each frame of the core (EMU_STEP_PICTURE): its picture without
  * the window, where one is up in a battle of the run's */
 void custom_below_frame(void);
-/* Whether the last frame's window is below; its picture then, drawn when
- * first asked for: rows of 240 pixels as emu_video's, the window in the
- * first 120 (what it does not cover EMU_REDRAW_BARE) */
+/* How the core's next frame runs: EMU_FRAME_COVERED while the Custom
+ * screen is up and the window goes below, whose frames' pictures
+ * custom_below_frame makes, else 0 */
+unsigned custom_below_how(void);
+/* Whether the last frame's window is below, and whether it is sliding in
+ * or out there, another picture every frame */
 bool custom_below_up(void);
-const uint32_t *custom_below_picture(void);
-/* ... whether it is sliding in or out, another picture every frame */
 bool custom_below_slides(void);
-/* Which screen the window is on and the element under its cursor, for a
- * headless run's state (docs/devtools/scenarios.md); none off the Custom screen */
+/* The window as the frame's video memory has it, for whoever draws it: BG3
+ * at the frame's own registers, its map (BN6_WINDOW_MAP_COLS a row) with
+ * the window alone on it, and OAM with the sprites on it alone; the tiles
+ * and the colours are the frame's. Its picture is the top left
+ * CUSTOM_BELOW_W x CUSTOM_BELOW_H of the GBA's screen. False with none
+ * below. Good until the core's next frame is done. */
+typedef struct { const uint8_t *vram, *pal, *map, *oam, *io; } CustomWindow;
+bool custom_below_window(CustomWindow *out);
+/* For a headless run's state (docs/devtools/scenarios.md): whether the core
+ * drew the last frame's picture; on the Custom screen, which screen the
+ * window is on and the element under its cursor */
 void custom_below_describe(FILE *f);
 
 #endif

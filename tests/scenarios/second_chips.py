@@ -4,6 +4,10 @@ the game comes, and where there is no second one; below where the player
 said so, and a finger takes there what it taps, by BN6's own keys."""
 
 ON = {'settings.ini': 'chip_select = second\n'}
+# As the 3DS runs it: the core on a thread of its own, the second screen drawn at its pace into memory it keeps
+AS_3DS = 'CYBERWORLD_EMU_THREAD=1 CYBERWORLD_SECOND_KEPT=1 '
+# (the window at rest is drawn as its cursor blinks, every eighth frame: some frame has had none for six)
+AT_REST = ('repeat', 'wait 3', 'secondstill>=6', 12)
 THOR, DS = '413x360', '320x240'   # an AYN Thor's picture of the second screen, the 3DS's
 
 
@@ -87,8 +91,14 @@ MANY = {
     'arm-change': soul(7, 0x3F, 'chip 1 A 30; chip 143 * 14; ', [
         tap(slot(0)), tap(slot(4)), ('expect', 'handpicks=2'), tap(slot(9)), ('do', 'wait 100'), ('expect', 'handpicks=1'),   # (the last pick into his button)
         tap(slot(8)), ('do', 'wait 40'), ('expect', 'handpicks=2')]),   # ... and out of it, by its other half
+    'as-the-3ds-runs-it': dict(START=AS_3DS + start(DS), FILES=ON,
+                               GUARDS="The window below costs the 3DS no second picture of the GBA's, no read of the game while drawing, and is drawn only as its cursor blinks", STEPS=[
+        *screen(), ('expect', 'corepicture=covered'), AT_REST,
+        ('do', 'press SELECT; wait 40'), ('expect', 'chipwindow=hidden'), ('expect', 'corepicture=covered'), ('do', 'press SELECT; wait 40'),
+        tap(slot(1), DS), ('expect', 'handpicks=1'), AT_REST,
+        tap(OK, DS), ('until', 'phase=fight', 900), ('do', 'wait 10'), ('expect', 'corepicture=drawn'), ('expect', 'drawwaits=0')]),
     'as-it-comes': dict(START=start(), GUARDS="With a second screen and nothing asked the window stays where BN6 has it, and a finger below takes nothing", STEPS=[
-        *screen('main'), tap(slot(0)), tap(slot(1)), ('expect', 'handpicks=0'), ('expect', 'chipwindow=main')]),
+        *screen('main'), tap(slot(0)), tap(slot(1)), ('expect', 'handpicks=0'), ('expect', 'chipwindow=main'), ('expect', 'corepicture=drawn')]),
     'no-second-screen': dict(START=start(None), FILES=ON, GUARDS="The window asked below with no second screen there: on the main one, as BN6 has it", STEPS=screen('main')),
 }
 MANY['capsules']['GUARDS'] = "MeddySoul's two capsules, one place each: a tap takes either, a second gives it back with the pick it went to"

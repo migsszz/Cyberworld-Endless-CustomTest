@@ -270,6 +270,9 @@ void platform_second_screen_draw(void);
 /* ... at the next frame too, whatever its pace (a new panel, its title's
  * slide). */
 void platform_second_screen_soon(void);
+/* How many frames ago it was drawn there last, -1 never, for a headless
+ * run's state: a panel standing still is to cost the 3DS nothing */
+int platform_second_screen_still(void);
 /* The second screen's picture now, into a BMP (--second-shot), at the
  * 3DS's size or the one set (--second-size WxH: an Android display's, to
  * 640 x 480) */

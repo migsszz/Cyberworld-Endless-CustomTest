@@ -452,3 +452,153 @@ bool gba_layers(const GbaVideo *v, GbaLayers *out) {
 	gba_layers_rows(v, out, 0, H);
 	return true;
 }
+
+/* ---- a piece of the picture drawn by itself ---- */
+
+/* The rows `top` to `foot` of it being drawn, at their own size: `px` where
+ * the piece's first row goes, `stride` to the next */
+typedef struct { uint32_t *px; int stride, w, top, foot; } Sheet;
+
+/* A sixteen-colour tile at (x, y), turned as a screen entry's two bits and
+ * a sprite's say: 1 from its right, 2 from its foot. A row is one number,
+ * a pixel in each four bits, the first the lowest. */
+static void sheet_tile(const Sheet *to, const uint8_t *tile, unsigned turns, const uint32_t *bank, int x, int y) {
+	if (x <= -8 || x >= to->w) return;
+	const int left = x < 0 ? -x : 0, right = to->w - x;
+	const uint32_t in = right < 8 ? (1u << 4 * right) - 1u : 0xFFFFFFFFu;
+	for (int j = y < to->top ? to->top - y : 0; j < 8 && y + j < to->foot; ++j) {
+		uint32_t row = ((const Four *)(tile + ((turns & 2u) ? 7 - j : j) * 4))->of;
+		if (turns & 1u) {
+			row = __builtin_bswap32(row);
+			row = (row >> 4 & 0x0F0F0F0Fu) | (row & 0x0F0F0F0Fu) << 4;
+		}
+		row = (row & in) >> 4 * left;
+		for (uint32_t *px = to->px + (y + j) * to->stride + x + left; row; ++px, row >>= 4)
+			if (row & 15u) *px = bank[row & 15u];
+	}
+}
+
+/* Where a sprite's tiles are, one for each eight pixels: the column's and the row's */
+static const uint8_t *obj_tile(const GbaVideo *v, const Obj *o, unsigned col, unsigned row, bool flat) {
+	return obj_row(v, o->a2 & 0x3FFu, (unsigned)o->w >> 3, col, row * 8u, (o->a0 & 0x2000u) != 0, flat);
+}
+
+static void sheet_obj(const Sheet *to, const GbaVideo *v, const Obj *o, const uint32_t *pal, bool flat) {
+	if (!o->turned && !(o->a0 & 0x2000u)) {
+		const unsigned turns = o->a1 >> 12 & 3u, cols = (unsigned)o->w >> 3, rows = (unsigned)o->h >> 3;
+		for (unsigned r = 0; r < rows; ++r)
+			for (unsigned c = 0; c < cols; ++c)
+				sheet_tile(to, obj_tile(v, o, c, r, flat), turns, pal + (o->a2 >> 12) * 16u,
+					o->x0 + 8 * (int)((turns & 1u) ? cols - 1u - c : c), o->y0 + 8 * (int)((turns & 2u) ? rows - 1u - r : r));
+		return;
+	}
+	/* (one scaled or turned, or in 256 colours: a pixel at a time) */
+	for (int y = o->y0 > to->top ? o->y0 : to->top; y < o->y0 + o->bh && y < to->foot; ++y)
+		for (int x = o->x0 > 0 ? o->x0 : 0; x < o->x0 + o->bw && x < to->w; ++x) {
+			int tx, ty;
+			if (!obj_texel(o, x - o->x0, y - o->y0, &tx, &ty)) continue;
+			unsigned c = obj_pixel(v, o->a0, o->a2, o->w, tx, ty, flat);
+			if (c) to->px[y * to->stride + x] = pal[c];
+		}
+}
+
+/* The background's cell and tile under the piece's pixel (x, y), its corner */
+static unsigned piece_cell(const GbaPiece *p, const GbaBg *b, int x, int y, const uint8_t **tile) {
+	unsigned e = gba_rd16(p->map, (((unsigned)y + b->vofs) >> 3 & 31u) * 64u + (((unsigned)x + b->hofs) >> 3 & 31u) * 2u);
+	*tile = p->v.vram + ((b->chars + (e & 0x3FFu) * 32u) & 0xFFFFu);
+	return e;
+}
+
+static void sheet_draw(const Sheet *to, const GbaPiece *p, const uint32_t *pal, uint32_t ground) {
+	const GbaBg b = gba_bg(p->v.io, p->bg);
+	const bool flat = (gba_rd16(p->v.io, 0) & 0x40u) != 0;
+	for (int y = to->top; y < to->foot; ++y)
+		for (uint32_t *px = to->px + y * to->stride, *end = px + to->w; px < end; ++px) *px = ground;
+	for (int y = to->top - (int)(((unsigned)to->top + b.vofs) & 7u); y < to->foot; y += 8)
+		for (int x = -(int)(b.hofs & 7u); x < to->w; x += 8) {
+			const uint8_t *tile;
+			unsigned e = piece_cell(p, &b, x, y, &tile);
+			sheet_tile(to, tile, e >> 10 & 3u, pal + (e >> 12) * 16u, x, y);
+		}
+	/* (of two sprites the earlier entry's shows) */
+	for (int n = GBA_OBJS - 1; n >= 0; --n) {
+		Obj o;
+		if (obj_read(&p->v, n, &o) && o.y0 < to->foot && o.y0 + o.bh > to->top) sheet_obj(to, &p->v, &o, pal + 256, flat);
+	}
+}
+
+/* Each row, drawn at the head of the `scale` it is to fill, grown there
+ * from its right end on, which reads none it has written */
+static void sheet_grow(const Sheet *to, int stride, int scale) {
+	for (int y = to->top; y < to->foot; ++y) {
+		uint32_t *row = to->px + y * to->stride;
+		for (int x = to->w - 1; x >= 0; --x) {
+			uint32_t c = row[x];
+			for (int i = 0; i < scale; ++i) row[x * scale + i] = c;
+		}
+		for (int i = 1; i < scale; ++i) memcpy(row + i * stride, row, (size_t)(to->w * scale) * sizeof *row);
+	}
+}
+
+void gba_piece_draw(const GbaPiece *p, uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale) {
+	uint32_t pal[512];
+	for (unsigned i = 0; i < 512; ++i) {
+		unsigned c = gba_rd16(p->v.pal, i * 2u), r = c & 31u, g = c >> 5 & 31u, b = c >> 10 & 31u;
+		pal[i] = (r << 3 | r >> 2) << 24 | (g << 3 | g >> 2) << 16 | (b << 3 | b >> 2) << 8 | 255u;
+	}
+	for (int from = 0, to; from * 8 < p->h; from = to + 1) {
+		for (to = from; to * 8 < p->h && (bands >> to & 1u); ++to) {}
+		if (to == from) continue;
+		const Sheet s = { out, stride * scale, p->w, from * 8, to * 8 < p->h ? to * 8 : p->h };
+		sheet_draw(&s, p, pal, ground);
+		if (scale > 1) sheet_grow(&s, stride, scale);
+	}
+}
+
+static uint32_t mix(uint32_t sum, uint32_t with) { return ((sum << 5 | sum >> 27) ^ with) * 0x9E3779B1u; }
+static uint32_t mix_bytes(uint32_t sum, const uint8_t *from, unsigned bytes) {
+	for (const Four *f = (const Four *)from, *end = f + bytes / 4u; f < end; ++f) sum = mix(sum, f->of);
+	return sum;
+}
+
+/* `with` into the bands that hold any of the rows `y0` to `y1` */
+static void bands_mix(const GbaPiece *p, uint32_t *sum, int y0, int y1, uint32_t with) {
+	for (int band = y0 < 0 ? 0 : y0 >> 3; band * 8 < y1 && band * 8 < p->h; ++band) sum[band] = mix(sum[band], with);
+}
+
+/* A sprite's own number: its entry, its turn, its tiles and its colours */
+static uint32_t obj_sum(const GbaVideo *v, const Obj *o, const uint32_t *colours, bool flat) {
+	const bool wide = (o->a0 & 0x2000u) != 0;
+	uint32_t sum = mix(o->a0 | o->a1 << 16, o->a2);
+	if (o->turned) sum = mix(mix(sum, (uint32_t)o->pa << 16 ^ (uint32_t)o->pb), (uint32_t)o->pc << 16 ^ (uint32_t)o->pd);
+	for (unsigned r = 0; r < (unsigned)o->h >> 3; ++r)
+		for (unsigned c = 0; c < (unsigned)o->w >> 3; ++c) sum = mix_bytes(sum, obj_tile(v, o, c, r, flat), wide ? 64 : 32);
+	for (unsigned i = 0; i < 16; ++i)
+		if (wide || i == o->a2 >> 12) sum = mix(sum, colours[i]);
+	return sum;
+}
+
+void gba_piece_sums(const GbaPiece *p, uint32_t sum[GBA_PIECE_BANDS]) {
+	const GbaBg b = gba_bg(p->v.io, p->bg);
+	const bool flat = (gba_rd16(p->v.io, 0) & 0x40u) != 0;
+	/* (the colours a band has alone, a number for each sixteen: the field's cycle on beside them) */
+	uint32_t colours[32];
+	for (unsigned i = 0; i < 32; ++i) colours[i] = mix_bytes(0, p->v.pal + i * 32u, 32);
+	for (int i = 0; i < GBA_PIECE_BANDS; ++i) sum[i] = mix(b.hofs, b.vofs);
+	for (int y = -(int)(b.vofs & 7u); y < p->h; y += 8) {
+		uint32_t row = 0, banks = 0;
+		for (int x = -(int)(b.hofs & 7u); x < p->w; x += 8) {
+			const uint8_t *tile;
+			unsigned e = piece_cell(p, &b, x, y, &tile);
+			banks |= 1u << (e >> 12);
+			row = mix_bytes(mix(row, e), tile, 32);
+		}
+		for (unsigned i = 0; i < 16; ++i)
+			if (banks >> i & 1u) row = mix(row, colours[i]);
+		bands_mix(p, sum, y, y + 8, row);
+	}
+	for (int n = 0; n < GBA_OBJS; ++n) {
+		Obj o;
+		if (obj_read(&p->v, n, &o) && o.y0 < p->h) bands_mix(p, sum, o.y0, o.y0 + o.bh, obj_sum(&p->v, &o, colours + 16, flat));
+	}
+}

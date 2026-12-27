@@ -134,10 +134,9 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
  * (x, y), which stays where it is; 1: as it is again. A mark, an icon or a
  * cell drawn for the 3DS's bottom screen, larger on a larger one. */
 void gfx_magnify(int n, int x, int y);
-/* ... the w x h pixels of a picture of the core's (emu_video's order,
- * EMU_W a row), `scale` times as large, from (x, y); what nothing was drawn
- * on (EMU_REDRAW_BARE) left as it was */
-void gfx_core_picture(const uint32_t *px, int w, int h, int x, int y, int scale);
+/* ... that memory itself from `r`'s corner on, `stride` pixels a row, for
+ * what makes the pixels it fills there: NULL unless all of `r` is in it */
+uint32_t *gfx_memory(const SDL_Rect *r, int *stride);
 /* Sprites drawn from here kept inside `r` (the canvas's, or the memory's
  * while drawing into it), NULL for none again: an icon's cell */
 void gfx_clip(const SDL_Rect *r);

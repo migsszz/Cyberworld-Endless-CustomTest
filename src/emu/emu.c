@@ -317,9 +317,24 @@ static void after_steps(void) {
 		if (after_frame[i]) after_frame[i]();
 }
 
-/* (a picture in the core's place until its next: emu_redraw.h) */
-static const uint32_t *instead;
-void emu_video_instead(const uint32_t *picture) { instead = picture; }
+/* A picture in the core's place until its next (emu_redraw.h): what draws
+ * it, until it has, into `shown`, which else holds the core's own frame
+ * alone, copied there each time it draws one */
+static void (*instead)(uint32_t *out);
+static bool replaced, drawn;   /* one stands there; the core drew the last frame's */
+void emu_video_instead(void (*draw)(uint32_t *out)) { instead = draw; replaced = true; }
+bool emu_video_replaced(void) { return replaced; }
+bool emu_video_drawn(void) { return drawn; }
+
+/* A frame done, `own` with the core's picture of it: its steps, unless
+ * nothing shows it (`counts` for one covered) */
+static void frame_done(bool own, bool counts) {
+	drawn = own;
+	if (own) { instead = NULL; replaced = false; }
+	if (!own && !counts) return;
+	++pictures;
+	after_steps();
+}
 
 static void wait_frame(void) {
 	if (!in_flight) return;
@@ -331,14 +346,8 @@ static void wait_frame(void) {
 	SDL_SemWait(done);
 	in_flight = false;
 	/* (a frame run without its picture left the one before it: nothing to take) */
-	if (!flight_unshown) {
-		memcpy(shown, video, sizeof shown);
-		instead = NULL;
-	}
-	if (!flight_unshown || flight_covered) {
-		++pictures;
-		after_steps();
-	}
+	if (!flight_unshown) memcpy(shown, video, sizeof shown);
+	frame_done(!flight_unshown, flight_covered);
 }
 
 bool emu_threaded(void) { return threaded; }
@@ -436,14 +445,17 @@ void emu_frame_as(uint32_t keys, unsigned how) {
 	if ((keys & KEY_START) && !emu_video_layer_shown(0)) unshown = false;
 	if (unshown) ((struct GBA *)core->board)->video.frameskipCounter = 1;
 	run_frame(unshown);
-	if (!unshown) instead = NULL;
-	if (!unshown || ((how & EMU_FRAME_COVERED) && !behind)) {
-		++pictures;
-		after_steps();
-	}
+	frame_done(!unshown, (how & EMU_FRAME_COVERED) && !behind);
 }
 
-const uint32_t *emu_video(void) { return instead ? instead : threaded ? shown : video; }
+const uint32_t *emu_video(void) {
+	if (instead) {
+		void (*draw)(uint32_t *out) = instead;
+		instead = NULL;
+		draw(shown);
+	}
+	return threaded || replaced ? shown : video;
+}
 const PictureInk *emu_video_inks(void) { return emu_video(); }
 
 uint32_t emu_pictures(void) { return pictures; }

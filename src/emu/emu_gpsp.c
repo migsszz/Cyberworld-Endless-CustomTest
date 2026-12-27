@@ -488,7 +488,9 @@ const uint32_t *emu_video(void) {
 	return video;
 }
 /* (no second screen where gpSP runs, and no picture in the core's place: emu_redraw.h) */
-void emu_video_instead(const uint32_t *picture) { (void)picture; }
+void emu_video_instead(void (*draw)(uint32_t *out)) { (void)draw; }
+bool emu_video_replaced(void) { return false; }
+bool emu_video_drawn(void) { return true; }
 /* (a computer's gpSP draws in RGB565, and none has before its first frame:
  * made of those pixels then) */
 const PictureInk *emu_video_inks(void) {

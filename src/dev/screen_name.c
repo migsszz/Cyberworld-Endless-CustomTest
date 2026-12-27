@@ -14,6 +14,7 @@
 #include "looks_screen.h"
 #include "online_describe.h"
 #include "options.h"
+#include "platform.h"
 #include "saves.h"
 #include "saves_cloud.h"
 #include "second.h"
@@ -56,6 +57,8 @@ void screens_describe(FILE *f) {
 	launcher_describe(f);
 	trade_preview_describe(f);
 	if (scene_current() == &scene_emu) custom_below_describe(f);
+	int still = platform_second_screen_still();
+	if (still >= 0) fprintf(f, "secondstill %d\n", still);
 #ifndef __PSP__
 	if (dev.arena_bn4 && scene_current() == &scene_arena) arena_scene_describe(f);
 #endif
