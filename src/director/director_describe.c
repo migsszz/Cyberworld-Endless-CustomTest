@@ -28,19 +28,7 @@
 #include "save_mask.h"
 #include "talk.h"
 
-/* What the game is doing, for a state, and MegaMan's HP there: in a
- * battle the HUD's is his battle object's (in a Virus Battler's, the
- * first virus's: his own, as it stays) */
-void director_megaman_hp(int *hp, int *max) {
-	*hp = emu_read16(BN6_NAVI_HP);
-	*max = emu_read16(BN6_NAVI_MAX_HP);
-	if (on_map() || D.battler) return;
-	for (uint32_t i = 0; i < BN6_T1_COUNT; ++i) {
-		uint32_t o = BN6_T1_OBJECTS + i * BN6_T1_SIZE;
-		if ((emu_read8(o) & 1) && emu_read8(o + BN6_T1_ALLIANCE) == 0) { *hp = emu_read16(o + BN6_T1_HP); *max = emu_read16(o + BN6_T1_MAX_HP); break; }
-	}
-}
-
+/* What the game is doing, for a state, and MegaMan's HP there */
 static const char *state_doing(int *hp, int *max) {
 	director_megaman_hp(hp, max);
 	int mode = main_mode(), sub = emu_read8(BN6_GAMESTATE);
