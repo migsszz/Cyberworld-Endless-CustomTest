@@ -7,6 +7,8 @@
 
 #include <string.h>
 
+#include "bn5.h"
+#include "bn5_capsules.h"
 #include "bn6_custom.h"
 #include "custom_below.h"
 #include "emu.h"
@@ -52,9 +54,9 @@ static Place place_at(int x, int y) {
 	if (y >= BN6_WINDOW_SLOT_Y) {
 		int col = (x - BN6_WINDOW_SLOT_X) / BN6_WINDOW_SLOT_W, row = (y - BN6_WINDOW_SLOT_Y) / BN6_WINDOW_SLOT_H;
 		if (x < BN6_WINDOW_SLOT_X || col > 4 || row > 1) return place(AT_NONE, 0);
-		int e = row * 5 + col;
+		int e = row * 5 + col, type = element(e, BN6_ELEMENT_TYPE);
 		/* (a button of two places' right half is the button too) */
-		return place(AT_ELEMENT, e > BN6_WINDOW_BUTTON && element(BN6_WINDOW_BUTTON, BN6_ELEMENT_TYPE) ? BN6_WINDOW_BUTTON : e);
+		return place(AT_ELEMENT, e - (type == BN6_TYPE_SHUFFLE + 1 || type == BN6_TYPE_BUTTON + 1));
 	}
 	if (x >= BN6_WINDOW_CARD_W) return place(AT_NONE, 0);
 	if (y >= BN6_WINDOW_TAB_Y) return place(AT_TAB, 0);
@@ -87,6 +89,27 @@ static uint32_t way(int from, int to) {
 	return first[to];
 }
 
+/* How many times B gives back what was taken at element `e`, with all taken
+ * after it: 0 where nothing was. From the last pick on, each with the
+ * capsule on it, ColonelSoul's chip out of his button in its turn */
+static int backs(int e) {
+	int n = 0, k = screen(BN6_CUSTOM_PICKED);
+	bool colonel = emu_read8(BN6_SOULS + BN6_SOUL_ID) == BN5_NAVI_COLONEL;
+	int button = colonel && element(BN6_BUTTON_AT, BN6_ELEMENT_STATE) == BN6_BUTTON_TAKEN ? element(BN6_BUTTON_AT, BN6_BUTTON_PICK) : -1;
+	for (k = k < BN6_CUSTOM_PICKS_MOST ? k : BN6_CUSTOM_PICKS_MOST; k >= 0; --k) {
+		if (k == button) {
+			++n;
+			if (e == BN6_BUTTON_AT) return n;
+		}
+		if (!k) break;
+		++n;
+		int slot = screen(BN6_CUSTOM_PICKS + (uint32_t)k - 1);
+		int capsule = element(slot, BN6_ELEMENT_TYPE) ? 0 : element(slot, BN5_ELEMENT_CAPSULE_ON);
+		if (slot == e || (capsule && capsule == e)) return n;
+	}
+	return 0;
+}
+
 /* Whether UP opens CROSSSELECT here (0x08028B92 on) */
 static bool crosses_there(void) {
 	return screen(BN6_CUSTOM_SCREEN + BN6_CROSS_SCREEN_COUNT) && !screen(BN6_CUSTOM_NAVI) && !screen(BN6_CUSTOM_EMBLEM_TAKEN);
@@ -96,19 +119,13 @@ static bool crosses_there(void) {
  * one, or where there is nothing to press */
 static uint32_t toward_chips(Place p, bool take, bool *done) {
 	int at = screen(BN6_CUSTOM_CURSOR), picked = screen(BN6_CUSTOM_PICKED);
-	*done = false;
-	if (p.kind == AT_ELEMENT) {
-		/* (a chip picked is given back, and those after it) */
-		for (int k = 0; take && k < picked && k < BN6_CUSTOM_PICKS_MOST; ++k)
-			if (screen(BN6_CUSTOM_PICKS + (uint32_t)k) == p.which) { *done = k == picked - 1; return KEY_B; }
-		uint32_t key = way(at, p.which);
-		*done = !key;
-		return key ? key : take && at == p.which ? KEY_A : 0;
-	}
-	if (p.kind == AT_PICK && take) {
-		*done = picked <= p.which + 1;
-		return picked > p.which || (!picked && screen(BN6_CUSTOM_CROSS_TAKEN)) ? KEY_B : 0;
-	}
+	/* (what is taken is given back, with all taken after it: a pick by its place in the hand or its own, with no pick a Cross) */
+	int e = p.kind == AT_ELEMENT ? p.which : p.kind == AT_PICK && p.which < picked ? screen(BN6_CUSTOM_PICKS + (uint32_t)p.which) : -1;
+	int n = !take ? 0 : e >= 0 ? backs(e) : p.kind == AT_PICK && !picked && screen(BN6_CUSTOM_CROSS_TAKEN);
+	uint32_t key = p.kind == AT_ELEMENT ? way(at, p.which) : 0;
+	*done = !key && n <= 1;
+	if (key || n) return key ? key : KEY_B;
+	if (p.kind == AT_ELEMENT) return take && at == p.which ? KEY_A : 0;
 	if (p.kind == AT_TAB && take && crosses_there()) {
 		*done = at <= 4 || at == BN6_CUSTOM_OK;
 		return *done ? KEY_UP : KEY_START;

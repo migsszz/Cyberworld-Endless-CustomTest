@@ -29,7 +29,8 @@
 bool second_large(SDL_Rect b);
 
 /* Text in lines no wider than `w` (a '|' breaks one too), at most `most`
- * of them, each SECOND_WRAP long at most: how many it made */
+ * of them, each SECOND_WRAP long at most: how many it made. A part apart
+ * by '|' that they have no room for is left out whole, but the first */
 #define SECOND_WRAP   96
 #define SECOND_LINE_H 13
 int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most);

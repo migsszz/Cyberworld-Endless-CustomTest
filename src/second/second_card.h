@@ -9,6 +9,8 @@
 #include "navicust.h"
 #include "second_text.h"
 
+/* The code of a chip (a folder's entry), 0 for one that has none, a capsule */
+char second_code(uint16_t e);
 /* A chip as a card: its picture twice as large, its name, code, element
  * and power beside it, its text under them; `e` chip | code << 9 */
 #define SECOND_CARD_H (48 * 2 + 4)

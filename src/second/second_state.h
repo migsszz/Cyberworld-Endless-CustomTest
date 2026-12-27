@@ -38,11 +38,11 @@ typedef enum {
 	SECOND_CONTEXTS
 } SecondContext;
 
-/* What the Custom screen's card shows: the chip under the cursor, the
- * Cross under CROSSSELECT's, Beast Out on its emblem or UNITE in its place
- * (BN5's, issue #82), ColonelSoul's chip button, the picks on OK */
+/* What the Custom screen's card shows: the chip under the cursor or one of
+ * MeddySoul's capsules, the Cross under CROSSSELECT's, Beast Out on its
+ * emblem or UNITE in its place (BN5's, issue #82), the button in the hand's
+ * last two places (bn6_custom.h BN6_TYPE_*), the picks on OK */
 typedef enum { CARD_CHIP, CARD_CROSS, CARD_BEAST, CARD_UNITE, CARD_BUTTON, CARD_PICKS } SecondCard;
-#define SECOND_BUTTON_AT 8   /* ColonelSoul's button: the Custom screen's elements 8 and 9 (soulcolonel.h) */
 
 /* What the NaviCustomizer's cursor is on: a program in the list, RUN, a
  * program on the board, one held over it; or none of them */
@@ -112,19 +112,21 @@ typedef struct {
 	SecondCard card;              /* ... the card it shows */
 	uint16_t hand[10];            /* ... its chips (chip | code << 9) */
 	int nhand;
-	int cursor;                   /* ... the slot under its cursor (a chip's card) */
+	int cursor;                   /* ... the slot under its cursor */
+	uint16_t under;               /* ... the chip there (a chip's card) */
+	int button, button_left;      /* ... the button's type there, and how often it may still be taken this turn */
+	uint16_t button_chip;         /* ... ColonelSoul's: the chip dropped in it, 0 none */
 	int cross_under;              /* ... CROSSSELECT's Cross under its cursor (navi 1-5) */
 	int picks[5], npicks;         /* ... the slots picked, in order */
 	uint16_t queue[BN6_HAND_MAX], queue_power[BN6_HAND_MAX], queue_bonus[BN6_HAND_MAX];   /* the chips held after OK */
 	int nqueue, queue_at;         /* ... and the one up next */
-	int unite_soul;               /* ... UNITE where the emblem stands (BN6_SOUL_SLOT): the Soul the last pick lights (BN5's 7-12), 0 none */
+	int unite_soul;               /* ... UNITE where the emblem stands (BN6_SOUL_SLOT): the Soul the last pick lights (BN6_SOUL_ID's number), 0 none */
 	bool unite_chaos;             /* ... its Chaos Unison */
 	int unite_state;              /* ... 0 lit, 1 grey, 2 chosen (BN6_ELEMENT_STATE) */
 	int buster[3];                /* MegaMan's buster: its Attack, Speed and Charge levels, 1-5 */
 	int form;                     /* MegaMan's Cross or Beast Out (BN6_BATTLE_FORM) */
-	int soul, soul_turns;         /* ... the Soul he is united with (BN5's 7-12; souls.h), 0 none, and its turns left */
+	int soul, soul_turns;         /* ... the Soul he is united with (BN6_SOUL_ID's number), 0 none, and its turns left */
 	bool soul_chaos;              /* ... its Chaos Unison */
-	uint16_t soul_chip;           /* ... ColonelSoul's: the chip his button holds, 0 none */
 	int beast_turns;              /* ... the EmotionCounter */
 	bool beast;                   /* ... Beast Out his (BN6_FLAG_BEAST_OUT) */
 	bool synchro;                 /* ... Full Synchro */

@@ -25,20 +25,30 @@
 
 /* Its keys while it shows the chips (mode BN6_MODE_CHIPS): 0x08028B74, called from 0x08026CCC. LEFT, RIGHT, UP and DOWN go to the
  * element the one under the cursor names, from the repeat's halfword; A runs its type's own (the table at 0x08028C9C); START goes to
- * OK; B (0x08029032) takes the last pick back, or with none a Cross chosen on this screen; SELECT hides the window */
+ * OK; B (0x08029032) takes the last pick back, the capsule on it with it (BN6_CAPSULE_UNDO), ColonelSoul's chip out of his button in its
+ * turn, or with none a Cross chosen on this screen; SELECT hides the window */
 #define BN6_ELEMENTS          12          /* BN6_CUSTOM_ELEMENTS: 0-9 the hand, BN6_CUSTOM_OK, BN6_CUSTOM_EMBLEM */
 #define BN6_ELEMENT_DOWN      0x01        /* u8 the element DOWN goes to, UP too: but from the top row and OK UP opens CROSSSELECT where it may */
 #define BN6_ELEMENT_LEFT      0x02        /* u8 ... LEFT, */
 #define BN6_ELEMENT_RIGHT     0x03        /* u8 ... and RIGHT */
 #define BN6_ELEMENT_NOWHERE   0xFF        /* ... none that way */
 #define BN6_CUSTOM_PICKS_MOST 5           /* the chips a turn takes (0x08028CD6) */
+/* What may stand in the hand's last two places, elements 8 and 9, by their types (BN6_ELEMENT_TYPE; none of these four a chip's, OK's or
+ * the emblem's): the cursor frames SHUFFLE and the button as one (0x08028938), a capsule as a chip (0x08028894) */
+#define BN6_TYPE_SHUFFLE      4           /* 4 and 5, SHUFFLE: ChpShufl's, SearchSoul's */
+#define BN6_TYPE_CAPSULE      6           /* 6 and 7, MeddySoul's two capsules (bn5_capsules.h) */
+#define BN6_TYPE_BUTTON       8           /* 8 and 9: DustCross's Trash Chute, ColonelSoul's button */
+#define BN6_BUTTON_AT         8           /* the first of the two */
+#define BN6_BUTTON_LEFT       0x04        /* u8 SHUFFLE's and the Trash Chute's first element's: the times left to take it this turn */
+#define BN6_BUTTON_PICK       0x05        /* u8 ColonelSoul's first element's: how many picks were before the chip in it, */
+#define BN6_BUTTON_CHIP       0x08        /* u32 ... that chip, */
+#define BN6_BUTTON_TAKEN      2           /* ... once its BN6_ELEMENT_STATE is this (soulcolonel.c) */
 
 /* Where they stand in the window, in its pixels (the cursor's places, by an element's type: the table at 0x0802886C) */
 #define BN6_WINDOW_SLOT_X     8           /* the hand's five columns, */
 #define BN6_WINDOW_SLOT_W     16
 #define BN6_WINDOW_SLOT_Y     104         /* ... its two rows, a chip's icon over its code */
 #define BN6_WINDOW_SLOT_H     24
-#define BN6_WINDOW_BUTTON     8           /* the element a button of two places stands at (SHUFFLE, a Soul's): of another type than a chip then */
 #define BN6_WINDOW_OK_X       88          /* OK, the emblem under it, */
 #define BN6_WINDOW_OK_Y       110
 #define BN6_WINDOW_EMBLEM_Y   134

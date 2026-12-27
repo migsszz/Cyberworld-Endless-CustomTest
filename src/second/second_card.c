@@ -27,8 +27,8 @@ static void card(int chip, const ChipInfo *ci, const char *codes, int x, int y, 
 	int tx = x + ART_W + 12;
 	text_draw(tx, y + 2, ci->name, PET_WHITE, TEXT_LEFT);
 	text_draw_scaled(tx, y + 18, codes, PET_GOLD, TEXT_LEFT, 2);
-	/* (one code's element where it always stood, several codes' after them) */
-	second_element_icon(second_chip_element(chip), tx + (codes[0] && codes[1] ? 2 * text_width(codes) + 8 : 24), y + 22);
+	/* (one code's element where it always stood, several codes' after them, none's in their place) */
+	second_element_icon(second_chip_element(chip), tx + (!codes[0] ? 0 : codes[1] ? 2 * text_width(codes) + 8 : 24), y + 22);
 	char power[16];
 	chip_power_words(chip, power, sizeof power);
 	text_draw_scaled(x + w - 4, y + 18, power, PET_WHITE, TEXT_RIGHT, 2);
@@ -37,9 +37,14 @@ static void card(int chip, const ChipInfo *ci, const char *codes, int x, int y, 
 	second_wrapped(desc, tx, y + 52, x + w - tx - 4, 3, PET_WHITE);
 }
 
+char second_code(uint16_t e) {
+	unsigned code = chip_entry_code(e);
+	return code < 26 ? (char)('A' + code) : code == 26 ? '*' : 0;
+}
+
 void second_chip_card(uint16_t e, int x, int y, int w) {
 	ChipInfo ci;
-	char code[2] = { (char)(chip_entry_code(e) >= 26 ? '*' : 'A' + chip_entry_code(e)), 0 };
+	char code[2] = { second_code(e), 0 };
 	chip_info((int)chip_entry_id(e), &ci);
 	card((int)chip_entry_id(e), &ci, code, x, y, w);
 }

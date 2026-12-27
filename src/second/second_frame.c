@@ -107,13 +107,15 @@ SDL_Rect second_frame_run(int w, int h, const char *title) {
 }
 
 int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most) {
-	int n = 0;
+	int n = 0, whole = 0;   /* the lines, and those of the parts before this one */
 	char line[SECOND_WRAP] = "";
-	for (const char *p = text; *p && n < most;) {
+	const char *p = text;
+	while (*p && n < most) {
 		if (*p == '|') {
 			snprintf(lines[n++], SECOND_WRAP, "%s", line);
 			*line = 0;
 			++p;
+			whole = n;
 			continue;
 		}
 		while (*p == ' ') ++p;
@@ -127,8 +129,11 @@ int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most) {
 			snprintf(line, sizeof line, "%.*s", (int)(k < SECOND_WRAP ? k : SECOND_WRAP - 1), p - k);
 		} else snprintf(line, sizeof line, "%.*s", SECOND_WRAP - 1, next);
 	}
-	if (*line && n < most) snprintf(lines[n++], SECOND_WRAP, "%s", line);
-	return n;
+	if (n < most) {
+		if (*line) snprintf(lines[n++], SECOND_WRAP, "%s", line);
+		return n;
+	}
+	return whole && (*line || *p) ? whole : n;
 }
 
 int second_wrapped(const char *text, int x, int y, int w, int most, SDL_Color c) {

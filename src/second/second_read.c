@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bn6.h"
+#include "bn6_custom.h"
 #include "data.h"
 #include "director.h"
 #include "emu.h"
@@ -160,6 +160,20 @@ static bool picks_sent(void) {
 	return false;
 }
 
+/* The button under the cursor in the hand's last two places (S2.button, 0
+ * none): whether it is one of MeddySoul's capsules */
+static bool under_button(void) {
+	uint32_t at = BN6_CUSTOM_ELEMENTS + (uint32_t)S2.cursor * BN6_ELEMENT_SIZE;
+	int type = S2.cursor < BN6_ELEMENTS ? emu_read8(at + BN6_ELEMENT_TYPE) : 0;
+	S2.button = type >= BN6_TYPE_SHUFFLE && type <= BN6_TYPE_BUTTON + 1 ? type : 0;
+	bool capsule = S2.button == BN6_TYPE_CAPSULE || S2.button == BN6_TYPE_CAPSULE + 1;
+	/* (a button of two places keeps its own in the first) */
+	if (!capsule && type & 1) at -= BN6_ELEMENT_SIZE;
+	S2.button_left = S2.button ? emu_read8(at + BN6_BUTTON_LEFT) : 0;
+	S2.button_chip = S2.button == BN6_TYPE_BUTTON && emu_read8(at + BN6_ELEMENT_STATE) == BN6_BUTTON_TAKEN ? emu_read16(at + BN6_BUTTON_CHIP) : 0;
+	return capsule;
+}
+
 /* The Custom screen: its hand, the card it shows (the chip under the
  * cursor, CROSSSELECT's Cross, Beast Out on its emblem, the picks on OK)
  * and the picks in order; once sent, as they were (a garbled chip, "*
@@ -174,15 +188,16 @@ static void read_custom(void) {
 	S2.cross_under = crossing ? cross_at(emu_read8(BN6_CUSTOM_CROSS_ROW)) : 0;
 	S2.cursor = emu_read8(BN6_CUSTOM_CURSOR);
 	/* (the emblem's place is UNITE's while the last chip picked lights a
-	 * held Soul, docs/multirom/; ColonelSoul's button the two places
-	 * under the picks DustCross keeps, soulcolonel.h) */
+	 * held Soul, docs/multirom/) */
 	bool unite = soulunite_ready() && emu_read8(BN6_SOULS + BN6_SOUL_SLOT) == BN6_SLOT_UNITE;
 	S2.unite_soul = unite ? emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_SOUL) : 0;
 	S2.unite_chaos = unite && emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_CHAOS);
 	S2.unite_state = !unite ? 0 : mode == BN6_MODE_UNITE ? 2 : emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_STATE);
-	bool button = S2.soul == BN5_NAVI_COLONEL && (S2.cursor == SECOND_BUTTON_AT || S2.cursor == SECOND_BUTTON_AT + 1);
-	S2.card = S2.cross_under ? CARD_CROSS : S2.cursor == BN6_CUSTOM_EMBLEM ? (unite ? CARD_UNITE : CARD_BEAST) : button ? CARD_BUTTON
-		: S2.cursor < S2.nhand ? CARD_CHIP : CARD_PICKS;
+	bool capsule = under_button();
+	bool chip = capsule || S2.cursor < S2.nhand;
+	S2.under = capsule ? emu_read16(BN6_CUSTOM_CAPSULES + 2u * (uint32_t)(S2.button - BN6_TYPE_CAPSULE)) : chip ? S2.hand[S2.cursor] : 0;
+	S2.card = S2.cross_under ? CARD_CROSS : S2.cursor == BN6_CUSTOM_EMBLEM ? (unite ? CARD_UNITE : CARD_BEAST) : chip ? CARD_CHIP
+		: S2.button ? CARD_BUTTON : CARD_PICKS;
 	S2.npicks = 0;
 	for (int k = 0; k < emu_read8(BN6_CUSTOM_PICKED) && k < 5; ++k) {
 		int slot = emu_read8(BN6_CUSTOM_PICKS + (uint32_t)k);
@@ -204,7 +219,6 @@ static void read_fight(void) {
 	S2.soul = souls ? emu_read8(BN6_SOULS + BN6_SOUL_ID) : 0;
 	S2.soul_turns = souls ? emu_read8(BN6_SOULS + BN6_SOUL_TURNS) : 0;
 	S2.soul_chaos = souls && emu_read8(BN6_SOULS + BN6_SOUL_CHAOS);
-	S2.soul_chip = souls ? emu_read16(BN6_SOULS + BN6_SOUL_CHIP) : 0;
 	S2.queue_at = emu_read8(BN6_BATTLE_HAND + BN6_HAND_AT);
 	for (S2.nqueue = 0; S2.nqueue < BN6_HAND_MAX; ++S2.nqueue) {
 		uint16_t id = emu_read16(BN6_BATTLE_HAND + BN6_HAND_CHIPS + 2u * (uint32_t)S2.nqueue);
@@ -238,7 +252,7 @@ void second_read_battle(void) {
 	read_fight();
 	if (S2.custom) read_custom();
 	if (emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE_INIT) return;
-	S2.form = S2.beast_turns = S2.nqueue = S2.nfoes = S2.soul = S2.soul_turns = S2.soul_chip = 0;
+	S2.form = S2.beast_turns = S2.nqueue = S2.nfoes = S2.soul = S2.soul_turns = 0;
 	S2.beast = S2.synchro = S2.soul_chaos = false;
 }
 

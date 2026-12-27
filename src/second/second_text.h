@@ -20,15 +20,18 @@ void second_cross_lines(int navi, char *out, size_t n);
  * '|', into `out` */
 void second_beast_lines(int turns, char *out, size_t n);
 
-/* A Soul or DS Cross by its battle id, "" none */
+/* A Soul (BN5's twelve, BN4's) or DS Cross by its number in BN6's engine
+ * (BN6_SOUL_ID), "" none */
 const char *second_soul_name(int soul);
 /* UNITE's card where the emblem stands (docs/multirom/one-net.md): the
  * Soul the last pick lights, its turns, the chip it takes, a Soul or a
  * Cross; grey, what lights it; chosen, when it comes (s->unite_*); lines
  * apart by '|', into `out`, its name into `name` */
 void second_unite_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n);
-/* ColonelSoul's chip button's card: what it does, its chip (s->soul_chip) */
-void second_button_lines(const SecondState *s, char *out, size_t n);
+/* The card of the button in the hand's last two places (s->button):
+ * SHUFFLE's and the Trash Chute's, how often they may still be taken this
+ * turn; ColonelSoul's, the chip in it (s->button_chip) */
+void second_button_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n);
 
 /* One of MegaMan's states while he fights: its name and a line */
 typedef struct { char name[ROM_NAME], line[40]; } SecondStateLine;
