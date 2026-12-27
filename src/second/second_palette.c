@@ -58,7 +58,8 @@ static void emote(int w, int h, int e, bool letters, const PaletteView *v) {
 	SDL_Rect r = button(w, h, e, v);
 	Sprite *s = sprite_get(SPR_NPC, BN6_OW_MEGAMAN);
 	int anim = square_emote_anim(e, FACING, 0), frame = anim == BN6_OW_ANIM_COLLAPSE ? 2 : 0;
-	SDL_Rect in = { r.x + 1, r.y + 1, r.w - 2, r.h - 14 };
+	const int foot = letters ? 17 : 14;   /* (his name's room, the letters clear of the button's edge) */
+	SDL_Rect in = { r.x + 1, r.y + 1, r.w - 2, r.h - foot };
 	/* (twice his size where the button has room: a display larger than the 3DS's) */
 	int k = in.h >= 70 && in.w >= 48 ? 2 : 1;
 	if (s) {
@@ -66,7 +67,7 @@ static void emote(int w, int h, int e, bool letters, const PaletteView *v) {
 		sprite_draw_into(s, anim, frame, r.x + r.w / 2, in.y + in.h - (frame ? 5 : 1) * k, 0, k);
 		gfx_clip(NULL);
 	}
-	name(r.x + r.w / 2, r.y + r.h - 13, letters, item_name(e), v->flash == e ? INK : PET_WHITE);
+	name(r.x + r.w / 2, r.y + r.h - foot + 1, letters, item_name(e), v->flash == e ? INK : PET_WHITE);
 }
 
 static void phrase(int w, int h, int i, const PaletteView *v) {
