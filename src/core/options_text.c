@@ -133,8 +133,8 @@ static const char *const words[] = {
 	"Chip select",   /* OW_CHIPS */
 	"Main screen",   /* OW_MAIN */
 	"2nd screen",   /* OW_SECOND */
-	"The chips open over the field, as on a GBA",   /* OW_CHIPS_MAIN_NOTE */
-	"Tap a chip there or use the buttons, the whole field in view",   /* OW_CHIPS_SECOND_NOTE */
+	"Over the field, as on a GBA",   /* OW_CHIPS_MAIN_NOTE */
+	"Tap a chip there, the field in view",   /* OW_CHIPS_SECOND_NOTE */
 	"Jack-in",   /* OW_JACK */
 	"Endless",   /* OW_ENDLESS */
 	"BN5 DS",   /* OW_BN5 */

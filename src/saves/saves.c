@@ -228,7 +228,8 @@ static void enter(void) {
 	}
 	platform_own_taps(true);
 	platform_on_back(back);
-	platform_second_screen(NULL, NULL);
+	/* (from the title its PET stays up on the second screen, as it stands) */
+	if (SV.back != &scene_title) platform_second_screen(NULL, NULL);
 	touch_release();
 }
 
