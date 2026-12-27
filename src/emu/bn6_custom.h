@@ -33,11 +33,14 @@
 #define BN6_ELEMENT_RIGHT     0x03        /* u8 ... and RIGHT */
 #define BN6_ELEMENT_NOWHERE   0xFF        /* ... none that way */
 #define BN6_CUSTOM_PICKS_MOST 5           /* the chips a turn takes (0x08028CD6) */
-/* What may stand in the hand's last two places, elements 8 and 9, by their types (BN6_ELEMENT_TYPE; none of these four a chip's, OK's or
+/* What may stand in the hand's last two places, elements 8 and 9, by their types (BN6_ELEMENT_TYPE; none of these a chip's, OK's or
  * the emblem's): the cursor frames SHUFFLE and the button as one (0x08028938), a capsule as a chip (0x08028894) */
-#define BN6_TYPE_SHUFFLE      4           /* 4 and 5, SHUFFLE: ChpShufl's, SearchSoul's */
-#define BN6_TYPE_CAPSULE      6           /* 6 and 7, MeddySoul's two capsules (bn5_capsules.h) */
-#define BN6_TYPE_BUTTON       8           /* 8 and 9: DustCross's Trash Chute, ColonelSoul's button */
+#define BN6_TYPE_SHUFFLE      4           /* SHUFFLE, ChpShufl's and SearchSoul's: its left place, */
+#define BN6_TYPE_SHUFFLE_END  5           /* ... and its right */
+#define BN6_TYPE_CAPSULE      6           /* MeddySoul's two capsules (bn5_capsules.h) */
+#define BN6_TYPE_CAPSULE_2    7
+#define BN6_TYPE_BUTTON       8           /* DustCross's Trash Chute, ColonelSoul's button: left, */
+#define BN6_TYPE_BUTTON_END   9           /* ... and right */
 #define BN6_BUTTON_AT         8           /* the first of the two */
 #define BN6_BUTTON_LEFT       0x04        /* u8 SHUFFLE's and the Trash Chute's first element's: the times left to take it this turn */
 #define BN6_BUTTON_PICK       0x05        /* u8 ColonelSoul's first element's: how many picks were before the chip in it, */

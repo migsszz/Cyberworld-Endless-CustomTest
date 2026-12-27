@@ -101,18 +101,8 @@ static Panel panel_for(SecondContext c) {
 	return S2.town ? PANEL_HOME : PANEL_MAP;
 }
 
-void second_update(void) {
-	SecondContext c = context_now();
-	if (c != S2.context) S2.since = 0;
-	else if (S2.since < 1 << 20) ++S2.since;
-	S2.context = c;
-	S2.town = director_in_town() || director_in_hp();
-	director_megaman_hp(&S2.hp, &S2.max_hp);
-	S2.zenny = emu_read32(BN6_ZENNY);
-	S2.bugfrags = emu_read32(BN6_BUGFRAGS);
-	snprintf(S2.layer, sizeof S2.layer, "%s", S2.town ? "" : director_layer_label(run_reached()));
-	snprintf(S2.area, sizeof S2.area, "%s", S2.town ? director_place_name() : guardian_area_in_text(run.biome, run.side_kind));
-	Panel p = panel_for(c);
+/* what panel `p` says, read */
+static void panel_read(Panel p) {
 	/* (a large display's map and battle have the request held too) */
 	int w, h;
 	platform_second_size(&w, &h);
@@ -130,6 +120,21 @@ void second_update(void) {
 	if (p == PANEL_PALETTE) emote_palette_view(&S2.palette);
 	if (p == PANEL_MAP) second_read_crew();
 	else S2.ncrew = 0;
+}
+
+void second_update(void) {
+	SecondContext c = context_now();
+	if (c != S2.context) S2.since = 0;
+	else if (S2.since < 1 << 20) ++S2.since;
+	S2.context = c;
+	S2.town = director_in_town() || director_in_hp();
+	director_megaman_hp(&S2.hp, &S2.max_hp);
+	S2.zenny = emu_read32(BN6_ZENNY);
+	S2.bugfrags = emu_read32(BN6_BUGFRAGS);
+	snprintf(S2.layer, sizeof S2.layer, "%s", S2.town ? "" : director_layer_label(run_reached()));
+	snprintf(S2.area, sizeof S2.area, "%s", S2.town ? director_place_name() : guardian_area_in_text(run.biome, run.side_kind));
+	Panel p = panel_for(c);
+	panel_read(p);
 	/* (the chip window comes and goes in the battle's panel: one title) */
 	bool battle = (p == PANEL_BATTLE || p == PANEL_CHIPS) && (panel == PANEL_BATTLE || panel == PANEL_CHIPS);
 	if (p != panel) platform_second_screen_soon();

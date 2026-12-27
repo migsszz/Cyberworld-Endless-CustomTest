@@ -56,7 +56,7 @@ static Place place_at(int x, int y) {
 		if (x < BN6_WINDOW_SLOT_X || col > 4 || row > 1) return place(AT_NONE, 0);
 		int e = row * 5 + col, type = element(e, BN6_ELEMENT_TYPE);
 		/* (a button of two places' right half is the button too) */
-		return place(AT_ELEMENT, e - (type == BN6_TYPE_SHUFFLE + 1 || type == BN6_TYPE_BUTTON + 1));
+		return place(AT_ELEMENT, e - (type == BN6_TYPE_SHUFFLE_END || type == BN6_TYPE_BUTTON_END));
 	}
 	if (x >= BN6_WINDOW_CARD_W) return place(AT_NONE, 0);
 	if (y >= BN6_WINDOW_TAB_Y) return place(AT_TAB, 0);

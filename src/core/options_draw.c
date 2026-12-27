@@ -120,20 +120,27 @@ static int switched(int kind) {
 	}
 }
 
-/* a turned line's value: an On/Off line's, the scale's, the GBA's screen's, the music's, the effects', the output's, BN5's music's,
- * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's */
-static const char *value_word(int kind) {
-	int on = switched(kind);
-	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
+/* a turned line's value on the Display page: the jack-in's, the scale's, the chip window's, the GBA's screen's; NULL for any other line */
+static const char *display_word(int kind) {
+	static const OptionsWord style[JACK_COUNT] = { OW_ENDLESS, OW_BN6, OW_BN5, OW_BN4 };
 	switch (kind) {
-	case LINE_JACK: {
-		static const OptionsWord style[JACK_COUNT] = { OW_ENDLESS, OW_BN6, OW_BN5, OW_BN4 };
-		return options_word(style[display_jack()]);
-	}
+	case LINE_JACK: return options_word(style[display_jack()]);
 	case LINE_SCALE: return options_word((OptionsWord)(OW_AUTO + display_scale()));
 	case LINE_CHIPS: return options_word(display_chips_below() ? OW_SECOND : OW_MAIN);
 	case LINE_COLOUR: return options_word(colour_words[lcd_colour()]);
 	case LINE_BLEND: return options_word(lcd_blend() == LCD_BLEND_OFF ? OW_OFF : (OptionsWord)(OW_SIMPLE + lcd_blend() - LCD_BLEND_SIMPLE));
+	default: return NULL;
+	}
+}
+
+/* a turned line's value: an On/Off line's, the Display page's own, the music's, the effects', the output's, BN5's music's,
+ * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's */
+static const char *value_word(int kind) {
+	int on = switched(kind);
+	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
+	const char *display = display_word(kind);
+	if (display) return display;
+	switch (kind) {
 	case LINE_MUSIC: return options_level_word(sound_heard_music());
 	case LINE_EFFECTS: return options_level_word(sound_heard_effects());
 	case LINE_OUTPUT: return options_word((OptionsWord)(OW_SPEAKERS + sound_output()));

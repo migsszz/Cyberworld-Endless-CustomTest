@@ -165,8 +165,8 @@ static bool picks_sent(void) {
 static bool under_button(void) {
 	uint32_t at = BN6_CUSTOM_ELEMENTS + (uint32_t)S2.cursor * BN6_ELEMENT_SIZE;
 	int type = S2.cursor < BN6_ELEMENTS ? emu_read8(at + BN6_ELEMENT_TYPE) : 0;
-	S2.button = type >= BN6_TYPE_SHUFFLE && type <= BN6_TYPE_BUTTON + 1 ? type : 0;
-	bool capsule = S2.button == BN6_TYPE_CAPSULE || S2.button == BN6_TYPE_CAPSULE + 1;
+	S2.button = type >= BN6_TYPE_SHUFFLE && type <= BN6_TYPE_BUTTON_END ? type : 0;
+	bool capsule = S2.button == BN6_TYPE_CAPSULE || S2.button == BN6_TYPE_CAPSULE_2;
 	/* (a button of two places keeps its own in the first) */
 	if (!capsule && type & 1) at -= BN6_ELEMENT_SIZE;
 	S2.button_left = S2.button ? emu_read8(at + BN6_BUTTON_LEFT) : 0;
