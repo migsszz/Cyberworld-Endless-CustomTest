@@ -278,19 +278,12 @@ final class SecondScreen {
             if (w != null) {
                 w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                hideBars(w.getDecorView());
+                WholeScreen.take(w);
             }
             Picture v = new Picture(getContext());
             view = v;
             setContentView(v);
         }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void hideBars(View decor) {
-        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
     /* The picture at the largest whole scale the view takes, its pixels
