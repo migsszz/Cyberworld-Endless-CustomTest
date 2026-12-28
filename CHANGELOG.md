@@ -27,6 +27,11 @@ Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 - **Swapping the screens.** If you moved the game to the other screen, it
   closed. It plays on now, and the PET takes the screen you left.
 
+- **Chips that missed Bass.** DrkVulcn, DrkSpred, HeatShot, Bubbler and
+  the rest of BN4's spread chips flew straight through Bass and any other
+  foe that floats, and so did the InfVulc Program Advances. They hit now.
+  Thanks to HUB3180.
+
 ## 0.30.2 (2026-12-27)
 
 Beat Gregar and the screen stayed white? You won. You can see your

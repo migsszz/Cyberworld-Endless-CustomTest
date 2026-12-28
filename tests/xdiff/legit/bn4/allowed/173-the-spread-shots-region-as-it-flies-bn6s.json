@@ -1,0 +1,17 @@
+{
+ "name": "the spread shot's region as it flies, BN6's",
+ "whose": "engine",
+ "kind": "T3",
+ "type": "0x12",
+ "part": "coll",
+ "offset": "0x30",
+ "bit": "0x80",
+ "direction": "BN6 has it, BN4 not",
+ "why": "The spread shot flies as a region without a hit and is given its hit where it meets something. BN4's sets region 0, whose word is 0. BN6 hides an object that floats (its flags' 0x20, BN6_OBJ_FLOATS) from whatever is without bit 0x80 in its word, and its own twin of the shot sets region 0x3D, that bit alone. The moved copy sets BN6's, as with region 0 it flew through Bass and never burst (HUB3180's report, 27 December 2026; tests/scenarios/battle_chips_on_a_floater.py). BN5's shot is the same (masks/045).",
+ "evidence": [
+  "BN4 0x080CF46C-0x080CF472: movs r1,#0; movs r2,#5; movs r3,#0; bl 0x080129AC. BN6 0x080C8202-0x080C8208: movs r1,#0x3d, the rest the same, bl 0x08019FB4",
+  "BN6_COLL_MASKS at region 0x3D: 0x80 for both sides; at region 0: 0",
+  "BN6's gate, image 0x081D776E-0x081D777A and 0x081D7BB2-0x081D7BBE: tst flags,#0x20; beq; tst word,#0x80; bne; pop",
+  "bn4_chip_drkvulcn t35, bn4_chip_drkspred t34, bn4_chip_heatshot and bn4_chip_bubbler t43: this byte alone apart (0 / 0x80)"
+ ]
+}

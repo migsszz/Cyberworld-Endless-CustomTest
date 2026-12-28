@@ -1003,6 +1003,23 @@ treats each as such:
   are allowed, its being in play and life compared (legit.json's bn4
   allowed, Full Synchro's aura; a mutation drops BN6's).
 
+**The spread shot meets a foe that floats** (28 December 2026, HUB3180's
+report: DrkVulcn did nothing to Bass). The shot flies without a hit and
+is given one where it meets something. BN4 and BN5 fly it as region 0,
+whose word has no bits. BN6 hides an object that floats (its flag 0x20,
+`BN6_OBJ_FLOATS`, from its AI's traits) from whatever is without bit
+0x80 in its word, and flies its own twin as region 0x3D, that bit alone
+(`0x080C8202`). Both copies take BN6's number (`IMMS` `0x080CF46C` in
+`tools/xchiprecipe_bn4.py`, `FEELERS` in `tools/xchiprecipe.py`). It was
+DrkVulcn, DrkSpred, HeatShot, Heat-V, HeatSide, Bubbler, Bub-V, BublSide,
+HeatSprd, BubSprd and AquaSoul's charged shot of BN4's, and InfVulc1-3 of
+BN5's. `build.py scenarios battle-chips-on-a-floater` uses the shot's
+chips on Bass. Each of the 333 moved chips was then used on a held Bass
+and, where it did nothing, on a held ProtoMan: 198 hurt Bass, 134 hurt
+neither from where MegaMan stood (what heals, guards or waits, and the
+Program Advances, which one chip's folder never forms), and DrkStage
+alone hurt ProtoMan only, as BN6's poison spares what floats.
+
 **BugCurse is moved** (12 November 2026: id 730), BN4's support
 routine 0x2A as BN6's grown support routine 0xAA: its object (the
 fourth kind's 0x56) casts the curse (the third kind's 0x80, BN4's
