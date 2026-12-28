@@ -44,6 +44,10 @@ learnt again. SKILL.md is the order; this is what bit on the way.
   `CYBERWORLD_CW_BIN` gives it to `tools/scenarios.py`, and
   `ASAN_OPTIONS=detect_leaks=0:log_path=FILE` keeps its findings. All of
   them take about 40 minutes.
+- **Rehearse every platform on the commit to be tagged**:
+  `gh workflow run CI --ref BRANCH`. A pull request's checks build none of
+  them: #1472 passed its own and broke the browser build (a variable set
+  but not used, an error under emcc), which 0.30.3's rehearsal found.
 - A wiki article is pictured without the wasm build:
   `python3 tools/site_wiki.py OUT`, `docs/screenshots` copied to
   `OUT/shots`, `python3 -m http.server` in OUT, a full-page screenshot.
@@ -103,6 +107,19 @@ learnt again. SKILL.md is the order; this is what bit on the way.
   pasted through the context (docs/project/owners-chrome.md). `butler`
   may be missing from `.build/butler/`; its login in `~/.config/itch`
   survives.
+- **itch.io can drop butler's key between two releases** (0.30.3): push
+  and `butler status` both answer "invalid key". The owner makes a new one
+  at itch.io/user/settings/api-keys. Try it as `BUTLER_API_KEY` with
+  `butler status`, then write it to `~/.config/itch/butler_creds` without
+  a newline, mode 600.
+- With the owner's Chrome closed, the devlog went up through T3 Code's own
+  browser, which is signed in to itch.io (0.30.3): the HTML and
+  `tools/itch_pictures.js` through an injected file input, the cover
+  through itch's own button, whose file picker that browser answers.
+- `itch.py devlog` puts the version before the notes' headline, so
+  "Hotfix 0.30.3 · Chips on the lower screen" names it twice. Post it as
+  "0.30.3: Chips on the lower screen" and correct the title that `record`
+  writes to `docs/itch/state.json`.
 - Discord's **Publish** on the release's post does not answer a scripted
   press or the extension's click: leave that click to the owner.
 - The PS5 catalog: a branch on the owner's fork, the record written
