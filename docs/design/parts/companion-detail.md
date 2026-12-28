@@ -4,11 +4,12 @@ title: "Companion detail"
 description: "The lower panel expands the item or person already selected on the main screen."
 tags: [design, pet, ui]
 group: Components
-symbols: ["second_chip_card", "second_library_card", "second_program_shape", "second_row", "second_wrapped"]
+symbols: ["second_chip_card", "second_library_card", "second_program_shape", "second_row", "second_wrapped", "second_chip_card_large", "second_library_card_large", "second_face_card_large", "second_program_shape_large", "second_battle_side"]
 roles: ["LOOK_LABEL_GOLD", "LOOK_NAVY", "LOOK_TEXT", "LOOK_SPENT"]
 contains: ["chip-code"]
 variants:
   custom: [8, 47, 303, 106, ["Battle · selected chip", "バトル・選択中のチップ"]]
+  chips: [130, 29, 184, 160, ["Chip window below · its text, picks and state", "下のチップ選択・説明と選んだチップ"]]
   second-library: [56, 310, 304, 168, ["Library · codes and copies", "ライブラリ・コードと所持数"]]
   second-navicust: [56, 310, 304, 102, ["NaviCust · shape and effect", "ナビカス・形と効果"]]
   second-mail: [56, 310, 304, 107, ["Mail · sender and subject", "メール・送信者と件名"]]
@@ -16,13 +17,14 @@ variants:
   second-town: [56, 310, 304, 107, ["Home · next step", "自宅・次の行動"]]
   second-shop: [56, 310, 304, 132, ["Shop · item and owned copies", "ショップ・品物と所持数"]]
   lower: [9, 47, 301, 135, ["Folder · codes and totals", "フォルダ・コードと集計"]]
-ja: ["サブ画面の詳細", "メイン画面で選んだ品物や人物の詳細を下の画面に出します。", "チップは横長カード、プログラムは形のマス、送信者と能力値は見出し付きの行で示します。", "次のドローは伏せ、未確認カードの場所も確保し、補足の行を固定します。", "横長のチップカードは高さ100ピクセルです。プログラムは8ピクセルのマスを縦横7個並べ、補足行は18ピクセルずつ送ります。", "名前とコードで上の選択と下のカードを照合します。最終行を読み、フォルダとパックの数を区別できるか確認します。"]
+ja: ["サブ画面の詳細", "メイン画面で選んだ品物や人物の詳細を下の画面に出します。", "チップは横長カード、プログラムは形のマス、送信者と能力値は見出し付きの行で示します。", "次のドローは伏せ、未確認カードの場所も確保し、補足の行を固定します。", "横長のチップカードは高さ100ピクセルです。プログラムは8ピクセルのマスを縦横7個並べ、補足行は18ピクセルずつ送ります。広いサブ画面ではカードが148ピクセル、絵は3倍、プログラムは16ピクセルのマスになります。", "名前とコードで上の選択と下のカードを照合します。最終行を読み、フォルダとパックの数を区別できるか確認します。"]
 generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
 sources:
   - resource: docs/design/second-screen.md
   - resource: docs/engine/ui.md
   - resource: src/gfx/pet_look.h
   - resource: docs/screenshots/ui-custom.png
+  - resource: docs/screenshots/ui-chips.png
   - resource: docs/screenshots/second-library.png
   - resource: docs/screenshots/second-navicust.png
   - resource: docs/screenshots/second-mail.png
@@ -38,7 +40,7 @@ The lower panel expands the item or person already selected on the main screen.
 
 ## Specs
 
-A horizontal chip card uses a 100-pixel block. Programs use a 7 × 7 grid of 8-pixel cells. Supporting rows use an 18-pixel step.
+A horizontal chip card uses a 100-pixel block. Programs use a 7 × 7 grid of 8-pixel cells. Supporting rows use an 18-pixel step. On a larger display the card’s block is 148 pixels with its picture three times the original’s size, and a program’s cells are 16 pixels. The block keeps its height for every chip.
 
 ## Do
 

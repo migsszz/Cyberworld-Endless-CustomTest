@@ -6,7 +6,8 @@
  * him and the metal cubes on the field, the way he faces
  * and the columns of the foes an attack struck, the Virus Pet's call, a swap's form
  * and what the form taken off left at work (issue #733), and the strikes left on the
- * panels by nobody. On the map after one, how the last ended. Reading changes nothing. */
+ * panels by nobody. On the map after one, how the last ended. And MegaMan's HP, in a
+ * battle or out of one. Reading changes nothing. */
 #include "director_state.h"
 
 #include <stdio.h>
@@ -14,15 +15,37 @@
 #include "battle_swap.h"
 #include "bn6.h"
 #include "bn6_battler.h"
+#include "bn6_forms.h"
 #include "bn6_link.h"
 #include "bn6_panels.h"
 #include "boss.h"
 #include "chip_entry.h"
+#include "director.h"
 #include "emu.h"
 #include "glitch.h"
 #include "panel_strikes.h"
 #include "partner_call.h"
 #include "patrol.h"
+
+/* In a battle the HUD's is his battle object's, the first on his side (in
+ * a Virus Battler's that is a virus: his own, as it stays). Only once BN6
+ * has set the battle up: until then, and while the PET is open, the map
+ * may keep something else there (Green Area's read HP 0/0). As it closes
+ * he is out of play, with the HP his stats take when the map is back */
+void director_megaman_hp(int *hp, int *max) {
+	int mode = emu_read8(BN6_BATTLE_MODE);
+	*hp = emu_read16(BN6_NAVI_HP);
+	*max = emu_read16(BN6_NAVI_MAX_HP);
+	if (D.battler || main_mode() != BN6_MODE_GAME || emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE || (mode != BN6_BATTLE_ON && mode != BN6_BATTLE_GONE)) return;
+	for (uint32_t k = 0; k < BN6_T1_COUNT; ++k) {
+		uint32_t o = BN6_T1_OBJECTS + k * BN6_T1_SIZE;
+		bool his = (mode == BN6_BATTLE_GONE || (emu_read8(o + BN6_T1_IN_PLAY) & 1)) && !emu_read8(o + BN6_T1_ALLIANCE);
+		if (!his || !emu_read16(o + BN6_T1_MAX_HP)) continue;
+		*hp = emu_read16(o + BN6_T1_HP);
+		*max = emu_read16(o + BN6_T1_MAX_HP);
+		return;
+	}
+}
 
 /* a guardian's, the rival's, a Navi gate's SP, the Glitch layer's copy, one
  * beside GutsMan, a Server's, the one a layer owed at its exit, a

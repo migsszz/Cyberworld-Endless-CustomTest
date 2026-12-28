@@ -54,7 +54,11 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- (in a process of its own, ended with the session: GameActivity) -->
+        <!-- (in a process of its own, ended with the session: GameActivity.
+             Every change of the display is the game's to take: one left out
+             has Android make the activity again, which ends the game. A
+             handheld's "swap screens" moves it to a display of another
+             density) -->
         <activity
             android:name=".GameActivity"
             android:process=":game"
@@ -63,7 +67,21 @@
             android:launchMode="singleTask"
             android:screenOrientation="fullUser"
             android:preferMinimalPostProcessing="true"
-            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+            android:configChanges="mcc|mnc|layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|fontScale|colorMode|touchscreen|keyboard|keyboardHidden|navigation" />
+
+        <!-- The second screen's window where the game is not on Android's own
+             display (SecondActivity): a task of its own, out of the list of
+             recent apps, in the game's process. -->
+        <activity
+            android:name=".SecondActivity"
+            android:process=":game"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:screenOrientation="nosensor"
+            android:taskAffinity=""
+            android:configChanges="mcc|mnc|layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|fontScale|colorMode|touchscreen|keyboard|keyboardHidden|navigation" />
 
         <!-- A read grant for one saved movie. The provider can serve the
              receiving app even while the game process is stopped. -->

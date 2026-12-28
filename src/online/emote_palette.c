@@ -16,6 +16,7 @@
 #define HINT_H 14
 #define GAP 2
 #define PHRASE_H 18
+#define EMOTE_LARGE 85   /* an emote's button MegaMan stands in at twice his size (second_palette.c) */
 
 static struct {
 	int flash, flash_t;
@@ -37,6 +38,9 @@ static void rows(int w, int h, SDL_Rect *body, int *emote_h, int *phrase_h) {
 	*body = second_frame_rest_body(w, h);
 	int room = body->h - HINT_H - 6 * GAP;
 	*phrase_h = room / 10 > PHRASE_H ? room / 10 : PHRASE_H;
+	/* (the phrases a little lower where that lets the emotes be so) */
+	int lent = (room - 2 * EMOTE_LARGE) / 4;
+	if (lent >= PHRASE_H && lent < *phrase_h) *phrase_h = lent;
 	*emote_h = (room - 4 * *phrase_h) / 2;
 }
 

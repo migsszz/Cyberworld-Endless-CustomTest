@@ -2,7 +2,7 @@
 title: Display
 summary: How Cyberworld Endless shows the game's 240x160 picture: its scale (Auto, Integer, Fill, Stretch), fullscreen, Smooth motion, the GBA screen's colours and frame blending, LCD 3x, Depth lighting and the New 3DS's 3D depth.
 categories: Setup, Options
-sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
+sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/second-screen.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
 redirects: Screen
 image: shots/options-display.png
 caption: Options' Display page
@@ -79,6 +79,10 @@ VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. C
 ### 3D depth
 
 On the New 3DS the same line is **3D depth**: the 3D slider gives the picture depth, the world going back into the screen and MegaMan and the viruses with it, the HUD and chat boxes at the screen. It is on as it comes (`depth_3d`); off, the slider does nothing.
+
+## Chip select
+
+On a [[New_3DS]] and on an [[Android]] handheld with a second display, **Chip select** says which screen a battle's chips are chosen on: **Main screen**, where BN6 has its chip window, or **2nd screen**, which leaves the whole field on the main one and lets a finger pick the chips (`chip_select = main` or `second`). [[Second_screen#The_chip_window]] has the rest.
 
 ## The scene beside the lines
 

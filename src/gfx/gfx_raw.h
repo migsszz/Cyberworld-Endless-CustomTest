@@ -5,9 +5,17 @@
 
 #include <stdint.h>
 
-/* gfx_draw_into's: RGBA8888 pixels, `stride` of them a row; px NULL, the renderer draws */
-typedef struct { uint32_t *px; int w, h, stride; } GfxRaw;
+/* gfx_draw_into's: RGBA8888 pixels, `stride` of them a row; px NULL, the
+ * renderer draws. What is drawn is `mul` times as large about (mx, my)
+ * (gfx_magnify) */
+typedef struct { uint32_t *px; int w, h, stride, mul, mx, my; } GfxRaw;
 extern GfxRaw gfx_raw;
+
+/* where (x, y) falls as magnified */
+static inline void gfx_raw_place(int *x, int *y) {
+	*x = gfx_raw.mx + (*x - gfx_raw.mx) * gfx_raw.mul;
+	*y = gfx_raw.my + (*y - gfx_raw.my) * gfx_raw.mul;
+}
 
 /* a fill's blend over one pixel: (r, g, b) already times a / 255 */
 static inline uint32_t gfx_raw_blend(uint32_t d, unsigned r, unsigned g, unsigned b, unsigned a) {

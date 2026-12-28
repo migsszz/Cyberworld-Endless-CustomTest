@@ -21,3 +21,10 @@ or broken; on a layer too), the ways ("On: Sky HP (CircusMan), Net link", a
 link's, "Back:" an older portal's, "???" for a guardian MegaMan has not
 met), the Net's clock and the run's setup, the most wanted first as the
 panel's height lets them (the 3DS's shows the first three).
+
+On a display larger than the 3DS's (an AYN Thor's, a Retroid Pocket
+Duo's) MegaMan's face stands three times its size with Next and the
+request beside it, all the ways under them, then the run's setup, its
+record and the Net's clock as far as there is room; the title's has the
+Library's games as they fill
+([The second screen](../../engine/second-screen.md#a-larger-display)).

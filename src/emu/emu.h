@@ -66,8 +66,11 @@ bool emu_video_layer_shown(unsigned id);
 /* A step after each frame the core ends, before the next begins (the
  * game's memory as the frame left it, the frame the drawing shows: on a
  * system whose core runs the next frame beside the drawing, the drawing's
- * own reads would wait for that one) */
-void emu_after_frame(void (*step)(void));
+ * own reads would wait for that one). One in each place, run in this
+ * order: what puts another picture in the core's place (custom_below.h),
+ * then what reads the shown one's depth (stereo_scene.h) */
+enum { EMU_STEP_PICTURE, EMU_STEP_DEPTH, EMU_STEPS };
+void emu_after_frame(int place, void (*step)(void));
 bool emu_threaded(void);
 /* Waits for a frame the core runs on its own thread: what its hooks left
  * is the main thread's to read after it. */
@@ -87,6 +90,16 @@ extern const char *emu_draw_part, *emu_draw_waited;
 void emu_quit(void);
 /* The last frame, 240x160 pixels, R in the low byte (SDL ABGR8888). */
 const uint32_t *emu_video(void);
+/* ... another picture in its place until the core draws its next one
+ * (emu_redraw.h, which knows the memory it is made from): `draw` fills the
+ * pixels when emu_video is first asked for them, so one nobody shows costs
+ * nothing, and one shown is drawn beside the core's next frame */
+void emu_video_instead(void (*draw)(uint32_t *out));
+/* ... whether one stands there now */
+bool emu_video_replaced(void);
+/* Whether the core drew the last frame's picture: one run unshown or
+ * covered (emu_frame_as) left the one before it */
+bool emu_video_drawn(void);
 /* ... in the picture's own pixels (picture_ink.h): the same ones on mGBA,
  * and on a PSP the 16 bit ones its core drew */
 const PictureInk *emu_video_inks(void);
@@ -112,8 +125,13 @@ PictureInk *emu_picture_inks(void);
  * most. MegaMan in front of somebody of ours (patrol_floor.c) */
 struct SDL_Rect;
 void emu_picture_front(int x, int y, const struct SDL_Rect *box, const uint8_t *mask);
-/* The layers drawn separately by the PET or the 3DS, before the frame. */
-void emu_picture_prepare(void);
+/* The picture's steps round every frame, once the core is started: before
+ * it the layers the PET or the 3DS draws separately, after it the chip
+ * window taken off it where the second screen has it (custom_below.h) */
+void emu_picture_install(void);
+/* ... and how its next frame runs (EMU_FRAME_COVERED or 0): without the
+ * core's picture where that step makes it */
+unsigned emu_picture_how(void);
 /* The town's hour on `n` colours of the world (0x..BBGGRR), as the picture takes it (voxel mode's, voxel_scene.c) */
 void emu_picture_tint_world(uint32_t *px, int n);
 /* Another core's sound (a struct mCore: the differential's, guest.c) into the

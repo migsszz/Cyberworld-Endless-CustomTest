@@ -123,6 +123,8 @@ void *present3ds_bottom(int *pitch) {
 	return bot_pixels;
 }
 
+bool present3ds_bottom_free(void) { return !bot_busy; }
+
 void present3ds_bottom_show(bool on) {
 	/* (black again: both of its buffers cleared once more) */
 	if (bot_on && !on) cleared = 0;

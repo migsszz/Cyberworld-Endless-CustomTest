@@ -1,15 +1,15 @@
 ---
 type: Screen
 title: "Second display"
-description: "Use the companion display to explain the current selection on the primary screen."
+description: "Use the companion display to explain the current selection on the primary screen, or to hold the chip window itself where the player asks for it."
 tags: [design, pet, ui]
 group: Screens
-symbols: ["second_draw", "second_folder_draw", "second_battle_draw", "second_frame", "second_row", "second_slot", "second_stripes", "second_wrapped", "second_chip_card", "second_library_card", "second_program_shape", "second_color_swatch", "second_status_draw", "second_library_draw", "second_forms_draw", "second_frame_body", "second_frame_rest"]
-stories: ["lower", "custom", "folder"]
+symbols: ["second_draw", "second_folder_draw", "second_battle_draw", "second_frame", "second_row", "second_slot", "second_stripes", "second_wrapped", "second_chip_card", "second_library_card", "second_program_shape", "second_color_swatch", "second_status_draw", "second_library_draw", "second_forms_draw", "second_frame_body", "second_frame_rest", "second_large", "second_chip_card_large", "second_library_card_large", "second_face_card_large", "second_program_shape_large", "second_battle_side", "second_chips_draw"]
+stories: ["lower", "custom", "chips", "chips-large", "custom-large", "lower-large", "folder"]
 roles: ["LOOK_LABEL_GOLD", "LOOK_SPENT", "LOOK_SLOT_EDGE", "LOOK_EXIT", "LOOK_TEXT"]
-ja_rules: {"Usage": "現在の選択を補う情報をサブ画面に置きます。フォルダでは各枠にコードを添え、下に集計を置きます。", "Avoid": "次のチップを予告すると隠れた情報が分かります。既に確認できる情報に限ります。", "Accessibility": "サブ画面の原寸で2列のコードを読みます。画面を片方ずつ見てもメインの選択が理解できるか確認します。", "Behaviour": "見られる情報だけを示し、次のドローや隠れた敵の行動は伏せます。共通のラベル色と使用済みの色を使います。サブ画面には専用の描画面があります。", "Review": "メインの選択とサブ画面全体を並べ、カード、枠、数値の位置を確認します。メインの表示密度を変えてもサブ画面を保ちます。"}
-site: {"story": "lower", "size": [320, 240], "label": ["Folder · second display", "フォルダ・サブ画面"], "also": {"custom": ["Battle · second display", "バトル・サブ画面"]}, "pairs": {"second-library": ["Library · both screens", "ライブラリ・両画面"], "second-status": ["Status · both screens", "ステータス・両画面"], "second-navicust": ["NaviCust · both screens", "ナビカス・両画面"], "second-mail": ["Mail · both screens", "メール・両画面"], "second-shop": ["Shop · both screens", "ショップ・両画面"], "second-town": ["Home · both screens", "自宅・両画面"]}}
-ja: ["サブ画面", "メイン画面で選んでいるものをもう一つの画面で説明します。", "PETの枠に場所と所持情報を載せます。中身はメイン画面に合わせて変わり、選択中のものは両方の画面で同じ見せ方をします。"]
+ja_rules: {"Usage": "現在の選択を補う情報をサブ画面に置きます。フォルダでは各枠にコードを添え、下に集計を置きます。設定のChip selectを2nd screenにすると、エグゼ6が描くチップ選択のウィンドウがサブ画面に移り、その横にはウィンドウに出ない情報だけを置きます。", "Avoid": "次のチップを予告すると隠れた情報が分かります。既に確認できる情報に限ります。", "Accessibility": "サブ画面の原寸で2列のコードを読みます。画面を片方ずつ見てもメインの選択が理解できるか確認します。チップ選択のウィンドウは親指で一つずつタップし、同じチップをボタンだけでも選べるか確かめます。", "Behaviour": "見られる情報だけを示し、次のドローや隠れた敵の行動は伏せます。共通のラベル色と使用済みの色を使います。サブ画面には専用の描画面があります。チップが変わっても各ブロックの高さは同じで、下の項目は動きません。チップ選択のウィンドウに触れるとエグゼ6のカーソルが動き、指を離すと決まります。ボタン操作もそのまま使えます。", "Review": "メインの選択とサブ画面全体を並べ、カード、枠、数値の位置を確認します。メインの表示密度を変えてもサブ画面を保ちます。3DS、AYN Thor、Retroid Pocket Duoの320×240、413×360、426×320で見ます。"}
+site: {"story": "lower", "size": [320, 240], "label": ["Folder · second display", "フォルダ・サブ画面"], "also": {"custom": ["Battle · second display", "バトル・サブ画面"], "chips": ["Battle · chip window below", "バトル・下のチップ選択"]}, "pairs": {"second-library": ["Library · both screens", "ライブラリ・両画面"], "second-status": ["Status · both screens", "ステータス・両画面"], "second-navicust": ["NaviCust · both screens", "ナビカス・両画面"], "second-mail": ["Mail · both screens", "メール・両画面"], "second-shop": ["Shop · both screens", "ショップ・両画面"], "second-town": ["Home · both screens", "自宅・両画面"]}}
+ja: ["サブ画面", "メイン画面で選んでいるものをもう一つの画面で説明します。希望すれば、チップ選択のウィンドウそのものを置けます。", "PETの枠に場所と所持情報を載せます。中身はメイン画面に合わせて変わり、選択中のものは両方の画面で同じ見せ方をします。3DSの下画面より広いときは、まず絵と数字を大きくし、空いた場所に小さい画面では省いた情報を、役に立つ順に上から置きます。"]
 generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
 sources:
   - resource: docs/engine/ui.md
@@ -20,19 +20,21 @@ sources:
   - resource: src/second/second_frame.c
   - resource: src/second/second_card.c
   - resource: src/second/second_pet.c
+  - resource: src/second/second_chips.c
+  - resource: src/emu/custom_touch.c
 ---
 
 # Second display
 
-Use the companion display to explain the current selection on the primary screen.
+Use the companion display to explain the current selection on the primary screen, or to hold the chip window itself where the player asks for it.
 
 ## Usage
 
-Move supporting facts about the current selection to the companion display. The Folder view keeps chip codes with their slots and totals below.
+Move supporting facts about the current selection to the companion display. The Folder view keeps chip codes with their slots and totals below. With Options' Chip select at 2nd screen the chip window itself stands here, as BN6 draws it, and the companion has what the window does not say.
 
 ## Structure
 
-The PET frame holds place and resources. The body follows the player’s screen. Keep the selected object in the same visual language as the primary display.
+The PET frame holds place and resources. The body follows the player’s screen. Keep the selected object in the same visual language as the primary display. Where a display holds more than the 3DS’s lower screen does, enlarge the picture and the numbers first. Then fill the room with what the smaller layout leaves out, the most useful highest.
 
 ## Avoid
 
@@ -40,16 +42,16 @@ A prediction of the next chip would reveal hidden game state. Limit the companio
 
 ## Behaviour
 
-Show what the player can already inspect. Never reveal the next draw or a hidden enemy action. Use the shared label ink and the spent colour for a used chip. The lower display has its own surface.
+Show what the player can already inspect. Never reveal the next draw or a hidden enemy action. Use the shared label ink and the spent colour for a used chip. The lower display has its own surface. A block keeps its height from one chip to the next, so nothing under it moves with the cursor. A finger on the chip window walks BN6’s own cursor and takes as it lets go. Every button still works.
 
 ## Accessibility
 
-Read across the two rows of codes at the second display’s own size. Check that the primary selection remains understandable when looking at one screen at a time.
+Read across the two rows of codes at the second display’s own size. Check that the primary selection remains understandable when looking at one screen at a time. Tap each target of the chip window with a thumb and pick the same chips with the buttons alone.
 
 ## Review
 
-Inspect the full lower frame alongside the primary selection. Check the card, slot and count positions. A primary-screen density change must leave this display intact.
+Inspect the full lower frame alongside the primary selection. Check the card, slot and count positions. A primary-screen density change must leave this display intact. Look at a panel at 320 × 240, 413 × 360 and 426 × 320, the sizes of the 3DS, the AYN Thor and the Retroid Pocket Duo.
 
 ## Related
 
-[Colour by role](palette.md) · [Cards and previews](cards.md) · [PET collections](library-pages.md)
+[Colour by role](palette.md) · [Cards and previews](cards.md) · [PET collections](library-pages.md) · [Setup and settings](settings.md)

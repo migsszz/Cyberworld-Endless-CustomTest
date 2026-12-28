@@ -1,0 +1,4 @@
+{
+  "date": "2026-12-27",
+  "what": "The Custom screen's window and its cursor mapped for the second screen (src/emu/bn6_custom.h, docs/rom/battle.md): the window is BG3's map columns 0-14 with the objects of priority 1 on it, MegaMan's HP in columns 15-20 and the foes' names in 22-30 of the same map, sliding by BG3HOFS; the cursor's 12 elements at 0x020365C0 name where each direction leads and the type A acts on (0 a chip, 1 OK, 2 the emblem, 4-9 the buttons of SHUFFLE, MeddySoul, DustCross and ColonelSoul). Read from BN6's key routine 0x08028B74 and watched while each kind was walked to and taken. Held by tests/scenarios/second_chips.py."
+}

@@ -546,6 +546,8 @@ $(TEST_OBJ_DIR)/third_party/%.o: TEST_WARN =
 $(TEST_OBJ_DIR)/src/map/area_src.o: TEST_OBJ_SDL = $(TEST_SDL)
 # (the other MegaMan's words: director_state.h's and cinema.h's colours)
 $(TEST_OBJ_DIR)/tests/test_other.o $(TEST_OBJ_DIR)/src/director/echo_words.o: TEST_OBJ_SDL = $(TEST_SDL)
+# (the second screen's size for a display: platform.h includes SDL's header)
+$(TEST_OBJ_DIR)/tests/test_paint.o: TEST_OBJ_SDL = $(TEST_SDL)
 build/host/test_core: $(TEST_OBJS)
 	@mkdir -p build/host
 	$(CC_host) $(TEST_SAN) -o $@ $(TEST_OBJS) -lm

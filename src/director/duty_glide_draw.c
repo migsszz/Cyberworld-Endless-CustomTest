@@ -762,7 +762,7 @@ void glide_draw(int x, int y) {
 	if (!floor_ready(g)) return;
 	look_at(x, y);
 	if (fresh) corners();
-	MapView m = { .bx = x, .by = y, .bw = WIDE, .bh = TALL, .ox = V.x, .oy = V.y, .s = S };
+	MapView m = { .bx = x, .by = y, .bw = WIDE, .bh = TALL, .ox = V.x, .oy = V.y, .s = S, .u = 1 };
 	map_art_backdrop(&m, colours(g), g->tick, false, true);
 	SDL_RenderCopy(P.renderer, T.map, NULL, &(SDL_Rect){ V.x, V.y, T.w, T.h });
 	footprints();

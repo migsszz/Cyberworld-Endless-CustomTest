@@ -10,6 +10,7 @@
 #include <SDL.h>
 
 #include "chat_box.h"
+#include "custom_below.h"
 #include "director.h"
 #include "display.h"
 #include "lcd_frame.h"
@@ -175,10 +176,16 @@ static bool as_canvas;   /* the kept frame is in that order already */
 #define TEXTURE_FORMAT PICTURE_FORMAT
 #endif
 
-void emu_picture_prepare(void) {
+static void prepare(void) {
 	pet_menu_label();
 	stereo_scene_weather();
 }
+
+void emu_picture_install(void) {
+	emu_video_before_frame(prepare);
+	emu_after_frame(EMU_STEP_PICTURE, custom_below_frame);
+}
+unsigned emu_picture_how(void) { return custom_below_how(); }
 
 /* (a part of the picture timed for the frame log, and named while it runs: a read of the game in it that waits is told by it) */
 #define PART(name, call) do { \

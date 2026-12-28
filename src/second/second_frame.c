@@ -17,6 +17,8 @@
 #define STRIP_H 16
 #define BODY_Y  44   /* the body, to the bottom */
 
+bool second_large(SDL_Rect b) { return b.w >= 340 && b.h >= 250; }
+
 void second_slot(int x, int y, int w, int h) {
 	fill_rect(x + 1, y, w - 2, h, LOOK_GREEN_LO);
 	fill_rect(x, y + 1, w, h - 2, LOOK_GREEN_LO);
@@ -75,6 +77,9 @@ static SDL_Rect frame(int w, int h, const char *title, int slide, int top) {
 	SDL_Rect body = { 4, top, w - 8, h - top - 4 };
 	SDL_Rect light[2] = { { 3, top - 2, w - 6, 1 }, { 2, top - 1, 1, body.h + 2 } }, dark[2] = { { 3, h - 3, w - 6, 1 }, { w - 3, top - 1, 1, body.h + 2 } };
 	SDL_Rect band[4] = { { 3, top - 1, w - 6, 1 }, { 3, h - 4, w - 6, 1 }, { 3, top, 1, body.h }, { w - 4, top, 1, body.h } };
+	/* (the edge's corners, round: the green's, or the memory's last picture shows there) */
+	SDL_Rect corner[4] = { { 2, top - 2, 1, 1 }, { w - 3, top - 2, 1, 1 }, { 2, h - 3, 1, 1 }, { w - 3, h - 3, 1, 1 } };
+	fill_rects(corner, 4, PET_GREEN);
 	fill_rects(light, 2, LOOK_EDGE_HI);
 	fill_rects(dark, 2, LOOK_EDGE_LO);
 	fill_rects(band, 4, LOOK_EDGE);
@@ -98,14 +103,22 @@ SDL_Rect second_frame_rest(int w, int h, const char *title, const char *where) {
 	return body;
 }
 
+SDL_Rect second_frame_run(int w, int h, const char *title) {
+	SDL_Rect body = frame(w, h, title, 0, HEAD_H + 6);
+	place(w, S2.area, S2.layer);
+	return body;
+}
+
 int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most) {
-	int n = 0;
+	int n = 0, whole = 0;   /* the lines, and those of the parts before this one */
 	char line[SECOND_WRAP] = "";
-	for (const char *p = text; *p && n < most;) {
+	const char *p = text;
+	while (*p && n < most) {
 		if (*p == '|') {
 			snprintf(lines[n++], SECOND_WRAP, "%s", line);
 			*line = 0;
 			++p;
+			whole = n;
 			continue;
 		}
 		while (*p == ' ') ++p;
@@ -119,8 +132,11 @@ int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most) {
 			snprintf(line, sizeof line, "%.*s", (int)(k < SECOND_WRAP ? k : SECOND_WRAP - 1), p - k);
 		} else snprintf(line, sizeof line, "%.*s", SECOND_WRAP - 1, next);
 	}
-	if (*line && n < most) snprintf(lines[n++], SECOND_WRAP, "%s", line);
-	return n;
+	if (n < most) {
+		if (*line) snprintf(lines[n++], SECOND_WRAP, "%s", line);
+		return n;
+	}
+	return whole && (*line || *p) ? whole : n;
 }
 
 int second_wrapped(const char *text, int x, int y, int w, int most, SDL_Color c) {

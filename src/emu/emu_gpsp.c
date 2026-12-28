@@ -413,7 +413,7 @@ void emu_video_before_frame(void (*step)(void)) { (void)step; }
 void emu_video_layer(unsigned id, bool on) { (void)id; (void)on; }
 bool emu_video_layer_shown(unsigned id) { (void)id; return true; }
 /* (the 3DS's 3D screen's alone: none on the PSP) */
-void emu_after_frame(void (*step)(void)) { (void)step; }
+void emu_after_frame(int place, void (*step)(void)) { (void)place; (void)step; }
 const uint8_t *emu_memory(uint32_t a, uint32_t len) {
 	/* A Glitch layer reads the displayed tiles in place, as on mGBA. */
 	uint32_t off = a - 0x06000000u;
@@ -487,6 +487,10 @@ const uint32_t *emu_video(void) {
 	if (!video_made) video_make();
 	return video;
 }
+/* (no second screen where gpSP runs, and no picture in the core's place: emu_redraw.h) */
+void emu_video_instead(void (*draw)(uint32_t *out)) { (void)draw; }
+bool emu_video_replaced(void) { return false; }
+bool emu_video_drawn(void) { return true; }
 /* (a computer's gpSP draws in RGB565, and none has before its first frame:
  * made of those pixels then) */
 const PictureInk *emu_video_inks(void) {

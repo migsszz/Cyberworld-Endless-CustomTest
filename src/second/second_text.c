@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "bn6.h"
+#include "bn6_custom.h"
 #include "data.h"
 #include "forms.h"
 #include "guardians.h"
@@ -41,15 +42,10 @@ void second_beast_lines(int turns, char *out, size_t n) {
 }
 
 const char *second_soul_name(int soul) {
-	static char name[24];
-	if (soul_cross(soul)) return forms_power_name(run.form, BN5_BASS_GOLD + soul - SOUL_GOLD);
-	int navi = soul >= BN5_NAVI_COLONEL && soul <= BN5_NAVI_TOADMAN ? guardian_of_older(soul) : 0;
-	const char *n = navi ? guardian(navi)->name : "";
-	size_t len = strlen(n);
-	/* (as BN5 names them: ShadowSoul, ColonelSoul) */
-	if (len > 3 && !strcmp(n + len - 3, "Man")) len -= 3;
-	snprintf(name, sizeof name, "%.*s%s", (int)len, n, navi ? "Soul" : "");
-	return name;
+	int bn4 = soulbn4_form(soulbn4_k(soul));
+	const char *name = bn4 ? forms_power_name(RUN_FORM_SOUL_BN4, bn4)
+		: forms_power_name(RUN_FORM_SOUL_BN5, soul_cross(soul) ? BN5_BASS_GOLD + soul - SOUL_GOLD : soul);
+	return name ? name : "";
 }
 
 void second_unite_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n) {
@@ -58,16 +54,26 @@ void second_unite_lines(const SecondState *s, char *name, size_t nn, char *out, 
 	if (soul_cross(s->unite_soul) && s->unite_state != 1)
 		snprintf(out, n, "%s|%s|Replaces your current form", soul, s->unite_state == 2 ? "Unites next turn" : "3 turns");
 	else if (s->unite_state == 1 || !*soul) snprintf(out, n, "Pick a chip of a Soul's kind last|Not while worried or dark|Each Soul once a battle");
-	else if (s->unite_state == 2) snprintf(out, n, "%s%s|Unites as the turn begins|A Soul or a Cross: not both", soul, s->unite_chaos ? ": Chaos Unison" : "");
-	else if (s->unite_chaos) snprintf(out, n, "%s: Chaos Unison|1 turn|Takes the DarkChip picked last: no max HP for it", soul);
-	else snprintf(out, n, "%s|3 turns|Takes the chip picked last|A Soul or a Cross: not both", soul);
+	else if (s->unite_state == 2) snprintf(out, n, "%s%s|Unites as the turn begins|Not with a Cross", soul, s->unite_chaos ? ": Chaos Unison" : "");
+	else if (s->unite_chaos) snprintf(out, n, "%s: Chaos Unison|1 turn, for the DarkChip picked last|It costs no max HP", soul);
+	else snprintf(out, n, "%s: 3 turns|Takes the chip picked last|Not with a Cross", soul);
 }
 
-void second_button_lines(const SecondState *s, char *out, size_t n) {
+void second_button_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n) {
+	bool shuffle = s->button < BN6_TYPE_CAPSULE;
+	/* (their names are those in the picture BN6's window has of each) */
+	if (shuffle || s->soul != BN5_NAVI_COLONEL) {
+		snprintf(name, nn, "%s", shuffle ? "SHUFFLE" : "Trash Chute");
+		int k = snprintf(out, n, "%s|", shuffle ? "Deals the chips not picked again" : "Trades the chips picked for new ones");
+		if (s->button_left) snprintf(out + k, n - (size_t)k, "%d more this turn", s->button_left);
+		else snprintf(out + k, n - (size_t)k, "Used up this turn");
+		return;
+	}
 	ChipInfo ci;
-	if (s->soul_chip) chip_info(s->soul_chip, &ci);
-	snprintf(out, n, "A drops the chip picked last in|His charged shot fires it next turn|B gives it back%s%s", s->soul_chip ? "|In it: " : "",
-		s->soul_chip ? ci.name : "");
+	if (s->button_chip) chip_info(s->button_chip, &ci);
+	snprintf(name, nn, "Arm Change");
+	snprintf(out, n, "%s%s|His charged shot fires it next turn%s", s->button_chip ? "In it: " : "A drops the chip picked last in",
+		s->button_chip ? ci.name : "", s->button_chip ? "|B gives it back" : "");
 }
 
 /* his Cross or Beast Out, as BN6_BATTLE_FORM names it */
@@ -114,6 +120,18 @@ int second_state_lines(const SecondState *s, SecondStateLine *out, int most) {
 	}
 	return k;
 }
+
+int second_buster(SecondRow *out, int most, const SecondState *s) {
+	static const char *const names[3] = { "Attack", "Speed", "Charge" };
+	int k = 0;
+	for (; k < 3 && k < most; ++k) {
+		out[k].name = names[k];
+		snprintf(out[k].value, sizeof out[k].value, "%d", s->buster[k]);
+	}
+	return k;
+}
+
+const char *second_no_chip(int held) { return held ? "Every chip used" : "No chips this turn"; }
 
 void second_program_lines(const SecondState *s, char *out, size_t n) {
 	static const char *const kinds[] = { [NAVI_PART] = "program part|Goes on the command line",
@@ -286,11 +304,19 @@ int second_copies(SecondRow *out, int most, int folder, int pack) {
 	return rows_of(out, most, copies_in, values, 2, 2);
 }
 
+int second_held_rows(SecondRow *out, int most, const SecondState *s) {
+	static const char *const of_program[2] = { "Held", "On the board" };
+	const int values[2] = { s->sh_held, s->sh_placed };
+	if (s->sh_kind == BN6_SHOP_KIND_CHIP) return second_copies(out, most, s->sh_folder, s->sh_pack);
+	if (s->sh_kind == BN6_SHOP_KIND_PROGRAM) return rows_of(out, most, of_program, values, 2, 2);
+	return s->sh_kind == BN6_SHOP_KIND_ITEM ? rows_of(out, most, of_program, values, 1, 1) : 0;
+}
+
 void second_held_lines(const SecondState *s, char *out, size_t n) {
-	if (s->sh_kind == BN6_SHOP_KIND_CHIP) snprintf(out, n, "%s: %d|%s: %d", copies_in[0], s->sh_folder, copies_in[1], s->sh_pack);
-	else if (s->sh_kind == BN6_SHOP_KIND_PROGRAM) snprintf(out, n, "Held: %d|On the board: %d", s->sh_held, s->sh_placed);
-	else if (s->sh_kind == BN6_SHOP_KIND_ITEM) snprintf(out, n, "Held: %d", s->sh_held);
-	else if (n) *out = 0;
+	SecondRow r[2];
+	int rows = second_held_rows(r, 2, s), k = 0;
+	if (n) *out = 0;
+	for (int i = 0; i < rows && k >= 0 && (size_t)k < n; ++i) k += snprintf(out + k, n - (size_t)k, "%s%s: %s", i ? "|" : "", r[i].name, r[i].value);
 }
 
 /* (BN6's own trader lines: "Insert 3 BtlChips?", the Special's 10, the

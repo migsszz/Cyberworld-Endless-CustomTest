@@ -46,7 +46,7 @@ A handheld's own controls, a Bluetooth or USB controller (two Joy-Cons as one) a
 
 Held upright, a phone shows the picture as wide as its screen (1080x720 on a 1080-wide phone, rather than 960x640), wherever the controls keep their size; on its side the picture keeps its whole scale beside them ([[Display]]).
 
-On a handheld with a second display, above all the AYN Thor, the lower screen is the PET beside the game, as on a [[New_3DS]]: the layer's map on the net, the whole folder in the folder editor, the chip under the cursor in a battle ([[Second_screen]]). A touch on it does nothing; the controls stay with the game. A phone without one plays as before.
+On a handheld with a second display, such as the AYN Thor or the Retroid Pocket Duo, the lower screen is the PET beside the game, as on a [[New_3DS]] and with more on it: the layer's map on the net, the whole folder in the folder editor, the chip under the cursor in a battle ([[Second_screen]]). The controls stay with the game. A touch on the map does nothing; a tap sends an emote in the [[Net_Square]], and picks a battle's chips where [[Options]]' **Chip select** puts BN6's chip window there ([[Second_screen#The_chip_window]]). The two screens can be swapped while the game runs. A phone without a second display plays as before.
 
 ## Notes
 

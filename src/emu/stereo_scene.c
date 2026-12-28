@@ -11,6 +11,7 @@
 #include "director.h"
 #include "display.h"
 #include "emu.h"
+#include "emu_redraw.h"
 #include "floor_sprites.h"
 #include "forms_screen.h"
 #include "gba_layers.h"
@@ -136,10 +137,10 @@ static void keep(void) {
 	int kind = voxel_scene_kind();
 	if (kind == VOXEL_SCENE_NONE || (!eyes && kind != VOXEL_SCENE_BATTLE)) return;
 	/* (VRAM, OAM and PAL read where the core keeps them: copying 96 KB a frame cost the 3DS a millisecond) */
-	const uint8_t *vram = emu_memory(0x06000000u, 0x18000), *oam = emu_memory(0x07000000u, 0x400);
-	const uint8_t *pal = emu_memory(0x05000000u, 0x400);
+	const uint8_t *vram = emu_shown_memory(0x06000000u, 0x18000), *oam = emu_shown_memory(0x07000000u, 0x400);
+	const uint8_t *pal = emu_shown_memory(0x05000000u, 0x400);
 	if (!vram || !oam) return;
-	emu_read_bytes(0x04000000u, st->io, sizeof st->io);
+	emu_shown_bytes(0x04000000u, st->io, sizeof st->io);
 	GbaVideo video = { vram, oam, st->io, pal, kind == VOXEL_SCENE_BATTLE ? NULL : st->laid };
 	if (video.laid) floor_sprites(oam, st->io, st->laid);
 	if (kind == VOXEL_SCENE_FLAT && !emu_video_layer_shown(3)) snow_read(&video);
@@ -411,7 +412,7 @@ void stereo_scene_frame(const uint32_t *picture) {
 		/* (the first frame went by unread: the next is the first in 3D) */
 		st = calloc(1, sizeof *st);
 		if (!st) return;
-		emu_after_frame(keep);
+		emu_after_frame(EMU_STEP_DEPTH, keep);
 #ifdef __3DS__
 		present3ds_stereo_from(make);
 #endif

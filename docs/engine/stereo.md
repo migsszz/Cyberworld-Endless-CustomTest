@@ -140,8 +140,10 @@ pixel's part; `src/core/present_3ds.c` draws the eyes.
    read the game: a read would wait for the next frame. A step after each
    frame the core ends (`emu_after_frame`, as the frame's picture is taken
    in) reads the sprites' table and the backgrounds' VRAM where the core
-   keeps them (`emu_memory`: copying their 65 KB cost the 3DS a
-   millisecond a frame) and the IO registers, and from them (`stereo_analyze`,
+   keeps them (`emu_shown_memory`: copying their 65 KB cost the 3DS a
+   millisecond a frame; with BN6's chip window on the bottom screen, the
+   copy the picture was [drawn again from](emulation/redraw.md)) and the
+   IO registers, and from them (`stereo_analyze`,
    sharing a single `gba_obj_boxes` OAM scan) the HUD's sprites' boxes and
    the cells of BG0 and a BG3 in front that have a pixel, then the standing
    sprites' pixels, each one's own (`gba_obj_pixels`), and their boxes

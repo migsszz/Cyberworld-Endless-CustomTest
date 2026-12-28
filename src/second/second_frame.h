@@ -3,6 +3,8 @@
 #ifndef CW_SECOND_FRAME_H
 #define CW_SECOND_FRAME_H
 
+#include <stdbool.h>
+
 #include "pet_look.h"
 
 /* The second screen, launcher and SAVES use the same PET palette. */
@@ -19,8 +21,16 @@
 #define PET_WHITE     LOOK_TEXT
 #define PET_DIM       LOOK_SPENT
 
+/* Whether the panel in `b` stands on a display with the room for more than
+ * the 3DS's bottom screen, whose layout every panel keeps on a smaller one:
+ * the AYN Thor's (405 x 312) and the Retroid Pocket Duo's (418 x 272),
+ * a phone's held upright (352 x 432), and larger. Its pictures are larger
+ * there, and what the 3DS's leaves out has its place. */
+bool second_large(SDL_Rect b);
+
 /* Text in lines no wider than `w` (a '|' breaks one too), at most `most`
- * of them, each SECOND_WRAP long at most: how many it made */
+ * of them, each SECOND_WRAP long at most: how many it made. A part apart
+ * by '|' that they have no room for is left out whole, but the first */
 #define SECOND_WRAP   96
 #define SECOND_LINE_H 13
 int second_wrap(const char *text, int w, char lines[][SECOND_WRAP], int most);
@@ -46,5 +56,7 @@ SDL_Rect second_frame_body(int w, int h);
 SDL_Rect second_frame_rest(int w, int h, const char *title, const char *where);
 /* ... its body alone, not drawn (where a panel's taps land) */
 SDL_Rect second_frame_rest_body(int w, int h);
+/* ... in a run, the place on the header's right as second_frame has it */
+SDL_Rect second_frame_run(int w, int h, const char *title);
 
 #endif

@@ -38,7 +38,7 @@ static void find_name(uint32_t find, char *out, size_t n) {
  * room between the others: Yai's hand (duty_glide.h) */
 void map_finds(const MapView *m) {
 	SDL_Rect had[16], at;
-	int n = 0;
+	int n = 0, u = m->u;
 	for (int k = 0; seen.md_named && k < D.objs.nmd && n < 16; ++k) {
 		if (!(seen.md_marked >> k & 1)) continue;
 		int x = (int)layer.obj[D.objs.md_obj[k]].x, y = (int)layer.obj[D.objs.md_obj[k]].y, over = 0;
@@ -46,18 +46,20 @@ void map_finds(const MapView *m) {
 		char s[32];
 		find_name(D.objs.md_find[k], s, sizeof s);
 		int w = look_caps_width(s) + 4;
-		if (!map_inside(m, sx, sy, 4)) continue;
+		if (!map_inside(m, sx, sy, 4 * u)) continue;
 		for (int up = 0; up < 2; ++up) {
-			at = (SDL_Rect){ sx - w / 2, up ? sy - 13 : sy + 5, w, LOOK_CAPS_H + 4 };
+			at = (SDL_Rect){ sx - w * u / 2, sy + (up ? -13 : 5) * u, w * u, (LOOK_CAPS_H + 4) * u };
 			if (at.x < m->bx) at.x = m->bx;
-			if (at.x + w > m->bx + m->bw) at.x = m->bx + m->bw - w;
+			if (at.x + at.w > m->bx + m->bw) at.x = m->bx + m->bw - at.w;
 			over = at.y < m->by || at.y + at.h > m->by + m->bh;
 			for (int i = 0; i < n; ++i) over |= SDL_HasIntersection(&at, &had[i]);
 			if (!over) break;
 		}
 		if (over) continue;
 		had[n++] = at;
-		map_art_pill(at.x, at.y, at.w, at.h, map_art_mystery(D.objs.md_colour[k]), rgba(10, 38, 62, 235));
+		gfx_magnify(u, at.x, at.y);
+		map_art_pill(at.x, at.y, w, LOOK_CAPS_H + 4, map_art_mystery(D.objs.md_colour[k]), rgba(10, 38, 62, 235));
 		look_caps(at.x + 2, at.y + 2, s, LOOK_PAGE, rgba(0, 0, 0, 0));
+		gfx_magnify(1, 0, 0);
 	}
 }

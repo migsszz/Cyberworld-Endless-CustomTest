@@ -74,6 +74,7 @@ public class GameActivity extends SDLActivity {
         updateDeveloper();
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WholeScreen.take(getWindow());
         if (!mBrokenLibraries) second = SecondScreen.open(this);
         /* (the activity made again while SAVES' picker was open: its answer
          * still comes here, and an export still has its file to write) */
@@ -83,6 +84,20 @@ public class GameActivity extends SDLActivity {
             savesExport = from == null ? null : new File(from);
             picking = true;
         }
+    }
+
+    /* (a picker, a dialog, sleep or a finger on the other screen can bring
+     * the bars back, and SDL asks for them away only as it starts) */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        WholeScreen.take(getWindow());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) WholeScreen.take(getWindow());
     }
 
     @Override

@@ -10,18 +10,37 @@
  * to it. */
 #include "second_pet.h"
 
+#include <stdio.h>
 #include <string.h>
 
+#include "bn6_faces.h"
 #include "forms_screen.h"
 #include "forms_text.h"
+#include "guardians.h"
 #include "second_card.h"
 #include "second_frame.h"
 #include "second_home.h"
 #include "second_state.h"
 #include "second_text.h"
 
+/* A display with the room (second_large): his face three times as large,
+ * and the board's programs a place each, by their colours */
+static void status_large(SDL_Rect b) {
+	int x = b.x + 6, y = b.y + 6, tx = x + SECOND_FACE_LARGE_W + 10, w = b.x + b.w - 6 - tx;
+	second_mugshot_large(FACE_MEGAMAN, x, y);
+	text_draw_scaled(tx, y, "MegaMan", PET_GOLD, TEXT_LEFT, 2);
+	SecondRow r[6];
+	int n = second_status(r, 6, S2.st_max_hp, S2.st_base_hp);
+	for (int i = 0; i < n; ++i) second_row(tx, y + 32 + i * SECOND_ROW_H, w, r[i].name, r[i].value);
+	second_board_list(x, y + SECOND_FACE_LARGE_H + 10, b.w - 12, b.y + b.h);
+}
+
 void second_status_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
+	if (second_large(b)) {
+		status_large(b);
+		return;
+	}
 	int x = b.x + 6, y = b.y + 6, tx = x + SECOND_FACE_W + 10, w = b.x + b.w - 6 - tx;
 	second_face(x, y);
 	SecondRow r[6];
@@ -32,28 +51,41 @@ void second_status_draw(SDL_Rect b) {
 	second_wrapped(*S2.st_programs ? S2.st_programs : "No programs", x, py + SECOND_LINE_H, b.w - 12, 3, PET_WHITE);
 }
 
-/* Rows two a line from (x, y), each `half` wide: the y under them */
-static int rows_two(const SecondRow *r, int n, int x, int y, int half) {
-	for (int i = 0; i < n; ++i) second_row(x + i % 2 * (half + 4), y + i / 2 * SECOND_ROW_H, half, r[i].name, r[i].value);
-	return y + (n + 1) / 2 * SECOND_ROW_H;
+/* A display with the room: the chip's copies beside its picture, the
+ * Library's pages as they fill under it */
+static void library_large(SDL_Rect b) {
+	int x = b.x + 6, y = b.y + 6, w = b.w - 12, tx = x + SECOND_LARGE_W + 10;
+	if (S2.lib_chip || S2.lib_unseen) {
+		int at = second_library_card_large(S2.lib_chip, x, y, w) + 6;
+		SecondRow h[2];
+		int n = S2.lib_chip ? second_copies(h, 2, S2.lib_folder, S2.lib_pack) : 0;
+		for (int i = 0; i < n; ++i) second_row(tx, at + i * SECOND_ROW_H, x + w - tx, h[i].name, h[i].value);
+		y += SECOND_LARGE_H + 8;
+	}
+	y = second_library_bars(x, y, w, true) + 4;
+	if (y + 2 * SECOND_LINE_H <= b.y + b.h) second_wrapped(second_library_line(), x, y, w, 2, PET_CYAN_HI);
 }
 
 void second_library_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
 	if (!S2.pet_ready) return;
-	int x = b.x + 6, y = b.y + 6, w = b.w - 12, half = (w - 4) / 2;
+	if (second_large(b)) {
+		library_large(b);
+		return;
+	}
+	int x = b.x + 6, y = b.y + 6, w = b.w - 12;
 	/* (the card and the chip's copies stand still as the cursor moves on
 	 * and off a number never seen) */
 	if (S2.lib_chip || S2.lib_unseen) {
 		second_library_card(S2.lib_chip, x, y, w);
 		SecondRow h[2];
 		int n = S2.lib_chip ? second_copies(h, 2, S2.lib_folder, S2.lib_pack) : 0;
-		y = rows_two(h, n, x, y + SECOND_CARD_H + 6, half);
+		y = second_rows_two(h, n, x, y + SECOND_CARD_H + 6, w);
 		if (!n) y += SECOND_ROW_H;
 		y += 4;
 	}
 	SecondRow r[5];
-	y = rows_two(r, second_library(r, 5), x, y, half) + 6;
+	y = second_rows_two(r, second_library(r, 5), x, y, w) + 6;
 	char lines[4][SECOND_WRAP];
 	/* (what the Library is to a run, where the whole of it fits) */
 	int k = second_wrap(second_library_line(), w, lines, 4);
@@ -81,11 +113,40 @@ static int five_rows(int x, int y, int w) {
 	return y;
 }
 
+/* A display with the room: the Cross's Navi by face (a Soul's have none in
+ * BN6: MegaMan's), what it is beside it, the five under it */
+static void forms_large(SDL_Rect b) {
+	int x = b.x + 6, y = b.y + 6, w = b.w - 12, face = FACE_NONE;
+	char s[160] = "";
+	const char *name = forms_word(FT_NONE);
+	if (S2.forms_soul >= 0 && S2.forms_soul < S2.forms.n_souls) {
+		const FormsSoul *so = &S2.forms.souls[S2.forms_soul];
+		name = so->name;
+		forms_soul_words(s, sizeof s, so);
+	} else if (S2.forms_cross >= 0 && S2.forms_cross < S2.forms.n_crosses) {
+		const FormsCross *c = &S2.forms.crosses[S2.forms_cross];
+		name = c->name;
+		face = guardian_face(c->cross + 1);
+		snprintf(s, sizeof s, "%s %s%s%s", forms_word(FT_WEAK), c->weak ? c->weak : "", c->strong ? "|" : "", c->strong ? c->strong : "");
+	} else if (S2.forms.n_crosses + S2.forms.n_souls) name = "MegaMan";
+	else {
+		snprintf(s, sizeof s, "%s", name);
+		name = "MegaMan";
+	}
+	const char *under = strchr(s, '|');
+	second_face_card_large(face == FACE_NONE ? FACE_MEGAMAN : face, name, S2.forms_soul >= 0 && under ? under + 1 : s, x, y, w);
+	if (S2.forms.n_crosses) five_rows(x, y + SECOND_LARGE_H + 10, w);
+}
+
 /* The forms screen's: the Cross under its cursor (its weakness, what it
  * does more) and CROSSSELECT's five as they stand; or the Soul (its kind,
  * the chip it takes) */
 void second_forms_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
+	if (second_large(b)) {
+		forms_large(b);
+		return;
+	}
 	int x = b.x + 6, y = b.y + 6, w = b.w - 12;
 	char s[160];
 	if (S2.forms_soul >= 0 && S2.forms_soul < S2.forms.n_souls) {

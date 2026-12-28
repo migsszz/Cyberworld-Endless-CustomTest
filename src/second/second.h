@@ -5,11 +5,15 @@
 #define CW_SECOND_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /* Once a frame, after the game's: which screen the player is on, and what
  * its panel shows (the draw reads this, never the game's memory: on the
  * 3DS it runs while the core's thread runs the next frame). */
 void second_update(void);
+/* The keys of this frame with those a finger on the second screen presses
+ * (the chip window's, custom_touch.h) */
+uint32_t second_keys(uint32_t keys);
 /* The second screen in w x h (platform_second_screen's): false for dark. */
 bool second_draw(int w, int h);
 /* Whether its picture would differ from the last drawn (the map's always

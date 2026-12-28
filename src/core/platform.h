@@ -247,6 +247,13 @@ typedef bool (*SecondScreen)(int w, int h);
  * the last one drawn: where not, none is drawn (but once a second) */
 typedef bool (*SecondChanged)(void);
 void platform_second_screen(SecondScreen draw, SecondChanged changed);
+/* Whether there is one to show it on now: the 3DS's always, Android's
+ * while a display beside the game's shows it, a test's with --second-size */
+bool platform_second_screen_there(void);
+/* The size it is drawn at: as it was last, a test's as --second-size says;
+ * 0 x 0 before the first picture. What a panel reads for it can depend on
+ * its room. */
+void platform_second_size(int *w, int *h);
 /* Whether the memory the second screen draws into now still holds the
  * last picture drawn there (the 3DS's bottom screen's): what did not
  * change need not be drawn again */
@@ -258,6 +265,9 @@ void platform_second_screen_draw(void);
 /* ... at the next frame too, whatever its pace (a new panel, its title's
  * slide). */
 void platform_second_screen_soon(void);
+/* How many frames ago it was drawn there last, -1 never, for a headless
+ * run's state: a panel standing still is to cost the 3DS nothing */
+int platform_second_screen_still(void);
 /* The second screen's picture now, into a BMP (--second-shot), at the
  * 3DS's size or the one set (--second-size WxH: an Android display's, to
  * 640 x 480) */
@@ -267,9 +277,13 @@ void platform_second_shot_size(int w, int h);
  * display, or --second-taps), once: its pixel in the w x h picture last
  * drawn there (issue #178: the Net Square's palette). */
 bool platform_second_tap(int *x, int *y, int *w, int *h);
+/* ... the finger (the 3DS's stylus) on it now, false for none or one off
+ * the picture; the tap follows as it is let go */
+bool platform_second_finger(int *x, int *y, int *w, int *h);
 /* ... one given (Android's display, a test's), at (x, y) of a w x h
  * picture (0 x 0: the size --second-shot draws at) */
 void platform_second_tap_at(int x, int y, int w, int h);
+void platform_second_finger_at(int x, int y, int w, int h);   /* ... held there from now on; x -1 lifted */
 /* Inject buttons for scripted tests; merged with real input. */
 void platform_inject(uint32_t buttons);
 /* Whether a game controller is connected (a PC without one is told its keys). */

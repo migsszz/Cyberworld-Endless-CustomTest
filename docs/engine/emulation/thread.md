@@ -90,6 +90,17 @@ Three things hold it now:
   November 2026, found the ones above, in three rounds: each round's fixes
   uncovered reads the round before could not reach.
 
+## A frame whose picture the engine makes
+
+With BN6's chip window on the second screen
+([One frame laid out for two screens](redraw.md)) the game's picture is
+drawn from a copy of the frame's video memory. The core's own picture
+would be the same work once more on the main core, so those frames run
+without it (`EMU_FRAME_COVERED`; the state's `corepicture` says `covered`).
+The copy is made as the frame is taken in, before the next one starts,
+and its picture when it is first asked for, beside the next frame. It
+reads the copy alone, so `drawwaits` stays at 0.
+
 ## Nothing asked each frame reads a file
 
 The same New 3DS showed 25 frames a second in the Net Square with 20 ms of

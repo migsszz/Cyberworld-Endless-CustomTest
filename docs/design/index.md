@@ -40,5 +40,5 @@ Start with the player’s task below or compare a [reusable atom or component](p
 * [Network and trade](connection.md) - Let the player distinguish access, an exchange and a temporary interruption.
 * [Result and records](outcome.md) - Explain how the run ended before showing what the player earned.
 * [The keynote's stage](stage.md) - Introduce a feature in a scene of the game’s own, with its name and its place on the screen behind the speaker.
-* [Second display](second-screen.md) - Use the companion display to explain the current selection on the primary screen.
+* [Second display](second-screen.md) - Use the companion display to explain the current selection on the primary screen, or to hold the chip window itself where the player asks for it.
 * [Original references](original.md) - Compare our pages with the original screens that established the PET language.

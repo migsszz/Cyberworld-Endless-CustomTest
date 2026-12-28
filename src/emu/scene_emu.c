@@ -91,7 +91,7 @@ static void enter(void) {
 	game_hooks_install();
 	music_ds_install();
 	effects_ds_install();
-	emu_video_before_frame(emu_picture_prepare);
+	emu_picture_install();
 	cinema_reset();
 	if (emu_resume_requested) {
 		emu_resume_requested = false;
@@ -147,7 +147,7 @@ static uint32_t frame_keys(void) {
 	/* (BN6's save holding the RAM masked: the player's keys as they are,
 	 * none of ours read from it, save_mask.h) */
 	if (save_masked()) return autopilot_on() ? 0 : keys_from_buttons();
-	uint32_t keys = autopilot_on() ? autopilot_keys() : capsule_keys(keys_from_buttons());
+	uint32_t keys = autopilot_on() ? autopilot_keys() : second_keys(capsule_keys(keys_from_buttons()));
 	/* (in the Net Square the run's own keys rest: docs/online/) */
 	if (online_visit_away()) return field_run(online_visit_keys(keys));
 	if (director_keynote_on()) return director_keynote_keys(keys);
@@ -395,7 +395,7 @@ static void update(void) {
 			if (started) TIMED("director", after_frame());
 			/* (without its picture where our start menu stands still over it, pet.h; fast forward's own frames
 			 * without one stay as they were on this thread, every one drawn) */
-			emu_frame_as(cinema_keys(frame_keys()), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how() | director_frame_how());
+			emu_frame_as(cinema_keys(frame_keys()), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how() | director_frame_how() | emu_picture_how());
 			started = true;
 		}
 		if (revealed || director_arrived()) ++revealed;
@@ -408,7 +408,7 @@ static void update(void) {
 	for (int i = 0; frame_goes_on(i, speed); ++i) {
 		/* (the way into BN6's folder editor is pressed a frame at a time, run through at once: its keys each frame) */
 		if (i && director_lab_editing()) keys = frame_keys();
-		emu_frame_as(cinema_keys(keys), dev_fast ? 0 : fast_forward_how(i) | director_frame_how());
+		emu_frame_as(cinema_keys(keys), dev_fast ? 0 : fast_forward_how(i) | director_frame_how() | emu_picture_how());
 		TIMED("director", after_frame());
 	}
 	if (revealed || director_arrived()) ++revealed;

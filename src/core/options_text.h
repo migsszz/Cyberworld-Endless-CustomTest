@@ -54,6 +54,7 @@ typedef enum {
 	OW_SAVES, OW_SAVES_NOTE, OW_ROMS, OW_ROMS_NOTE,   /* ... its Saves and ROMs lines on the title */
 	OW_BN5_MUSIC, OW_BN5_DS_NOTE, OW_BN5_GBA_NOTE,   /* the Audio page's BN5 music (bn5_gba.h): OW_NDS or OW_GBA */
 	OW_TILT, OW_TILT_NOTE,
+	OW_CHIPS, OW_MAIN, OW_SECOND, OW_CHIPS_MAIN_NOTE, OW_CHIPS_SECOND_NOTE,   /* the Display page's Chip select, with a second screen */
 	OW_JACK, OW_ENDLESS, OW_BN5, OW_BN4,
 	OW_ENDLESS_NOTE, OW_BN6_NOTE, OW_BN5_NOTE, OW_BN4_NOTE,
 	OW_COUNT
@@ -86,6 +87,7 @@ const char *options_lcd3x_note(void);
 const char *options_voxel_note(void);
 const char *options_jack_note(void);
 const char *options_tilt_note(void);
+const char *options_chips_note(void);
 /* ... before fast forward's */
 const char *options_fast_note(void);
 const char *options_fast_music_note(void);

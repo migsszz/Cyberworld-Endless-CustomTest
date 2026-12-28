@@ -8,7 +8,8 @@
 #include <stdbool.h>
 
 void second_read_folder(void);
-void second_read_battle(void);
+/* (`coming`: BN6's chip window is on its way to this display and none of it shows yet) */
+void second_read_battle(bool coming);
 void second_read_navicust(void);
 void second_read_home(void);
 void second_read_status(void);

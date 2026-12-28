@@ -130,6 +130,11 @@ static const char *const words[] = {
 	"BN5's songs as its GBA versions play them",   /* OW_BN5_GBA_NOTE */
 	"Battle tilt",   /* OW_TILT */
 	"Back rows look smaller.",   /* OW_TILT_NOTE */
+	"Chip select",   /* OW_CHIPS */
+	"Main screen",   /* OW_MAIN */
+	"2nd screen",   /* OW_SECOND */
+	"Over the field, as on a GBA",   /* OW_CHIPS_MAIN_NOTE */
+	"Tap a chip there, the field in view",   /* OW_CHIPS_SECOND_NOTE */
 	"Jack-in",   /* OW_JACK */
 	"Endless",   /* OW_ENDLESS */
 	"BN5 DS",   /* OW_BN5 */
@@ -302,6 +307,13 @@ const char *options_jack_note(void) {
 
 const char *options_tilt_note(void) {
 	return "\n# battle_tilt = on tilts the field back so distant rows look smaller.\n";
+}
+
+const char *options_chips_note(void) {
+	return "\n# chip_select: main opens the chips of a battle over the field, as a GBA\n"
+		"# does; second puts them on the second screen, where there is one, to tap\n"
+		"# or to pick with the buttons, and leaves the whole field on the first.\n"
+		"# Options' Display changes it too.\n";
 }
 
 const char *options_voxel_note(void) {

@@ -11,6 +11,7 @@
 #include "bn6.h"
 #include "data.h"
 #include "emu.h"
+#include "emu_redraw.h"
 #include "stereo.h"
 #include "voxel_scene.h"
 
@@ -65,11 +66,11 @@ static int nearest(const ClipMatch *m, StereoBox b) {
 static bool keep_picture(ClipShot *shot, const ClipMatch *m) {
 	uint8_t io[0x60];
 	GbaVideo video = {
-		.vram = emu_memory(0x06000000u, 0x18000),
-		.oam = emu_memory(0x07000000u, 0x400), .io = io,
+		.vram = emu_shown_memory(0x06000000u, 0x18000),
+		.oam = emu_shown_memory(0x07000000u, 0x400), .io = io,
 	};
 	if (!video.vram || !video.oam) return false;
-	emu_read_bytes(0x04000000u, io, sizeof io);
+	emu_shown_bytes(0x04000000u, io, sizeof io);
 	StereoFlat flat;
 	StereoBodies bodies;
 	StereoObjects objects;

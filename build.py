@@ -311,7 +311,7 @@ def docker(*cmd, mounts=(), image=IMAGE, env=()):
     args += ['-e', 'CYBERWORLD_KEYNOTE=off']
     for name, value in env:
         args += ['-e', f'{name}={value}']
-    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
+    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_SECOND_KEPT', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
         if os.environ.get(var):
             args += ['-e', f'{var}={os.environ[var]}']
     args += [image, *cmd]
@@ -2182,13 +2182,17 @@ SCREENSHOTS = [
      [(1925, 'second-library')], {}, '3ds'),
     # (issue #83: Dad's Dive report open in E-Mail, his face beside it; the
     # PET's menu over the home panel in Lan's HP, ACCESSING)
-    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,' + '6:DOWN,8:,' * 4 + '6:A,90:,6:A,90:'],
-     [(2050, 'second-mail')], {}, '3ds'),
+    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,6:RIGHT,8:,6:DOWN,8:,6:A,90:,6:A,90:'],
+     [(2020, 'second-mail')], {}, '3ds'),
     ('second-accessing', ['--scene', 'home', '--run-depth', '4', '--seed', '3', '--setup', 'short,0,0,0', '--dev', 'job=2,jobstate=1',
                           '--input', '600:,' + '6:A,94:,' * 8 + '6:START,60:'], [(1460, 'second-accessing')], {}, '3ds'),
     ('second-shop', ['--scene', 'emu', '--run-depth', '4', '--seed', '3', '--dev', 'quiet', '--talk', 'shop:430',
                      '--input', '500:' + ',4:A,96:' * 8 + ',4:A,56:' * 6 + ',6:DOWN,24:' * 2 + ',60:'], [(1740, 'second-shop')], {}, '3ds'),
     ('second-thor', SECOND_7 + ['--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-thor')], {}, 'second'),
+    # (the same Custom screen with Options' Chip select at Second: the chip window below, on a New 3DS's two screens and on an AYN Thor's lower one)
+    ('second-chips', SECOND_7 + ['--chip-select', 'second', '--second-size', '320x240', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-chips')], {}, '3ds'),
+    ('second-chips-thor', SECOND_7 + ['--chip-select', 'second', '--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'],
+     [(2230, 'second-chips-thor')], {}, 'second'),
     # (the layer's map on a second screen, the guardian's mark on it)
     ('second-screen', ['--scene', 'emu', '--run-depth', '3', '--seed', '7', '--net-biome', '11', '--guardian', '12'],
      [(1250, 'second-screen')], {'CYBERWORLD_AUTOPILOT': 'weak'}, '3ds'),
@@ -4216,7 +4220,7 @@ def lint_files():
 
 
 # bn6.h and the headers it includes for the chips', the virus families', the PET's, the panels' and MegaMan's forms' addresses (src/emu/), and the map's buffers' (bn6_map.h)
-BN6_HEADERS = ('bn6.h', 'bn6_attacks.h', 'bn6_chips.h', 'bn6_families.h', 'bn6_pet.h', 'bn6_panels.h', 'bn6_forms.h', 'bn6_navis.h', 'bn6_shop.h', 'bn6_expression.h', 'bn6_sound.h', 'bn6_map.h', 'bn6_battler.h', 'bn6_called.h', 'bn6_look.h', 'bn6_field_games.h', 'bn6_train.h')
+BN6_HEADERS = ('bn6.h', 'bn6_attacks.h', 'bn6_chips.h', 'bn6_families.h', 'bn6_pet.h', 'bn6_panels.h', 'bn6_forms.h', 'bn6_navis.h', 'bn6_shop.h', 'bn6_expression.h', 'bn6_sound.h', 'bn6_map.h', 'bn6_battler.h', 'bn6_called.h', 'bn6_look.h', 'bn6_field_games.h', 'bn6_train.h', 'bn6_custom.h')
 
 
 def lint_rom_data(update):

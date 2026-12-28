@@ -130,7 +130,7 @@
 #define BN6_BATTLE_ACTORS     0x80        /* the battle state's +0x80: */
 #define BN6_BATTLE_SIDE_NAVIS (BN6_BATTLE_STATE + BN6_BATTLE_ACTORS) /* each side's four actors' objects, its Navis and viruses (0 none), 0x10
                                              bytes a side (BN5's the same: 0x0810436C; object_getEnemyByNameRange's, 0x0800EBD4) */
-#define BN6_BATTLE_MODE       (BN6_BATTLE_STATE + 0x00) /* u8: BN6_BATTLE_ON while a battle runs, its Custom screen and its fight; BN6_BATTLE_GONE once a NetBattle has ended and left (the Arena, docs/rom/) */
+#define BN6_BATTLE_MODE       (BN6_BATTLE_STATE + 0x00) /* u8: 0 as a battle is set up, BN6_BATTLE_ON while it runs, its Custom screen and its fight; BN6_BATTLE_GONE as it closes and after (the Arena, docs/rom/) */
 #define BN6_BATTLE_ON         0x04
 #define BN6_BATTLE_GONE       0x08
 #define BN6_T1_ANIM           0x10        /* an object's animation (CurAnim, u8: 0x0800F2B6 sets it) */

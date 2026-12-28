@@ -17,13 +17,14 @@
  * s pixels across and s / 2 down (u = x - y across, v = x + y down). */
 typedef struct {
 	int bx, by, bw, bh;      /* viewport inside its frame */
-	int ox, oy, cu, cv, s;   /* viewport middle, grid point there, step (4, 6, 8) */
+	int ox, oy, cu, cv, s;   /* viewport middle, grid point there, step (4, 6, 8; to 16 on a large second screen) */
+	int u;                   /* a mark's pixel: 2 there, else 1 */
 	int mx, my;              /* MegaMan's panel */
 } MapView;
 
 static inline int map_x(const MapView *m, int x, int y) { return m->ox + (x - y - m->cu) * m->s; }
 static inline int map_y_raw(const MapView *m, int x, int y) { return m->oy + (x + y - m->cv) * (m->s / 2); }
-static inline int map_elev(const MapView *m, bool raised) { return raised ? (m->s >= 8 ? 4 : m->s >= 6 ? 3 : 2) : 0; }
+static inline int map_elev(const MapView *m, bool raised) { return raised ? m->s / 2 : 0; }
 static inline bool map_inside(const MapView *m, int sx, int sy, int pad) {
 	return sx - pad >= m->bx && sy - pad >= m->by && sx + pad < m->bx + m->bw && sy + pad < m->by + m->bh;
 }
