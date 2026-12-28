@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "One frame laid out for two screens"
 description: "How BN6's chip window goes to the second screen as BN6 draws it: the frame's video memory copied, the window taken off BG3 and OAM and the picture drawn again by mGBA's renderer, the window drawn from the same copy where it changed, and what that costs the New 3DS (a frame's one GBA picture kept to one, 6% less than BN6's own layout)."
 tags: [engine, emulation]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:05:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 ---
 
 # One frame laid out for two screens

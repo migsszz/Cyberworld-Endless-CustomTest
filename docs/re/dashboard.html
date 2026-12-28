@@ -353,10 +353,24 @@ footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
       "updated": "2026-12-24",
       "link": "../rom/virus-families.md",
       "state_text": "Works"
+    },
+    {
+      "name": "BN6's chip window on a second screen",
+      "state": "works",
+      "now": "With Options' Chip select at 2nd screen the Custom screen's window leaves the game's picture and stands on the second screen as BN6 draws it, drawn from a copy of the frame's video memory (src/emu/custom_below.c, src/emu/emu_redraw.c). Six battles were played with the window in each place and compared frame by frame, the core on its own thread and not: 1,889 frames with the window and 997 around them equal BN6's, but for L's and R's text boxes, which BN6 lays over the window, and the one column Beast Out's shake uncovers. A finger moves BN6's cursor by BN6's own keys, along the ways its elements name (src/emu/custom_touch.c).",
+      "left": "Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. On a New 3DS the option's cost is counted, not timed: 6% fewer instructions of the main core than BN6's own layout.",
+      "updated": "2026-12-27",
+      "link": "../engine/emulation/redraw.md",
+      "state_text": "Works"
     }
   ],
   "decisions": [],
-  "since": [],
+  "since": [
+    {
+      "date": "2026-12-27",
+      "what": "The Custom screen's window and its cursor mapped for the second screen (src/emu/bn6_custom.h, docs/rom/battle.md): the window is BG3's map columns 0-14 with the objects of priority 1 on it, MegaMan's HP in columns 15-20 and the foes' names in 22-30 of the same map, sliding by BG3HOFS; the cursor's 12 elements at 0x020365C0 name where each direction leads and the type A acts on (0 a chip, 1 OK, 2 the emblem, 4-9 the buttons of SHUFFLE, MeddySoul, DustCross and ColonelSoul). Read from BN6's key routine 0x08028B74 and watched while each kind was walked to and taken. Held by tests/scenarios/second_chips.py."
+    }
+  ],
   "experiments": [
     {
       "feature": "Shared dive",

@@ -10,7 +10,7 @@ roles: ["LOOK_LABEL_GOLD", "LOOK_SPENT", "LOOK_SLOT_EDGE", "LOOK_EXIT", "LOOK_TE
 ja_rules: {"Usage": "現在の選択を補う情報をサブ画面に置きます。フォルダでは各枠にコードを添え、下に集計を置きます。設定のChip selectを2nd screenにすると、エグゼ6が描くチップ選択のウィンドウがサブ画面に移り、その横にはウィンドウに出ない情報だけを置きます。", "Avoid": "次のチップを予告すると隠れた情報が分かります。既に確認できる情報に限ります。", "Accessibility": "サブ画面の原寸で2列のコードを読みます。画面を片方ずつ見てもメインの選択が理解できるか確認します。チップ選択のウィンドウは親指で一つずつタップし、同じチップをボタンだけでも選べるか確かめます。", "Behaviour": "見られる情報だけを示し、次のドローや隠れた敵の行動は伏せます。共通のラベル色と使用済みの色を使います。サブ画面には専用の描画面があります。チップが変わっても各ブロックの高さは同じで、下の項目は動きません。チップ選択のウィンドウに触れるとエグゼ6のカーソルが動き、指を離すと決まります。ボタン操作もそのまま使えます。", "Review": "メインの選択とサブ画面全体を並べ、カード、枠、数値の位置を確認します。メインの表示密度を変えてもサブ画面を保ちます。3DS、AYN Thor、Retroid Pocket Duoの320×240、413×360、426×320で見ます。"}
 site: {"story": "lower", "size": [320, 240], "label": ["Folder · second display", "フォルダ・サブ画面"], "also": {"custom": ["Battle · second display", "バトル・サブ画面"], "chips": ["Battle · chip window below", "バトル・下のチップ選択"]}, "pairs": {"second-library": ["Library · both screens", "ライブラリ・両画面"], "second-status": ["Status · both screens", "ステータス・両画面"], "second-navicust": ["NaviCust · both screens", "ナビカス・両画面"], "second-mail": ["Mail · both screens", "メール・両画面"], "second-shop": ["Shop · both screens", "ショップ・両画面"], "second-town": ["Home · both screens", "自宅・両画面"]}}
 ja: ["サブ画面", "メイン画面で選んでいるものをもう一つの画面で説明します。希望すれば、チップ選択のウィンドウそのものを置けます。", "PETの枠に場所と所持情報を載せます。中身はメイン画面に合わせて変わり、選択中のものは両方の画面で同じ見せ方をします。3DSの下画面より広いときは、まず絵と数字を大きくし、空いた場所に小さい画面では省いた情報を、役に立つ順に上から置きます。"]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 sources:
   - resource: docs/engine/ui.md
   - resource: src/gfx/pet_look.h
