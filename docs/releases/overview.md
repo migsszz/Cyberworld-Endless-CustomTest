@@ -22,6 +22,7 @@ The players' notes of each release, which the site's versions page renders (`too
 
 ## The releases
 
+- [Cyberworld Endless 0.30.3](v0.30.3.md) - Hotfix 0.30.3 and chips on the lower screen.
 - [Cyberworld Endless 0.30.2](v0.30.2.md) - After the flash.
 - [Cyberworld Endless 0.30.1](v0.30.1.md) - Your run goes on.
 - [Cyberworld Endless 0.30.0](v0.30.0.md) - Lifeline.
