@@ -1002,6 +1002,7 @@ def derive(b5, b6, pairs, kind, n, label, alloc, number, helper_at=None, shares=
     chip_hit_stats(u)
     chip_points(u, b5, b6)
     chip_coll_sums(u)
+    chip_feelers(u)
     for key in [k for k, v in f.types.items() if v.get('helper')]:
         f.notes.append(f'spawns the {kind_name(key[0])} kind\'s {key[1]:#x}: {f.types.pop(key)["why"]}')
     for key in sorted(f.needs):
@@ -1355,6 +1356,27 @@ def chip_coll_sums(u):
                 continue
             u.more_imms.append(dict(at=a, form='THUMB_ADDS', rd=i.f[0], rn=0, was=i.f[1], now=to,
                                     why=f'collision data +{i.f[1]:#x} in BN5, +{to:#x} in BN6: {COLL_SUMS[a]}'))
+
+
+# A shot's region as it flies, before what it meets gives it its hit: BN5's 0 has no bits, and BN6 hides an object of flag 0x20
+# (it floats: BN6_OBJ_FLOATS) from whatever is without bit 0x80 in its word, so its own twin of the shot flies as another:
+# BN5's movs r1 -> BN5's region, BN6's, where that twin sets it
+FEELERS = {
+    0x080C6CCE: (0x00, 0x3D, "the spread shot's (the third kind's 0x12): BN6's own twin's at 0x080C8202 (BN6_COLL_MASKS' word 0x80), "
+                             "without which a floating object (BN6_OBJ_FLOATS: Bass) is never met"),
+}
+
+
+def chip_feelers(u):
+    """FEELERS: the region a shot of the unit's flies as given BN6's, where it is the r1 of a collision's set-up"""
+    for w in u.f.walks.values():
+        for a in sorted(set(w.insns) & set(FEELERS)):
+            i, (was, now, why) = w.insns[a], FEELERS[a]
+            if i.form != 'movs' or tuple(i.f[:2]) != (1, was):
+                u.f.decide('collision', f'{a:08X}: a shot\'s region as it flies (FEELERS), not as expected ({i.text})')
+                continue
+            u.more_imms.append(dict(at=a, form='THUMB_MOVS', rd=1, rn=0, was=was, now=now,
+                                    why=f'the region it flies as, {was:#x} in BN5, {now:#x} in BN6: {why}'))
 
 
 def chip_points(u, b5, b6):
