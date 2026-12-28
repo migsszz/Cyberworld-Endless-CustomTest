@@ -3,11 +3,21 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
-## Unreleased
+## 0.30.3 (2026-12-28)
 
+DrkVulcn went straight through Bass. It hits him now. If your handheld
+has two screens, the top of the game isn't cut off any more and you can
+pick your chips on the lower one.
+
+- **Chips that missed Bass.** DrkVulcn, DrkSpred, HeatShot, Bubbler and
+  the rest of BN4's spread chips flew straight through Bass and any other
+  foe that floats, and so did the InfVulc Program Advances. They hit now.
+  For a NetBattle both of you need 0.30.3. Thanks to HUB3180.
 - **The cut-off top.** On the AYN Thor and other Android handhelds with
   two screens, a black strip lay over the top of the game. It's gone.
   Thanks to M0on.
+- **Swapping the screens.** If you moved the game to the other screen, it
+  closed. It plays on now, and the PET takes the screen you left.
 - **Your chips on the lower screen.** Set **Chip select** to **2nd
   screen** in Options > Display and BN6's chip window opens down there,
   with the whole field still in view on top. Tap a chip to pick it and tap
@@ -24,13 +34,6 @@ Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
   much HP it has left, on the 3DS, too. MegaMan's own HP there read 0/0
   whenever you opened the PET in Green Area, and jumped back for a moment
   as a battle ended. Both are fixed.
-- **Swapping the screens.** If you moved the game to the other screen, it
-  closed. It plays on now, and the PET takes the screen you left.
-
-- **Chips that missed Bass.** DrkVulcn, DrkSpred, HeatShot, Bubbler and
-  the rest of BN4's spread chips flew straight through Bass and any other
-  foe that floats, and so did the InfVulc Program Advances. They hit now.
-  Thanks to HUB3180.
 
 ## 0.30.2 (2026-12-27)
 

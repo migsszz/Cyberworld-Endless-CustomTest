@@ -69,15 +69,19 @@ void platform_second_screen(SecondScreen draw, SecondChanged changed) {
 #endif
 }
 
-static int drawn_w, drawn_h;   /* the last picture's size */
+#if defined(__3DS__) || defined(__ANDROID__)
+static int drawn_w, drawn_h;   /* the last picture's size (platform_second_size; a computer gives its shot's) */
+#endif
 
 /* The second screen drawn into memory, w x h (RGBA8888, `pitch` bytes a
  * row): whether it holds a picture. (Through the software renderer, and
  * read back, the map took 20 ms on a New 3DS, a frame lost every redraw.) */
 static bool draw_second(uint32_t *px, int w, int h, int pitch) {
 	if (!second) return false;
+#if defined(__3DS__) || defined(__ANDROID__)
 	drawn_w = w;
 	drawn_h = h;
+#endif
 	gfx_draw_into(px, w, h, pitch);
 	bool drew = second(w, h);
 	gfx_draw_into(NULL, 0, 0, 0);
