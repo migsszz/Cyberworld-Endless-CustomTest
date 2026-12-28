@@ -103,10 +103,11 @@ void dark_flame_setup(void) {
 	snprintf(chip, sizeof chip, "%s", ci.name);
 	layer_objs_dark_chip = chip;
 	/* BN4's chips have the same price. Only BN5's rule waits for a
-	 * worried MegaMan, so keep its first explanation for that flame. The
-	 * late two have no price of their own and wait for a dark power. */
+	 * worried MegaMan, so its flames say so and keep the first
+	 * explanation. The late two have no price of their own and wait for a
+	 * dark power. */
 	bool late = D.dark_kind >= DARK_LATE_FIRST;
-	layer_objs_dark_says = late ? DARK_FLAME_LATE : !four && !profile.dark_taught ? DARK_FLAME_FIRST : DARK_FLAME_AGAIN;
+	layer_objs_dark_says = late ? DARK_FLAME_LATE : four ? DARK_FLAME_ANY_TIME : profile.dark_taught ? DARK_FLAME_AGAIN : DARK_FLAME_FIRST;
 	if (emu_debug_on()) fprintf(stderr, "dark: %s flame of darkness with %s, list 7 %d\n", four ? "BN4's" : "BN5's", chip, layer_objs_dark_flame);
 	if (four || late) return;
 	/* (what DarkPlus does, by its record's power: BN5's +50 to the next

@@ -169,7 +169,8 @@ The finer calls, made once the run's code was mapped (12 October 2026):
   a hit lowers it, a landed hit lifts it, a counter calms him, a battle
   opens as worried as his HP says (the guest battles' rule), and a BN5
   DarkChip used makes him dark for the battle. BN5's DarkChips come into
-  the hand while he worries or is dark; UNITE stands only while he does
+  the hand while he worries or is dark, and at a quarter of his HP or
+  less whatever he has landed; UNITE stands only while he does
   not. Dark is BN6's dark too: no Cross, no Beast Out, a weak buster. The
   rise after falling dark, BN5's, does not come with it: BN6's engine has
   its own dark, and that is enough of a price beside the max HP.

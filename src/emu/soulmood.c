@@ -27,7 +27,7 @@
 #define MOOD_CALM 0x80       /* BN5's calm (0x08011A8C), the opening's at full HP */
 #define MOOD_SYNCHRO 0xFF    /* Full Synchro */
 #define MOOD_TOP 0xFE        /* the most a gain raises it (0x08012810) */
-#define WORRIED_HP 4         /* the opening's: worried at a quarter of his HP or less (the run's rule since issue #64) */
+#define WORRIED_HP 4         /* worried at a quarter of his HP or less, at the opening and at each deal (the run's rule since issue #64) */
 #define MOOD_WORRIED_OPEN 0x30
 #define LOW_HP 2             /* the worried rule's low HP: under a quarter (lsrs r1,r1,#2 at 0x08025168) */
 #define SHELF 4              /* the most DarkChips the shelf keeps behind the padding (the run's shelf since issue #64) */
@@ -84,10 +84,12 @@ static int emotion(int side) {
 	return !m ? EMO_DARK : m == MOOD_SYNCHRO ? EMO_SYNCHRO : m > BN5_MOOD_WORRIED ? EMO_CALM : EMO_WORRIED;
 }
 
+static bool hp_worries(int hp, int max_hp) { return max_hp > 0 && hp * WORRIED_HP <= max_hp; }
+
 /* the battle's opening: side's mood as worried as his HP and max HP say, Full Synchro kept (the run's rule since issue #64) */
 static void soulmood_open(int side, int hp, int max_hp) {
 	if (!done) return;
-	int mood = max_hp <= 0 ? MOOD_CALM : hp * WORRIED_HP <= max_hp ? MOOD_WORRIED_OPEN : 0x40 + 0x40 * hp / max_hp;
+	int mood = max_hp <= 0 ? MOOD_CALM : hp_worries(hp, max_hp) ? MOOD_WORRIED_OPEN : 0x40 + 0x40 * hp / max_hp;
 	if (soulmood_of(side) != MOOD_SYNCHRO) hook_write8(mood_at(side), (uint8_t)mood);
 }
 
@@ -312,9 +314,18 @@ static void worried_rule(uint16_t deck[BN6_DECK_SIZE], int side) {
 	deck[chosen] = t;
 }
 
+/* whether a BN5 DarkChip is dealt to side now: he worries or is dark by his mood, or he is calm and his HP `hp` of
+ * `max_hp` low. The first screen can deal none (deck[5]), and one Cannon landed on it lifts the opening's 0x30 past
+ * 0x40, so by the mood alone who hit what he aimed at never saw his DarkChip (HUB3180's DarkWide, December 2026). The
+ * mood is left as it is: UNITE asks it whether he is calm. A form, anger and Full Synchro keep it away, as in BN5 */
+static bool dark_due(int side, int hp, int max_hp) {
+	int emo = emotion(side);
+	return emo == EMO_WORRIED || emo == EMO_DARK || (emo == EMO_CALM && hp_worries(hp, max_hp));
+}
+
 /* (the deck's compaction as a Custom screen opens, its first instruction; lr its caller) BN5's worried rule before it,
  * then the compaction with the run's shelf (since issue #64): a BN5 DarkChip stays live only in the hand after the
- * battle's first screen, or at the hand's end while he worries or is dark; the others behind the padding, four at most */
+ * battle's first screen, or at the hand's end while one is due (dark_due); the others behind the padding, four at most */
 static HookAct compact(HookRegs *r, void *user) {
 	(void)user;
 	int side = hook_read8(BN6_BATTLE_SIDE) & 1;
@@ -333,8 +344,7 @@ static HookAct compact(HookRegs *r, void *user) {
 		any = any || (deck[i] != 0xFFFF && bn5_dark_chip((int)chip_entry_id(deck[i])));
 	}
 	if (!any) return HOOK_CONTINUE;
-	int emo = emotion(side);
-	bool rule = emo == EMO_WORRIED || emo == EMO_DARK;
+	bool rule = dark_due(side, obj ? hook_read16(obj + BN6_T1_HP) : 0, obj ? hook_read16(obj + BN6_T1_MAX_HP) : 0);
 	if (rule && caller(r) == BN6_COMPACT_CALL && !(breaks & SOULMOOD_BREAK_RULE)) worried_rule(deck, side);
 	bool later = hook_read8(BN6_BATTLE_SCREENS) > 1;
 	int hand = hook_read8(BN6_CUSTOM_HAND), w = 0, nshelf = 0;

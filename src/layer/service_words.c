@@ -291,6 +291,11 @@ static int flame_again(TextArchive *t, ScriptsChoice c, const char *chip, bool l
 	return i;
 }
 
+/* When a DarkChip of BN5's rule comes. The quarter is the run's own (BN5
+ * goes by hits alone), so a player of BN5 can't know it: HUB3180 put
+ * DarkWide in his folder and waited for it as for BN6's and BN4's. */
+#define DARK_WHEN "It only comes when I'm worried,at a quarter HP."
+
 int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, int says) {
 	bool late = says == DARK_FLAME_LATE;
 	int no = ta_say(t, FACE_MEGAMAN, "Let's leave it be,Lan.");
@@ -300,8 +305,8 @@ int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char 
 	/* (the price named before the bargain, the whole of it a profile's
 	 * first time: docs/game/meta/, issue #65; when it comes, said every time:
 	 * a returning playtester heard only "when I'm hurt badly", session 68;
-	 * BN5's own worried rule and its dark battle unsaid, and the Pack's
-	 * EDIT after the take: the voice sweep, docs/voice/sweep/net.md.
+	 * its dark battle unsaid, and the Pack's EDIT after the take: the
+	 * voice sweep, docs/voice/sweep/net.md.
 	 * One by BN5's rule: BN5's worried rule deals it into his hand in our
 	 * battles too, and one used makes him dark for that battle, as BN5's
 	 * do: docs/multirom/one-net.md. DarkPlus and DarkInvs say what they
@@ -311,12 +316,16 @@ int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char 
 	if (!does) does = "";
 	char words[720];
 	if (says == DARK_FLAME_FIRST)
-		snprintf(words, sizeof words, "L-Lan... That flame is dark data!|There's a DarkChip in it. %s!%s%s|It only comes when I'm worried.|"
+		snprintf(words, sizeof words, "L-Lan... That flame is dark data!|There's a DarkChip in it. %s!%s%s|" DARK_WHEN "|"
 			"It's real power... But it eats at me.|"
 			"And each battle I use one in...|...takes %d max HP,for this whole dive!", chip, bar, does, DARK_PRICE);
 	else if (late) snprintf(words, sizeof words, "A flame of darkness,Lan!|A chip's inside. %s!|It only works after a DarkChip.", chip);
-	else snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|"
-		"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
+	else if (says == DARK_FLAME_ANY_TIME)
+		snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|"
+			"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
+	else
+		snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|" DARK_WHEN "|"
+			"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
 	bool open = true;
 	ta_pages(t, words, FACE_MEGAMAN, &open);
 	ta_told(t, c);
