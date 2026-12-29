@@ -22,7 +22,6 @@
  * name on the body under the band, the rows in a window (MAIN and ALSO in
  * its band; ROWS_SHOWN of them, a row the list's letters' height and a
  * pixel either side, the rest a scroll away), the bottom line in it, the note and the keys under it */
-#define HEAD_Y 18      /* the tabs, the device's name */
 #define WIN_Y 29
 #define WIN_TOP 7      /* MAIN and ALSO over their columns, in the window's band */
 #define COL_Y (WIN_Y + LOOK_FRAME + 1)
@@ -42,34 +41,13 @@ static const SDL_Color SLOT = { 16, 99, 107, 255 }, GREEN = { 74, 231, 115, 255 
 
 /* ---- the words ---- */
 
-/* `s` cut where it fits `w` pixels */
-static void fit(char *s, int w) {
-	size_t n = strlen(s);
-	while (n > 1 && look_text_width(s) > w) s[--n] = 0;
-}
-
-const char *controls_key_word(int sc) {
-	static char s[32];
-	static const struct { const char *name, *word; } short_names[] = {
-		{ "Return", "Enter" }, { "Backspace", "Bksp" }, { "Left Shift", "L Shift" }, { "Right Shift", "R Shift" },
-		{ "Left Ctrl", "L Ctrl" }, { "Right Ctrl", "R Ctrl" }, { "Left Alt", "L Alt" }, { "Right Alt", "R Alt" },
-		{ "CapsLock", "Caps" }, { "PageUp", "PgUp" }, { "PageDown", "PgDn" },
-	};
-	const char *name = SDL_GetScancodeName((SDL_Scancode)sc);
-	for (size_t i = 0; i < sizeof short_names / sizeof *short_names; ++i)
-		if (!strcmp(name, short_names[i].name)) return short_names[i].word;
-	/* ("Keypad Enter" is "KP Enter") */
-	if (!strncmp(name, "Keypad ", 7)) { snprintf(s, sizeof s, "KP %s", name + 7); return s; }
-	return name;
-}
-
 void controls_slot_words(int gba, int slot, char *out, size_t n) {
 	if (C.tab == TAB_PAD) {
-		int in = C.pads.in[C.family][gba][slot];
-		snprintf(out, n, "%s", in == PAD_NONE ? "-" : padmap_label_of(C.family, C.style, in));
+		int in = C.pads.in[C.pad.family][gba][slot];
+		snprintf(out, n, "%s", in == PAD_NONE ? "-" : padmap_label_of(C.pad.family, C.pad.style, in));
 	} else {
 		int sc = C.keys.slot[gba][slot];
-		snprintf(out, n, "%s", sc ? controls_key_word(sc) : "-");
+		snprintf(out, n, "%s", sc ? device_key_word(sc) : "-");
 	}
 }
 
@@ -90,7 +68,7 @@ static void dpad_keys(int slot, char *out, size_t n) {
 	if (!C.keys.slot[0][slot]) snprintf(out, n, "-");
 	else if (letters) snprintf(out, n, "%s", s);
 	else if (arrow) snprintf(out, n, "Arrows");
-	else snprintf(out, n, "%s...", controls_key_word(C.keys.slot[0][slot]));
+	else snprintf(out, n, "%s...", device_key_word(C.keys.slot[0][slot]));
 }
 
 /* The four ways' inputs on a pad as one: their label without the way
@@ -98,9 +76,9 @@ static void dpad_keys(int slot, char *out, size_t n) {
  * an ellipsis */
 void controls_dpad_words(int slot, char *out, size_t n) {
 	if (C.tab == TAB_KEYS) { dpad_keys(slot, out, n); return; }
-	int in = C.pads.in[C.family][0][slot];
+	int in = C.pads.in[C.pad.family][0][slot];
 	if (in == PAD_NONE) { snprintf(out, n, "-"); return; }
-	snprintf(out, n, "%s", padmap_label_of(C.family, C.style, in));
+	snprintf(out, n, "%s", padmap_label_of(C.pad.family, C.pad.style, in));
 	char *sp = strrchr(out, ' ');
 	size_t len = strlen(out);
 	if (sp && !strcmp(sp, " up")) *sp = 0;
@@ -110,25 +88,14 @@ void controls_dpad_words(int slot, char *out, size_t n) {
 
 const char *controls_nav_word(int which) {
 	static const char *const keys[] = { "Enter", "Esc", "Bksp", "Tab", "Tab" };
-	if (touch_shown() && !C.has_pad) return which == NAV_A ? "Tap" : "";
-	if (P.keyboard_last || !C.has_pad) return KEYS ? keys[which] : "";
-	bool raw = C.family == PAD_FAMILY_RAW;
+	if (touch_shown() && !C.pad.there) return which == NAV_A ? "Tap" : "";
+	if (P.keyboard_last || !C.pad.there) return KEYS ? keys[which] : "";
+	bool raw = C.pad.family == PAD_FAMILY_RAW;
 	static const int pad[] = { PAD_A, PAD_B, PAD_X, PAD_LEFTSHOULDER, PAD_RIGHTSHOULDER }, joy[] = { 0, 1, 2, 4, 5 };
-	return padmap_label_of(C.family, C.style, raw ? joy[which] : pad[which]);
+	return padmap_label_of(C.pad.family, C.pad.style, raw ? joy[which] : pad[which]);
 }
 
 /* ---- the layout, for the taps too ---- */
-
-static int tab_count(void) { return KEYS ? 2 : 1; }
-static const char *tab_name(int t) { return t == TAB_PAD ? "Controller" : "Keyboard"; }
-
-/* the tabs as BN6's tags on the body under the band, from its left */
-static void tab_span(int t, int *x0, int *x1) {
-	int x = 8;
-	for (int k = 0; k < t; ++k) x += look_caps_width(tab_name(k)) + 10 + 4;
-	*x0 = x;
-	*x1 = x + look_caps_width(tab_name(t)) + 10;
-}
 
 static const char *item_name(int item) {
 	static const char *const names[ITEMS] = { "Set all", "Defaults", "Done" };
@@ -145,16 +112,6 @@ static void item_spans(int x0[ITEMS], int x1[ITEMS]) {
 		x1[i] = x + look_text_width(item_name(i));
 		x = x1[i] + gap;
 	}
-}
-
-int controls_tap_tab(int x, int y) {
-	if (y < HEAD_Y - 3 || y > HEAD_Y + 11) return -1;
-	for (int t = 0; t < tab_count(); ++t) {
-		int a, b;
-		tab_span(t, &a, &b);
-		if (x >= a - 2 && x <= b + 2) return t;
-	}
-	return -1;
 }
 
 int controls_tap_item(int x, int y) {
@@ -175,23 +132,11 @@ bool controls_tap_cell(int x, int y, int *row, int *col) {
 
 /* ---- the picture ---- */
 
-/* the tabs, the one open dark as the band; the device's name at the
- * right; MAIN and ALSO in the window's band at their columns' right ends */
+/* the tabs and the device's name; MAIN and ALSO in the window's band at
+ * their columns' right ends */
 static void tabs_draw(int x0, int y0) {
-	int end = 0;
-	for (int t = 0; t < tab_count(); ++t) {
-		int a, b;
-		tab_span(t, &a, &b);
-		look_tag(x0 + a, y0 + HEAD_Y, b - a, 9, tab_name(t), t == C.tab ? LOOK_BAND : LOOK_GREEN_LO);
-		end = b;
-	}
-	char name[40];
-	snprintf(name, sizeof name, "%s", C.tab == TAB_KEYS ? "US key positions" : C.has_pad ? C.name : "No controller");
-	int right = CORE_W - 9;
-	char *suffix = strstr(name, " Controller");
-	if (suffix && suffix != name && minifont_width(name, 1) > right - end - 8) *suffix = 0;
-	for (size_t n = strlen(name); n > 1 && minifont_width(name, 1) > right - end - 8; ) name[--n] = 0;
-	look_note(x0 + right - minifont_width(name, 1), y0 + HEAD_Y + 2, name, C.tab == TAB_PAD && !C.has_pad ? LOOK_GREEN_HI : LOOK_PAGE);
+	bool lost = C.tab == TAB_PAD && !C.pad.there;
+	device_tabs_draw(x0, y0, C.tab, C.tab == TAB_KEYS ? "US key positions" : lost ? "No controller" : C.pad.name, lost);
 	int main_x = MAIN_X + CELL_W - 8 - look_caps_width("Main"), also_x = ALSO_X + CELL_W - 8 - look_caps_width("Also");
 	if (P.density) { main_x = MAIN_X; also_x = ALSO_X; }
 	look_caps(x0 + main_x, y0 + COL_Y, "Main", LOOK_PAGE, LOOK_EDGE_LO);
@@ -200,8 +145,8 @@ static void tabs_draw(int x0, int y0) {
 
 static void preset_draw(int x0, int y) {
 	if (C.tab == TAB_KEYS) { look_text(x0 + MAIN_X, y, "-", LOOK_DIM, LOOK_SHADE, TEXT_LEFT); return; }
-	int p = padmap_preset_of(&C.pads, C.family);
-	const char *v = padmap_preset_name(C.family, C.style, p);
+	int p = padmap_preset_of(&C.pads, C.pad.family);
+	const char *v = padmap_preset_name(C.pad.family, C.pad.style, p);
 	look_text(x0 + MAIN_X + 6, y, v, p < 0 ? LOOK_DIM : LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
 	/* (the PET's small arrows: Left and Right change it) */
 	int r = x0 + MAIN_X + 6 + look_text_width(v) + 3;
@@ -211,21 +156,8 @@ static void preset_draw(int x0, int y) {
 	}
 }
 
-static void cell_draw(int x, int y, const char *words, bool focus) {
-	int glyph = controls_glyph(C.tab == TAB_KEYS ? GLYPH_KEYBOARD : C.style, words);
-	if (glyph) {
-		controls_glyph_draw(x, y, glyph, words, false, focus);
-		if (strlen(words) <= 2 || look_text_width(words) + GLYPH_WIDTH + 6 > CELL_W) return;
-		x += GLYPH_WIDTH + 2;
-	}
-	char s[48];
-	snprintf(s, sizeof s, "%s", words);
-	fit(s, CELL_W - 4);
-	look_text(x, y, s, focus ? LOOK_GOLD : !strcmp(s, "-") ? LOOK_DIM : LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
-}
-
 static void rows_draw(int x0, int y0) {
-	static const char *const names[ROWS] = { "A and B", "D-PAD", "A", "B", "L", "R", "START", "SELECT", "FAST", "CAPSULE" };
+	static const char *const names[ROWS] = { "A and B", "D-PAD", "A", "B", "L", "R", "START", "SELECT" };
 	bool idle = !C.ask && !C.confirm;
 	/* (the cursor's slot under every row's words, so none is covered) */
 	if (idle && C.row < ROWS && C.row != ROW_PRESET)
@@ -241,7 +173,7 @@ static void rows_draw(int x0, int y0) {
 		for (int s = SLOT_MAIN; s <= SLOT_ALSO; ++s) {
 			if (r == ROW_DPAD) controls_dpad_words(s, words, sizeof words);
 			else controls_slot_words(gba, s, words, sizeof words);
-			cell_draw(x0 + (s == SLOT_MAIN ? MAIN_X : ALSO_X), y + 1, words, on && C.col == s);
+			device_input_draw(x0 + (s == SLOT_MAIN ? MAIN_X : ALSO_X), y + 1, C.tab == TAB_KEYS ? GLYPH_KEYBOARD : C.pad.style, words, CELL_W, on && C.col == s);
 		}
 		/* the dot: lit by a press of its button, through the map being set */
 		bool lit = r == ROW_DPAD ? (C.lit[0] | C.lit[1] | C.lit[2] | C.lit[3]) > 0 : C.lit[gba] > 0;
@@ -251,7 +183,7 @@ static void rows_draw(int x0, int y0) {
 
 void controls_describe(FILE *f) {
 	if (!C.open) return;
-	static const char *const rows[] = { "preset", "dpad", "a", "b", "l", "r", "start", "select", "fast", "capsule" };
+	static const char *const rows[] = { "preset", "dpad", "a", "b", "l", "r", "start", "select" };
 	static const char *const items[ITEMS] = { "setall", "defaults", "done" }, *const asks[] = { "none", "slot", "dpad", "all" };
 	char bound[32] = "-";
 	int gba = C.row == ROW_DPAD ? 0 : controls_gba_of(C.row);
@@ -277,9 +209,8 @@ static void note_words(char *s, size_t n) {
 	const char *a = controls_nav_word(NAV_A);
 	int gba = controls_gba_of(C.row);
 	if (C.said_t > 0) snprintf(s, n, "%s", C.said);
-	else if (C.row == ROW_PRESET) snprintf(s, n, "%s", padmap_preset_about(C.family, C.style, padmap_preset_of(&C.pads, C.family)));
+	else if (C.row == ROW_PRESET) snprintf(s, n, "%s", padmap_preset_about(C.pad.family, C.pad.style, padmap_preset_of(&C.pads, C.pad.family)));
 	else if (C.row == ROW_DPAD) snprintf(s, n, "%s: the D-pad's %s, way by way", a, C.col == SLOT_MAIN ? "MAIN" : "ALSO");
-	else if (gba >= PAD_GBA) snprintf(s, n, "%s: %s %s %s", a, gba == PAD_FAST ? "fast forward's" : "the capsule's", C.col == SLOT_MAIN ? "MAIN" : "ALSO", C.tab == TAB_PAD ? "button" : "key");
 	else if (gba >= 0) snprintf(s, n, "%s: give %s its %s %s", a, padmap_gba_name(gba), C.col == SLOT_MAIN ? "MAIN" : "ALSO", C.tab == TAB_PAD ? "button" : "key");
 	else if (C.item == ITEM_SETALL) snprintf(s, n, "Asks for every button in turn");
 	else if (C.item == ITEM_DEFAULTS) snprintf(s, n, "The %s as it came", C.tab == TAB_PAD ? "controller" : "keyboard");
@@ -327,7 +258,7 @@ static void ask_draw(int x0, int y0) {
 		snprintf(sub, sizeof sub, "%d of 4", C.ask_step + 1);
 	} else {
 		snprintf(line, sizeof line, "Press the %s for %s", what, padmap_gba_name(C.ask_step));
-		snprintf(sub, sizeof sub, "%d of %d", C.ask_step + 1, PAD_ROWS);
+		snprintf(sub, sizeof sub, "%d of %d", C.ask_step + 1, PAD_GBA);
 	}
 	int secs = (C.ask_left + 59) / 60;
 	/* (Set all: waiting skips the one button, Escape stops the rest) */
@@ -342,8 +273,8 @@ static void ask_draw(int x0, int y0) {
 /* The keep box: the edited map's A, on the device used last */
 static void confirm_draw(int x0, int y0) {
 	char a[32], line[64], sub[48];
-	if (C.tab == TAB_PAD && C.has_pad) controls_slot_words(4, SLOT_MAIN, a, sizeof a);
-	else if (KEYS) snprintf(a, sizeof a, "%s", C.keys.slot[4][0] ? controls_key_word(C.keys.slot[4][0]) : "A");
+	if (C.tab == TAB_PAD && C.pad.there) controls_slot_words(4, SLOT_MAIN, a, sizeof a);
+	else if (KEYS) snprintf(a, sizeof a, "%s", C.keys.slot[4][0] ? device_key_word(C.keys.slot[4][0]) : "A");
 	else snprintf(a, sizeof a, "A");
 	snprintf(line, sizeof line, "Press %s to keep these", a);
 	snprintf(sub, sizeof sub, "Not kept in %d", (C.confirm + 59) / 60);
@@ -354,10 +285,10 @@ static void confirm_draw(int x0, int y0) {
 
 static void nav_draw(int cx, int y) {
 	char nav[96];
-	if (touch_shown() && !C.has_pad) snprintf(nav, sizeof nav, "Tap a slot to set it, a tab to switch");
+	if (touch_shown() && !C.pad.there) snprintf(nav, sizeof nav, "Tap a slot to set it, a tab to switch");
 	else if (KEYS)
 		snprintf(nav, sizeof nav, "%s: set  %s: clear  %s: tab  %s: back", controls_nav_word(NAV_A), controls_nav_word(NAV_X),
-			P.keyboard_last || !C.has_pad ? "Tab" : controls_nav_word(NAV_R), controls_nav_word(NAV_B));
+			P.keyboard_last || !C.pad.there ? "Tab" : controls_nav_word(NAV_R), controls_nav_word(NAV_B));
 	else snprintf(nav, sizeof nav, "%s: set  %s: clear  %s: back", controls_nav_word(NAV_A), controls_nav_word(NAV_X), controls_nav_word(NAV_B));
 	pet_panel_note(cx, y, nav, LOOK_PAGE);
 }

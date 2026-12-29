@@ -67,6 +67,12 @@ MANY = {
         ('expect', 'value=Endless'),
         *line('display', 'tilt'), ('expect', 'value=Off'),
     ]),
+    # a pad's own Start asks for the page's defaults, as the strip says, and turns no value
+    'a-pads-start': dict(START=TITLE + ' --pad xbox', STEPS=[
+        *line('display', 'scale'), ('do', 'press PAD.dpright; wait 6'), ('expect', 'value=Integer'),
+        ('do', 'press PAD.start; wait 6'), ('expect', 'defaults=no'), ('expect', 'value=Integer'),
+        ('do', 'press PAD.dpleft; wait 6; press PAD.start; wait 6'), ('expect', 'value=Auto'),
+    ]),
     # a controller's line (a virtual one, --pad): Vibration
     'vibration-kept': dict(START=TITLE + ' --pad xbox', STEPS=kept('audio', 'vibration', 'Medium', 'press RIGHT', 'Strong', TITLE + ' --pad xbox')),
     # a second screen's line, Chip select: kept, put back by START's question, and not there without the screen

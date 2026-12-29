@@ -59,6 +59,7 @@ int options_lines(int kinds[LINES_MAX]) {
 #ifndef __3DS__
 		kinds[n++] = LINE_CONTROLS;
 #endif
+		kinds[n++] = LINE_SHORTCUTS;
 		if (touch_here()) kinds[n++] = LINE_TOUCH;
 		kinds[n++] = LINE_FAST;
 		kinds[n++] = LINE_RUN;
@@ -137,7 +138,7 @@ void options_first_start(void) { analytics_ask_offer(); }
 static bool question_shown(void) { return analytics_ask_shown() || news_box_shown(); }
 
 /* (Options, a screen over it or one of its questions) */
-static bool own_shown(void) { return O.open || navi_log_shown() || controls_shown() || question_shown(); }
+static bool own_shown(void) { return O.open || navi_log_shown() || controls_shown() || shortcuts_shown() || question_shown(); }
 
 static const OptionsQuestion *upper;   /* a question of a part above */
 void options_question_set(const OptionsQuestion *q) { upper = q; }
@@ -152,6 +153,7 @@ const char *options_screen(void) {
 	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
+	if (shortcuts_shown()) return "shortcuts";
 	if (navi_log_shown()) return "navi-log";
 	if (O.open) return pages[O.page];
 	return analytics_ask_shown() ? "statistics-question" : NULL;
@@ -412,6 +414,7 @@ static void choose(void) {
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;
+	case LINE_SHORTCUTS: shortcuts_open(); break;
 	/* (the statistics' question over the page, its cursor on the answer as
 	 * it stands: what is sent is read before a yes) */
 	case LINE_STATS: if (analytics_ask_open()) audio_sfx(SFX_SELECT); break;
@@ -442,20 +445,15 @@ static void answer(bool yes) {
 	else defaults();
 }
 
-static void ask_update(uint32_t pr) {
-	if (pr & BTN_B) answer(false);
-	else if (pr & (BTN_A | BTN_START)) answer(O.yes);
-	else if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) {
-		O.yes = !O.yes;
-		audio_sfx(SFX_CURSOR);
-	}
-}
-
 static void nav_update(void) {
 	uint32_t pr = P.menu_pressed, rep = P.menu_repeat;
-	if (O.asking) { ask_update(pr); return; }
+	if (O.asking) {
+		BoxTap given = setting_box_answer(&O.yes);
+		if (given != BOX_NONE) answer(given == BOX_YES);
+		return;
+	}
 	int kinds[LINES_MAX], n = options_lines(kinds), *at = &O.at[O.page];
-	if (pr & BTN_B) { leave(); return; }
+	if ((pr & BTN_B) || btn_pressed(BTN_OPTIONS)) { leave(); return; }
 	if (pr & (BTN_L | BTN_R)) { turn_page(pr & BTN_L ? -1 : 1); return; }
 	if ((pr & BTN_START) && options_page_resets()) { ask(false); return; }
 	int was = *at;
@@ -479,6 +477,7 @@ void options_update(void) {
 	if (analytics_ask_shown()) { analytics_ask_update(); return; }
 	if (news_box_shown()) { news_box_update(); return; }
 	if (controls_shown()) { controls_update(); return; }
+	if (shortcuts_shown()) { shortcuts_update(); return; }
 	if (navi_log_shown()) { navi_log_update(); return; }
 	if (O.open) {
 		++O.t;
@@ -497,6 +496,7 @@ bool options_back(void) {
 	if (analytics_ask_shown()) return analytics_ask_back();
 	if (news_box_shown()) return news_box_back();
 	if (controls_shown()) return controls_back();
+	if (shortcuts_shown()) { shortcuts_back(); return true; }
 	if (navi_log_shown()) { navi_log_close(); return true; }
 	if (!O.open) return false;
 	if (O.asking) answer(false);
@@ -525,7 +525,7 @@ static void tapped(int at) {
 void options_finger(uint32_t type, SDL_FingerID id, int x, int y) {
 	bool over = upper_shown(), ask = over || question_shown();
 	if (!ask && controls_shown()) { controls_finger(type, id, x, y); return; }
-	if (!ask && !O.open && !navi_log_shown()) return;
+	if (!ask && !O.open && !navi_log_shown() && !shortcuts_shown()) return;
 	if (type == SDL_FINGERDOWN) {
 		O.finger = id;
 		O.finger_down = true;
@@ -537,5 +537,6 @@ void options_finger(uint32_t type, SDL_FingerID id, int x, int y) {
 	if (news_box_shown()) { news_box_tap(x - P.core_x, y - P.core_y); return; }
 	if (ask) { analytics_ask_tap(x - P.core_x, y - P.core_y); return; }
 	if (navi_log_shown()) { navi_log_tap(x - P.core_x, y - P.core_y); return; }
+	if (shortcuts_shown()) { shortcuts_tap(x - P.core_x, y - P.core_y); return; }
 	tapped(options_tap(x - P.core_x, y - P.core_y));
 }

@@ -111,6 +111,7 @@ void pet_update(void) {
 	/* the checkpoint taken: the PET's box says so, and takes the next A,
 	 * as BN6's own Save ends on its words (HandleSaveMenu8132B88, bn6f) */
 	if (director_pet_saved() && !talk_start(pet_saved_text(), FACE_NONE)) capsule_saved();
+	shortcut_run_frame();
 }
 
 int pet_key_item(void) {
@@ -163,6 +164,7 @@ void pet_away(void) {
 }
 
 void pet_leave(void) {
+	shortcut_run_leave();
 	capsule_leave();
 	cafe_radio_leave();
 	jukebox_shut();
@@ -183,7 +185,7 @@ void pet_draw(void) {
 	frame_part_end("forms", t);
 }
 
-unsigned pet_frame_how(void) { return !online_visit_away() && pet_menu_unshown() ? EMU_FRAME_UNSHOWN : 0; }
+unsigned pet_frame_how(void) { return shortcut_run_moving() || (!online_visit_away() && pet_menu_unshown()) ? EMU_FRAME_UNSHOWN : 0; }
 
 uint32_t pet_keys(uint32_t keys) {
 	keys = pet_options_keys(keys);

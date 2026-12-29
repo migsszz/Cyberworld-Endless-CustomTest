@@ -17,7 +17,8 @@ python3 tools/play.py do NAME "press pad.back; press key.J"
 
 `--pad KIND` (xbox, ps3, playstation, ps5, nintendo or generic) attaches one of
 SDL's virtual controllers, named and numbered as that kind is (an Xbox 360
-pad, a PS3 pad, a PS4 pad, a DualSense, a Switch Pro Controller), so the game opens and reads it
+pad, a PS3 pad, a PS4 pad, a DualSense, a Switch Pro Controller), with the
+buttons that kind has and no others, so the game opens and reads it
 as a player's (`pads.c`): its family and labels, the controls screen,
 `pad.ini`, which the data folder then holds headless too (written with
 the defaults where missing, and when the controls screen keeps a map).
@@ -28,7 +29,9 @@ SDL's events as a player's, past any map; the GBA's own names (`A`,
 `UP+RIGHT`) still inject the buttons themselves, and `FAST` fast forward's
 (`30:,4:FAST` turns it on for the rest of the run, at 3x headless, which
 reads no `settings.ini`; [The player's guide](../GUIDE.md#fast-forward), Fast forward),
-`CAPSULE` the [Data Capsule's](../game/data-capsule.md). It needs SDL 2.24 (every
+`CAPSULE` the [Data Capsule's](../game/data-capsule.md) and `FOLDER`,
+`SUBCHIP`, `NAVICUST`, `OPTIONS` and `TILT` the other
+[shortcuts](../game/shortcuts.md), whatever button they are on. It needs SDL 2.24 (every
 build but the handhelds' PortMaster binary, linked against 2.0.14, where
 `--pad` says it has none).
 `raw` is a joystick SDL has no layout for, read as it is (`pad.b9`,

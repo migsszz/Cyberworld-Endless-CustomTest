@@ -4954,6 +4954,51 @@ static void test_padmap(void) {
 	CHECK(strstr(padmap_joycon(0x2006, false), "leftx:a1") && strstr(padmap_joycon(0x2007, false), "lefty:a0") && !padmap_joycon(0x2009, true), "a lone Joy-Con is not held sideways");
 }
 
+/* The shortcuts from a button's side, as their screen sets them
+ * (src/core/shortcuts.c): a button left over takes one and gives it back, a
+ * GBA button's takes none, one shortcut four at most; and half of a map as
+ * it came leaves the other half, a button both would have the GBA's */
+static void test_padmap_shortcuts(void) {
+	const int f = PAD_FAMILY_XBOX;
+	PadMap m, back;
+	char said[256];
+	static char text[8192];
+	CHECK(BTN_FOLDER == 1u << PAD_FOLDER && BTN_TILT == 1u << PAD_TILT && PAD_TILT == PAD_ROWS - 1, "a shortcut's bit is not its row's");
+	padmap_default(&m);
+	for (int own = PAD_FOLDER; own < PAD_ROWS; ++own)
+		for (int k = 0; k < PAD_FAMILIES; ++k) CHECK(!padmap_count(&m, k, own), "%s is on a button as it comes", padmap_gba_name(own));
+	CHECK(padmap_shortcut(&m, f, PAD_X) == -1 && padmap_shortcut(&m, f, PAD_Y) == PAD_CAPSULE && padmap_shortcut(&m, f, PAD_A) == -1 &&
+		padmap_on_gba(&m, f, PAD_A) && !padmap_on_gba(&m, f, PAD_Y), "a button's shortcut told wrong");
+	CHECK(padmap_shortcut_set(&m, f, PAD_X, PAD_FOLDER) && padmap_bits(&m, f, PAD_X) == BTN_FOLDER, "x did not take the folder");
+	CHECK(padmap_shortcut_set(&m, f, PAD_X, PAD_TILT) && padmap_bits(&m, f, PAD_X) == BTN_TILT && !padmap_count(&m, f, PAD_FOLDER), "x kept the folder beside the tilt");
+	CHECK(!padmap_shortcut_set(&m, f, PAD_A, PAD_FOLDER) && padmap_bits(&m, f, PAD_A) == BTN_A && !padmap_count(&m, f, PAD_FOLDER), "a shortcut went on the GBA's A");
+	CHECK(!padmap_shortcut_set(&m, f, PAD_NONE, PAD_FOLDER) && !padmap_shortcut_set(&m, PAD_FAMILIES, PAD_X, PAD_FOLDER), "a shortcut on no button at all");
+	CHECK(padmap_shortcut_set(&m, f, PAD_LEFTSTICK, PAD_FAST) && padmap_shortcut_set(&m, f, PAD_MISC1, PAD_FAST) && !padmap_shortcut_set(&m, f, PAD_X, PAD_FAST) &&
+		padmap_bits(&m, f, PAD_X) == BTN_TILT, "a fifth button on one shortcut, or its own lost for it");
+	/* kept in pad.ini, and a shortcut on a GBA button there left to that one */
+	CHECK(padmap_format(&m, text, sizeof text) < (int)sizeof text - 1 && padmap_parse(text, &back, said, sizeof said) == 0 && padmap_same(&m, &back), "the shortcuts read back differ: %s", said);
+	CHECK(padmap_parse("[pad]\nFOLDER = a, x\n", &back, said, sizeof said) == 0 && padmap_bits(&back, f, PAD_A) == BTN_A && padmap_bits(&back, f, PAD_X) == BTN_FOLDER,
+		"pad.ini gave the folder the GBA's A");
+	/* one half as it came */
+	PadMap was = m;
+	padmap_set_slot(&m, f, 7, 0, PAD_X);
+	CHECK(!padmap_count(&m, f, PAD_TILT) || padmap_bits(&m, f, PAD_RIGHTSHOULDER) == BTN_TILT, "R took x and left the tilt on it");
+	padmap_default_half(&m, f, false);
+	CHECK(padmap_bits(&m, f, PAD_RIGHTSHOULDER) == BTN_R && !memcmp(m.in[f][PAD_FAST], was.in[f][PAD_FAST], PAD_PER), "the GBA's buttons as they came changed fast forward's, or left R's to a shortcut");
+	m = was;
+	padmap_set_slot(&m, f, 6, 0, PAD_Y);
+	padmap_default_half(&m, f, true);
+	CHECK(padmap_bits(&m, f, PAD_Y) == BTN_L && !padmap_count(&m, f, PAD_CAPSULE) && !padmap_bits(&m, f, PAD_X) && padmap_bits(&m, f, PAD_RIGHTTRIGGER) == BTN_FAST,
+		"the shortcuts as they came took L's button, or are not as they came");
+	padmap_default_half(&m, f, false);
+	padmap_default_half(&m, f, true);
+	padmap_default(&back);
+	CHECK(padmap_same(&m, &back), "both halves as they came are not the map as it came");
+	/* (the 3DS: Nintendo's marks, but its own Select and Start) */
+	CHECK(padmap_marks(PAD_STYLE_3DS) == PAD_STYLE_NINTENDO && !strcmp(padmap_label(PAD_STYLE_3DS, PAD_RIGHTTRIGGER), "ZR") &&
+		!strcmp(padmap_label(PAD_STYLE_3DS, PAD_START), "Start") && !strcmp(padmap_label(PAD_STYLE_3DS, PAD_BACK), "Select"), "the 3DS's buttons are misnamed");
+}
+
 /* Why BN6's board bugs (navicust_bug_cause), from its 7x7 grid: each
  * rule caught and named, and a clean board none. */
 static void test_bug_cause(void) {
@@ -11020,6 +11065,7 @@ int main(int argc, char **argv) {
 	if (argc == 2 && !strcmp(argv[1], "--input")) {
 		test_touch();
 		test_padmap();
+		test_padmap_shortcuts();
 		printf("%d failed\n", failures);
 		return failures != 0;
 	}
@@ -11109,6 +11155,7 @@ int main(int argc, char **argv) {
 	test_talk();
 	test_touch();
 	test_padmap();
+	test_padmap_shortcuts();
 	test_fast_forward();
 	test_feel();
 	test_xsong();

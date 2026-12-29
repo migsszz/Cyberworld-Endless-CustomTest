@@ -9,24 +9,18 @@
 #include "controls_state.h"
 #include "pads.h"
 #include "platform.h"
+#include "shortcuts.h"
 #include "touch.h"
 
 ControlsState C;
 
-_Static_assert(ROW_CAPSULE - ROW_A + 4 == PAD_CAPSULE && ROW_FAST - ROW_A + 4 == PAD_FAST, "the rows from A on are the buttons in their order");
-int controls_gba_of(int row) { return row >= ROW_A && row <= ROW_CAPSULE ? row - ROW_A + 4 : -1; }
+_Static_assert(ROW_SELECT - ROW_A + 4 == PAD_GBA - 1, "the rows from A on are the GBA's buttons in their order");
+int controls_gba_of(int row) { return row >= ROW_A && row <= ROW_SELECT ? row - ROW_A + 4 : -1; }
 
 static void say(const char *s, bool warn) {
 	snprintf(C.said, sizeof C.said, "%s", s);
 	C.said_t = NOTE;
 	C.said_warn = warn;
-}
-
-static void refresh_pad(void) {
-	const char *name;
-	C.has_pad = pads_last(&C.family, &C.style, &name);
-	if (C.has_pad) snprintf(C.name, sizeof C.name, "%s", name);
-	else { C.family = PAD_FAMILY_XBOX; C.style = PAD_STYLE_GENERIC; }
 }
 
 void controls_open(void) {
@@ -35,10 +29,8 @@ void controls_open(void) {
 	C.pads = C.pads_was = *pads_map();
 	platform_keys_get(&C.keys);
 	C.keys_was = C.keys;
-	refresh_pad();
-	/* (the keyboard's tab first where a key was the last thing used, or
-	 * no pad is there) */
-	C.tab = KEYS && (P.keyboard_last || !C.has_pad) ? TAB_KEYS : TAB_PAD;
+	device_pad(&C.pad);
+	C.tab = device_tab_first(&C.pad);
 	C.row = ROW_A;
 	C.item = ITEM_DONE;
 	/* (the finger that opened it presses nothing more) */
@@ -68,9 +60,9 @@ static void keep(void) {
  * has none) */
 static void cycle(int d) {
 	if (C.tab == TAB_KEYS) return;
-	int n = padmap_presets(C.family), p = padmap_preset_of(&C.pads, C.family);
+	int n = padmap_presets(C.pad.family), p = padmap_preset_of(&C.pads, C.pad.family);
 	p = p < 0 ? (d > 0 ? 0 : n - 1) : (p + d + n) % n;
-	padmap_preset_apply(&C.pads, C.family, p);
+	padmap_preset_apply(&C.pads, C.pad.family, p);
 	audio_sfx(SFX_CURSOR);
 }
 
@@ -78,10 +70,13 @@ static void cycle(int d) {
 
 /* the input in words on its own device */
 static const char *input_word(int input, int family) {
-	return family < 0 ? controls_key_word(input) : padmap_label_of(family, C.style, input);
+	return family < 0 ? device_key_word(input) : padmap_label_of(family, C.pad.style, input);
 }
 
-/* the other button an input is on, -1 for none */
+/* a GBA button's name, or a shortcut's */
+static const char *name_of(int row) { return row >= PAD_GBA ? shortcut_name(row) : padmap_gba_name(row); }
+
+/* the other button or the shortcut an input is on, -1 for none */
 static int owner_of(int gba, int input, int family) {
 	for (int g = 0; g < PAD_ROWS; ++g)
 		for (int i = 0; g != gba && i < PAD_PER; ++i) {
@@ -92,25 +87,25 @@ static int owner_of(int gba, int input, int family) {
 }
 
 /* `input` into GBA button `gba`'s slot, the move said in a line ("Swapped:
- * A now on B", "Taken from L, which keeps LT") or why it was not ("Start
- * is START's only button"); whether it was put */
+ * A now on B", "Taken from Fast forward, which keeps RS") or why it was
+ * not ("Start is START's only button"); whether it was put */
 static bool put(int gba, int slot, int input, int family) {
 	char s[72];
 	int owner = owner_of(gba, input, family);
 	int old = family < 0 ? platform_keys_slot(&C.keys, gba, slot) : C.pads.in[family][gba][slot];
 	int r = family < 0 ? platform_keys_set_slot(&C.keys, gba, slot, input) : padmap_set_slot(&C.pads, family, gba, slot, input);
 	if (r == PAD_SLOT_REFUSED) {
-		snprintf(s, sizeof s, "%s is %s's only %s", input_word(input, family), padmap_gba_name(owner), family < 0 ? "key" : "button");
+		snprintf(s, sizeof s, "%s is %s's only %s", input_word(input, family), name_of(owner), family < 0 ? "key" : "button");
 		say(s, true);
 		return false;
 	}
 	if (r < 0) return true;
 	bool swapped = old != (family < 0 ? 0 : PAD_NONE) && owner_of(gba, old, family) == r;
 	int kept = family < 0 ? platform_keys_slot(&C.keys, r, 0) : C.pads.in[family][r][0];
-	if (swapped) snprintf(s, sizeof s, "Swapped: %s now on %s", padmap_gba_name(r), input_word(old, family));
-	/* (the engine's own may be left with none) */
-	else if (kept == (family < 0 ? 0 : PAD_NONE)) snprintf(s, sizeof s, "Taken from %s, which has none now", padmap_gba_name(r));
-	else snprintf(s, sizeof s, "Taken from %s, which keeps %s", padmap_gba_name(r), input_word(kept, family));
+	if (swapped) snprintf(s, sizeof s, "Swapped: %s now on %s", name_of(r), input_word(old, family));
+	/* (a shortcut may be left with none) */
+	else if (kept == (family < 0 ? 0 : PAD_NONE)) snprintf(s, sizeof s, "Taken from %s, which has none now", name_of(r));
+	else snprintf(s, sizeof s, "Taken from %s, which keeps %s", name_of(r), input_word(kept, family));
 	say(s, false);
 	return true;
 }
@@ -204,13 +199,13 @@ static void ask_update(void) {
 			if (put(C.ask_step, C.ask_slot, input, family)) { audio_sfx(SFX_CURSOR); ask_next(4, "D-pad set: DONE keeps it"); }
 		} else if (put(C.ask_step, SLOT_MAIN, input, family)) {
 			audio_sfx(SFX_CURSOR);
-			ask_next(PAD_ROWS, "All set: DONE keeps them");
+			ask_next(PAD_GBA, "All set: DONE keeps them");
 		}
 		return;
 	}
 	if (--C.ask_left > 0) return;
 	/* (waited out: Set all skips the button, the rest stop) */
-	if (C.ask == ASK_ALL) ask_next(PAD_ROWS, "All set: DONE keeps them");
+	if (C.ask == ASK_ALL) ask_next(PAD_GBA, "All set: DONE keeps them");
 	else ask_cancel();
 }
 
@@ -223,7 +218,7 @@ static void clear(void) {
 	if (C.row != ROW_DPAD && gba < 0) return;
 	bool ok = true;
 	for (int g = C.row == ROW_DPAD ? 0 : gba; g <= (C.row == ROW_DPAD ? 3 : gba); ++g)
-		ok &= C.tab == TAB_PAD ? padmap_clear_slot(&C.pads, C.family, g, C.col) : platform_keys_clear_slot(&C.keys, g, C.col);
+		ok &= C.tab == TAB_PAD ? padmap_clear_slot(&C.pads, C.pad.family, g, C.col) : platform_keys_clear_slot(&C.keys, g, C.col);
 	if (!ok) {
 		char s[72];
 		snprintf(s, sizeof s, "%s keeps one %s", C.row == ROW_DPAD ? "Each way" : padmap_gba_name(gba), C.tab == TAB_PAD ? "button" : "key");
@@ -232,9 +227,10 @@ static void clear(void) {
 	audio_sfx(SFX_CANCEL);
 }
 
+/* (the GBA's buttons alone: the Shortcuts screen has its own) */
 static void defaults(void) {
-	if (C.tab == TAB_PAD) padmap_default_family(&C.pads, C.family);
-	else platform_keys_default(&C.keys);
+	if (C.tab == TAB_PAD) padmap_default_half(&C.pads, C.pad.family, false);
+	else platform_keys_default_half(&C.keys, false);
 	say("As it came: DONE keeps it", false);
 	audio_sfx(SFX_SELECT);
 }
@@ -311,14 +307,14 @@ static void light(void) {
 	int n = pads_presses(p, 8);
 	for (int i = 0; i < n; ++i) {
 		uint32_t bits = padmap_bits(&C.pads, p[i].family, p[i].input);
-		for (int g = 0; g < PAD_ROWS; ++g)
+		for (int g = 0; g < PAD_GBA; ++g)
 			if (bits >> g & 1) C.lit[g] = LIT;
 	}
 #if KEYS
 	int k[8];
 	n = platform_keys_pressed(k, 8);
 	for (int i = 0; i < n; ++i)
-		for (int g = 0; g < PAD_ROWS; ++g)
+		for (int g = 0; g < PAD_GBA; ++g)
 			for (int s = 0; s < KEYS_PER; ++s)
 				if (C.keys.slot[g][s] && C.keys.slot[g][s] == k[i]) C.lit[g] = LIT;
 #endif
@@ -363,9 +359,9 @@ void controls_update(void) {
 	if (!C.open) return;
 	++C.t;
 	if (C.said_t > 0) --C.said_t;
-	for (int g = 0; g < PAD_ROWS; ++g)
+	for (int g = 0; g < PAD_GBA; ++g)
 		if (C.lit[g] > 0) --C.lit[g];
-	refresh_pad();
+	device_pad(&C.pad);
 	if (C.confirm) confirm_update();
 	else if (C.ask) ask_update();
 	else {
@@ -391,7 +387,7 @@ static void tap(int x, int y) {
 		if (controls_tap_item(x, y) >= 0) keep();
 		return;
 	}
-	int tab = controls_tap_tab(x, y);
+	int tab = device_tab_at(x, y);
 	if (tab >= 0) {
 		if (tab != C.tab) switch_tab();
 		return;

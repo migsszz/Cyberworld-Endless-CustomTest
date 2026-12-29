@@ -109,7 +109,7 @@ static uint16_t looks_map[2 * BN6_PET_LABEL_W];    /* Colours' tile entries, as 
 static uint8_t looks_tiles[FORMS_TILES][TILE];
 static uint16_t emblem_map[2 * BN6_PET_LABEL_W];
 static uint8_t emblem_tiles[FORMS_TILES][TILE];
-static bool shown;      /* Options opened from the PET, until it closes */
+static bool shown;      /* Options opened from here, until it closes */
 static uint32_t hush;   /* the keys held as it closed, kept from the game until let go */
 
 static uint32_t entry_map(int entry) { return rom_u32(rom_off(BN6_PET_LABEL_MAPS) + 4u * (uint32_t)entry); }
@@ -330,12 +330,16 @@ const uint8_t *pet_options_forms_tile(int n) {
 	return installed && n >= FORMS_FIRST && n < FORMS_FIRST + FORMS_TILES ? forms_tiles[n - FORMS_FIRST] : NULL;
 }
 
-void pet_options_update(void) {
-	if (emu_read8(BN6_PET_MENU_TAKEN) != BN6_PET_ENTRY_COMM) return;
-	emu_write8(BN6_PET_MENU_TAKEN, 0);
+void pet_options_open(void) {
 	options_open();
 	audio_sfx(SFX_SELECT);
 	shown = true;
+}
+
+void pet_options_update(void) {
+	if (emu_read8(BN6_PET_MENU_TAKEN) != BN6_PET_ENTRY_COMM) return;
+	emu_write8(BN6_PET_MENU_TAKEN, 0);
+	pet_options_open();
 }
 
 uint32_t pet_options_keys(uint32_t keys) {

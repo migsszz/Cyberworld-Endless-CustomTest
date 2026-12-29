@@ -41,6 +41,11 @@ frame nobody sees (`leaves_out`, `src/emu/emu_gpsp.c`). On the core's
 own thread (the New 3DS) each frame of the batch waits for the one before
 it, so the budget lets fewer through: not measured on a 3DS yet.
 
+[A shortcut's way](../../game/shortcuts.md#the-way-to-a-page) to a page of
+the PET runs in such batches too, up to 24 frames in 14 ms (`RUSH_MOST`,
+`RUSH_MS`), since nothing is drawn over its dark. None of its frames is
+shown, no mark says it runs fast, and the batch ends as the page comes.
+
 **The music** plays at its own pace (`src/audio/music_fast.c`, issue
 #839, the suggestion of agergo100): while the game runs fast, its song
 is played on the engine's own MP2K ([The engine's own sound](engine-sound.md))

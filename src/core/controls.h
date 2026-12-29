@@ -1,6 +1,7 @@
 /* The controls screen (issue #37): which of the controller's buttons, and
  * on a desktop or in a browser which keys, are the GBA's A, B, L, R, START
- * and SELECT, with presets for A and B. Opened from Options (options.h:
+ * and SELECT, with presets for A and B. What the buttons left over do is
+ * set on a screen of its own (shortcuts.h). Opened from Options (options.h:
  * the title's menu, the PET's, the touch controls' menu), over whatever
  * runs, which waits under it, its frame, picture, Back and taps passed on
  * from there. It reads the pads' own buttons (pads_menu_*), never the map
@@ -23,8 +24,8 @@ void controls_update(void);
 void controls_draw(void);
 /* The controls screen in a headless run's state where it is up, a line
  * each: its tab (`device` controller or keyboard), the row under the
- * cursor (`button` preset, dpad, a, b, l, r, start, select, fast, or the
- * bottom line's setall, defaults, done), its slot (`slot` main or also)
+ * cursor (`button` preset, dpad, a, b, l, r, start, select, or the bottom
+ * line's setall, defaults, done), its slot (`slot` main or also)
  * and what is on it (`bound`, "-" none), the box over the rows (`asking`
  * none, slot, dpad, all, or keep for "press the new A"), and the word just
  * said (`said`). Reads only. */

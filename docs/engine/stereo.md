@@ -55,7 +55,9 @@ back rows look smaller. The field narrows toward the back, the fighters
 stand upright over their shadows and the player's HP and Custom gauge
 stay in place. Enemy HP follows the fighter at native pixel size to
 keep every digit readable. The Custom controls and menus stay flat.
-Walking keeps its regular view.
+Walking keeps its regular view. Turned on or off in a battle, by its
+[shortcut](../game/shortcuts.md) or from Options, the field leans over in
+10 frames (`lean_step` in `src/emu/stereo_scene.c`).
 
 The setting `battle_tilt` selects one centred view of the
 [battle stage](#battle-floor-perspective-tilt) at the same perspective

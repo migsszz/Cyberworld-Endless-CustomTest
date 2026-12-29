@@ -48,21 +48,24 @@ enum {
  * marked so (a on the right). A map each, so a choice made on one kind of
  * pad keeps its place on the other; and one for the joysticks read raw. */
 enum { PAD_FAMILY_XBOX, PAD_FAMILY_NINTENDO, PAD_FAMILY_RAW, PAD_FAMILIES };
-/* What is printed on the buttons, for the screen's words. The last three
- * have a PlayStation's marks and call some of the others by another name:
- * the PlayStation 4 has Share and Options, the one before it Select and
- * Start, the one after it Create, and a PSP's and a Vita's own shoulders
- * are L and R. */
-enum { PAD_STYLE_GENERIC, PAD_STYLE_XBOX, PAD_STYLE_PLAYSTATION, PAD_STYLE_NINTENDO, PAD_STYLE_PS3, PAD_STYLE_PS5, PAD_STYLE_PSP, PAD_STYLES };
-/* The style whose marks those are: PlayStation's for each of its own; and
- * what a pad of it is called in the log ("a PlayStation 3 pad") */
+/* What is printed on the buttons, for the screen's words. Three after the
+ * first four have a PlayStation's marks and call some of the others by
+ * another name: the PlayStation 4 has Share and Options, the one before it
+ * Select and Start, the one after it Create, and a PSP's and a Vita's own
+ * shoulders are L and R. The 3DS has Nintendo's with Select and Start. */
+enum { PAD_STYLE_GENERIC, PAD_STYLE_XBOX, PAD_STYLE_PLAYSTATION, PAD_STYLE_NINTENDO, PAD_STYLE_PS3, PAD_STYLE_PS5, PAD_STYLE_PSP, PAD_STYLE_3DS, PAD_STYLES };
+/* The style whose marks those are: PlayStation's for each of its own,
+ * Nintendo's for the 3DS; and what a pad of it is called in the log ("a
+ * PlayStation 3 pad") */
 int padmap_marks(int style);
 const char *padmap_style_name(int style);
 
 #define PAD_GBA 10   /* the GBA's buttons, a bit each in buttons.h's order */
-#define PAD_FAST 10  /* ... then the engine's own: fast forward's (BTN_FAST) */
-#define PAD_CAPSULE 11 /* ... and the capsule's (BTN_CAPSULE) */
-#define PAD_ROWS 12  /* the buttons a pad sets: the GBA's and the engine's own */
+#define PAD_FAST 10  /* ... then the shortcuts, the engine's own: fast forward (BTN_FAST), */
+#define PAD_CAPSULE 11 /* ... the capsule (BTN_CAPSULE), */
+#define PAD_FOLDER 12 /* ... and those on nothing by default (BTN_FOLDER to BTN_TILT) */
+#define PAD_TILT 16
+#define PAD_ROWS 17  /* the buttons a pad sets: the GBA's and the shortcuts */
 #define PAD_PER 4    /* the most inputs one button has */
 
 /* Per family and button its inputs, PAD_NONE after the last. */
@@ -75,8 +78,9 @@ typedef struct { uint8_t in[PAD_FAMILIES][PAD_ROWS][PAD_PER]; } PadMap;
  * buttons opens the capsule (y, or x on Nintendo's). A raw joystick's: the
  * hat and the first two axes move, b0 is A and b1 B, b3 the capsule, b4 or
  * b6 L, b5 or b7 R, b9 or b11 START, b8 or b10 SELECT (a pad's common
- * order, and 8BitDo's), and fast forward on none. Every GBA button keeps
- * an input; the engine's own may have none. */
+ * order, and 8BitDo's), and fast forward on none. The other shortcuts are
+ * on none anywhere. Every GBA button keeps an input; a shortcut may have
+ * none. */
 void padmap_default(PadMap *m);
 void padmap_default_family(PadMap *m, int family);
 bool padmap_same(const PadMap *a, const PadMap *b);
@@ -96,6 +100,16 @@ enum { PAD_SLOT_ALONE = -1, PAD_SLOT_REFUSED = -2 };
 int padmap_count(const PadMap *m, int family, int gba);
 int padmap_set_slot(PadMap *m, int family, int gba, int slot, int input);
 bool padmap_clear_slot(PadMap *m, int family, int gba, int slot);
+/* The Shortcuts screen's, from the button's side: whether an input is a
+ * GBA button's; the shortcut it is on (PAD_FAST to PAD_ROWS - 1), -1 for
+ * none; the input put on another (`own`, -1 for none), false where it is a
+ * GBA button's or that shortcut has PAD_PER already. */
+bool padmap_on_gba(const PadMap *m, int family, int input);
+int padmap_shortcut(const PadMap *m, int family, int input);
+bool padmap_shortcut_set(PadMap *m, int family, int input, int own);
+/* Half of a family's as it came, the GBA's buttons or the shortcuts, the
+ * other half as it is; an input both would have is the GBA button's */
+void padmap_default_half(PadMap *m, int family, bool shortcuts);
 /* SDL's name for an input ("a", "-lefty", "lefttrigger") and back
  * (PAD_NONE for none such); a family's own (a raw joystick's "b3"). */
 const char *padmap_name(int input);
@@ -108,7 +122,7 @@ int padmap_inputs(int family);
  * down-left, left, up-left), over 1 at rest; SDL's hat bits (1 up, 2
  * right, 4 down, 8 left). */
 int padmap_pov_hat(double v);
-/* A button's name in the files ("UP" ... "SELECT", "FAST", "CAPSULE") and back (-1). */
+/* A button's name in the files ("UP" ... "SELECT", "FAST", "CAPSULE", "FOLDER" ... "TILT") and back (-1). */
 const char *padmap_gba_name(int gba);
 int padmap_gba(const char *name);
 /* The words on the button, in a pad's style: "A", "Cross", "LB", "ZL";
