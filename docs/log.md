@@ -1,6 +1,7 @@
 # The knowledge base's log
 
 ## 2026-12-29
+* **Create**: releases/v0.30.4.md (the hotfix's notes). **Update**: releases/overview.md (link to 0.30.4), code/layers.md (release counts).
 * **Update**: engine/second-screen.md (the folder by touch: what each gesture does, that BN6's own keys do it, the pack's page by display and what it costs a New 3DS; the GBA's screen on it), engine/lcd.md (on the second screen: how, what it costs, how it was checked), engine/settings-screens.md (the 2nd screen filter's line), engine/ui.md (how a marked and a carried chip look), rom/pet-and-second-screen.md (the folder editor: its state, its lists, what A and B do), research/sources.md (how Double Team DS's folder editor takes the stylus; Ecks's two requests), design/second-screen.md, design/parts/companion-detail.md, design/parts/count.md and design/parts/chip-code.md (the folder by touch and the panel's new layout), game/fidelity.md (the folder's row), GUIDE.md (both, for players), devtools/headless-shot.md (--second-filter), devtools/scenarios.md (the editor's state lines), code/emu.md, code/screens.md, code/gfx-and-audio.md, code/core.md and code/tests.md (their rows).
 * **Update**: game/meta/darkchips.md (at a quarter of his HP or less a DarkChip of BN5's rule comes whatever MegaMan has landed, and its flame says when every time), multirom/souls.md, multirom/one-net.md and rom/souls.md (the same rule where they state it), voice/sweep/net.md (the flame's line that came back), code/tests.md (its scenario's row).
 
