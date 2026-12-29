@@ -979,7 +979,7 @@ page back as it came.
 The first seven are for single player. In the Net Square and the week's
 net everyone plays the same, so there they rest: the page shows them in
 grey, and they count again in your own run. Flashes and Shaking work
-everywhere, except that a NetBattle still shakes.
+everywhere, except that a NetBattle and a crew's battle still shake.
 
 Soft dims flashes of the whole screen. Small things can still flicker, so
 please take care if flashing pictures can harm you.

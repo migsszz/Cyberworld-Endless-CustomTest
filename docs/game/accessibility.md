@@ -163,9 +163,9 @@ to come up, and a battle's opening white takes about 50 frames for 17.
 Small things that flicker still do, since the whole picture is measured.
 The page says so, and neither it nor the guide calls this safe for anyone.
 
-It reaches a [NetBattle](../online/arena/) too, whose picture passes the
-same measure. Shaking does not: an online battle compares the two players'
-memory, and the shake is part of it.
+It reaches a [NetBattle](../online/arena/) and a crew's battle too, whose
+picture passes the same measure. Shaking does not: an online battle
+compares its players' memory, and the shake is part of it.
 
 ## What others offer
 
@@ -229,11 +229,11 @@ pages ([Setup and settings](../design/settings.md)).
 
 `tests/scenarios/assists.py` plays each line beside the game as designed,
 and with every line turned in the Net Square and the week's net.
-`tests/scenarios/screens_options.py` turns each line, restarts and puts
-them back. `tests/test_assist.c` holds the words, the rest, that every
-note fits its box and the measure of a flash, and
-`tests/test_frame_pace.c` a slower fight's sound without a gap. Not yet
-tried: a real handheld, and a slower fight's sound by ear.
+`tests/scenarios/screens_options.py` turns each line, restarts, puts them
+back and works the pages with a finger. `tests/test_assist.c` holds the
+words, the rest, that every note fits its box and the measure of a flash,
+and `tests/test_frame_pace.c` a slower fight's sound without a gap. Not
+yet tried: a real handheld, and a slower fight's sound by ear.
 
 [starforce]: https://www.rpgsite.net/review/19941-mega-man-star-force-legacy-collection-review
 [starforce-damage]: https://www.gamegrin.com/previews/mega-man-star-force-legacy-collection-preview/
