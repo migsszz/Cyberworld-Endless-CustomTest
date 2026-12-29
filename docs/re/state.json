@@ -2,8 +2,8 @@
   "schema": "re-status/1",
   "written_by": "tools/re_status.py from docs/re/ledger/",
   "project": "Cyberworld Endless: online Net Squares (epic #120)",
-  "updated": "2026-12-27",
-  "previous": "2026-12-26",
+  "updated": "2026-12-29",
+  "previous": "2026-12-27",
   "features": [
     {
       "name": "Net Square",
@@ -283,13 +283,22 @@
       "updated": "2026-12-27",
       "link": "../engine/emulation/redraw.md",
       "state_text": "Works"
+    },
+    {
+      "name": "BN6's folder editor by touch",
+      "state": "works",
+      "now": "In BN6's folder editor the second screen shows the editor's own two lists, the folder's thirty over a page of the pack, and a finger edits them: a tap marks a chip, a tap on one of the other list changes the two, a second tap sends it across, and a chip can be carried there. All of it is done by BN6's own keys (src/emu/folder_touch.c), so its limits and messages hold. Played at the 3DS's size and the AYN Thor's, on a host build and in Android's emulator.",
+      "left": "Not run on the Japanese cartridge or on a real handheld.",
+      "updated": "2026-12-29",
+      "link": "../engine/second-screen.md#the-folder-by-touch",
+      "state_text": "Works"
     }
   ],
   "decisions": [],
   "since": [
     {
-      "date": "2026-12-27",
-      "what": "The Custom screen's window and its cursor mapped for the second screen (src/emu/bn6_custom.h, docs/rom/battle.md): the window is BG3's map columns 0-14 with the objects of priority 1 on it, MegaMan's HP in columns 15-20 and the foes' names in 22-30 of the same map, sliding by BG3HOFS; the cursor's 12 elements at 0x020365C0 name where each direction leads and the type A acts on (0 a chip, 1 OK, 2 the emblem, 4-9 the buttons of SHUFFLE, MeddySoul, DustCross and ColonelSoul). Read from BN6's key routine 0x08028B74 and watched while each kind was walked to and taken. Held by tests/scenarios/second_chips.py."
+      "date": "2026-12-29",
+      "what": "BN6's folder editor mapped for a finger on the second screen (BN6_EDIT_* in src/emu/bn6_pet.h; docs/rom/pet-and-second-screen.md, The folder editor): what it does at +0x02 and +0x03 of the PET screen's state, both cursors, the line A marked at +0x44, the Regular chip's line and the TagChips', and its two lists at 0x0202A020 and 0x0202A3E0, 0x20 bytes a line. Every way A and B act was seen in play, in Gregar USA: the mark, the change with the other list, an empty place filled, two of one list changing places, the marked line sent across, a full folder that takes none, a refusal's message. BN6 makes the folder and the pack of its lists only as the editor is left, so the second screen's panel, which read the save's, showed the chips from before a swap. Held by tests/scenarios/second_folder.py."
     }
   ],
   "experiments": [

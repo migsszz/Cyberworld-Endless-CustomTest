@@ -3,12 +3,12 @@ type: Status
 title: "Research status: Cyberworld Endless: online Net Squares (epic #120)"
 description: "Where each reverse-engineering feature stands, written by tools/re_status.py from docs/re/ledger/: its state, what is done and left, the changes since, experiments and decisions needed."
 tags: [re]
-generated: { by: process:re_status, at: 2026-12-27T00:00:00Z }
+generated: { by: process:re_status, at: 2026-12-29T00:00:00Z }
 ---
 
 # Research status: Cyberworld Endless: online Net Squares (epic #120)
 
-Updated 27 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/ledger.json) and the folders beside it; the [dashboard](dashboard.html) shows the same.
+Updated 29 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/ledger.json) and the folders beside it; the [dashboard](dashboard.html) shows the same.
 
 | Feature | Status | Now | What is left | Updated |
 | --- | --- | --- | --- | --- |
@@ -43,10 +43,11 @@ Updated 27 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/le
 | [BN6's NaviCust compression, sold on a layer](../rom/navicust.md) | Works | The NaviCust vendor sets BN6's own compressed flags for a program MegaMan has, for BugFrags, and a program on the board gets its smaller shape where it stands (src/director/workshop.c, navicust_shrink in src/layer/navicust.c). BN6's NaviCust screen draws the result, its RUN finds no bug, and it picks the program up and sets it as its own. The placed list is read past the slots BN6 leaves empty. Seven scenarios play it (tests/scenarios/programs_workshop.py). | Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. | 23 Dec 2026 |
 | [A virus called beside MegaMan](../rom/virus-families.md) | Works | A Virus Pet's call is BN6's own virus with its AI and attack, for the BtlrCard's 27 families in six forms. The engine writes the few bytes each family's decision reads, so its form's own attack is picked at once where it reaches a foe, and runs its arrival and wind-up two frames in one. Each hit gets its share of the chip's power where BN6 reads a collision's damage. It leaves in white with its parts and counts as no deletion (src/emu/partner_call.c, src/emu/partner_moves.c, src/emu/bn6_called.h). Every form but WindBox's lands its chip's exact power on a foe held still, first hit 38 to 108 frames after the call. | Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. The guardians' band with a partner and without is to be read from players' runs. | 24 Dec 2026 |
 | [BN6's chip window on a second screen](../engine/emulation/redraw.md) | Works | With Options' Chip select at 2nd screen the Custom screen's window leaves the game's picture and stands on the second screen as BN6 draws it, drawn from a copy of the frame's video memory (src/emu/custom_below.c, src/emu/emu_redraw.c). Six battles were played with the window in each place and compared frame by frame, the core on its own thread and not: 1,889 frames with the window and 997 around them equal BN6's, but for L's and R's text boxes, which BN6 lays over the window, and the one column Beast Out's shake uncovers. A finger moves BN6's cursor by BN6's own keys, along the ways its elements name (src/emu/custom_touch.c). | Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. On a New 3DS the option's cost is counted, not timed: 6% fewer instructions of the main core than BN6's own layout. | 27 Dec 2026 |
+| [BN6's folder editor by touch](../engine/second-screen.md#the-folder-by-touch) | Works | In BN6's folder editor the second screen shows the editor's own two lists, the folder's thirty over a page of the pack, and a finger edits them: a tap marks a chip, a tap on one of the other list changes the two, a second tap sends it across, and a chip can be carried there. All of it is done by BN6's own keys (src/emu/folder_touch.c), so its limits and messages hold. Played at the 3DS's size and the AYN Thor's, on a host build and in Android's emulator. | Not run on the Japanese cartridge or on a real handheld. | 29 Dec 2026 |
 
-## Since the last update (26 Dec 2026)
+## Since the last update (27 Dec 2026)
 
-- 27 Dec 2026: The Custom screen's window and its cursor mapped for the second screen (src/emu/bn6_custom.h, docs/rom/battle.md): the window is BG3's map columns 0-14 with the objects of priority 1 on it, MegaMan's HP in columns 15-20 and the foes' names in 22-30 of the same map, sliding by BG3HOFS; the cursor's 12 elements at 0x020365C0 name where each direction leads and the type A acts on (0 a chip, 1 OK, 2 the emblem, 4-9 the buttons of SHUFFLE, MeddySoul, DustCross and ColonelSoul). Read from BN6's key routine 0x08028B74 and watched while each kind was walked to and taken. Held by tests/scenarios/second_chips.py.
+- 29 Dec 2026: BN6's folder editor mapped for a finger on the second screen (BN6_EDIT_* in src/emu/bn6_pet.h; docs/rom/pet-and-second-screen.md, The folder editor): what it does at +0x02 and +0x03 of the PET screen's state, both cursors, the line A marked at +0x44, the Regular chip's line and the TagChips', and its two lists at 0x0202A020 and 0x0202A3E0, 0x20 bytes a line. Every way A and B act was seen in play, in Gregar USA: the mark, the change with the other list, an empty place filled, two of one list changing places, the marked line sent across, a full folder that takes none, a refusal's message. BN6 makes the folder and the pack of its lists only as the editor is left, so the second screen's panel, which read the save's, showed the chips from before a swap. Held by tests/scenarios/second_folder.py.
 
 ## Experiments
 

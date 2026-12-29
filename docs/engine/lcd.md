@@ -3,7 +3,7 @@ type: Feature
 title: "The GBA's screen: colour correction, frame blending, lcd3x"
 description: "Options' Display can show the game as a GBA's own screen did (issue #265): mGBA's libretro core's Color Correction and Interframe Blending on BN6's picture, step for step (`lcd_frame.c`), libretro's handheld colour shaders (VBA, DS, PSP) over that picture as RetroArch runs them, the chosen colours on what the engine draws over it too (`lcd_canvas.c`), RetroArch's lcd3x shader over the screen (`lcd_grid.c`), and the colours and lcd3x on the second screen where its line is on (`lcd_second.h`); what each does, where it runs, and how it was checked against mGBA's own code and the shaders' math."
 tags: [engine, display, options]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T04:11:22Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T01:01:53Z }
 sources:
   - id: mgba-libretro
     resource: "https://github.com/libretro/mgba/blob/master/src/platform/libretro/libretro.c"

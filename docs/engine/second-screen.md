@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "The second screen: sizes, larger layouts, the chip window below and the folder by touch"
 description: "How the PET beside the game fits every second display, from the 3DS's 320 x 240 to the AYN Thor's 413 x 360, the Retroid Pocket Duo's 426 x 320 and larger: the picture's size, what a larger one adds to each panel, Options' Chip select, which puts BN6's chip window there to tap or to pick with the buttons, the folder edited there by touch, and the GBA's screen on it."
 tags: [engine, ui]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:30:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T01:01:53Z }
 ---
 
 # The second screen: sizes, larger layouts, the chip window below and the folder by touch

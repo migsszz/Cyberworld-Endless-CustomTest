@@ -101,26 +101,26 @@ how to verify it.
 | Code (routines, hooks, instructions) | 567 | 53 | 206 |
 | ROM data (tables, text, literals) | 455 | 310 | 280 |
 | ROM, code or data not told | 1091 | 829 | 531 |
-| RAM (variables, structures) | 196 | 67 | 44 |
+| RAM (variables, structures) | 198 | 67 | 44 |
 | I/O registers | 5 | 0 | 0 |
 | Fields of structures | 220 | 47 | 3 |
 | Event flags | 61 | 3 | 5 |
-| Values of fields | 124 | 16 | 3 |
-| Constants, sizes and counts | 1019 | 321 | 451 |
-| All | 3738 | 1646 | 1523 |
+| Values of fields | 132 | 16 | 3 |
+| Constants, sizes and counts | 1032 | 321 | 451 |
+| All | 3761 | 1646 | 1523 |
 
 | Part of the game | BN6 Gregar | BN5 Team Colonel | BN4 Red Sun |
 | --- | ---: | ---: | ---: |
 | PET, mail and key items | 87 | 6 | 3 |
 | Shops and traders | 56 | 0 | 0 |
 | NaviCust | 21 | 2 | 1 |
-| Chips and folders | 452 | 286 | 172 |
+| Chips and folders | 455 | 286 | 172 |
 | Battle | 736 | 489 | 393 |
 | Text and fonts | 56 | 8 | 4 |
 | Sound | 48 | 31 | 14 |
 | Maps and the overworld | 234 | 50 | 36 |
 | Events and progress | 110 | 21 | 18 |
-| Engine core | 1938 | 753 | 882 |
+| Engine core | 1958 | 753 | 882 |
 
 <!-- end of what tools/symbols.py writes -->
 
