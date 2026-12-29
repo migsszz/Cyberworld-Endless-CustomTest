@@ -121,7 +121,8 @@ MANY = {
     'rests-online': dict(ONLINE, GUARDS="The lines that change play rest in the Net Square and in the week's net, and their page says so. Home again from the Square they count.", STEPS=online.course(
         online.paged(), page('no'), online.into_square(), page('yes'), online.home_again(), page('no'),
         ('do', 'place -40 -8 7; wait 20; place 16 72 3; wait 10'), online.soon('visit=square', '', 900), online.soon('held=none', '', 600), dive(), page('yes'))),
+    # (an online game plays on between two steps: at least the frames waited, where a slowed fight has 36 of them)
     'hit-in-the-weeks-net': dict(ONLINE, GUARDS="With every line that changes play turned, a Mettaur's wave takes its 10 HP in the week's net, at BN6's pace.", STEPS=online.course(
         online.into_square(), dive(), ('expect', 'hp=100/100'), ('do', 'foes 01@52'), ('until', 'phase=custom', 1200), OPEN,
-        ('keep', 'gameframe'), ('do', 'wait 60'), ('moved', 'gameframe', 60), ('until', 'hp!=100/100', 1500), ('expect', 'hp=90/100'))),
+        ('keep', 'gameframe'), ('do', 'wait 60'), ('moved', 'gameframe', '>=60'), ('until', 'hp!=100/100', 1500), ('expect', 'hp=90/100'))),
 }
