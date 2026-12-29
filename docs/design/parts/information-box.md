@@ -11,6 +11,7 @@ variants:
   audio: [5, 90, 230, 65, ["One-line explanation", "1行の説明"]]
   display: [5, 90, 230, 65, ["Preview beside the effect", "見本と効果"]]
   game: [5, 90, 230, 65, ["Wrapped control names", "折り返した操作名"]]
+  access: [5, 90, 230, 65, ["Label · where the setting counts", "見出し・設定が働く範囲"]]
   looks: [5, 116, 230, 39, ["Short appearance note", "外見の短い説明"]]
   setup: [5, 104, 230, 51, ["Explanation and action", "説明と操作"]]
   den: [5, 104, 230, 51, ["Action at the point of use", "対象のそばの操作"]]
@@ -25,6 +26,7 @@ sources:
   - resource: docs/engine/ui.md
   - resource: src/gfx/pet_look.h
   - resource: docs/screenshots/ui-audio.png
+  - resource: docs/screenshots/ui-access.png
   - resource: docs/screenshots/ui-display.png
   - resource: docs/screenshots/ui-game.png
   - resource: docs/screenshots/ui-looks.png

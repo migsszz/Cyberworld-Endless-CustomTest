@@ -4,7 +4,7 @@ title: "Lists and focus"
 description: "Use one clear focus mark and make page and scroll boundaries visible."
 tags: [design, pet, ui]
 group: Components
-symbols: ["look_window", "look_scroll", "look_cursor", "look_cursor_scaled", "look_choice", "look_pointer", "look_arrow", "look_vertical_arrow", "look_tabs", "look_pill", "look_button", "director_draw_fork"]
+symbols: ["look_window", "look_scroll", "look_cursor", "look_cursor_scaled", "look_choice", "look_pointer", "look_arrow", "look_vertical_arrow", "look_tabs", "look_tab_at", "look_pill", "look_button", "director_draw_fork"]
 stories: ["audio", "jukebox", "request", "archive", "route", "item"]
 roles: ["LOOK_FRAME", "LOOK_FRAME_BAR", "LOOK_NAVY", "LOOK_TEXT", "LOOK_CURSOR_W", "LOOK_CHOICE_W", "LOOK_ARROW_W", "LOOK_PILL_H"]
 ja_rules: {"Usage": "項目は行、値の調整は左右の小さな矢印で示します。音声設定では行の矢印が音楽を選び、10の両脇の印が音量調整を示します。", "Avoid": "質問中に行の矢印も目立つと、どちらも操作できるように見えます。回答中は三角を優先します。", "Accessibility": "動きを止めて矢印を追います。パッドで両端へ移動し、操作音がなくても進める方向が分かるか確認します。", "Behaviour": "通常の行は文字色を保ちます。ルートでは選択行を暗くして光る経路に結びます。押せる項目にはボタンを使います。移動前のカーソルを弱め、進めない方向の矢印は消します。", "Review": "標準のカーソルは右へ1ピクセル、元の位置、右へ2ピクセルと6フレームずつ動きます。3つの姿勢、先頭と末尾、初回のスクロール、子画面からの復帰を確認します。"}

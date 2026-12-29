@@ -21,7 +21,8 @@ typedef struct {
 /* How much black the picture `px` of `n` pixels goes under, 0 none to 255.
  * `fresh`: one the core made since the last, else the same again. */
 int flash_soft_next(FlashSoft *f, const PictureInk *px, int n, bool fresh);
-/* `n` pixels with their colours in the lower three bytes put under it */
+/* `n` pixels with their colours in the lower three bytes put under it (0:
+ * left as they are) */
 void flash_soft_darken(uint32_t *px, int n, int dark);
 
 #endif

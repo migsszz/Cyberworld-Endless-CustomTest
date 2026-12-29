@@ -165,6 +165,7 @@ def stories():
         Story('tilt', 'Battle tilt', 'options/display', 'line=tilt', ['press UP; wait 8; press UP; wait 8; press A; wait 16']),
         Story('jackin', 'Jack-in animation', 'options/display', 'line=jackin', ['press UP; wait 8; press LEFT; wait 16']),
         Story('audio', 'Audio settings', 'options/audio', 'screen=options-audio'),
+        Story('access', 'Accessibility', 'options/access', 'screen=options-access'),
         Story('game', 'Game settings', 'options/game', 'screen=options-game'),
         Story('defaults', 'Reset page', 'options/audio', 'defaults=no', ['press START; wait 10']),
         Story('keys', 'Keyboard', 'controls', 'device=keyboard', device='Keyboard'),

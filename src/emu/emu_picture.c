@@ -273,6 +273,16 @@ static void flashes(bool fresh) {
 
 int emu_picture_dark(void) { return dark; }
 
+/* What is done to each picture the core made once, as a frontend does to
+ * each frame it is given (the game paused, the last one's again) */
+static void once_a_picture(void) {
+	static uint32_t seen;
+	uint32_t made = emu_pictures();
+	if (lcd_frame_on()) PART("picture: lcd", lcd_frame(emu_picture_pixels(), EMU_W * EMU_H, made != seen));
+	flashes(made != seen);
+	seen = made;
+}
+
 void emu_picture_draw(int x, int y) {
 	if (!tex) {
 		tex = SDL_CreateTexture(P.renderer, TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, EMU_W, EMU_H);
@@ -311,13 +321,7 @@ void emu_picture_draw(int x, int y) {
 	PART("picture: radio", director_radio_frame());
 	/* (the PET's start menu of ours, BN6's own menu laid out again, docs/game/pet-menu.md; not in the Net Square, whose PET is BN6's) */
 	if (!away) PART("picture: pet menu", pet_menu_frame());
-	/* (each picture the core made blended once, as a frontend blends each
-	 * frame it is given; the game paused, the last one's frame again) */
-	static uint32_t seen;
-	uint32_t made = emu_pictures();
-	if (lcd_frame_on()) PART("picture: lcd", lcd_frame(emu_picture_pixels(), EMU_W * EMU_H, made != seen));
-	flashes(made != seen);
-	seen = made;
+	once_a_picture();
 	SDL_Rect dst = { x, y, EMU_W, EMU_H };
 #ifdef CW_GPSP
 	/* (the canvas alone, no 3D buffers of the picture's) */
@@ -328,7 +332,7 @@ void emu_picture_draw(int x, int y) {
 #ifdef __3DS__
 	uint32_t *out = x == 0 && y == 0 ? present3ds_canvas() : NULL;
 	/* (in the picture itself: the canvas's alpha holds each pixel's depth) */
-	if (dark) flash_soft_darken(px, EMU_W * EMU_H, dark);
+	flash_soft_darken(px, EMU_W * EMU_H, dark);
 	PART("picture: 3d", stereo_scene_frame(px));
 	bool battle_3d = stereo_scene_battle();
 	if (battle_3d) stereo_scene_battle_floor(px, emu_video());
@@ -384,7 +388,7 @@ void emu_picture_front(int x, int y, const SDL_Rect *box, const uint8_t *mask) {
 			cut[j * b.w + i] = mask[at] ? front_pixel(picture_colour(px[at]), at) : 0;
 		}
 #ifndef __3DS__
-	if (dark) flash_soft_darken(cut, b.w * b.h, dark);
+	flash_soft_darken(cut, b.w * b.h, dark);
 #endif
 	SDL_Rect src = { 0, 0, b.w, b.h }, dst = { x + b.x, y + b.y, b.w, b.h };
 	SDL_UpdateTexture(front, &src, cut, b.w * 4);

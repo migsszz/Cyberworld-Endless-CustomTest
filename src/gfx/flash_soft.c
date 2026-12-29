@@ -35,7 +35,8 @@ int flash_soft_next(FlashSoft *f, const PictureInk *px, int n, bool fresh) {
 }
 
 void flash_soft_darken(uint32_t *px, int n, int dark) {
-	uint32_t k = 256u - (uint32_t)(dark < 0 ? 0 : dark > 255 ? 256 : dark + (dark >> 7));
+	if (dark <= 0) return;
+	uint32_t k = 256u - (uint32_t)(dark > 255 ? 256 : dark + (dark >> 7));
 	for (int i = 0; i < n; ++i) {
 		uint32_t c = px[i];
 		px[i] = (c & 0xFF000000u) | ((c & 0xFF00FFu) * k >> 8 & 0xFF00FFu) | ((c & 0xFF00u) * k >> 8 & 0xFF00u);

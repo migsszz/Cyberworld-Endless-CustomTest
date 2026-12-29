@@ -6,7 +6,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scenarios_online as online  # noqa: E402
 from layer_keepers import ARRIVE, BUY, leave  # noqa: E402
+from online_week import dive  # noqa: E402
 
 # (settings: the data folder's settings.ini read, as a player's start does; 01 Mettaur, 02 Mettaur2 of 80 HP, in MegaMan's row)
 NET = '--scene emu --seed 1 --run-depth {depth} --dev settings,quiet{dev}'
@@ -49,6 +51,16 @@ def slower(percent, frames, start=NET):
     ], f'Battle speed {percent}%: {frames} frames of a fight in 300 of the loop, the Custom screen at its own pace.', dev=',god', start=start)
 
 
+def page(rests):
+    """The PET's Options: its Accessibility page says whether the lines rest here."""
+    return [('repeat', 'press START; wait 40', 'screen=pet', 6), ('do', 'press UP; wait 10; press UP; wait 10; press A; wait 60'),
+            ('repeat', 'press R; wait 20', 'screen=options-access', 4), ('repeat', 'press DOWN; wait 6', 'line=damage_taken', 12),
+            ('expect', 'value=None'), ('expect', f'rests={rests}'), ('repeat', 'press B; wait 45', 'screen!~options', 3), ('repeat', 'press B; wait 45', 'screen!~pet', 6)]
+
+
+# (every line that changes play, as far from the game as designed as it goes)
+ALL = 'damage_taken = 0\ndamage_dealt = 300\nhp_after_battle = full\nafter_defeat = last_save\nhealing_prices = flat\nrandom_battles = none\nbattle_speed = 60\n'
+ONLINE = dict(START=online.HOME + ',settings', NEEDS=online.NEEDS, SERVER=True, FILES={'settings.ini': ALL})
 # (TwinLdrs, a Program Advance: twelve white pictures in a hundred frames)
 TWINS = ('do', 'chip 348 * 29')
 # (the fist's shake: 41 frames, some pixels each)
@@ -106,4 +118,10 @@ MANY = {
     'shakes-as-designed': run('', [*QUAKE, ('expect', 'cameraoff!=0 0')], "JustcOne's fist shakes the camera with every line as it came.", dev=',god'),
     'shakes-never': run('shaking = off\n', QUAKE + [('expect', 'cameraoff=0 0'), ('do', 'wait 1')] * 20,
                         'Shaking Off: the same fist leaves the camera where it is, frame by frame.', dev=',god'),
+    'rests-online': dict(ONLINE, GUARDS="The lines that change play rest in the Net Square and in the week's net, and their page says so. Home again from the Square they count.", STEPS=online.course(
+        online.paged(), page('no'), online.into_square(), page('yes'), online.home_again(), page('no'),
+        ('do', 'place -40 -8 7; wait 20; place 16 72 3; wait 10'), online.soon('visit=square', '', 900), online.soon('held=none', '', 600), dive(), page('yes'))),
+    'hit-in-the-weeks-net': dict(ONLINE, GUARDS="With every line that changes play turned, a Mettaur's wave takes its 10 HP in the week's net, at BN6's pace.", STEPS=online.course(
+        online.into_square(), dive(), ('expect', 'hp=100/100'), ('do', 'foes 01@52'), ('until', 'phase=custom', 1200), OPEN,
+        ('keep', 'gameframe'), ('do', 'wait 60'), ('moved', 'gameframe', 60), ('until', 'hp!=100/100', 1500), ('expect', 'hp=90/100'))),
 }

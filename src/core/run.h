@@ -94,10 +94,7 @@ enum { RUN_ENDLESS, RUN_SHORT };
  * BeastOut from the first battle (the one a profile earns: the endless
  * net's own Nest cleared, meta_beast_open; issue #99) */
 enum { HELP_HEAD_START = 1, HELP_HEALS = 2, HELP_GENTLE = 4, HELP_ALL_STAR = 8, HELP_BEAST = 16 };
-/* ... and beside them, none the setup offers: some line of Options'
- * Accessibility changed how the run played (assist.h, assist_helps). The
- * summary and the statistics name it, never which. Nothing else reads it. */
-#define HELP_ASSIST 32
+#define HELP_ASSIST 32   /* (none of the setup's: Options' Accessibility changed how the run played, assist.h; the summary names it) */
 #define HELPERS 5
 #define HELPER_BEAST 4   /* (its index: the last, shown once open) */
 
