@@ -113,6 +113,7 @@ The map is the one SELECT opens over the picture, kept open: on one screen a pre
 - {{v|0.14.0}}: the Square's emote palette.
 - {{v|0.27.0}}: the lower screen now uses the same isometric map as SELECT, including platforms, service icons and the route.
 - {{v|0.30.3}}: Chip select, with BN6's chip window on the second screen; more on every panel of a larger display.
+- {{v|0.30.4}}: [[#The_folder_by_touch|the folder by touch]], with the Pack under it; 2nd screen filter.
 
 ## Gallery
 

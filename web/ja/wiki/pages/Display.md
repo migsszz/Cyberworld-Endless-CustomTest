@@ -99,6 +99,8 @@ New 3DSでは、同じ行が**3D depth**になります。3Dボリュームで�
 - {{v|0.21.1}}：Depth lighting。
 - {{v|0.22.0}}：New 3DSの3D depth。
 - {{v|0.30.0}}：Depth lightingの見た目を一新。くっきりしたままのピクセル、1人に1つの影、光るもののまわりの明かり、チャージマンの列車にも光。
+- {{v|0.30.3}}：Chip select。
+- {{v|0.30.4}}：2nd screen filter。
 
 ## ギャラリー
 

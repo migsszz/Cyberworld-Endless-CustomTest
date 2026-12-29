@@ -80,3 +80,4 @@ BN6's TagChip system is a key item, and in the Endless Net it is Chaud's: winnin
 - {{v|0.8.0}}: a RegUp on each layer before a guardian; the TagChip system from Chaud.
 - {{v|0.16.0}}: a held Soul's kind leans the finds and a dealer's stock.
 - {{v|0.17.0}}: the code leans, not the chip.
+- {{v|0.30.4}}: a finger moves its chips on a [[Second_screen|second screen]].
