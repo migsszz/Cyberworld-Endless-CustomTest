@@ -37,6 +37,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:37:24Z }
 | `src/core/frame_pace.c`, `frame_pace.h` | When the loop plays a frame, presents one again or waits: [a frame to a refresh](../engine/frame-pacing.md). Knows neither SDL nor the time. |
 | `src/core/save_work.c`, `save_work.h` | One work at a time on the saves beside the frame, the save queue's writes held till it has read them: [the automatic copy](../engine/saves.md#the-automatic-copy) and the cloud's pack. |
 | `src/core/shortcuts.c`, `shortcuts.h`, `shortcuts_state.h`, `shortcuts_draw.c` | The Shortcuts screen: [what each button the GBA leaves over does](../game/shortcuts.md). |
+| `src/core/assist.c`, `assist.h`, `options_assist.c`, `options_assist_text.c`, `options_assist_text.h` | [Accessibility](../game/accessibility.md): the choices and where they rest, and Options' page of them with its words and `settings.ini`'s. |
 | `src/core/device_shown.c`, `device_shown.h` | The controller and the keyboard as Controls and Shortcuts show them: which there is, their tabs, a button's or key's name. |
 | `src/core/setting_box.c`, `setting_box.h` | The INFORMATION box under a list of settings: the row's note, or START's question with its Yes and No, by keys and taps. |
 | `src/core/platform_taps.c` | Taps on the picture, a finger's or the mouse's, beside the touch controls' own fingers, and the zone the [capsule](../game/data-capsule.md) keeps for itself. |

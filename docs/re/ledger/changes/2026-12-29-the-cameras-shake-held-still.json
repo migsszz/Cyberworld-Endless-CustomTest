@@ -1,0 +1,4 @@
+{
+  "date": "2026-12-29",
+  "what": "BN6's camera shake read and held still (BN6_CAMERA_SHAKE_X and _Y in src/emu/bn6_map.h; docs/rom/game-state.md, The camera's shake). One routine at 0x080301E8 shakes the camera on maps and in battle, from one of two pairs of frames and strength, with two random numbers a frame. Two hooks where it adds them put 0 in their place, so the picture holds still while the numbers are drawn as ever. Seen in play, in Gregar USA: JustcOne's fist moves the picture for 41 frames, and never with the hooks on. The HP a blow takes (0x0800E2D8) has one hook for every part with a say in it since the same day (src/director/battle_hurt.c), and the player's own scale is the first of them. Held by tests/scenarios/assists.py."
+}

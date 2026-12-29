@@ -361,7 +361,7 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   START key. The whole control takes a tap. It is absent from an empty
   collection and the den's song picker.
 - Pages turn by L and R under green arrows: the Jukebox's sections,
-  Options' three pages (Display, Audio, Game: no hub above them, as
+  Options' four pages (Display, Audio, Access, Game: no hub above them, as
   Valhalla's tabs and Forza's LB and RB turn,
   [Settings screens elsewhere](settings-screens.md)), the emote strip's
   two pages. Options' pages are tabs in a row over its list: STATUS's
@@ -369,7 +369,8 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   and SAVES' buttons light the one under the cursor), each named in a
   screen's heavy capitals, the Library's green arrows at the row's ends
   with L and R in a hint's small capitals as BN6 names START in
-  START:SORT, each tab a tap's place (the owner's call, 2 November 2026:
+  START:SORT, each tab a tap's place, as wide as its name asks where four
+  equal ones are too narrow (the owner's call, 2 November 2026:
   one name between the arrows did not say there were other pages, nor
   which key turns them; Valhalla's tab row with its Q and E, Forza's LB
   and RB).

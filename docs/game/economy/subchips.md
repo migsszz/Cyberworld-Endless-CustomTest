@@ -137,6 +137,10 @@ every Mystery Data. Actual cash at the counter will vary.
   The [vow](../../world/home/jobs.md) forbids Mr.Prog's patch. A bought
   heal is still allowed. If buying full every time trivializes that vow
   or a dangerous branch, test scarcer full stock first.
+- **The rise is the design, and a player may switch it off.** Healing
+  prices on [Accessibility](../accessibility.md) holds all three at act
+  one's 100, 500 and 1,000z in their own runs (`shop_heal_price`). The
+  stock, the one heal a counter and the threat surcharge stay.
 
 ## Two tools worth testing separately
 

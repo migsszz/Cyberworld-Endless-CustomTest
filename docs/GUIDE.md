@@ -670,9 +670,10 @@ there opens it too), and in a run the PET's menu (START on the map) has
 **Options** in the place BN6 gives Comm, which a run never used; the game
 waits under it, and B brings you back to the PET where you were. On a
 phone or tablet the touch controls' menu has **OPTIONS** as well. It has
-three pages, tabs across the top of its list, the one shown lit green: **L** and **R** turn from one to the next as the Library turns its
+four pages, tabs across the top of its list, the one shown lit green: **L** and **R** turn from one to the next as the Library turns its
 own, and a tap on a tab opens it: **Display**, the picture ([Screen](#screen)); **Audio**, the
-music's and the sound effects' levels, the output and the sound ([Sound](#sound)); and **Game**,
+music's and the sound effects' levels, the output and the sound ([Sound](#sound));
+**Access**, how hard and how fast your own runs play, and a calmer picture ([Accessibility](#accessibility)); and **Game**,
 with **Controls** (the controls screen, not on the 3DS, whose buttons are
 its own), **Shortcuts** (what your other buttons do, below), **Touch controls** where there is a touch screen (below),
 **Fast forward**'s speed ([Fast forward](#fast-forward)),
@@ -952,6 +953,41 @@ a DualSense is the controller in use, **Trigger effects** (**On** or
   through, but the trigger effects don't. Turn Steam Input off for the
   shortcut (its Properties, Controller) or start the game outside Steam
   to feel the triggers.
+
+### Accessibility
+
+Options' **Access** page lets you play your own runs your own way. Every
+line starts as the game was designed. Turn one whenever you like, in the
+middle of a run too:
+
+| Line | What you can set |
+| --- | --- |
+| **Damage taken** | The HP a hit costs MegaMan: **100%**, **75%**, **50%**, **25%** or **None** |
+| **Damage dealt** | The HP a hit costs an enemy: **100%**, **150%**, **200%** or **300%** |
+| **HP after battle** | **As it is**, or **Full** after every battle |
+| **After a defeat** | **Run ends**, or **Last save**: you go on from where the run was last saved, with full HP |
+| **Healing prices** | **Rising** with the acts, or **Flat** at what they cost in the first |
+| **Random battles** | **All**, **Half** or **None**. Guardians and the battles you agree to still wait for you |
+| **Battle speed** | **100%** down to **60%**, for more time to react. The music keeps its pace |
+| **Flashes** | **Full**, or **Soft**: a sudden bright picture comes in dim |
+| **Shaking** | **Full**, or **Off**: the screen holds still at quakes and big hits |
+
+Runs played this way count for everything, unlocks and records too. The
+summary's HELP says **Assist** and leaves it at that. **START** puts the
+page back as it came.
+
+The first seven are for single player. In the Net Square and the week's
+net everyone plays the same, so there they rest: the page shows them in
+grey, and they count again in your own run. Flashes and Shaking work
+everywhere, except that a NetBattle still shakes.
+
+Soft dims flashes of the whole screen. Small things can still flicker, so
+please take care if flashing pictures can harm you.
+
+In `settings.ini` the lines are `damage_taken`, `damage_dealt`,
+`hp_after_battle`, `after_defeat`, `healing_prices`, `random_battles`,
+`battle_speed`, `flashes` and `shaking`, each with its choices written
+beside it.
 
 ### A run
 
@@ -1438,7 +1474,8 @@ AsterLand sells one per act. Heal25% restores a quarter of MegaMan's
 current max HP, with a 50 HP minimum. Heal50% joins the shops in act
 two if max HP is above 100. Heal100% fills the bar. The PET shows the
 actual gain before you spend one. At 400 of 1,000 HP, the three leave
-MegaMan at 650, 900 or 1,000 HP.
+MegaMan at 650, 900 or 1,000 HP. They cost more in every act, unless
+Options' [Accessibility](#accessibility) holds their prices **Flat**.
 
 ### What carries over
 
@@ -1511,7 +1548,8 @@ HELP holds the helpers, each on or off: two more
 HPMemory at the start, a heal on every layer, gentler battles, and All *: every chip of the run in *, the wildcard, so any five
 go in a hand and every Program Advance forms from its chips in order.
 Once the endless net's own Nest has fallen, a fifth: BeastOut from the
-first battle. Helped runs count for everything.
+first battle. Helped runs count for everything. To make things easier in
+the middle of a run, turn a line of Options' [Accessibility](#accessibility).
 
 EXTRAS holds what the run adds to BN6, each on or off, all on unless you
 switch one off: Liberation (BN5's Liberation Missions on a dark layer),
@@ -1824,8 +1862,9 @@ MegaMan stands; its E-Mail keeps Dad's mails: the dive's report, your
 records against every guardian, and the battle data on each one you have
 met. When MegaMan is
 deleted the run is over: the title screen shows how deep you got, how many
-viruses and Navis you deleted, and your best depth. When the short net's
-Nest falls, the run is won.
+viruses and Navis you deleted, and your best depth. (Options'
+[Accessibility](#accessibility) can lead you back to the last save
+instead.) When the short net's Nest falls, the run is won.
 
 Saves live in `savedata/` in the data folder: `ports/cyberworld/` on a
 PortMaster handheld, `~/.local/share/cyberworld-endless/` on Linux
@@ -2719,7 +2758,7 @@ project page's:
 | When | What is sent |
 | --- | --- |
 | The game starts | the system (Linux, Windows, Steam Deck, Android, 3DS, Switch, PS Vita, PS5, the browser...), the version and the screen's size |
-| A run begins | its setup (net, folder, MegaMan's form, Cross, threat, helpers, the extras switched off, its season, whether its seed was typed), whether BN5 joins, and how many runs you finished before |
+| A run begins | its setup (net, folder, MegaMan's form, Cross, threat, helpers, the extras switched off, its season, whether its seed was typed), with the word Assist among the helpers where [Accessibility](#accessibility) changes how it plays, never which line, whether BN5 joins, and how many runs you finished before |
 | A guardian's battle ends | the guardian, won, lost or left, the layer, net and threat, MegaMan's HP left in percent, the battle's seconds, and how many times you have met him |
 | A new run finds the game's kept start broken (it held a played game, and is made again) | what it held: its zenny, MegaMan's max HP, a run's key items and the pack's chips, as numbers |
 | A run ends | won or lost, the layer and area, who deleted MegaMan (a guardian, ProtoMan or viruses), the minutes played, its setup, and what it found: how many chips and how many of them good ones (3 stars or more, Mega or Giga), how many Mystery Data opened and how much zenny earned, in the whole run and in its first act; and of how many virus families your battle data is complete |

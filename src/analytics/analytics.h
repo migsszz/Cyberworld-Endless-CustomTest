@@ -14,8 +14,10 @@
  *   (a view)    the game's start: its system as the address's path
  *               ("/linux", "/3ds"), its version as the page's title, the
  *               screen's size
- *   run-start   a new run's setup: net, folder, cross, threat, helpers,
- *               whether BN5 joins (bn5), the runs finished before (runs)
+ *   run-start   a new run's setup: net, folder, cross, threat, helpers
+ *               ("Assist" among them where the Accessibility page changes
+ *               how it plays, never which line), whether BN5 joins (bn5),
+ *               the runs finished before (runs)
  *   guardian    a guardian's battle over: who, result (won, lost or left),
  *               layer, net, threat, MegaMan's HP left in percent (hp), the
  *               battle's seconds, the how-manyth time MegaMan meets him in
