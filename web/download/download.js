@@ -4,10 +4,12 @@
 
 const WORDS = LANG === 'ja' ? {
 	device: 'この端末', files: 'GitHubでファイルを見る', missing: tag => `${tag}にはありません`,
+	older: (now, then) => `この機種の${now}は準備中です。できるまでは${then}になります。`,
 	download: 'ダウンロード', copy: 'コピー', copied: 'コピーしました', selected: '選択しました',
 	qr: tag => `3DS版のQRコード（${tag}）`,
 } : {
 	device: 'This device', files: 'View files on GitHub', missing: tag => `Unavailable in ${tag}`,
+	older: (now, then) => `${now} is still being built for this system. Until it's here, you get ${then}.`,
 	download: 'Download', copy: 'Copy', copied: 'Copied', selected: 'Selected',
 	qr: tag => `QR code of the 3DS title's link, ${tag}`,
 };
@@ -108,12 +110,15 @@ const OWN_TAB = ['android', 'ios'].includes(device);
 		link.dataset.format = link.textContent;
 		link.textContent = WORDS.files;
 	}
+	const ask = async (what) => {
+		const res = await fetch(`https://api.github.com/repos/${repo}${what}`, { headers: { Accept: 'application/vnd.github+json' } });
+		if (!res.ok) throw new Error(res.status);
+		return res.json();
+	};
 	let release;
 	try {
 		// The nightly can lead the release list. It has separate saves and only some platforms.
-		const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-		if (!res.ok) throw new Error(res.status);
-		release = await res.json();
+		release = await ask('/releases/latest');
 		if (!release?.assets?.length) throw new Error('none');
 	} catch (e) {
 		return;
@@ -126,10 +131,22 @@ const OWN_TAB = ['android', 'ios'].includes(device);
 	notes.dataset.umamiEvent = 'outbound';
 	notes.dataset.umamiEventTo = 'release';
 	hint.append(notes, ` · ${date}`);
-	const find = (names) => names.split(' ').map((n) => release.assets.find((x) => x.name === n)).find(Boolean);
-	for (const a of document.querySelectorAll('[data-asset], [data-needs]')) {
-		const asset = find(a.dataset.asset || a.dataset.needs);
+	const find = (from, a) => (a.dataset.asset || a.dataset.needs).split(' ').map((n) => from.assets.find((x) => x.name === n)).find(Boolean);
+	const links = [...document.querySelectorAll('[data-asset], [data-needs]')];
+	// GitHub is often out of Macs, so what only a Mac builds can join a release
+	// hours after it is out. Until then the last release that has it is offered.
+	let earlier = [];
+	if (!links.every((a) => find(release, a))) {
+		try {
+			earlier = (await ask('/releases?per_page=15')).filter((r) => !r.prerelease && !r.draft);
+		} catch (e) { /* the file stays unavailable */ }
+	}
+	const bare = (from) => from.tag_name.replace(/^v/, '');
+	for (const a of links) {
+		const from = find(release, a) ? release : earlier.find((r) => find(r, a));
+		const asset = from && find(from, a);
 		const main = a.classList.contains('get');
+		const then = asset && from !== release ? bare(from) : '';
 		if (!asset) {
 			a.setAttribute('aria-disabled', 'true');
 			a.removeAttribute('href');
@@ -143,10 +160,21 @@ const OWN_TAB = ['android', 'ios'].includes(device);
 		a.dataset.umamiEvent = 'download';
 		if (OWN_TAB) { a.target = '_blank'; a.rel = 'noopener'; }
 		a.dataset.umamiEventFile = asset.name;
-		a.dataset.umamiEventVersion = release.tag_name;
+		a.dataset.umamiEventVersion = from.tag_name;
 		if (asset.digest) a.title = asset.digest;
+		if (then) {
+			// (the version on the link itself, and a line in the system's own entry)
+			if (!main) a.append(LANG === 'ja' ? `（${then}）` : ` (${then})`);
+			const button = a.closest('.builds .entry')?.querySelector('.get');
+			if (button && !button.nextElementSibling?.classList.contains('older')) {
+				const line = document.createElement('span');
+				line.className = 'also older';
+				line.textContent = WORDS.older(bare(release), then);
+				button.after(line);
+			}
+		}
 		if (main) {
-			a.textContent = LANG === 'ja' ? a.dataset.format + 'をダウンロード' : WORDS.download + ' ' + a.dataset.format;
+			a.textContent = (LANG === 'ja' ? a.dataset.format + 'をダウンロード' : WORDS.download + ' ' + a.dataset.format) + (then && ' ' + then);
 			const size = document.createElement('span');
 			size.className = 'size';
 			size.textContent = (asset.size / 1048576).toFixed(1) + ' MB';

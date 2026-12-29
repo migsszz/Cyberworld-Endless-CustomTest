@@ -240,7 +240,9 @@ for (lang, page), p in pages.items():
 
 # A new nightly can be the first item on GitHub's list and lacks most downloads.
 with open(os.path.join(WEB, 'download', 'download.js'), encoding='utf-8') as f:
-    check('/releases/latest`' in f.read(), 'the download links and 3DS QR code use the latest release')
+    script = f.read()
+check("release = await ask('/releases/latest')" in script, 'the download links and 3DS QR code use the latest release')
+check('.filter((r) => !r.prerelease && !r.draft)' in script, 'a file the latest release still lacks comes from an earlier one, never the nightly')
 
 # The title artwork and the link to the current release come from the build.
 for lang, prefix in LANGS.items():
