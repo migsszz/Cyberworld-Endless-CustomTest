@@ -1,4 +1,0 @@
-by: claude-code/claude-opus-5-6
-at: 2026-12-29T15:37:24Z
-* **Creation**: game/shortcuts.md (what a controller's spare buttons do, its screen, the way to a page of the PET, why it stands apart from Controls, with sources).
-* **Update**: GUIDE.md (Shortcuts, and fast forward's and the capsule's buttons set there), game/data-capsule.md (its button set on the Shortcuts screen), design/settings.md (the screen and its stories), engine/stereo.md (Battle tilt leans over in 10 frames), engine/emulation/fast-forward.md (a shortcut's way in batches), devtools/controller.md (the virtual pads' own buttons, the shortcuts' names), devtools/scenarios.md (the Shortcuts screen's state), code/core.md (rows for shortcuts, device_shown and setting_box), code/director.md (shortcut_run's row), code/tests.md (shortcuts.py's row).

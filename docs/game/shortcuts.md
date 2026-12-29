@@ -3,7 +3,7 @@ type: Design
 title: "Shortcuts"
 description: "What the buttons the GBA never had do (`src/core/shortcuts.c`): Options' Shortcuts gives each one fast forward, the Data Capsule, the folder, the SubChips, the NaviCust, Options or Battle tilt. The screen, how a press reaches a page of BN6's PET and comes back, and why it stands apart from Controls."
 tags: [game, pet, ui, controls]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:32:14Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:37:24Z }
 sources:
   - resource: src/core/shortcuts.c
   - resource: src/core/shortcuts_draw.c
