@@ -1,5 +1,6 @@
 # PRs and dev run the server suite through build.py test. On main, server
-# changes also exercise deployments. Release and manual runs add native builds.
+# changes also exercise deployments. Release and manual runs add native builds,
+# all but the Macs' (macs.yml).
 name: Server
 
 on:
@@ -52,3 +53,8 @@ jobs:
     # A reusable workflow sees its caller's event, including a version tag push.
     if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
     uses: ./.github/workflows/server-native.yml
+    with:
+      systems: |
+        [{"runner": "ubuntu-22.04", "architecture": "x64", "target": "linux-x86_64"},
+         {"runner": "ubuntu-22.04-arm", "architecture": "arm64", "target": "linux-arm64"},
+         {"runner": "windows-2022", "architecture": "x64", "target": "windows-x64"}]

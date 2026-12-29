@@ -102,14 +102,15 @@ first start), or into the app's Documents
 The console (`--console-pty`) shows each look: `ROM look in ROMs: 2 .gba,
 kept 3, ...` (bit 1 BN6's, bit 2 BN5's) and the game's `BN5 found: ...`.
 
-CI's `ios` job builds both, checks the IPA (arm64, iOS 14, only iOS's own
+The `ios` job of `macs.yml` builds both, checks the IPA (arm64, iOS 14, only iOS's own
 frameworks, the bundle signed) and starts the Simulator's app, which must
 reach its ROMs screen; its screenshot is in the job's artifact.
 
 ## The AltStore source
 
 `tools/altstore_source.py` writes `altstore-source.json` for a release
-(the release workflow attaches it beside the IPA): the app's bundle
+(a release carries the last one's until its own IPA is built and added,
+[The Macs](../docs/code/platforms.md#the-macs)): the app's bundle
 identifier, version and build, which AltStore checks against the IPA it
 downloads, its size, its date and no entitlements or privacy prompts,
 which AltStore checks too.

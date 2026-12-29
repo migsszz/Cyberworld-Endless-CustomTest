@@ -923,7 +923,7 @@ See [online play](../docs/online/overview.md) and
 
 ## Release packaging
 
-The release workflow builds six ROM-free server archives beside the game:
+The release workflows build six ROM-free server archives beside the game:
 
 | Archive | Runs with |
 | --- | --- |
@@ -968,10 +968,12 @@ fails before publication. Protocol/moderation tests run on every matrix OS.
 On `main`, changes to the server, shared protocol, deployments or server
 workflows run Server's Linux checks for Python 3.11, the zipapp process
 and the Coolify and self-hosted deployments. A version tag at the tip of
-`main` starts Release, which runs those checks and all five native builds
-(`.github/workflows/server-native.yml`). Running Server on demand does
-the same. Ready pull requests and pushes to `dev` exercise the server
-suite through `build.py test`.
+`main` starts Release, which runs those checks and the native builds for
+Linux and Windows (`.github/workflows/server-native.yml`). Running Server on
+demand does the same. The two Mac archives join the release once GitHub has
+had a Mac free to build them ([The Macs](../docs/code/platforms.md#the-macs)).
+Ready pull requests and pushes to `dev` exercise the server suite through
+`build.py test`.
 
 Source zipapp entries have fixed ordering, times and permissions; native
 builds also fix the hash seed and build timestamp. Hosted runner images

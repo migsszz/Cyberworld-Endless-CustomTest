@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The AltStore source of a release: the JSON that AltStore and SideStore
 read to install the iPhone and iPad app and to offer its updates
-(https://faq.altstore.io/developers/make-a-source). The release workflow
-attaches it to each release beside the IPA, so the source's address,
+(https://faq.altstore.io/developers/make-a-source). Each release has it, the
+last one's until its own IPA is built and added (tools/release_macs.py), so
+the source's address,
 
     https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/releases/latest/download/altstore-source.json
 
-always serves the newest one. AltStore checks the IPA it downloads against
+always serves the newest app there is. AltStore checks the IPA it downloads against
 it: the bundle identifier, the version (CFBundleShortVersionString) and the
 build (CFBundleVersion), which build.py ios writes from the tag, and the
 entitlements and privacy keys, of which the app has none.
@@ -77,6 +78,15 @@ def source(tag, size, date):
     }
 
 
+def release_of(made):
+    """The release whose IPA a source names (vX.Y.Z)"""
+    return 'v' + made['apps'][0]['versions'][0]['version']
+
+
+def today():
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
 def main():
     if '-h' in sys.argv[1:] or '--help' in sys.argv[1:]:   # the usage, and no source written
         print(__doc__)
@@ -84,8 +94,7 @@ def main():
     if len(sys.argv) != 3:
         sys.exit('usage: altstore_source.py vX.Y.Z path/to/cyberworld-endless.ipa')
     tag, ipa = sys.argv[1], sys.argv[2]
-    date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    json.dump(source(tag, os.path.getsize(ipa), date), sys.stdout, indent=2)
+    json.dump(source(tag, os.path.getsize(ipa), today()), sys.stdout, indent=2)
     sys.stdout.write('\n')
 
 

@@ -128,7 +128,7 @@ files, and the release carries it beside them, so
     https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/releases/latest/download/update.json
 
 is always the newest release's. It holds the version and, under a key
-per file (`appimage`, `deb`, `windows-setup`, `macos`, `android`, `switch`,
+per file (`appimage`, `deb`, `windows-setup`, `android`, `switch`,
 `3ds-3dsx` and the rest), the file's address at the release's tag, its
 size and its SHA-256. A release's address is GitHub's download redirect,
 not its API, which limits a machine to 60 calls an hour.
@@ -425,6 +425,8 @@ Researched on 14 November 2026 for the owner; each a change of its own.
   `hdiutil`); a file the app downloads carries no quarantine, so only the
   first install meets Gatekeeper (to be confirmed on a Mac). Sparkle 2
   is the heavier alternative; Homebrew no longer serves unsigned casks.
+  The Mac's file joins a release [after](../code/platforms.md#the-macs)
+  `update.json` is written, so `tools/release_macs.py` would add its key.
 - **The 3DS's CIA and the Vita's VPK**: an installed title cannot replace
   its own files. The CIA through the AM service (FBI's way), the VPK
   through the system's promoter (VitaDB Downloader's way), each a device

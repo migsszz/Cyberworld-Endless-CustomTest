@@ -83,5 +83,5 @@ media, `merge` for conflicts and cleanup, `multi` for several PRs. Bring in
 dev only for a conflict or dependency. Resolve review threads, finish local
 checks, then merge the ready PR at its pushed SHA and delete the branch.
 CI is advisory. Do not wait on Actions or dispatch builds for merge. Full
-checks and platform builds must pass before publication. Hand off the change
-and what ran.
+checks and platform builds must pass before publication, but nothing waits
+for a Mac (docs/code/platforms.md, The Macs). Hand off the change and what ran.
