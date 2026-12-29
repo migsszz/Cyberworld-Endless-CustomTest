@@ -1,3 +1,0 @@
-by: claude-code/claude-opus-5-6
-at: 2026-12-29T19:58:58Z
-* **Update**: project/itch.md (which of the devlog form's two Upload image buttons is the cover's).
