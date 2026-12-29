@@ -123,7 +123,7 @@ bool director_on_map(void) { return D.active && on_map(); }
 
 bool director_field_walk(void) { return emu_ready() && on_map(); }
 
-void director_stop(void) { assist_run_stop(); crosstalk_stop(); leave_forget(); leave_light(false); D.active = false; }
+void director_stop(void) { emu_battle_unwatch(); assist_run_stop(); crosstalk_stop(); leave_forget(); leave_light(false); D.active = false; }
 
 /* A Yes in a layer's choice: a challenge battle, or into a side layer. */
 static bool act_on_choices(void) {

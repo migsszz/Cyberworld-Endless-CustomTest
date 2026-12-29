@@ -1,0 +1,4 @@
+{
+  "date": "2026-12-30",
+  "what": "Decoded Gregar's Collect reward path inside BN6_REWARD_PICK (0x080AC180): kind-mask test at 0x080AC29A, half-row scans at 0x080AC212 and 0x080AC24A, plain pick at 0x080AC1BC, and NO DATA exit at 0x080AC274. Hooked wide-chip recognition and plain-pick fallback in xchips_wide.c so Collect never drops NO DATA in solo or crew battles."
+}
