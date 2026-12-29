@@ -9,7 +9,7 @@
 #include <stdbool.h>
 
 /* A line's kind: the Display page's (Fullscreen, Scale, Smooth motion, and
- * the GBA's screen's Colour correction, Frame blending, LCD 3x, depth,
+ * the GBA's screen's Colour correction, Frame blending, LCD 3x and 2nd screen filter, depth,
  * Battle tilt, Chip select and Jack-in, where available: display.h), the Audio page's (Music and Effects,
  * sound_heard.h; Output and Sound, sound_filter.h; BN5 music where its GBA
  * version is there too, bn5_gba.h; Vibration and Trigger effects where the
@@ -19,7 +19,7 @@
  * for them, Discord on the desktops (discord.h), and in a run Return to
  * title, last: game.h's emu_to_title) */
 enum { LINE_CONTROLS, LINE_STATS, LINE_UPDATE, LINE_FULLSCREEN, LINE_SCALE, LINE_SMOOTH, LINE_SOUND, LINE_MUSIC, LINE_EFFECTS, LINE_FAST,
-	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS };
+	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS };
 #define LINES_MAX 14
 
 /* A line whose value Left, Right, A or a tap turns, and keeps at once */

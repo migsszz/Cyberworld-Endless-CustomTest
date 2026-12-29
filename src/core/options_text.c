@@ -77,6 +77,10 @@ static const char *const words[] = {
 	"LCD 3x",   /* OW_LCD3X */
 	"Each pixel striped red, green, blue",   /* OW_LCD3X_ON_NOTE */
 	"Plain pixels, no stripes or lines",   /* OW_LCD3X_OFF_NOTE */
+	"2nd screen filter",   /* OW_FILTER */
+	"Colours and LCD 3x there too",   /* OW_FILTER_ON_NOTE */
+	"The same colours there too",   /* OW_FILTER_COLOUR_NOTE */
+	"The second screen's own colours",   /* OW_FILTER_OFF_NOTE */
 	"Depth lighting",   /* OW_VOXEL */
 	"Sun, shadows and depth on the world",   /* OW_VOXEL_ON_NOTE */
 	"The world as BN6 draws it",   /* OW_VOXEL_OFF_NOTE */
@@ -298,6 +302,13 @@ const char *options_lcd3x_note(void) {
 		"# screen's own pixels: each of the game's pixels striped red, green and\n"
 		"# blue, a dark line through each row, the picture darker for it. Not on\n"
 		"# the 3DS. Options' Display changes it too.\n";
+}
+
+const char *options_filter_note(void) {
+	return "\n# second_screen_filter: on puts colour_correction and lcd3x, as they are\n"
+		"# set above, on the second screen too, where there is one (the 3DS's\n"
+		"# lower screen: colour_correction); off leaves it its own colours.\n"
+		"# Options' Display changes it too.\n";
 }
 
 const char *options_jack_note(void) {

@@ -8,6 +8,7 @@ on the other."""
 # (settings: a headless start reads the data folder's settings.ini, as a player's start does)
 TITLE = '--scene title --dev settings'
 TWO = TITLE + ' --second-size 413x360'   # a second screen beside the game's, an AYN Thor's
+KEPT = 'CYBERWORLD_SECOND_KEPT=1 '       # ... drawn at its pace into memory it keeps, as the 3DS's is, and its look told (secondlook)
 PAGES = ('display', 'audio', 'game')
 
 
@@ -77,6 +78,30 @@ MANY = {
     'chips-asks-for-a-second-screen': dict(START=TITLE, STEPS=[
         *line('display', 'tilt'), ('do', 'press DOWN; wait 6'), ('expect', 'line=jackin'),
         ('restart', TWO), *line('display', 'tilt'), ('do', 'press DOWN; wait 6'), ('expect', 'line=chips'),
+    ]),
+    # ... and 2nd screen filter, Colour correction and LCD 3x on it too: the same three
+    'filter-kept': dict(START=TWO, STEPS=kept('display', 'second', 'Off', 'press A', 'On', TWO)),
+    'filter-reset': dict(START=TWO, STEPS=[
+        *line('display', 'second'), ('do', 'press RIGHT; wait 6'), ('expect', 'value=On'),
+        ('do', 'press START; wait 6; press LEFT; wait 6; press A; wait 6'), ('expect', 'value=Off'),
+    ]),
+    'filter-asks-for-a-second-screen': dict(START=TITLE, STEPS=[
+        *line('display', 'lcd3x'), ('do', 'press DOWN; wait 6'), ('expect', 'line=depth'),
+        ('restart', TWO), *line('display', 'lcd3x'), ('do', 'press DOWN; wait 6'), ('expect', 'line=second'),
+    ]),
+    # ... what those lines are set to shows on the second screen with the filter on alone, and at once, the title held under Options
+    'filter-follows': dict(START=KEPT + TWO, STEPS=[
+        *line('display', 'colour'), ('do', 'press RIGHT; wait 6'), ('expect', 'value=GBA'), ('expect', 'secondlook=off'),
+        *line('display', 'second'), ('do', 'press A; wait 3'), ('expect', 'secondlook=gba'), ('expect', 'secondlook!~lcd3x'),
+        *line('display', 'lcd3x'), ('do', 'press A; wait 3'), ('expect', 'secondlook~gba lcd3x'),
+        *line('display', 'colour'), ('do', 'press RIGHT; wait 3'), ('expect', 'secondlook~vba lcd3x'),
+        *line('display', 'second'), ('do', 'press A; wait 3'), ('expect', 'secondlook=off'), ('expect', 'secondlook!~lcd3x'),
+    ]),
+    # ... and in a run, from the PET's Options: the PET's own panel under it, then the map's
+    'filter-in-a-run': dict(START=KEPT + 'pet/options --dev settings --second-size 320x240', STEPS=[
+        ('repeat', 'press DOWN; wait 6', 'line=colour', 8), ('do', 'press RIGHT; wait 6'), ('expect', 'value=GBA'),
+        ('repeat', 'press DOWN; wait 6', 'line=second', 8), ('expect', 'secondlook=off'), ('do', 'press A; wait 3'), ('expect', 'secondlook=gba'),
+        ('do', 'press B; wait 40'), ('expect', 'screen=pet'), ('do', 'press B; wait 90'), ('expect', 'secondlook=gba'),
     ]),
     # the levels stop at their ends by Left and Right: no leap from silence to the loudest
     'levels-stop-at-their-ends': dict(START=TITLE, STEPS=[

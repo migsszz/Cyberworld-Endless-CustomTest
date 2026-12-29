@@ -125,9 +125,11 @@ void gba_layers_rows(const GbaVideo *v, GbaLayers *out, int from, int to);
  * changed: docs/engine/emulation/redraw.md.) */
 typedef struct { GbaVideo v; const uint8_t *map; unsigned bg; int w, h; } GbaPiece;
 #define GBA_PIECE_BANDS 20   /* ... in bands of eight rows, a bit each */
-/* ... its `bands` in RGBA8888 (gfx_draw_into's), `stride` pixels a row,
- * each pixel `scale` times as large; `ground` where neither shows */
-void gba_piece_draw(const GbaPiece *p, uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale);
+/* ... its colours in RGBA8888 (gfx_draw_into's), the backgrounds' and the sprites' */
+void gba_piece_colours(const GbaPiece *p, uint32_t pal[512]);
+/* ... its `bands` in them, `stride` pixels a row, each pixel `scale` times
+ * as large; `ground` where neither shows */
+void gba_piece_draw(const GbaPiece *p, const uint32_t pal[512], uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale);
 /* A number for each band mixed of all it is made of: where it is the last
  * one's, so are the band's pixels */
 void gba_piece_sums(const GbaPiece *p, uint32_t sum[GBA_PIECE_BANDS]);

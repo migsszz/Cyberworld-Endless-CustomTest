@@ -93,7 +93,7 @@ static bool game_frame(void) {
 	if (game_on) launcher_share_frame();
 	bool over = options_shown() || touch_paused();
 	bool beside = options_question_only() && !touch_paused() && others_play_on();
-	if (options_shown()) options_update();
+	if (options_shown()) { options_update(); platform_second_screen_held(); }
 	else if (current && current->update && !touch_paused()) current->update();
 	if (beside && current && current->update) update_unpressed();
 	else if (over && current && current->held) current->held();

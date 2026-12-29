@@ -1,15 +1,28 @@
 /* What gfx.c shares with its text (gfx_text.c): the memory a screen is
- * drawn into, and the textures let go where their colours changed. */
+ * drawn into with the colours it takes, and the textures let go where their
+ * colours changed. */
 #ifndef CW_GFX_RAW_H
 #define CW_GFX_RAW_H
 
+#include <SDL.h>
+#include <stdbool.h>
 #include <stdint.h>
+
+#include "lcd_frame.h"
 
 /* gfx_draw_into's: RGBA8888 pixels, `stride` of them a row; px NULL, the
  * renderer draws. What is drawn is `mul` times as large about (mx, my)
- * (gfx_magnify) */
-typedef struct { uint32_t *px; int w, h, stride, mul, mx, my; } GfxRaw;
+ * (gfx_magnify), its colours Colour correction's with `lcd` (gfx_memory_lcd) */
+typedef struct { uint32_t *px; int w, h, stride, mul, mx, my; bool lcd; } GfxRaw;
 extern GfxRaw gfx_raw;
+
+/* an ARGB8888 colour as that memory takes it, its alpha kept */
+static inline uint32_t gfx_raw_argb(uint32_t c) { return gfx_raw.lcd ? lcd_correct_argb(c) : c; }
+static inline SDL_Color gfx_raw_colour(SDL_Color c) {
+	if (!gfx_raw.lcd) return c;
+	uint32_t k = lcd_correct_argb((uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b);
+	return (SDL_Color){ (Uint8)(k >> 16), (Uint8)(k >> 8), (Uint8)k, c.a };
+}
 
 /* where (x, y) falls as magnified */
 static inline void gfx_raw_place(int *x, int *y) {

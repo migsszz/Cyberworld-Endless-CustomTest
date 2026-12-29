@@ -2,7 +2,8 @@
  * the picture is scaled (screen = auto, whole, fill or stretch), the
  * window or the whole screen (fullscreen, the desktops), smooth motion
  * (smooth_motion) and the GBA's screen (colour_correction,
- * interframe_blending, lcd3x: issue #265), each where the system has it.
+ * interframe_blending, lcd3x: issue #265; second_screen_filter), each where
+ * the system has it.
  * A change applies at once and is kept in settings.ini; the browser
  * player's menu is told (its Smooth motion button), as it tells the game. */
 #ifndef CW_DISPLAY_H
@@ -33,8 +34,8 @@ DisplayScale display_scale_read(const char *word);
 bool display_setting(const char *key, const char *val);
 /* A command line's --colour-correction off|gba|vba|nds|psp,
  * --interframe-blending off|simple|smart|lcd_ghosting|lcd_ghosting_fast,
- * --lcd3x on|off or --chip-select main|second: set, over settings.ini's
- * line; true where `flag` was one */
+ * --lcd3x on|off, --second-filter on|off or --chip-select main|second: set,
+ * over settings.ini's line; true where `flag` was one */
 bool display_arg(const char *flag, const char *val);
 
 /* What this system offers: the scale (all but the browser's page, which
@@ -45,6 +46,8 @@ bool display_has_window(void);
 bool display_has_smooth(void);
 /* ... and lcd3x (all but the 3DS, whose picture its own GPU shows) */
 bool display_has_lcd3x(void);
+/* ... and a second screen for the two to be on */
+bool display_has_second(void);
 
 /* Depth lighting (docs/engine/voxel.md; settings.ini's depth_lighting,
  * --depth-lighting on|off|debug over it): off as it comes, and not on the
@@ -99,10 +102,16 @@ void display_smooth_keep(bool on, bool tell_page);
 /* The GBA's screen's, set and kept (docs/engine/lcd.md): the colour and
  * the blending `dir` from the one in use, in LcdColour's and mGBA's order */
 LcdColour display_colour_next(int dir);
+/* (settings.ini's word for it) */
+const char *display_colour_word(LcdColour c);
 void display_colour_keep(LcdColour c);
 LcdBlend display_blend_next(int dir);
 void display_blend_keep(LcdBlend b);
 void display_lcd3x_keep(bool on);
+/* ... and Options' 2nd screen filter, off as it comes: whether the second
+ * screen takes them too, as far as it can (lcd_second.h) */
+bool display_second_filter(void);
+void display_second_keep(bool on);
 
 /* settings.ini's fullscreen in the data folder, for the window the start
  * opens: 1 on, 0 off, -1 none kept */

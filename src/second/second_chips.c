@@ -109,8 +109,12 @@ void second_chips_draw(int w, int h, bool stands, bool same) {
 	int stride;
 	uint32_t *px = gfx_memory(&l.window, &stride), now[GBA_PIECE_BANDS];
 	if (!px || !window_piece(&p)) return;
-	uint32_t moved = window_moved(&p, now);
+	uint32_t moved = window_moved(&p, now), pal[513];
 	const SDL_Color c = PET_NAVY;
-	gba_piece_draw(&p, stands ? moved : ~0u, (uint32_t)c.r << 24 | (uint32_t)c.g << 16 | (uint32_t)c.b << 8 | 255u, px, stride, l.scale);
+	/* (BN6's colours and the ground's, as all else drawn here takes them) */
+	gba_piece_colours(&p, pal);
+	pal[512] = (uint32_t)c.r << 24 | (uint32_t)c.g << 16 | (uint32_t)c.b << 8 | 255u;
+	gfx_memory_colours(pal, 513);
+	gba_piece_draw(&p, pal, stands ? moved : ~0u, pal[512], px, stride, l.scale);
 	SDL_memcpy(drawn_of, now, sizeof drawn_of);
 }

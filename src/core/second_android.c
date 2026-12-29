@@ -1,8 +1,9 @@
 /* second_android.h. The game draws the second screen into `pixels` and
  * turns them into Android's order; GameActivity.secondFrame then has Java's
- * main thread copy them into a Bitmap (SecondScreen.java). The next picture
- * waits for that copy (nativeCopied), so none is drawn over while Java
- * reads it, and no picture allocates anything. */
+ * main thread copy them into a Bitmap (SecondScreen.java), with LCD 3x over
+ * it or not (platform_second_screen_look). The next picture waits for that
+ * copy (nativeCopied), so none is drawn over while Java reads it, and no
+ * picture allocates anything. */
 #include "second_android.h"
 
 #ifdef __ANDROID__
@@ -22,7 +23,7 @@ static int drawn_w, drawn_h;
 static bool dark = true;       /* what Java shows (or will, once its queue runs) is black */
 static int said;               /* the display last logged */
 
-/* GameActivity.secondFrame(w, h) for the picture drawn, or secondDark(),
+/* GameActivity.secondFrame(w, h, lcd3x) for the picture drawn, or secondDark(),
  * on the game's thread (SDL's, with its own JNIEnv); false once Java lacks
  * them or one threw, after which neither is called again */
 static bool tell_java(bool picture) {
@@ -36,12 +37,14 @@ static bool tell_java(bool picture) {
 	}
 	if (!frame) {
 		jclass cls = (*env)->GetObjectClass(env, activity);
-		frame = (*env)->GetMethodID(env, cls, "secondFrame", "(II)V");
+		frame = (*env)->GetMethodID(env, cls, "secondFrame", "(IIZ)V");
 		if (frame) blank = (*env)->GetMethodID(env, cls, "secondDark", "()V");
 		(*env)->DeleteLocalRef(env, cls);
 	}
 	if (frame && blank) {
-		if (picture) (*env)->CallVoidMethod(env, activity, frame, (jint)drawn_w, (jint)drawn_h);
+		bool lcd3x;
+		(void)platform_second_screen_look(&lcd3x);
+		if (picture) (*env)->CallVoidMethod(env, activity, frame, (jint)drawn_w, (jint)drawn_h, (jboolean)(lcd3x ? JNI_TRUE : JNI_FALSE));
 		else (*env)->CallVoidMethod(env, activity, blank);
 	}
 	bool ok = frame && blank && !(*env)->ExceptionCheck(env);
@@ -103,7 +106,8 @@ static bool unpack(int t, int *x, int *y, int *w, int *h) {
 bool second_android_tap(int *x, int *y, int *w, int *h) { return unpack(SDL_AtomicSet(&tapped, 0), x, y, w, h); }
 bool second_android_finger(int *x, int *y, int *w, int *h) { return unpack(SDL_AtomicGet(&finger), x, y, w, h); }
 
-/* Java's side (SecondScreen's natives), on its main thread. */
+/* Java's side (SecondScreen's natives, but for LCD 3x's stripes, which are
+ * lcd_second.c's), on its main thread. */
 JNIEXPORT jobject JNICALL Java_io_github_saschb2b_cyberworldendless_SecondScreen_nativePixels(JNIEnv *env, jclass cls);
 JNIEXPORT void JNICALL Java_io_github_saschb2b_cyberworldendless_SecondScreen_nativeDisplay(JNIEnv *env, jclass cls, jint w, jint h);
 JNIEXPORT void JNICALL Java_io_github_saschb2b_cyberworldendless_SecondScreen_nativeCopied(JNIEnv *env, jclass cls);

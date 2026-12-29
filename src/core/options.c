@@ -49,6 +49,7 @@ int options_lines(int kinds[LINES_MAX]) {
 		kinds[n++] = LINE_COLOUR;
 		kinds[n++] = LINE_BLEND;
 		if (display_has_lcd3x()) kinds[n++] = LINE_LCD3X;
+		if (display_has_second()) kinds[n++] = LINE_SECOND;
 		if (display_has_voxel() || display_has_stereo()) kinds[n++] = LINE_VOXEL;
 		if (display_has_tilt()) kinds[n++] = LINE_TILT;
 		if (display_has_chips_below()) kinds[n++] = LINE_CHIPS;
@@ -316,6 +317,7 @@ static void turn(int kind, int dir) {
 	case LINE_COLOUR: display_colour_keep(display_colour_next(dir)); break;
 	case LINE_BLEND: display_blend_keep(display_blend_next(dir)); break;
 	case LINE_LCD3X: display_lcd3x_keep(!lcd_grid()); break;
+	case LINE_SECOND: display_second_keep(!display_second_filter()); break;
 	case LINE_VOXEL: display_voxel_keep(!display_voxel() && !display_stereo()); break;
 	case LINE_TILT: display_tilt_keep(!display_tilt()); break;
 	case LINE_CHIPS: display_chips_below_keep(!display_chips_below()); break;
@@ -338,6 +340,7 @@ static void display_defaults(void) {
 	display_colour_keep(LCD_COLOUR_OFF);
 	display_blend_keep(LCD_BLEND_OFF);
 	if (display_has_lcd3x() && lcd_grid()) display_lcd3x_keep(false);
+	if (display_has_second() && display_second_filter()) display_second_keep(false);
 	if ((display_voxel() || display_stereo()) != display_depth_default()) display_voxel_keep(display_depth_default());
 	if (display_tilt()) display_tilt_keep(false);
 	if (display_chips_below()) display_chips_below_keep(false);
