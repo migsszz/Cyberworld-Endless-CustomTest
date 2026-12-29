@@ -6,6 +6,7 @@
 
 #include <string.h>
 
+#include "assist.h"
 #include "bn4_battle.h"
 #include "bn6.h"
 #include "bn6_expression.h"
@@ -48,7 +49,7 @@ static bool playing(const GutsQuake *g, int time) { return g->on && !g->over && 
 static int shake(const GutsQuake *g, int time) {
 	int bam = since(time, QUAKE_BAM), crash = since(time, QUAKE_CRASH);
 	int power = bam >= 0 && bam < 20 ? 2 - bam / 10 : crash >= 0 && crash < 8;
-	return !playing(g, time) ? 0 : time / QUAKE_FRAME / 2 % 2 ? power : -power;
+	return !playing(g, time) || assist_still() ? 0 : time / QUAKE_FRAME / 2 % 2 ? power : -power;
 }
 
 static void glow(int x, int y, SDL_Color c) {

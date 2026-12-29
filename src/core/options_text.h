@@ -64,6 +64,7 @@ typedef enum {
 	OW_NONE_DOES, OW_FAST_DOES, OW_CAPSULE_DOES, OW_FOLDER_DOES, OW_SUBCHIP_DOES, OW_NAVICUST_DOES, OW_OPTIONS_DOES, OW_TILT_DOES,
 	OW_NO_SPARE, OW_NO_PAD, OW_FIND_BUTTON, OW_FIND_KEY,   /* ... no button left over; right of its tabs */
 	OW_ASK_SHORTCUTS,   /* ... START's question, for the tab shown */
+	OW_ACCESS, OW_ACCESSIBILITY, OW_ASK_ACCESS,   /* the Accessibility page (options_assist_text.h): its tab, its band, START's question */
 	OW_COUNT
 } OptionsWord;
 const char *options_word(OptionsWord w);

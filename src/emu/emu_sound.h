@@ -15,12 +15,20 @@ void emu_sound_put(const int16_t *frames, int n);
 /* A step that adds to each frame's sound heard of BN6's own core before it
  * goes into the ring (fast forward's music, music_fast.c: the engine's
  * MP2K playing the game's song at the GBA's pace, in step with the
- * effects); NULL none. On the core's thread where it has one. */
-void emu_sound_mixer(void (*mix)(int16_t *frames, int n));
+ * effects), `n` stereo frames of it, `gba` to a frame of the GBA's (fewer
+ * than `n` in a slower game, below); NULL none. On the core's thread where
+ * it has one. */
+void emu_sound_mixer(void (*mix)(int16_t *frames, int n, int gba));
 /* `n` stereo frames of a frame of BN6's own core into the ring (emu.c's,
  * emu_gpsp.c's): joined to other sound (below), that step run on them, and
  * made longer after a hole by what the ring lacks (audio_pace.h) */
 void emu_sound_heard(int16_t *frames, int n);
+/* The game at `percent` of the GBA's pace from its next frame on (50 to
+ * 100: a fight at the player's, fast_forward_game.c): each frame is heard
+ * as much longer, at its own pitch, and what the step above adds runs on
+ * over it at the GBA's pace. `room`: now or later an update may pass
+ * without a frame of the game's, so the ring holds more (AUDIO_ROOM_SLOW). */
+void emu_sound_slow(int percent, bool room);
 /* The core stands still on purpose from `on` till it is off again, and
  * frames run at once fill the ring after it (director_leave.c): what the
  * device reads meanwhile is no hole, for the ring or the frame log */

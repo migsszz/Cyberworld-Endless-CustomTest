@@ -12,6 +12,7 @@
  * screen. */
 #include <string.h>
 
+#include "assist.h"
 #include "backdrop.h"
 #include "chatbox.h"
 #include "game.h"
@@ -132,14 +133,15 @@ static void draw(void) {
 	SDL_Rect dst = { x0, y0, CORE_W, CORE_H };
 	SDL_RenderCopy(P.renderer, S.tex, NULL, &dst);
 	int fade = 0;
-	SDL_Color to = BLACK;
+	/* (through black where the player has flashes soft) */
+	SDL_Color to = BLACK, white = assist_soft() ? BLACK : WHITE;
 	if (S.notice) {
 		side_draw(x0, y0);
 		chat_draw(x0, y0);
-		if (S.t < NOTE_FADE) { fade = 16 - S.t * 16 / NOTE_FADE; to = WHITE; }
+		if (S.t < NOTE_FADE) { fade = 16 - S.t * 16 / NOTE_FADE; to = white; }
 		else if (S.t > NOTE_END - NOTE_FADE) fade = (S.t - (NOTE_END - NOTE_FADE)) * 16 / NOTE_FADE;
 	} else if (S.t < INTRO_LOGO_IN) fade = 16 - S.t * 16 / INTRO_LOGO_IN;
-	else if (S.t > INTRO_LOGO_END - INTRO_LOGO_OUT) { fade = (S.t - (INTRO_LOGO_END - INTRO_LOGO_OUT)) * 16 / INTRO_LOGO_OUT; to = WHITE; }
+	else if (S.t > INTRO_LOGO_END - INTRO_LOGO_OUT) { fade = (S.t - (INTRO_LOGO_END - INTRO_LOGO_OUT)) * 16 / INTRO_LOGO_OUT; to = white; }
 	if (fade) { P.fx_fade = fade; P.fx_fade_color = to; }
 }
 

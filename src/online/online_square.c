@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
 #include "bn6.h"
 #include "bn6_fields.h"
 #include "bytes.h"
@@ -294,8 +295,11 @@ bool online_square_build(uint32_t seed, uint32_t player_id) {
 	/* Face the plinth. Start a step out so the automatic walk
 	 * finishes on the chosen panel, clear of the pedestal. */
 	emu_warp(group, number, x + (face == 5 ? ARRIVE_STEP : 0), y + (face == 7 ? ARRIVE_STEP : 0), face);
+	assist_rest(ASSIST_REST_SQUARE, true);
 	return true;
 }
+
+void online_square_leave(void) { assist_rest(ASSIST_REST_SQUARE, false); }
 
 bool online_square_arrived(void) {
 	return emu_read8(emu_read32(BN6_TOOLKIT)) == BN6_MODE_GAME &&

@@ -9,7 +9,7 @@
 #define PACE_MAX  0.03         /* and at most */
 
 #define FEW  48                /* a millisecond: not worth a join */
-#define JOIN 240               /* the crossfade, 5 ms at 48 kHz */
+#define FEW_SLOW 240           /* ... nor this, where the game is slow and the next frame can have it */
 #define LOOK 120               /* how far from what is asked for the best place is looked for */
 
 double audio_pace(AudioPace *p, int fill, int target) {
@@ -34,30 +34,47 @@ int audio_pace_lacks(AudioPace *p, bool hole, int lost, int fill, int n, int tar
 	return p->lacks;
 }
 
-/* How unlike the crossfade's samples at `a` and at `b` are */
-static int64_t unlike(const int16_t *a, const int16_t *b) {
+int audio_pace_owes(AudioPace *p, int n, int percent) {
+	p->owed += n * (100 - percent) / percent;
+	/* (the last of it, at the GBA's pace again) */
+	if (percent == 100 && p->owed < FEW) p->owed = 0;
+	return p->owed >= (percent < 100 ? FEW_SLOW : FEW) ? p->owed : 0;
+}
+
+void audio_pace_gave(AudioPace *p, int got) {
+	int slow = p->lacks <= 0 || got < p->owed ? got : p->owed;
+	p->owed -= slow;
+	p->lacks -= got - slow;
+}
+
+/* How unlike the crossfade's `join` samples at `a` and at `b` are */
+static int64_t unlike(const int16_t *a, const int16_t *b, int join) {
 	int64_t sum = 0;
-	for (int i = 0; i < JOIN * 2; i += 8) {
+	for (int i = 0; i < join * 2; i += 8) {
 		int64_t d = a[i] + a[i + 1] - b[i] - b[i + 1];
 		sum += d * d;
 	}
 	return sum;
 }
 
-int audio_longer(int16_t *out, const int16_t *in, int n, int more) {
+int audio_longer(int16_t *out, const int16_t *in, int n, int more, int join) {
 	memcpy(out, in, (size_t)n * 4);
-	const int join = n - JOIN;   /* (where the crossfade begins, and the most there is to hear again) */
-	if (more > join) more = join;
+	const int at = n - join;   /* (where the crossfade begins, and the most there is to hear again) */
+	if (more > at) more = at;
 	int best = 0;
 	int64_t least = 0;
-	for (int m = more - LOOK > FEW ? more - LOOK : FEW; m <= more + LOOK && m <= join; m += 2) {
-		int64_t u = unlike(in + join * 2, in + (join - m) * 2);
-		if (!best || u < least) { best = m; least = u; }
-	}
+	/* (from what is asked outwards: as good a place further off is not taken, in silence each is) */
+	for (int off = 0; off <= LOOK; off += 2)
+		for (int side = -1; side <= 1; side += 2) {
+			int m = more + side * off;
+			if (m < FEW || m > at) continue;
+			int64_t u = unlike(in + at * 2, in + (at - m) * 2, join);
+			if (!best || u < least) { best = m; least = u; }
+		}
 	if (!best) return n;
-	for (int i = 0; i < JOIN; ++i)
+	for (int i = 0; i < join; ++i)
 		for (int ch = 0; ch < 2; ++ch)
-			out[(join + i) * 2 + ch] = (int16_t)((in[(join + i) * 2 + ch] * (JOIN - i) + in[(join - best + i) * 2 + ch] * i) / JOIN);
+			out[(at + i) * 2 + ch] = (int16_t)((in[(at + i) * 2 + ch] * (join - i) + in[(at - best + i) * 2 + ch] * i) / join);
 	memcpy(out + n * 2, in + (n - best) * 2, (size_t)best * 4);
 	return n + best;
 }

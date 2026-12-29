@@ -396,6 +396,17 @@ bool meta_beast_open(void) { return (profile.beast & BEAST_OPEN) || beast_earned
 
 int meta_helpers_shown(void) { return meta_beast_open() ? HELPERS : HELPER_BEAST; }
 
+int meta_helper_names(char *out, size_t n, const char *between) {
+	int count = 0;
+	out[0] = 0;
+	for (int h = 0; h <= HELPERS; ++h) {
+		if (!(run.helpers & (h < HELPERS ? 1 << h : HELP_ASSIST))) continue;
+		size_t at = strlen(out);
+		snprintf(out + at, n - at, "%s%s", count++ ? between : "", h < HELPERS ? meta_helper(h)->name : "Assist");
+	}
+	return count;
+}
+
 
 #define ENDLESS_OPENED "the endless net"
 static const char *said[6];

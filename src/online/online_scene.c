@@ -80,6 +80,7 @@ void online_scene_end(void) {
 	square_arena_end();
 	square_watch_end();
 	if (trace) { fclose(trace); trace = NULL; }
+	online_square_leave();
 	built = arrived = false;
 }
 

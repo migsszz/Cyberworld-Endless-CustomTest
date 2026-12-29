@@ -33,6 +33,7 @@ static int kept_page, kept_at[PAGE_COUNT];
 
 int options_lines(int kinds[LINES_MAX]) {
 	int n = 0;
+	if (O.page == PAGE_ACCESS) return options_assist_lines(kinds);
 	if (O.page == PAGE_AUDIO) {
 		kinds[n++] = LINE_MUSIC;
 		kinds[n++] = LINE_EFFECTS;
@@ -149,7 +150,7 @@ bool options_shown(void) { return upper_shown() || own_shown(); }
 
 /* The screen shown, in a word, for a headless run's state (screen_name.c): NULL where none */
 const char *options_screen(void) {
-	static const char *const pages[PAGE_COUNT] = { "options-display", "options-audio", "options-game" };
+	static const char *const pages[PAGE_COUNT] = { "options-display", "options-audio", "options-access", "options-game" };
 	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
@@ -312,7 +313,8 @@ static bool turn_game(int kind, int dir) {
 
 /* A line's value turned (`dir`: +1 Right, TURN_PRESS A or a tap, -1 Left) and kept */
 static void turn(int kind, int dir) {
-	if (!turn_game(kind, dir)) switch (kind) {
+	if (kind >= LINE_ASSIST) options_assist_turn(kind, dir);
+	else if (!turn_game(kind, dir)) switch (kind) {
 	case LINE_FULLSCREEN: display_fullscreen_keep(!P.fullscreen); break;
 	case LINE_SCALE: display_scale_keep(display_scale_next(dir)); break;
 	case LINE_SMOOTH: display_smooth_keep(!P.blend, true); break;
@@ -354,6 +356,7 @@ static void display_defaults(void) {
  * reset leaves what it marks: docs/engine/settings-screens.md) */
 static void defaults(void) {
 	if (O.page == PAGE_DISPLAY) display_defaults();
+	else if (O.page == PAGE_ACCESS) options_assist_defaults();
 	else if (O.page == PAGE_AUDIO) {
 		if (sound_heard_music() != SOUND_LEVELS) heard_keep(LINE_MUSIC, SOUND_LEVELS);
 		if (sound_heard_effects() != SOUND_LEVELS) heard_keep(LINE_EFFECTS, SOUND_LEVELS);

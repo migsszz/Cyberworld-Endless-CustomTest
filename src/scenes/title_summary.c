@@ -322,13 +322,7 @@ static void stats_strip_draw(int x0, int y0) {
  * keeping the top band's diagonal stripes completely unobstructed. */
 static void modifiers_tag_draw(int bx, int by, int bw, int used) {
 	char names[64] = "", off[96], s[160] = "";
-	int on = 0, out = extras_off_names(off, sizeof off, run.extras_off, " ");
-	for (int h = 0; h < HELPERS; ++h)
-		if (run.helpers >> h & 1) {
-			size_t m = strlen(names);
-			snprintf(names + m, sizeof names - m, "%s%s", m ? " " : "", meta_helper(h)->name);
-			++on;
-		}
+	int on = meta_helper_names(names, sizeof names, " "), out = extras_off_names(off, sizeof off, run.extras_off, " ");
 	int max_w = bw - used - 22;
 	if (on || out) {
 		summary_band(s, sizeof s, on ? names : NULL, out ? off : NULL);

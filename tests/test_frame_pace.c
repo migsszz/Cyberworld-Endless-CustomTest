@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "audio_pace.h"
+#include "fast_forward.h"
 #include "frame_pace.h"
 
 static int failures;
@@ -278,6 +279,7 @@ typedef struct {
 	double every;        /* the seconds between two stalls of 4 to 40 ms, 0 none */
 	bool missed;         /* ... of the display, which shows nothing new; or the game stands still */
 	double most;         /* the holes for a stall, at most */
+	int percent;         /* the game's pace, a fight at the player's own; 0 the GBA's */
 } Hearing;
 
 typedef struct {
@@ -301,6 +303,8 @@ static Heard hear(const Hearing *h, double seconds) {
 	int fill = 0;
 	double lost = 0;
 	bool hole = false, dry = false;
+	SlowFight fight = { 0 };
+	int percent = h->percent ? h->percent : 100;
 	seed = 20261223;
 	while (t < seconds * 1000) {
 		if (t > to) {
@@ -312,7 +316,8 @@ static Heard hear(const Hearing *h, double seconds) {
 		last = t;
 		if (now == PACE_WAIT) t += 1.06;
 		for (int n = now == PACE_TWO ? 2 : now == PACE_FRAME; n > 0; --n) {
-			t += h->work * (1 + 0.08 * spread());
+			bool plays = percent == 100 || slow_fight_plays(&fight, percent);
+			t += plays ? h->work * (1 + 0.08 * spread()) : 0.2;
 			if (!h->missed && t >= from && t < to) t = to;
 			for (; read <= t; read += h->block / 48.0) {
 				bool was = dry;
@@ -324,15 +329,18 @@ static Heard hear(const Hearing *h, double seconds) {
 				hole |= dry;
 				fill = dry ? 0 : fill - h->block;
 			}
+			if (!plays) continue;
 			made += 48000 * adj * (1 + frame_pace_slow(&p)) / 59.7275;
 			int sound = (int)made, took = (int)((frame_pace_lost(&p) - lost) * 800);
 			bool go = frame_pace_lets_go(&p);
-			int more = audio_pace_lacks(&pace, go && hole, go ? took : 0, fill, sound, h->target, h->block);
+			int more = audio_pace_owes(&pace, sound, percent), join = percent < 100 ? AUDIO_JOIN_SLOW : AUDIO_JOIN;
+			more += audio_pace_lacks(&pace, go && hole, go ? took : 0, fill, sound + more, h->target, h->block);
 			made -= sound;
 			hole = false;
 			lost = frame_pace_lost(&p);
-			if (more > sound - 240) more = sound - 240;   /* (audio_longer's most) */
-			pace.lacks -= more;
+			if (more && percent < 100) more = (int)(more + 120 * spread());   /* (audio_longer's best place, near what is asked) */
+			if (more > sound - join) more = sound - join;    /* (... and its most) */
+			audio_pace_gave(&pace, more);
 			fill += sound + more;
 			adj = audio_pace(&pace, fill, h->target);
 		}
@@ -359,9 +367,32 @@ static void test_holes(void) {
 		Heard s = hear(&at[i], 900);
 		CHECK(s.stalls > 150 && s.holes <= s.stalls * at[i].most, "sound: %.2f Hz, reads of %d from a ring of %d: %d holes after %d stalls of the %s", at[i].hz, at[i].block, at[i].target, s.holes, s.stalls, at[i].missed ? "display" : "game");
 	}
-	Hearing slow = { 59.94, 18, 1024, 1536, 0, false, 0 };
+	Hearing slow = { 59.94, 18, 1024, 1536, 0, false, 0, 0 };
 	Heard s = hear(&slow, 300);
 	CHECK(s.silence < 1000, "sound: a game of 18 ms a frame: %.0f ms of silence a minute", s.silence);
+}
+
+/* A fight at the player's own pace (assist.h's ASSIST_SPEED) is heard whole:
+ * an update passes without a frame, and the ring holds more for it
+ * (AUDIO_ROOM_SLOW). No hole of its own, and no more after a stall
+ * than the game at the GBA's pace has. */
+static void test_slow_holes(void) {
+	static const Hearing at[] = { { 60, 1.3, 512, 1024, 0, false, 0, 0 }, { 59.94, 6, 1024, 1536, 0, false, 0, 0 }, { 59.94, 6, 1024, AUDIO_TARGET_3DS, 0, false, 0, 0 } };
+	for (size_t i = 0; i < sizeof at / sizeof *at; ++i) {
+		Hearing full = at[i];
+		full.every = 5;
+		int was = hear(&full, 300).holes;
+		for (int percent = 60; percent < 100; percent += 10) {
+			Hearing h = at[i];
+			h.percent = percent;
+			h.target += AUDIO_ROOM_SLOW;
+			int holes = hear(&h, 120).holes;
+			CHECK(!holes, "sound: a fight at %d%%, reads of %d from a ring of %d: %d holes in two minutes", percent, h.block, h.target, holes);
+			h.every = 5;
+			holes = hear(&h, 300).holes;
+			CHECK(holes <= was, "sound: a fight at %d%% with stalls, reads of %d from a ring of %d: %d holes, %d at the GBA's pace", percent, h.block, h.target, holes, was);
+		}
+	}
 }
 
 static int most_step(const int16_t *a, int n) {
@@ -377,19 +408,25 @@ static void test_longer(void) {
 	static int16_t in[N * 2], out[N * 2 * 2];
 	for (double hz = 60; hz < 9000; hz *= 1.37) {
 		for (int i = 0; i < N * 2; ++i) in[i] = (int16_t)(8000 * sin(6.2831853 * hz * (i / 2) / 48000 + i % 2) + 5000 * sin(6.2831853 * 2.52 * hz * (i / 2) / 48000));
-		for (int more = 48; more <= 1300; more += 97) {
-			int n = audio_longer(out, in, N, more), want = N + (more < N - 240 ? more : N - 240);
-			CHECK(abs(n - want) <= 120, "sound: %d samples longer by %d are %d", N, more, n);
-			CHECK(!memcmp(out, in, (N - 240) * 4) && !memcmp(out + (n - 48) * 2, in + (N - 48) * 2, 48 * 4), "sound: made longer by %d, its start or its end is another's", more);
-			CHECK(most_step(out, n) <= most_step(in, N) * 1.02 + 60, "sound: a step of %d in %.0f Hz made longer by %d, %d before", most_step(out, n), hz, more, most_step(in, N));
-		}
+		for (int more = 48; more <= 1300; more += 97)
+			for (int join = AUDIO_JOIN; join; join = join == AUDIO_JOIN ? AUDIO_JOIN_SLOW : 0) {
+				int n = audio_longer(out, in, N, more, join), want = N + (more < N - join ? more : N - join);
+				CHECK(abs(n - want) <= 120, "sound: %d samples longer by %d are %d", N, more, n);
+				CHECK(!memcmp(out, in, (size_t)(N - join) * 4) && !memcmp(out + (n - 48) * 2, in + (N - 48) * 2, 48 * 4), "sound: made longer by %d, its start or its end is another's", more);
+				CHECK(most_step(out, n) <= most_step(in, N) * 1.02 + 60 * AUDIO_JOIN / join, "sound: a step of %d in %.0f Hz made longer by %d, %d before", most_step(out, n), hz, more, most_step(in, N));
+			}
 	}
-	CHECK(audio_longer(out, in, 200, 500) == 200, "sound: too short to be made longer");
+	CHECK(audio_longer(out, in, 200, 500, AUDIO_JOIN) == 200, "sound: too short to be made longer");
+	/* silence, as good a place as any, is made as long as asked: a slower
+	 * fight without a sound of its own fell behind by 12 samples a frame */
+	memset(in, 0, sizeof in);
+	CHECK(audio_longer(out, in, N, 536, AUDIO_JOIN_SLOW) == N + 536, "sound: silence made longer by %d, not 536", audio_longer(out, in, N, 536, AUDIO_JOIN_SLOW) - N);
 }
 
 int test_frame_pace(void) {
 	test_stands();
 	test_holes();
+	test_slow_holes();
 	test_longer();
 	test_even();
 	test_late();

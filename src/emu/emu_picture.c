@@ -9,10 +9,13 @@
 
 #include <SDL.h>
 
+#include "assist.h"
 #include "chat_box.h"
 #include "custom_below.h"
 #include "director.h"
 #include "display.h"
+#include "flash_soft.h"
+#include "gfx.h"
 #include "lcd_frame.h"
 #include "online_visit.h"
 #include "pet_menu.h"
@@ -255,6 +258,21 @@ static void area_picture(uint8_t *hud, bool made) {
 	if (made == (display_voxel() && voxel_scene_kind() == VOXEL_SCENE_LAYER)) director_area_picture(hud);
 }
 
+/* How much black the picture goes under (Options' Flashes on Soft,
+ * flash_soft.h), 0 none: `fresh`, one the core made since the last */
+static int dark;
+static void flashes(bool fresh) {
+	static FlashSoft soft;
+	if (!assist_soft()) { soft.begun = false; dark = 0; return; }
+#ifdef CW_GPSP
+	dark = flash_soft_next(&soft, pic.px || pic.inks ? emu_picture_inks() : emu_video_inks(), EMU_W * EMU_H, fresh);
+#else
+	dark = flash_soft_next(&soft, emu_picture_pixels(), EMU_W * EMU_H, fresh);
+#endif
+}
+
+int emu_picture_dark(void) { return dark; }
+
 void emu_picture_draw(int x, int y) {
 	if (!tex) {
 		tex = SDL_CreateTexture(P.renderer, TEXTURE_FORMAT, SDL_TEXTUREACCESS_STREAMING, EMU_W, EMU_H);
@@ -298,6 +316,7 @@ void emu_picture_draw(int x, int y) {
 	static uint32_t seen;
 	uint32_t made = emu_pictures();
 	if (lcd_frame_on()) PART("picture: lcd", lcd_frame(emu_picture_pixels(), EMU_W * EMU_H, made != seen));
+	flashes(made != seen);
 	seen = made;
 	SDL_Rect dst = { x, y, EMU_W, EMU_H };
 #ifdef CW_GPSP
@@ -308,6 +327,8 @@ void emu_picture_draw(int x, int y) {
 	uint32_t *px = emu_picture_pixels();
 #ifdef __3DS__
 	uint32_t *out = x == 0 && y == 0 ? present3ds_canvas() : NULL;
+	/* (in the picture itself: the canvas's alpha holds each pixel's depth) */
+	if (dark) flash_soft_darken(px, EMU_W * EMU_H, dark);
 	PART("picture: 3d", stereo_scene_frame(px));
 	bool battle_3d = stereo_scene_battle();
 	if (battle_3d) stereo_scene_battle_floor(px, emu_video());
@@ -323,6 +344,10 @@ void emu_picture_draw(int x, int y) {
 	for (int i = 0; i < EMU_W * EMU_H; ++i) px[i] = voxel && !hud[i] ? 0 : px[i] | 0xFF000000u;
 #endif
 	PART("picture: onto the canvas", SDL_UpdateTexture(tex, NULL, px, EMU_W * 4); SDL_RenderCopy(P.renderer, tex, NULL, &dst));
+#endif
+#ifndef __3DS__
+	/* (over whatever drew it, voxel mode's world too) */
+	if (dark) fill_rect(x, y, EMU_W, EMU_H, rgba(0, 0, 0, dark));
 #endif
 }
 
@@ -358,6 +383,9 @@ void emu_picture_front(int x, int y, const SDL_Rect *box, const uint8_t *mask) {
 			int at = (b.y + j) * EMU_W + b.x + i;
 			cut[j * b.w + i] = mask[at] ? front_pixel(picture_colour(px[at]), at) : 0;
 		}
+#ifndef __3DS__
+	if (dark) flash_soft_darken(cut, b.w * b.h, dark);
+#endif
 	SDL_Rect src = { 0, 0, b.w, b.h }, dst = { x + b.x, y + b.y, b.w, b.h };
 	SDL_UpdateTexture(front, &src, cut, b.w * 4);
 	SDL_RenderCopy(P.renderer, front, &src, &dst);

@@ -439,10 +439,37 @@ static void arrow(int x, int y, bool positive, bool vertical) {
 void look_arrow(int x, int y, bool right) { arrow(x, y, right, false); }
 void look_vertical_arrow(int x, int y, bool down) { arrow(x, y, down, true); }
 
+#define TABS_MOST 8
+/* The tabs of a row `w` wide, each its left end from the row's and its
+ * width: all as wide as one another where every name fits so, else each its
+ * name's width and an equal share of the rest */
+static int tabs_lay(int w, int count, const char *const *names, int at[TABS_MOST], int wide[TABS_MOST]) {
+	int n = count < TABS_MOST ? count : TABS_MOST, room = w - 2 * LOOK_TABS_IN - (n - 1) * LOOK_TAB_GAP, sum = 0, x = LOOK_TABS_IN;
+	bool fit = true;
+	for (int p = 0; p < n; ++p) {
+		wide[p] = look_title_width(names[p]);
+		sum += wide[p];
+		fit &= wide[p] < room / n;
+	}
+	for (int p = 0; p < n; ++p) {
+		wide[p] = fit ? room / n : wide[p] + (room - sum) / n;
+		at[p] = x;
+		x += wide[p] + LOOK_TAB_GAP;
+	}
+	return n;
+}
+
+int look_tab_at(int w, int count, const char *const *names, int x) {
+	int at[TABS_MOST], wide[TABS_MOST], n = tabs_lay(w, count, names, at, wide), p = 0;
+	while (p < n - 1 && x >= at[p + 1] - LOOK_TAB_GAP / 2) ++p;
+	return p;
+}
+
 void look_tabs(int x, int y, int w, int count, int shown, const char *const *names) {
-	int l = x + LOOK_TABS_IN, r = x + w - LOOK_TABS_IN, tw = (r - l - (count - 1) * LOOK_TAB_GAP) / count;
+	int at[TABS_MOST], wide[TABS_MOST], r = x + w - LOOK_TABS_IN;
+	count = tabs_lay(w, count, names, at, wide);
 	for (int p = 0; p < count; ++p) {
-		int tx = l + p * (tw + LOOK_TAB_GAP);
+		int tx = x + at[p], tw = wide[p];
 		if (p == shown) look_button(tx, y, tw - 1, LOOK_PILL_H - 1);
 		else look_pill(tx, y, tw);
 		look_title(tx + (tw - look_title_width(names[p])) / 2, y + 4, names[p], p == shown ? LOOK_PAGE : LOOK_TEXT);

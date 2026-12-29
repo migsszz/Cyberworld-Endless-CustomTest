@@ -123,7 +123,7 @@ bool director_on_map(void) { return D.active && on_map(); }
 
 bool director_field_walk(void) { return emu_ready() && on_map(); }
 
-void director_stop(void) { crosstalk_stop(); leave_forget(); leave_light(false); D.active = false; }
+void director_stop(void) { assist_run_stop(); crosstalk_stop(); leave_forget(); leave_light(false); D.active = false; }
 
 /* A Yes in a layer's choice: a challenge battle, or into a side layer. */
 static bool act_on_choices(void) {
@@ -326,8 +326,8 @@ static void count_deleted(bool won) {
 	if (!boss_fighting() && !D.battler) run.viruses_deleted += tally_deleted(won, D.foes);
 }
 
-/* MegaMan deleted: the game plays its GAME OVER, then the run ends; true
- * while it plays */
+/* MegaMan deleted: the game plays its GAME OVER, then the run ends, or goes
+ * on from its last save where the player has it so; true while it plays */
 static bool gameover_update(void) {
 	int mode = main_mode();
 	if (mode == BN6_MODE_GAME_OVER && !D.gameover) {
@@ -346,7 +346,7 @@ static bool gameover_update(void) {
 		boss_lost();
 	}
 	if (D.gameover) {
-		if (mode == BN6_MODE_START_SCREEN) end_run();
+		if (mode == BN6_MODE_START_SCREEN && !assist_run_goes_back()) end_run();
 		return true;
 	}
 	return false;
@@ -575,6 +575,14 @@ static void after_forced(void) {
 	}
 }
 
+/* Back on the map, from any battle: its counts, then MegaMan's HP as the player has it */
+static void back_from_battle(void) {
+	bool fought = D.in_battle && !D.battler;
+	if (D.in_battle) after_battle();
+	after_forced();
+	if (fought) assist_run_battle_over();
+}
+
 /* The PET's words, and Dad's mail once the arrival is done */
 static void mail_update(void) {
 	/* the PET's words that count (the codes, the Library), the profile's
@@ -713,6 +721,7 @@ static void news_update(void) {
 }
 
 void director_update(void) {
+	assist_run_frame();
 	emu_debug_depth(run.depth);   /* (CYBERWORLD_EMU_DEBUG's line: debug.h) */
 	leave_light_frame();
 	/* (a test battle's frames are its own: nothing of the director's runs
@@ -760,8 +769,7 @@ void director_update(void) {
 		battle_update();
 		return;
 	}
-	if (D.in_battle) after_battle();
-	after_forced();
+	back_from_battle();
 	talks_due();
 	exit_flag(false);
 	guardian_update();

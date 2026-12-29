@@ -49,6 +49,7 @@
 #include "lab_text.h"
 #include "scripts.h"
 #include "shop.h"
+#include "test_assist.h"
 #include "test_backup.h"
 #include "test_battle_field.h"
 #include "test_chip_power.h"
@@ -4789,6 +4790,46 @@ static void test_fast_forward(void) {
 	CHECK(!fast_batch_more(3, 1, 8, 4, 10), "a batch ran past the frame's time");
 	/* the music at its own pace by default (settings.ini's fast_music) */
 	CHECK(fast_music(), "fast forward's music is not at its own pace by default");
+}
+
+/* A fight at the player's own pace (assist.h's ASSIST_SPEED): in the fight
+ * alone, as many frames as asked, never two updates without one, and no
+ * press lost */
+static void test_slow_fight(void) {
+	FastScene s = { .run = true, .toolkit = BN6_MODE_GAME, .sub = BN6_SUB_BATTLE, .phase = BN6_PHASE_FIGHT };
+	CHECK(fast_scene_fights(&s), "a fight is not one");
+	s.phase = BN6_PHASE_CUSTOM;
+	CHECK(!fast_scene_fights(&s), "the Custom screen is a fight");
+	s.phase = BN6_PHASE_RESULTS;
+	CHECK(!fast_scene_fights(&s), "a battle's results are a fight");
+	s.phase = BN6_PHASE_FIGHT;
+	s.apart = true;
+	CHECK(!fast_scene_fights(&s), "a fight online is slower");
+	s.apart = false;
+	s.mode = BN6_MODE_VIRUS_BATTLER;
+	CHECK(!fast_scene_fights(&s), "a Virus Battler's fight, which takes no input, is slower");
+	s.mode = 0;
+	s.sub = BN6_SUB_MAP;
+	CHECK(!fast_scene_fights(&s), "the map is a fight");
+	for (int percent = 60; percent <= 100; percent += 10) {
+		SlowFight f = { 0 };
+		int played = 0, stood = 0, presses = 0;
+		uint32_t had = 0;
+		CHECK(slow_fight_plays(&f, percent), "at %d%% a fight begins with an update without a frame", percent);
+		slow_fight_ends(&f);
+		for (int i = 0; i < 1000; ++i) {
+			bool plays = slow_fight_plays(&f, percent);
+			played += plays;
+			stood = plays ? 0 : stood + 1;
+			CHECK(stood <= 1, "at %d%% the game stands through two updates", percent);
+			/* (one short press at a time, an update long: each reaches a frame, and no other does) */
+			uint32_t keys = slow_fight_keys(&f, i % 4 == 0, plays);
+			presses += plays && (keys & ~had);
+			if (plays) had = keys;
+		}
+		CHECK(presses == 250, "at %d%%: %d presses of 250 reached the game", percent, presses);
+		CHECK(played == 10 * percent, "at %d%%: %d frames in 1000 updates", percent, played);
+	}
 }
 
 static void test_padmap(void) {
@@ -11157,6 +11198,7 @@ int main(int argc, char **argv) {
 	test_padmap();
 	test_padmap_shortcuts();
 	test_fast_forward();
+	test_slow_fight();
 	test_feel();
 	test_xsong();
 	test_audio_pace();
@@ -11190,6 +11232,7 @@ int main(int argc, char **argv) {
 	test_xvirus_shims();
 	test_enemy_moved();
 	test_qr();
+	failures += test_assist();
 	failures += test_backup();
 	failures += test_paint();
 	failures += test_voxel();

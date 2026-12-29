@@ -46,6 +46,11 @@ typedef struct {
 /* The three heals share one sale. The PET and the second screen use the
  * same names. NULL for any other item. */
 const char *shop_heal_name(int id);
+/* ... and what one costs at `depth`, in hundreds of zenny before threat 3's
+ * half again: dearer act by act, or `flat`, the first act's price (assist.h's
+ * ASSIST_PRICES, the player's choice). An open shop keeps in step with the
+ * choice (shop_heal_frame), so one made on the layer counts at the counter. */
+int shop_heal_price(int id, int depth, bool flat);
 bool shop_dealer_has_heal(void);
 void shop_heal_frame(void);
 void shop_home_new_act(void);

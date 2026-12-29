@@ -387,7 +387,7 @@ bool lib_team_fight_end(void) {
 	/* (his HP as the battle left it: BN6's return to the map works
 	 * MegaMan's NaviStats afresh, his max among them) */
 	bool down = lib_battle_down();
-	int hp = lib_battle_hp() ? lib_battle_hp() : emu_read16(BN6_NAVI_HP);
+	int hp = lib_battle_hp(LB.mate[k].max);
 	uint16_t v[2] = { (uint16_t)saved_hp, (uint16_t)saved_max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
 	powers_crosses_hide(false);

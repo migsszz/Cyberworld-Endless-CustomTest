@@ -5,12 +5,14 @@
 
 #include <SDL.h>
 
+#include "assist.h"
 #include "bn6.h"
 #include "buttons.h"
 #include "cinema.h"
 #include "devtools.h"
 #include "director.h"
 #include "emu.h"
+#include "emu_sound.h"
 #include "fast_forward.h"
 #include "gfx.h"
 #include "online_visit.h"
@@ -37,7 +39,7 @@ static double last_ms;        /* a frame's time, the batch's last */
 
 static double ms_since(uint64_t t) { return (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / (double)SDL_GetPerformanceFrequency(); }
 
-static bool allowed(void) {
+static FastScene scene_now(void) {
 	FastScene s = {
 		.run = director_on_layer() || director_in_town() || director_in_hp() || director_keynote_on(),
 		.apart = online_visit_active() || pet_holds() || devtools_open(),
@@ -49,6 +51,11 @@ static bool allowed(void) {
 		uint32_t settings = emu_read32(BN6_BATTLE_SETTINGS);
 		s.mode = settings >= 0x08000000u && settings < 0x0A000000u ? emu_read8(settings + 3) : 0;
 	}
+	return s;
+}
+
+static bool allowed(void) {
+	FastScene s = scene_now();
 	return fast_scene_allows(&s);
 }
 
@@ -89,6 +96,26 @@ unsigned fast_forward_how(int i) {
 	if (shortcut_run_moving() || fast_batch_more(planned, i + 1, ms_since(begun), 2 * last_ms, budget())) how |= EMU_FRAME_UNSHOWN;
 	return how;
 }
+
+/* ---- a slower fight ---- */
+
+static SlowFight slow;
+static bool stands;
+
+bool fight_stands(void) {
+	int percent = assist_percent(ASSIST_SPEED);
+	FastScene s = { 0 };
+	if (percent < 100) s = scene_now();
+	bool fights = fast_scene_fights(&s);
+	emu_sound_slow(fights ? percent : 100, percent < 100);
+	if (!fights) slow_fight_ends(&slow);
+	stands = fights && !slow_fight_plays(&slow, percent);
+	return stands;
+}
+
+uint32_t fight_keys(uint32_t keys) { return slow_fight_keys(&slow, keys, !stands); }
+
+bool song_keeps_pace(void) { return slow.on || (fast_forward_running() && fast_music()); }
 
 /* ---- the mark: the PET's orange cursor twice, ▶▶, in the corner ---- */
 
