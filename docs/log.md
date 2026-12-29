@@ -1,5 +1,8 @@
 # The knowledge base's log
 
+## 2026-12-29
+* **Update**: game/meta/darkchips.md (at a quarter of his HP or less a DarkChip of BN5's rule comes whatever MegaMan has landed, and its flame says when every time), multirom/souls.md, multirom/one-net.md and rom/souls.md (the same rule where they state it), voice/sweep/net.md (the flame's line that came back), code/tests.md (its scenario's row).
+
 ## 2026-12-28
 * **Create**: releases/v0.30.3.md (the hotfix's notes). **Update**: releases/overview.md (link to 0.30.3), code/layers.md (release counts).
 * **Update**: multirom/bn4-chips.md (the spread shot meets a foe that floats: BN6's region for it as it flies, which chips flew through Bass), code/tests.md (its scenario's row).

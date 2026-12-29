@@ -1,3 +1,0 @@
-by: claude-code/claude-opus-5-6
-at: 2026-12-28T23:35:00Z
-* **Update**: game/meta/darkchips.md (at a quarter of his HP or less a DarkChip of BN5's rule comes whatever MegaMan has landed, and its flame says when every time), multirom/souls.md, multirom/one-net.md and rom/souls.md (the same rule where they state it), voice/sweep/net.md (the flame's line that came back), code/tests.md (its scenario's row).
