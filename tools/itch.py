@@ -18,7 +18,10 @@ post, and the record of what the page holds.
 `prepare` downloads the release's files (gh) and lays out one folder a
 channel. Each file is checked against the release's SHA256SUMS.txt before
 anything is laid out or pushed: a download that stalls is cut and fetched
-again, and a file still not the release's stops the run, named. `push` sends each with butler under the release's version; butler
+again, and a file still not the release's stops the run, named. The files only
+a Mac builds can join a release later (tools/release_macs.py): the channels
+without theirs are named and left as they are, and a second `push` takes them
+along. `push` sends each with butler under the release's version; butler
 must be logged in as the page's owner first (`butler login`), whose key
 stays in butler's own file. A new channel's first push makes its upload on
 the page; --hidden keeps it off the page until it is checked there. itch
@@ -42,6 +45,7 @@ import build  # noqa: E402  (the site's address and the release's file names)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import itch_devlog  # noqa: E402
 import itch_sync  # noqa: E402
+import release_macs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(ROOT, '.build', 'itch')
@@ -78,6 +82,13 @@ def latest_tag():
     return out.stdout.strip()
 
 
+def release_files(tag):
+    """The names of the release's files, as GitHub lists them"""
+    out = subprocess.run(['gh', 'release', 'view', tag, '--json', 'assets', '-q', '.assets[].name'],
+                         cwd=ROOT, capture_output=True, text=True, check=True)
+    return set(out.stdout.split())
+
+
 SUMS = 'SHA256SUMS.txt'   # the release's own (the workflow's sha256sum of every file it publishes)
 STALL = 120              # seconds without a byte more before a fetch is cut and tried again
 TRIES = 3
@@ -95,6 +106,19 @@ def read_sums(path):
     """SHA256SUMS.txt's name -> SHA-256 (sha256sum's lines: the hash, two spaces or ' *', the name)."""
     with open(path, encoding='utf-8') as f:
         return {m.group(2): m.group(1) for m in re.finditer(r'^([0-9a-f]{64}) [ *](\S.*)$', f.read(), re.M)}
+
+
+def ready(files):
+    """The channels whose file is among the release's. One that only a Mac builds may still be missing there; any other
+    counts as ready, so that it is missed where it is looked for."""
+    return [c for c in CHANNELS if c[1] in files or c[1] not in release_macs.MACS]
+
+
+def later(tag, files):
+    """Says which channels wait for a Mac"""
+    waiting = [f'{channel} ({name})' for channel, name, how in CHANNELS if (channel, name, how) not in ready(files)]
+    if waiting:
+        print(f'{tag} is still without {", ".join(waiting)}, which only a Mac builds: once it has them, the same command again takes them along')
 
 
 def check(folder, names, digests):
@@ -155,7 +179,7 @@ def download(tag):
     os.makedirs(where, exist_ok=True)
     fetch(tag, [SUMS], where)
     digests = read_sums(os.path.join(where, SUMS))
-    names = [name for _, name, _ in CHANNELS]
+    names = [name for _, name, _ in ready(digests)]
     bad = check(where, names, digests)
     for _ in range(TRIES - 1):
         if not bad:
@@ -223,11 +247,12 @@ def web(site_zip, out):
 
 
 def prepare(tag):
-    """One folder a channel under .build/itch/channels/, from the release's files."""
+    """One folder a channel under .build/itch/channels/, from the release's files; the folder and those channels."""
     where = download(tag)
+    files = read_sums(os.path.join(where, SUMS))
     channels = os.path.join(WORK, 'channels')
     shutil.rmtree(channels, ignore_errors=True)
-    for channel, name, how in CHANNELS:
+    for channel, name, how in ready(files):
         out = os.path.join(channels, channel)
         src = os.path.join(where, name)
         if how == 'web':
@@ -239,7 +264,8 @@ def prepare(tag):
             os.makedirs(out)
             shutil.copy2(src, out)
         print(f'{channel}: {name}')
-    return channels
+    later(tag, files)
+    return channels, ready(files)
 
 
 def butler():
@@ -256,12 +282,13 @@ def existing_channels():
 
 
 def push(tag, hidden, dry_run):
-    channels = prepare(tag)
+    channels, there = prepare(tag)
     version = tag.lstrip('v')
     # (itch takes --hidden only on a channel's first push: the new ones)
     known = existing_channels() if hidden else set()
-    for channel, _, how in CHANNELS:
-        cmd = [butler(), 'push', os.path.join(channels, channel), f'{PAGE}:{channel}', '--userversion', version]
+    for channel, _, how in there:
+        # (--if-changed: a second push sends only what the first did not have)
+        cmd = [butler(), 'push', os.path.join(channels, channel), f'{PAGE}:{channel}', '--userversion', version, '--if-changed']
         if how == 'file':
             cmd.append('--no-auto-unzip')
         if hidden and channel not in known:
@@ -309,7 +336,10 @@ def main():
     if a.what == 'lint':
         sys.exit(0 if itch_sync.lint() else 1)
     if a.what == 'check':
-        sys.exit(0 if itch_sync.check(butler(), PAGE, [c for c, _, _ in CHANNELS]) else 1)
+        tag = 'v' + itch_sync.released()[0]
+        files = release_files(tag)
+        later(tag, files)
+        sys.exit(0 if itch_sync.check(butler(), PAGE, [c for c, _, _ in ready(files)]) else 1)
     if a.what == 'devlog':
         return devlog(a.tag, a.missing)
     if a.what == 'description':
