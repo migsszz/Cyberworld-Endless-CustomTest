@@ -354,11 +354,16 @@ and setting it refuses startup.
 
 ## Trade Central and the Arena
 
-Protocol v37 checks all three US game identities at sign-in. Every
+Protocol v37 checks all three game identities at sign-in. Every
 player needs BN6 Cybeast Gregar, BN5 Double Team DS and either BN4
-Red Sun or Blue Moon. The server checks each game code and digest
-against [the protocol](../shared/online/README.md). It never needs a
+Red Sun or Blue Moon, each the USA cartridge or the Japanese one. The
+server checks each game code and digest against
+[the protocol](../shared/online/README.md). It never needs a
 ROM file. Upgrade the game and server together.
+
+A NetBattle, a team and a watched match need cartridges of the same regions,
+since each game plays both sides from its own. The Square, trades and dives
+are open to every set.
 
 The New 3DS identifies itself with `hello_no_arena`. It can trade,
 post offers and dive, but cannot fight or watch NetBattles. Everyone
@@ -562,7 +567,11 @@ published:
    [`shared/online/protocol.json`](../shared/online/protocol.json): 10
    for 0.13.0), `"trading":true` and `"arena":true`.
 6. A game of the release through the gate into the Square; `/health`
-   counts it in `"players"`.
+   counts it in `"players"`, and in `"udp"` a second later. `"udp":0`
+   there is a UDP port that is closed: open UDP 8765 in the host's own
+   firewall too, beside the compose file's port. Without it a NetBattle's
+   keys go over the WebSocket alone, where a lost packet holds up every
+   key behind it ([Late keys](../docs/online/arena/late-keys.md)).
 7. A moderator action: **Terminal**, container `cyberworld`:
    `python3 /app/cyberworld-server.pyz --state-dir /data --admin list`
    shows that game's name and public identity; `--admin mute --identity
@@ -701,6 +710,7 @@ Each UTC day the server counts, with no personal data (`stats.py`):
 | `peak` | the most players online at once |
 | `trades` | trades committed |
 | `battles_started`, `battles_finished` | NetBattles begun, and those whose end the cable's first game told (a battle left or broken is begun and not finished) |
+| `battles_udp` | those of the NetBattles finished in which every game's keys came as datagrams too. With battles finished and none of these, UDP does not get through: `/health` says so without a battle, its `"udp"` the players whose datagrams do |
 | `watched` | battles watched from the stands |
 | `dives` | the week's dives posted to the Board |
 | `transfers_held`, `transfers_taken` | saves sent by a code: those held (a put whose last byte came in), and those taken (a DONE that let one go) |
@@ -913,7 +923,7 @@ See [online play](../docs/online/overview.md) and
 
 ## Release packaging
 
-The release workflow builds six ROM-free server archives beside the game:
+The release workflows build six ROM-free server archives beside the game:
 
 | Archive | Runs with |
 | --- | --- |
@@ -958,10 +968,12 @@ fails before publication. Protocol/moderation tests run on every matrix OS.
 On `main`, changes to the server, shared protocol, deployments or server
 workflows run Server's Linux checks for Python 3.11, the zipapp process
 and the Coolify and self-hosted deployments. A version tag at the tip of
-`main` starts Release, which runs those checks and all five native builds
-(`.github/workflows/server-native.yml`). Running Server on demand does
-the same. Ready pull requests and pushes to `dev` exercise the server
-suite through `build.py test`.
+`main` starts Release, which runs those checks and the native builds for
+Linux and Windows (`.github/workflows/server-native.yml`). Running Server on
+demand does the same. The two Mac archives join the release once GitHub has
+had a Mac free to build them ([The Macs](../docs/code/platforms.md#the-macs)).
+Ready pull requests and pushes to `dev` exercise the server suite through
+`build.py test`.
 
 Source zipapp entries have fixed ordering, times and permissions; native
 builds also fix the hash seed and build timestamp. Hosted runner images

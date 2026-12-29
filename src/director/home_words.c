@@ -7,15 +7,19 @@
 #include <string.h>
 
 #include "bracket.h"
+#include "camp.h"
 #include "fork_words.h"
 #include "guardians.h"
 #include "net.h"
 #include "run.h"
+#include "save.h"
 
 const char home_rebuild_words[] = "@M Lan... The Net's rebuilding.|@L Then we dive again! Ready,MegaMan?";
 
 const char *home_words(const char *beaten, int ways, bool sealed, bool route) {
 	static char words[400];
+	/* (whoever went ahead by the exit pad has passed here, and the lab is next) */
+	if (camp_story_door()) return "@M ...It's not here,Lan.|@L Then where'd it go?";
 	const char *who = beaten ? beaten : "The guardian";
 	int act = (run.depth - 1) % CYCLE_LAYERS / 3;   /* (acts cleared in this cycle, the Nest's 0) */
 	if (act == 0)
@@ -24,7 +28,9 @@ const char *home_words(const char *beaten, int ways, bool sealed, bool route) {
 		snprintf(words, sizeof words, "@M Phew... %s's deleted,Lan.|@M The Nest is next.|@L Then we get ready. Together!", who);
 	else if (act == 1)
 		/* (who fell unsaid: the act's card over the way home names him) */
-		snprintf(words, sizeof words, "@M Phew! We're home,Lan!|@L Nice one,MegaMan! Let's catch our breath.");
+		/* (on the week's dive, home is a stop on the way: the dive goes on) */
+		snprintf(words, sizeof words, "@M Phew! We're home,Lan!|@L %s", save_slot_weekly() ?
+			"Nice one! Quick break,then back to the Deep Net!" : "Nice one,MegaMan! Let's catch our breath.");
 	else if (act == 2)
 		snprintf(words, sizeof words, "@M Whew... %s was tough.|@L But we won! Home sweet home!", who);
 	else
@@ -37,7 +43,14 @@ const char *home_words(const char *beaten, int ways, bool sealed, bool route) {
 	else if (ways == 3) snprintf(words + k, sizeof words - k, "|@M Three ways open this time!");
 	k = strlen(words);
 	if (sealed) snprintf(words + k, sizeof words - k, "|@M And something dark,sealed off...");
+	k = strlen(words);
+	/* (the other MegaMan, whom Lan has promised to bring home) */
+	if (camp_story_asks()) snprintf(words + k, sizeof words - k, "|@M ...Where's he going to sleep?|@L Who?|@M ...Me.");
 	return words;
+}
+
+void home_words_said(void) {
+	if (camp_story_asks()) camp_story_asked();
 }
 
 const char *home_missed_words(void) { return "@M Lan,remember that barrier?|@M What was behind it...?"; }
@@ -148,6 +161,11 @@ const char *home_keeper_words(bool manual) {
 	return manual ? "I'M THE ARCHIVER!\nBRING ME SPARE CHIPS\nFOR DIVE GIFTS!" :
 		"I'M THE ARCHIVER!\nI FILE SPARE CHIPS\nFOR DIVE GIFTS!";
 }
+
+/* (after Lan has thanked his dad for a gift: home_calls.c) */
+const char home_filed_words[] = "I FILE CHIPS FOR DIVE GIFTS!|BUT NOBODY COMES FOR THEM!|@L Then where'd MINE come from?|NOT ONE'S MISSING!";
+/* ... and once it has a name, and draws */
+const char home_fetched_words[] = "SOMEBODY CAME FOR THEM!|MY LIST SAYS UNKNOWN!|HE SAID THANKS!";
 
 const char *home_hp_words(bool taught) {
 	if (taught) return "@M Let's see how far we get this time,Lan!";

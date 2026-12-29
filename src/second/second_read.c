@@ -1,6 +1,7 @@
 /* second_read.h. Each panel's facts from BN6's memory and the run's, into
  * S2 (docs/rom/pet-and-second-screen.md, the second screen's rows): read after the game's
- * frame, where the draw never reads the game. */
+ * frame, where the draw never reads the game. The folder's and the pack's are
+ * second_read_folder.c's. */
 #include "second_read.h"
 
 #include "chip_entry.h"
@@ -8,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bn6.h"
+#include "bn6_custom.h"
 #include "data.h"
 #include "director.h"
 #include "emu.h"
@@ -26,46 +27,6 @@
 #include "soulunite.h"
 #include "text.h"
 #include "town.h"
-
-/* The Pack's chips (chip | code << 9) and their copies, up to `most`:
- * outside the folder editor BN6's counts hold the folder's copies too,
- * which the editor takes out while it is open (watched: the folder's four
- * Cannons read 2 and 2 on the map, 0 and 0 in the editor) */
-static int pack_now(uint16_t *entry, uint8_t *count, int most, bool editing) {
-	static uint16_t all[400];
-	static uint8_t copies[400];
-	uint16_t folder[BN6_FOLDER_ENTRIES];
-	int n = director_pack_now(all, copies, 400), k = 0;
-	if (!editing) director_folder_now(folder);
-	for (int i = 0; i < n && k < most; ++i) {
-		int c = copies[i];
-		for (int f = 0; !editing && f < BN6_FOLDER_ENTRIES; ++f) c -= folder[f] == all[i];
-		if (c <= 0) continue;
-		entry[k] = all[i];
-		count[k++] = (uint8_t)c;
-	}
-	return k;
-}
-
-/* an entry of the folder's (0xFF none) as an index, -1 for none */
-static int entry_of(int v) { return v < BN6_FOLDER_ENTRIES ? v : -1; }
-
-/* The folder, its limits and its marks; in the editor its cursor, and the
- * pack (read every quarter second: 314 chips' counts) */
-void second_read_folder(void) {
-	director_folder_now(S2.folder);
-	S2.mega_level = emu_read8(BN6_NAVI_MEGA_LEVEL);
-	S2.giga_level = emu_read8(BN6_NAVI_GIGA_LEVEL);
-	S2.reg = entry_of(emu_read8(BN6_NAVI_FOLDER1_REG));
-	S2.tag[0] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG));
-	S2.tag[1] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG2));
-	uint32_t edit = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_SUBMENU);
-	bool editing = S2.context == SECOND_EDIT;
-	S2.pack_side = editing && emu_read8(edit + BN6_EDIT_SIDE) == BN6_EDIT_PACK;
-	S2.entry = editing && !S2.pack_side ? entry_of(emu_read8(edit + BN6_EDIT_SCROLL) + emu_read8(edit + BN6_EDIT_ROW)) : -1;
-	S2.pack_entry = S2.pack_side ? emu_read8(edit + BN6_EDIT_PACK_SCROLL) + emu_read8(edit + BN6_EDIT_PACK_ROW) : -1;
-	if (S2.since % 15 == 0) S2.npack = pack_now(S2.pack, S2.pack_count, (int)(sizeof S2.pack / sizeof *S2.pack), editing);
-}
 
 /* What the NaviCustomizer's cursor is on in `mode`, its state at `m`: a
  * program under the board's cursor, or the list's entry */
@@ -92,6 +53,18 @@ static void navicust_cursor(uint32_t m, int mode) {
 	}
 }
 
+/* the programs on MegaMan's board, by name and colour */
+static void read_board(void) {
+	S2.nc_nboard = 0;
+	for (int e = 0; e < BN6_NAVICUST_SLOTS && S2.nc_nboard < SECOND_BOARD; ++e) {
+		int p = director_board_program(e);
+		NaviShape s;
+		if (!p) continue;
+		program_name(p / 4, S2.nc_board[S2.nc_nboard].name, sizeof S2.nc_board[0].name);
+		S2.nc_board[S2.nc_nboard++].color = p < 47 * 4 && navicust_shape(p, &s) ? s.color : 0;
+	}
+}
+
 /* The NaviCustomizer: the program its cursor is on (in the list, on the
  * board, or held: the one taken up), its name and its shape as the PET
  * has it, whether it fits and turns; and why RUN would bug as the board
@@ -107,14 +80,7 @@ void second_read_navicust(void) {
 		navicust_cursor(m, mode);
 		held = S2.nc_variant;
 	}
-	S2.nc_nboard = 0;
-	for (int e = 0; S2.nc_on == NC_RUN && e < BN6_NAVICUST_PLACED_MAX && S2.nc_nboard < 8; ++e) {
-		int p = emu_read16(BN6_NAVICUST_PLACED + (uint32_t)e * 8);
-		NaviShape s;
-		if (!p) break;
-		program_name(p / 4, S2.nc_board[S2.nc_nboard].name, sizeof S2.nc_board[0].name);
-		S2.nc_board[S2.nc_nboard++].color = p < 47 * 4 && navicust_shape(p, &s) ? s.color : 0;
-	}
+	if (S2.nc_on == NC_RUN || S2.since % 30 == 0 || S2.since < 2) read_board();
 	int v = S2.nc_variant;
 	*S2.nc_name = 0;
 	if (v) {
@@ -150,29 +116,50 @@ static bool picks_sent(void) {
 	return false;
 }
 
+/* The button under the cursor in the hand's last two places (S2.button, 0
+ * none): whether it is one of MeddySoul's capsules */
+static bool under_button(void) {
+	uint32_t at = BN6_CUSTOM_ELEMENTS + (uint32_t)S2.cursor * BN6_ELEMENT_SIZE;
+	int type = S2.cursor < BN6_ELEMENTS ? emu_read8(at + BN6_ELEMENT_TYPE) : 0;
+	S2.button = type >= BN6_TYPE_SHUFFLE && type <= BN6_TYPE_BUTTON_END ? type : 0;
+	bool capsule = S2.button == BN6_TYPE_CAPSULE || S2.button == BN6_TYPE_CAPSULE_2;
+	/* (a button of two places keeps its own in the first) */
+	if (!capsule && type & 1) at -= BN6_ELEMENT_SIZE;
+	S2.button_left = S2.button ? emu_read8(at + BN6_BUTTON_LEFT) : 0;
+	S2.button_chip = S2.button == BN6_TYPE_BUTTON && emu_read8(at + BN6_ELEMENT_STATE) == BN6_BUTTON_TAKEN ? emu_read16(at + BN6_BUTTON_CHIP) : 0;
+	return capsule;
+}
+
+/* CROSSSELECT up in the screen's `mode`: open, sliding, a Cross just taken */
+static bool crossing(int mode) {
+	return mode == BN6_MODE_CROSS_OPEN || mode == BN6_MODE_CROSS || mode == BN6_MODE_CROSS_SHUT || mode == BN6_MODE_CROSS_TAKEN;
+}
+
 /* The Custom screen: its hand, the card it shows (the chip under the
  * cursor, CROSSSELECT's Cross, Beast Out on its emblem, the picks on OK)
  * and the picks in order; once sent, as they were (a garbled chip, "*
  * 65132", stood in for them as the screen slid away) */
 static void read_custom(void) {
-	if (picks_sent()) return;
+	int mode = emu_read8(BN6_CUSTOM_MODE);
+	bool used = picks_sent();
+	S2.sent = used || mode == BN6_MODE_OK || mode == BN6_MODE_WAIT;
+	if (used) return;
 	S2.nhand = emu_read8(BN6_CUSTOM_HAND);
 	if (S2.nhand > 10) S2.nhand = 10;
 	for (int i = 0; i < S2.nhand; ++i) S2.hand[i] = emu_read16(BN6_BATTLE_DECK + 2u * (uint32_t)i);
-	int mode = emu_read8(BN6_CUSTOM_MODE);
-	bool crossing = mode == BN6_MODE_CROSS_OPEN || mode == BN6_MODE_CROSS || mode == BN6_MODE_CROSS_SHUT || mode == BN6_MODE_CROSS_TAKEN;
-	S2.cross_under = crossing ? cross_at(emu_read8(BN6_CUSTOM_CROSS_ROW)) : 0;
+	S2.cross_under = crossing(mode) ? cross_at(emu_read8(BN6_CUSTOM_CROSS_ROW)) : 0;
 	S2.cursor = emu_read8(BN6_CUSTOM_CURSOR);
 	/* (the emblem's place is UNITE's while the last chip picked lights a
-	 * held Soul, docs/multirom/; ColonelSoul's button the two places
-	 * under the picks DustCross keeps, soulcolonel.h) */
+	 * held Soul, docs/multirom/) */
 	bool unite = soulunite_ready() && emu_read8(BN6_SOULS + BN6_SOUL_SLOT) == BN6_SLOT_UNITE;
 	S2.unite_soul = unite ? emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_SOUL) : 0;
 	S2.unite_chaos = unite && emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_CHAOS);
 	S2.unite_state = !unite ? 0 : mode == BN6_MODE_UNITE ? 2 : emu_read8(BN6_CUSTOM_UNITE + BN6_ELEMENT_STATE);
-	bool button = S2.soul == BN5_NAVI_COLONEL && (S2.cursor == SECOND_BUTTON_AT || S2.cursor == SECOND_BUTTON_AT + 1);
-	S2.card = S2.cross_under ? CARD_CROSS : S2.cursor == BN6_CUSTOM_EMBLEM ? (unite ? CARD_UNITE : CARD_BEAST) : button ? CARD_BUTTON
-		: S2.cursor < S2.nhand ? CARD_CHIP : CARD_PICKS;
+	bool capsule = under_button();
+	bool chip = capsule || S2.cursor < S2.nhand;
+	S2.under = capsule ? emu_read16(BN6_CUSTOM_CAPSULES + 2u * (uint32_t)(S2.button - BN6_TYPE_CAPSULE)) : chip ? S2.hand[S2.cursor] : 0;
+	S2.card = S2.cross_under ? CARD_CROSS : S2.cursor == BN6_CUSTOM_EMBLEM ? (unite ? CARD_UNITE : CARD_BEAST) : chip ? CARD_CHIP
+		: S2.button ? CARD_BUTTON : CARD_PICKS;
 	S2.npicks = 0;
 	for (int k = 0; k < emu_read8(BN6_CUSTOM_PICKED) && k < 5; ++k) {
 		int slot = emu_read8(BN6_CUSTOM_PICKS + (uint32_t)k);
@@ -183,6 +170,8 @@ static void read_custom(void) {
 /* The fight: MegaMan's Cross or Beast Out and his emotion, the chips he
  * holds after OK, the enemies in play, and the guardian's */
 static void read_fight(void) {
+	static const uint32_t level[3] = { BN6_NAVI_ATTACK, BN6_NAVI_SPEED, BN6_NAVI_CHARGE };
+	for (int i = 0; i < 3; ++i) S2.buster[i] = emu_read8(level[i]) + 1;
 	S2.form = emu_read8(BN6_BATTLE_FORM);
 	S2.beast_turns = emu_read8(BN6_BATTLE_BEAST_TURNS);
 	S2.beast = flag_get(BN6_FLAG_BEAST_OUT);
@@ -192,7 +181,6 @@ static void read_fight(void) {
 	S2.soul = souls ? emu_read8(BN6_SOULS + BN6_SOUL_ID) : 0;
 	S2.soul_turns = souls ? emu_read8(BN6_SOULS + BN6_SOUL_TURNS) : 0;
 	S2.soul_chaos = souls && emu_read8(BN6_SOULS + BN6_SOUL_CHAOS);
-	S2.soul_chip = souls ? emu_read16(BN6_SOULS + BN6_SOUL_CHIP) : 0;
 	S2.queue_at = emu_read8(BN6_BATTLE_HAND + BN6_HAND_AT);
 	for (S2.nqueue = 0; S2.nqueue < BN6_HAND_MAX; ++S2.nqueue) {
 		uint16_t id = emu_read16(BN6_BATTLE_HAND + BN6_HAND_CHIPS + 2u * (uint32_t)S2.nqueue);
@@ -218,16 +206,22 @@ static void read_fight(void) {
 	S2.tip = S2.guardian && guardian_known(S2.guardian) ? guardian_tip(S2.guardian) : NULL;
 }
 
-/* The battle: the Custom screen while it is open, and the fight; none
- * of it as a battle begins, whose memory still holds the last battle's
- * MegaMan and hand (its Recov10 used) until BN6 clears them */
-void second_read_battle(void) {
-	S2.custom = emu_read8(BN6_BATTLE_PHASE) == BN6_PHASE_CUSTOM;
+/* The battle: the Custom screen while it is open, and the fight, whose
+ * page stays until that screen is there to tell of. BN6 sets it up a frame
+ * after its phase says so (its bytes are the last turn's or the map's till
+ * then: another chip's card stood there for that frame), and a window on
+ * its way to this display shows two frames on. None of it as a battle
+ * begins, whose memory still holds the last battle's MegaMan and hand (its
+ * Recov10 used) until BN6 clears them */
+void second_read_battle(bool coming) {
+	int phase = emu_read8(BN6_BATTLE_PHASE);
+	S2.custom = phase == BN6_PHASE_CUSTOM && emu_read8(BN6_CUSTOM_SCREEN) == BN6_CUSTOM_OPENING && !coming;
+	if (S2.custom || phase != BN6_PHASE_CUSTOM) S2.fight = phase == BN6_PHASE_FIGHT;
 	read_fight();
 	if (S2.custom) read_custom();
 	if (emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE_INIT) return;
-	S2.form = S2.beast_turns = S2.nqueue = S2.nfoes = S2.soul = S2.soul_turns = S2.soul_chip = 0;
-	S2.beast = S2.synchro = S2.soul_chaos = false;
+	S2.form = S2.beast_turns = S2.nqueue = S2.nfoes = S2.soul = S2.soul_turns = 0;
+	S2.fight = S2.beast = S2.synchro = S2.soul_chaos = false;
 }
 
 /* where at home Lan or MegaMan stands, for its next step (second_home_next) */
@@ -258,13 +252,14 @@ void second_read_home(void) {
 void second_read_status(void) {
 	S2.st_max_hp = emu_read16(BN6_NAVI_MAX_HP);
 	S2.st_base_hp = emu_read16(BN6_NAVI_BASE_MAX_HP);
+	if (S2.since % 30 == 0 || S2.since < 2) read_board();
 	char *p = S2.st_programs;
 	size_t left = sizeof S2.st_programs;
 	*p = 0;
-	for (int e = 0; e < BN6_NAVICUST_PLACED_MAX; ++e) {
-		int v = emu_read16(BN6_NAVICUST_PLACED + (uint32_t)e * 8);
-		char name[16];
-		if (!v) break;
+	for (int e = 0; e < BN6_NAVICUST_SLOTS; ++e) {
+		int v = director_board_program(e);
+		char name[ROM_NAME];
+		if (!v) continue;
 		program_name(v / 4, name, sizeof name);
 		int k = snprintf(p, left, "%s%s", *S2.st_programs ? ", " : "", name);
 		if (k < 0 || (size_t)k >= left) break;
@@ -287,7 +282,7 @@ static int pack_copies(int chip, bool fresh) {
 	static uint16_t pack[400];
 	static uint8_t count[400];
 	static int n;
-	if (fresh) n = pack_now(pack, count, 400, false);
+	if (fresh) n = second_pack_now(pack, count, 400, false);
 	int copies = 0;
 	for (int i = 0; i < n; ++i) copies += (int)chip_entry_id(pack[i]) == chip ? count[i] : 0;
 	return copies;
@@ -324,7 +319,7 @@ void second_read_library(void) {
  * the scripts) in ASCII, "" past its scripts: E-Mail's, the run's in the
  * free space or BN6's unpacked into memory */
 static void bus_text(uint32_t a, int i, char *out, size_t n) {
-	uint8_t s[24];
+	uint8_t s[48];   /* (a Japanese BN6's small letters take two) */
 	*out = 0;
 	bool mapped = (a >= BN6_EWRAM && a < BN6_EWRAM_END) || a >> 24 == 0x08;
 	if (!mapped || i < 0 || i >= emu_read16(a) / 2) return;
@@ -370,7 +365,7 @@ static int pack_of(uint16_t entry, int *copies) {
 	static uint16_t pack[400];
 	static uint8_t count[400];
 	bool trading = emu_read8(emu_read32(BN6_TOOLKIT)) == BN6_MODE_TRADER;
-	int n = pack_now(pack, count, 400, trading), all = 0;
+	int n = second_pack_now(pack, count, 400, trading), all = 0;
 	*copies = 0;
 	for (int i = 0; i < n; ++i) {
 		all += count[i];
@@ -382,10 +377,9 @@ static int pack_of(uint16_t entry, int *copies) {
 /* A shop's chip: its copies in the folder and the pack (read every
  * quarter second: the pack's 314 chips) */
 static void shop_chip(uint16_t entry) {
-	uint16_t folder[BN6_FOLDER_ENTRIES];
-	director_folder_now(folder);
+	second_read_makeup();
 	S2.sh_folder = 0;
-	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) S2.sh_folder += folder[i] == entry;
+	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) S2.sh_folder += S2.folder[i] == entry;
 	if (S2.since % 15 == 0 || S2.since < 2) S2.pack_chips = pack_of(entry, &S2.sh_pack);
 }
 
@@ -399,11 +393,7 @@ static void shop_program(int program, int color) {
 	program_name(program, S2.sh_name, sizeof S2.sh_name);
 	S2.sh_held = S2.sh_variant ? key_count(BN6_PROGRAM_ITEMS + S2.sh_variant) : 0;
 	S2.sh_placed = 0;
-	for (int e = 0; e < BN6_NAVICUST_PLACED_MAX; ++e) {
-		int v = emu_read16(BN6_NAVICUST_PLACED + (uint32_t)e * 8);
-		if (!v) break;
-		S2.sh_placed += v == S2.sh_variant;
-	}
+	for (int e = 0; S2.sh_variant && e < BN6_NAVICUST_SLOTS; ++e) S2.sh_placed += director_board_program(e) == S2.sh_variant;
 }
 
 /* A shop: the entry under its cursor (its kind, id, code, the shop's
@@ -422,7 +412,10 @@ void second_read_shop(void) {
 	S2.sh_code = emu_read8(e + 4);
 	S2.sh_currency = (int)emu_read32(desc);
 	if (S2.sh_kind == BN6_SHOP_KIND_CHIP) shop_chip(chip_entry((unsigned)S2.sh_id, (unsigned)S2.sh_code));
-	else if (S2.sh_kind == BN6_SHOP_KIND_PROGRAM) shop_program(S2.sh_id / 4, S2.sh_code);
+	else if (S2.sh_kind == BN6_SHOP_KIND_PROGRAM) {
+		shop_program(S2.sh_id / 4, S2.sh_code);
+		if (S2.since % 30 == 0 || S2.since < 2) read_board();
+	}
 	else if (S2.sh_kind == BN6_SHOP_KIND_ITEM) {
 		second_item_name(S2.sh_id, S2.sh_name, sizeof S2.sh_name);
 		S2.sh_held = key_count(S2.sh_id);

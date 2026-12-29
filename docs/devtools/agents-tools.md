@@ -3,7 +3,7 @@ type: Tool
 title: "Agents' tools: build, play, capture and compare in a call"
 description: "The `cyberworld` MCP server (`tools/cw_mcp.py`; `tools/cw.py` from a shell), whose `shot`, `play` and `build` capture a screen by route, keep a playtest, compare commits or build in one call, answering in words and a picture."
 tags: [devtools]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T08:21:00Z }
 ---
 
 # Agents' tools: build, play, capture and compare in a call
@@ -64,7 +64,7 @@ by `|` (`layer>=2`, `screen=battle|doing~battle`), at most `limit` frames
 
 **The state** names the screen: `screen` is ours over the game first
 (`devmenu`, `options-display`, `options-audio`, `options-game`, `controls`,
-`statistics-question`, `jukebox`, `library`), then the scene's name off the
+`statistics-question`, `share-question`, `jukebox`, `library`), then the scene's name off the
 run (`title`, `saves`, `launcher`), and in it BN6's (`map`, `town`,
 `battle`, `pet`, `folders`, `folder-edit`, `navicust`, `status`,
 `mail`, `keyitem`, `subchip`, `comm`, `save`, `shop`, `trader`, `square`,
@@ -76,7 +76,8 @@ a picture. Among the state's lines, `gameframe` is the game's own count of its
 main loop's frames (`BN6_FRAME_COUNT`), which stands while the engine's
 `frame` goes on where the game stands still (issue #482;
 [An old checkpoint](old-checkpoint.md) watches it; a `play` call's
-changes leave it out, as they do `frame`), a run says what MegaMan holds (`chips`, `programs`, `unlockers`, `rushfood`, `regmemory`), a chat box's question its `choice`, a reward pick and BN6's shop their row, a layer what stands on it (`exitpad`, `locks`, `greentaken`, `on lane`: [Scenarios](scenarios.md), What stands on a layer), a battle says its `turn` (the
+changes leave it out, as they do `frame`), `wiggles` how often the pad
+has walked MegaMan back and forth ([A walk recorded](headless-shot.md#a-walk-recorded)), `lit` with depth lighting on what its picture is of (`layer`, `map`, `battle`, `train`, or `none` where BN6's own shows: [Depth lighting](../engine/voxel.md#where-it-runs)) and `litours` how many of those the engine draws have its shadow, a run says what MegaMan holds (`chips`, `programs`, `unlockers`, `rushfood`, `regmemory`), a chat box's question its `choice`, a reward pick and BN6's shop their row, a layer what stands on it (`exitpad`, `locks`, `greentaken`, `on lane`: [Scenarios](scenarios.md), What stands on a layer), a battle says its `turn` (the
 Custom screens it has opened) and its `rules`, `plain` or a `liberation`'s
 three turns (issue #669), the title its step and its menu's row (`title
 menu`, `cursor continue`; [Scenarios](scenarios.md) lists them), the engine's own screens their lines (Options' `line` and `value`, SAVES' `savesview` and `here`, the ROMs read as `roms`: Scenarios, The screens' lines), a dark layer its board (`board move`, `boardphase 2`, `freed 4`, `lastfight oneturn`; `board none` on a layer without one: Scenarios, A dark layer's board), `body` the body the player's next spawn takes (`body own`, or the list-6 number of a liberation's teammate in play: issue #696), and `soulturns +1` stands while
@@ -96,7 +97,8 @@ its chip, as BN6 drew it (issue 835), `subchips minienrg 1 fullenrg 0 sneakrun 0
 `mail 3 unread 2`, and `request quick taken got 1 of 3 held 0 settled 0`
 the run's request ([Jobs](../world/home/jobs.md); on a layer too while
 one is held). The PET's screens of ours say theirs while they are up:
-`jukebox section 1 of 5 row 2 of 8 playing bn6:03 mode repeat`, `library
+`jukebox section 1 of 5 row 2 of 8 playing bn6:03 mode repeat` with
+`juketime 4` (the seconds that song has sounded there, 0 while it is held), `library
 page bn6 mega row 1 of 12 held 12 of 39 entry 60 of 249`. At home: `at
 01:04` (BN6's map, its group and number: the Academy's rooms share a
 place's name), `portals on 2 back 2` (Lan's HP's lit ways on and back),

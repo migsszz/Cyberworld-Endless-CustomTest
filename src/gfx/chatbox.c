@@ -9,6 +9,7 @@
 #include "gfx.h"
 #include "platform.h"
 #include "rom.h"
+#include "wide_letter.h"
 
 #define LINE rgba(0x08, 0x6B, 0xC6, 255)
 #define BAND rgba(0x4A, 0xBD, 0xF7, 255)
@@ -35,6 +36,19 @@ static void rows(int x, int y, int w, int h) {
 }
 
 void chatbox_bubble(int x, int y, int w, int h) { rows(x, y, w, h); }
+
+void chatbox_tail(int x, int y, bool left) {
+	for (int i = 0; i < 4; ++i) {
+		int page = 5 - 2 * i;
+		if (left) {
+			fill_rect(x + i, y - i, 1, 2 * i + 1, LINE);
+			if (i) fill_rect(x + i + 1, y + 1 - i, 1, 2 * i - 1, PAGE);
+		} else {
+			fill_rect(x + i, y + i, 7 - 2 * i, 1, LINE);
+			if (page > 0) fill_rect(x + i + 1, y + i, page, 1, PAGE);
+		}
+	}
+}
 
 void chatbox_frame(int x, int y, int w, int h) {
 	int r = x + w - 1;
@@ -65,21 +79,24 @@ static SDL_Texture *font;
 static unsigned font_gen;   /* (lcd_canvas_gen when it was made: its two colours corrected or not) */
 static uint8_t widths[128];
 
+/* (rows of 32 cells: a PSP's texture is at most 512 pixels wide) */
+#define ATLAS_ROW 32
+static SDL_Rect atlas_cell(int ch) { return (SDL_Rect){ ch % ATLAS_ROW * 16, ch / ATLAS_ROW * 12, 16, 12 }; }
+
 static void build(void) {
-	SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, 16 * 128, 12, 32, SDL_PIXELFORMAT_ARGB8888);
+	SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, 16 * ATLAS_ROW, 12 * 128 / ATLAS_ROW, 32, SDL_PIXELFORMAT_ARGB8888);
 	if (!s) return;
 	uint32_t *px = s->pixels;
-	uint32_t glyphs = rom_off(BN6_CHAT_FONT), wide = rom_off(BN6_CHAT_FONT_WIDTHS);
 	for (int ch = 1; ch < 128; ++ch) {
-		int code = text_code((unsigned char)ch);
-		if (code < 0) continue;
-		int w = R.data[wide + (uint32_t)code];
-		widths[ch] = (uint8_t)(w > 16 ? 16 : w);
-		const uint8_t *g = R.data + glyphs + (uint32_t)code * 0x60;
+		int w;
+		const uint8_t *g = rom_chat_letter(ch, &w);
+		if (!g) continue;
+		widths[ch] = (uint8_t)w;
+		SDL_Rect at = atlas_cell(ch);
 		for (int y = 0; y < 12; ++y)
 			for (int x = 0; x < widths[ch]; ++x) {
 				int v = x & 1 ? g[y * 8 + x / 2] >> 4 : g[y * 8 + x / 2] & 15;
-				if (v == 1 || v == 3) px[y * 16 * 128 + ch * 16 + x] = lcd_canvas_argb(v == 1 ? 0xFF423939u : 0xFFDEE7DEu);
+				if (v == 1 || v == 3) px[(at.y + y) * 16 * ATLAS_ROW + at.x + x] = lcd_canvas_argb(v == 1 ? 0xFF423939u : 0xFFDEE7DEu);
 			}
 	}
 	font = SDL_CreateTextureFromSurface(P.renderer, s);
@@ -91,8 +108,17 @@ static void build(void) {
 int chatbox_text_width(const char *s) {
 	if (!font) build();
 	int w = 0;
-	for (; *s; ++s) if ((unsigned char)*s < 128) w += widths[(unsigned char)*s];
+	for (int ch; (ch = text_next(&s)) != 0;) w += ch < 128 ? widths[ch] : WIDE_LETTER_W;
 	return w;
+}
+
+/* a Japanese letter, its strokes and their shade as the box's own */
+static void wide_draw(int x, int y, const WideLetter *l) {
+	for (int row = 0; row < WIDE_LETTER_H; ++row)
+		for (int i = 0; i < WIDE_LETTER_W; ++i) {
+			bool ink = l->ink[row] >> i & 1;
+			if (ink || l->shade[row] >> i & 1) fill_rect(x + i, y + row - WIDE_LETTER_UP, 1, 1, ink ? rgba(0x42, 0x39, 0x39, 255) : rgba(0xDE, 0xE7, 0xDE, 255));
+		}
 }
 
 int chatbox_text(int x, int y, const char *s, int n) {
@@ -102,10 +128,14 @@ int chatbox_text(int x, int y, const char *s, int n) {
 	}
 	if (!font) build();
 	int x0 = x;
-	for (; *s && n != 0; ++s, --n) {
-		unsigned char ch = (unsigned char)*s;
-		if (ch >= 128) continue;
-		SDL_Rect src = { ch * 16, 0, 16, 12 }, dst = { x, y, 16, 12 };
+	const bool thin = text_running(s);
+	for (int ch; n != 0 && (ch = text_next(&s)) != 0; --n) {
+		if (ch >= 128) {
+			wide_draw(x, y, wide_letter(ch, thin));
+			x += WIDE_LETTER_W;
+			continue;
+		}
+		SDL_Rect src = atlas_cell(ch), dst = { x, y, 16, 12 };
 		SDL_RenderCopy(P.renderer, font, &src, &dst);
 		x += widths[ch];
 	}

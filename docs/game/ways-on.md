@@ -1,9 +1,9 @@
 ---
 type: Design
 title: "A layer's ways on, chosen at the pad"
-description: "Issue #922: every choice of where the run goes next made on one ROUTE screen at the portal (`fork_panel.c`, `director_fork.c`, `home_fork.c`): an act's area and guardian and the ways back in Lan's HP, and inside every act from the second its second layer as it is or a risked layer in its place (the Undernet's, a dark layer, the Glitch layer, Crosstalk); the second pads on a layer and Lan's HP's links gone; the statistics before it, other run-based games compared, the iterations, three rounds of review by players of those games, and the owner's calls."
+description: "Issue #922: every choice of where the run goes next made on one ROUTE screen at the portal (`fork_panel.c`, `director_fork.c`, `home_fork.c`): an act's area and guardian and the ways back in Lan's HP, and inside every act from the second its second layer as it is or a risked layer in its place (the Undernet's, a dark layer, the Glitch layer, Crosstalk) and, once a cycle, ChargeMan's train past it; the second pads on a layer and Lan's HP's links gone; the statistics before it, other run-based games compared, the iterations, three rounds of review by players of those games, and the owner's calls."
 tags: [game, design, ui, progression]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T05:34:42Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T03:05:00Z }
 sources:
   - id: issue
     resource: "https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/issues/922"
@@ -185,7 +185,7 @@ The Undernet and other side layers that advance the run keep the spiral.
 The short Net's Nest also keeps it, including the first of two guardians
 at threat 10. Its final exit ends the run.
 
-`install_exit` follows the destinations in `follow_exit_warp` through
+`install_exit` follows the destinations in `director_leave.c` through
 `guardian_leads_home()` and `LAYER_BACK`. The internal name `OBJ_RETURN`
 alone covers both kinds of trip. The [floor sprite](../rom/net-maps.md)
 changes only the art. The position, trigger cells, barrier and ROUTE
@@ -212,8 +212,9 @@ for its kind; three rounds of review changed it ([The review](#the-review)).
   and gold plate move together. The diamond beside a guardian is hollow
   with NEW until MegaMan knows the signal. Then it fills in and the PET
   names the guardian. A long name can use the PET's short area name.
-  Where there is room, the line below tells what the way offers. The
-  first layer's call drops out when all the ways share it. Two trips
+  Where there is room, the line below tells what the way offers. At
+  home that is [the area's game](field-games.md), or its first
+  layer's call where it has none. What all the ways share drops out. Two trips
   back with the same stops share one line below the rows.
 - **The shapes**, each a silhouette of its own and never a colour alone:
   a layer a square, the Undernet's a wedge down, a dark layer's a frame
@@ -259,11 +260,11 @@ for its kind; three rounds of review changed it ([The review](#the-review)).
 | A way | Its shape | Beside its name | Under its name |
 | --- | --- | --- | --- |
 | An act's second layer as it is | square | nothing | Shop + Heal + NaviCust, using the stops rolled |
-| The Undernet's layer in its place | wedge | No shop/heal or No shop, gold | Tough viruses,better data |
+| The Undernet's layer in its place | wedge | No shop/heal or No shop, gold | Lookouts,better data ([its area's game](field-games.md#the-undernets-lookouts)); Tough viruses,better data with Area games off |
 | A dark layer in its place ("Dark layer") | frame round a core | No shop/heal, gold | Liberation / Par bonus |
 | The Glitch layer in its place ("???", its letters breaking up) | torn square | No shop/heal or No shop, gold | Unstable signal |
 | [Crosstalk](crosstalk.md) over Wi-Fi in the endless net | three rising bars | No shop/heal, gold | 3 crossed signals |
-| An act's area | square | The guardian's diamond and his name, or NEW | Its first layer's call, where the ways differ in it |
+| An act's area | square | The guardian's diamond and his name, or NEW | [Its game](field-games.md) (Lookouts, Fresh veggies, Firestorm), or its first layer's call, where the ways differ in it |
 | A special route | plus | as an act's area | nothing: three rows leave no second line |
 | The dark way, sealed ("Sealed") | barred frame | Clear Secret Area | no A takes it |
 | A dark layer's route left unfound ("???") | a frame's corners | Signal lost | no A takes it |
@@ -340,7 +341,7 @@ As built: `ForkWay.signal` (`SIGNAL_NAVI`, `SIGNAL_BEAST`,
 reads; `signal_wave`, `off_map` and `slip` in `fork_panel_draw.c`;
 `WAY_MISSED` and `WAY_SHUT`. The lost route is a bit of
 `run.dark_taken` (`RUN_ROUTE_MISSED`), set as the dark layer is left
-with its route hidden (`run_left`), cleared as the fork at home is
+with its route hidden (`run_left`, `director_leave.c`), cleared as the fork at home is
 passed (`home_route_passed`); `Run` and `RUN_MAGIC` are unchanged, the
 byte's other bit the dark layer's choice as before. `--dev missed`
 sets it for a look; the state says `route missed`.
@@ -374,7 +375,7 @@ Four beats:
    warp is BN6's own, untouched. B closes the screen the same way.
 4. **The card answers the row.** The Undernet's layer and the Glitch
    layer open on the act's card with the row's own words under the
-   area's name, in a list's light green: "Tough viruses,better data",
+   area's name, in a list's light green: "Lookouts,better data",
    "Unstable signal". Their cards said "Through a dark warp" and
    "Through a glitching warp", warps that left the floor with issue
    #922; they say the act now, as the layer stands in the act's second
@@ -527,11 +528,19 @@ act's map, for a fork two ways wide and one layer deep.
   their talks; the act's risked layer is `run_glitch_at`, then
   `lib_dark_offered` (`run_dark_act`), else the Undernet's. What a seed
   makes changed (`LAYER_MAKE` 179).
+- **A third row**, once a cycle (24 December 2026): "Rescue train",
+  [ChargeMan's](field-games.md#the-train), past the second layer to the
+  guardian's. Its side says "No shop" or "No shop/heal" as a risked layer's
+  does, since it gives up the same. Three rows leave no room for a second
+  line each, so the cursor's row opens and the others close. The train is
+  never beside the Glitch layer or a stray signal, whose rows have enough
+  to say (`run_train_at`, `src/core/run_train.c`).
 - **Lan's HP** (`home_fork.c`): where `run_ways` gives more than one way
   or a way back waits, the Net link's own warp is off (`home_lit`) and
-  it opens the screen; a way on is taken as its portal was
-  (`home_take_way`), a way back as its link's Yes was (`home_go_back`),
-  and the Net link's warp plays to the layer built. Where it is the one
+  it opens the screen; the Net link's warp plays, and the layer it leads
+  to is made under its black, a way on's (`home_take_way`) or a way
+  back's (`home_go_back`; [Leaving a
+  layer](../engine/emulation/layer.md#leaving-a-layer)). Where it is the one
   way the pad warps as BN6's does, and A facing it still has MegaMan
   read it. The portal's tint in BN5's dark colours went with the dark
   way (`liberation_way.c`).
@@ -548,7 +557,8 @@ act's map, for a fork two ways wide and one layer deep.
   so each risked layer's take can be read against what was offered
   (`run.tally`'s "CTL6").
 - **The autopilot** takes the first row; with `CYBERWORLD_AUTOPILOT_ALT`
-  the risked layer, with `CYBERWORLD_AUTOPILOT_ROUTE` the special
+  the risked layer, with it at 2 the train where it stops and drives it,
+  with `CYBERWORLD_AUTOPILOT_ROUTE` the special
   route's row in Lan's HP, with `CYBERWORLD_AUTOPILOT_BACK` a way back
   from its page.
 - **Tested**: `tests/scenarios/layer_way.py` (the pad asks, B, asked
@@ -557,7 +567,8 @@ act's map, for a fork two ways wide and one layer deep.
   `home_hp.py` (the Net link's screen, both ways on, the ways back's
   page and a trip, no link a way), `extras_undernet.py`,
   `extras_glitch.py` and `extras_off.py` (each risked layer by its row,
-  a quit and CONTINUE, the Undernet's where the others are off).
+  a quit and CONTINUE, the Undernet's where the others are off),
+  `layer_train.py` (the third row and the ride).
 
 Not built: a tap on a row (the screen takes the touch controls' keys,
 as the reward pick does); a shared dive's crew still follows whoever

@@ -26,6 +26,8 @@ The **Android** app of Cyberworld Endless is one APK for phones, tablets and And
 
 Android 11 and later keep apps out of the Download folder itself. Put the ROMs in a folder inside it, such as Download/ROMs, or tap **ADD FILES** and pick BN6 and the others together (hold one to select more).
 
+With the game open on a computer on the same network no file is needed: **COPY FROM** on the ROMs screen brings all three over ([[ROMs_screen#From_another_computer]]).
+
 [Recompa](https://recompa.app) and [Obtainium](https://obtainium.imranr.dev), two Android apps that install other apps from their releases, install it too, and then each new version from the game's GitHub releases, with no trip to the download page. Each keeps the saves, as an update from the download page does.
 
 ## ROMs and saves
@@ -44,7 +46,7 @@ A handheld's own controls, a Bluetooth or USB controller (two Joy-Cons as one) a
 
 Held upright, a phone shows the picture as wide as its screen (1080x720 on a 1080-wide phone, rather than 960x640), wherever the controls keep their size; on its side the picture keeps its whole scale beside them ([[Display]]).
 
-On a handheld with a second display, above all the AYN Thor, the lower screen is the PET beside the game, as on a [[New_3DS]]: the layer's map on the net, the whole folder in the folder editor, the chip under the cursor in a battle ([[Second_screen]]). A touch on it does nothing; the controls stay with the game. A phone without one plays as before.
+On a handheld with a second display, such as the AYN Thor or the Retroid Pocket Duo, the lower screen is the PET beside the game, as on a [[New_3DS]] and with more on it: the layer's map on the net, the whole folder in the folder editor, the chip under the cursor in a battle ([[Second_screen]]). The controls stay with the game. A touch on the map does nothing; a tap sends an emote in the [[Net_Square]], and picks a battle's chips where [[Options]]' **Chip select** puts BN6's chip window there ([[Second_screen#The_chip_window]]). In the folder editor a finger moves chips between the folder and the Pack ([[Second_screen#The_folder_by_touch]]). **2nd screen filter** gives the lower screen the game's Colour correction and LCD 3x. The two screens can be swapped while the game runs. A phone without a second display plays as before.
 
 ## Notes
 
@@ -59,6 +61,9 @@ On a handheld with a second display, above all the AYN Thor, the lower screen is
 - {{v|0.10.0}}: a second screen is the PET beside the game.
 - {{v|0.22.0}}: the app updates itself.
 - {{v|0.29.1}} brought **Open site** to Android in place of in-game installation.
+- {{v|0.30.0}}: COPY FROM brings the ROMs over from a computer on the same network.
+- {{v|0.30.3}}: the game's top is no longer cut off on a handheld with two screens; Chip select, and panels that fill a larger second screen.
+- {{v|0.30.4}}: a finger moves the folder's chips on a second screen; 2nd screen filter.
 
 ## Gallery
 

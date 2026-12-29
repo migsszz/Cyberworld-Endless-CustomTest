@@ -1,0 +1,8 @@
+{
+  "feature": "Shared dive",
+  "date": "2026-12-27",
+  "name": "Gregar's white screen on a win",
+  "result": "On US Gregar the final flash held white over RESULT in the Nest, the Battle Lab and the two-player party core. With HeatCross on layer 19 the fade finished 105 frames before the win. Two separate A presses still advanced both hidden pages.",
+  "meaning": "Reverse the completed white fade when a won RESULT opens. The run and Lab share the reward hook. The party core needs the same change as it hands the result to each player. Both seats showed the result in a local two-player simulation.",
+  "link": "../rom/game-state.md"
+}

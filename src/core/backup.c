@@ -53,7 +53,7 @@ bool backup_write_file(const char *path, const uint8_t *bytes, size_t n) {
 }
 
 const char *const save_progress_names[SAVE_PROGRESS_NAMES] = {
-	"profile.sav", "rivals.sav", "played.sav", "battle.sav", "run.sav", "run.state", "run.make", "run.area",
+	"profile.sav", "rivals.sav", "friends.sav", "played.sav", "battle.sav", "run.sav", "run.state", "run.make", "run.area",
 	"run.seen", "run.folder", "run.act", "run.dark", "run.souls", "run.board", "run.lib", "run.tally", "run.data"
 };
 
@@ -169,6 +169,10 @@ static bool finish(Pack *p, uint64_t stamp) {
 
 uint8_t *backup_pack(const char *data_dir, uint64_t stamp, size_t *n) {
 	save_queue_wait();   /* (the files a checkpoint queued, all written) */
+	return backup_pack_still(data_dir, stamp, n);
+}
+
+uint8_t *backup_pack_still(const char *data_dir, uint64_t stamp, size_t *n) {
 	Pack p = { .ok = true };
 	if (!grow(&p, BACKUP_HEAD)) return NULL;
 	memcpy(p.buf, MAGIC, 8);

@@ -93,7 +93,18 @@ static void kind_of(SDL_GameController *gc, int *family, int *style) {
 #if defined(__vita__) || defined(__PSP__) || defined(CW_PS4) || defined(CW_PS5)
 	/* (a Vita's and a PSP's own pads and a PS4's and PS5's, by their places
 	 * as SDL's mapping gives them, are PlayStation's: Cross the GBA's A) */
+#if defined(CW_PS5)
+	*style = PAD_STYLE_PS5;
+#elif defined(CW_PS4)
 	*style = PAD_STYLE_PLAYSTATION;
+#else
+	*style = PAD_STYLE_PSP;
+#endif
+	return;
+#endif
+#ifdef __3DS__
+	/* (its own buttons, a the one marked A by SDL's mapping for it) */
+	*style = PAD_STYLE_3DS;
 	return;
 #endif
 	int type = (int)SDL_GameControllerGetType(gc);
@@ -106,7 +117,7 @@ static void kind_of(SDL_GameController *gc, int *family, int *style) {
 		*family = PAD_FAMILY_NINTENDO;
 		*style = PAD_STYLE_NINTENDO;
 	} else if (type == SDL_CONTROLLER_TYPE_PS3 || type == SDL_CONTROLLER_TYPE_PS4 || type == SDL_CONTROLLER_TYPE_PS5) {
-		*style = PAD_STYLE_PLAYSTATION;
+		*style = type == SDL_CONTROLLER_TYPE_PS3 ? PAD_STYLE_PS3 : type == SDL_CONTROLLER_TYPE_PS5 ? PAD_STYLE_PS5 : PAD_STYLE_PLAYSTATION;
 	} else if (type == SDL_CONTROLLER_TYPE_XBOX360 || type == SDL_CONTROLLER_TYPE_XBOXONE) {
 		*style = PAD_STYLE_XBOX;
 	}
@@ -237,14 +248,26 @@ static void open_controller(int s, int i, SDL_JoystickID id) {
 	slot[s].gc = gc;
 	slot[s].id = id;
 	kind_of(gc, &slot[s].family, &slot[s].style);
-	static const char *const styles[] = { "a pad", "an Xbox pad", "a PlayStation pad", "a Nintendo pad" };
 	const char *name = SDL_GameControllerName(gc);
-	say("controller: %s, %s", name ? name : "(no name)", styles[slot[s].style]);
+	say("controller: %s, %s", name ? name : "(no name)", padmap_style_name(slot[s].style));
+}
+
+/* Whether it is a part of a keyboard or a mouse. Linux names a device's parts
+ * after what they are for, and SDL takes the one with a laptop's power and
+ * sleep keys for a joystick of nineteen buttons. */
+static bool of_a_keyboard(const char *name) {
+	static const char *const part[] = { " System Control", " Consumer Control", " Wireless Radio Control", " Keyboard", " Mouse", " Touchpad" };
+	const size_t n = name ? strlen(name) : 0;
+	for (size_t i = 0; i < sizeof part / sizeof *part; ++i) {
+		const size_t len = strlen(part[i]);
+		if (n > len && !strcmp(name + n - len, part[i])) return true;
+	}
+	return false;
 }
 
 /* A joystick SDL makes no controller of, read as it is (issue #112), if
  * it has buttons: Android's and iOS's accelerometer, also a joystick to
- * SDL, has none */
+ * SDL, has none. A keyboard's part is no joystick at all. */
 static void open_raw(int s, int i, SDL_JoystickID id) {
 	static SDL_JoystickID refused[8];
 	static int nrefused;
@@ -254,7 +277,7 @@ static void open_raw(int s, int i, SDL_JoystickID id) {
 	if (!j) return;
 	const char *name = SDL_JoystickName(j);
 	int buttons = SDL_JoystickNumButtons(j);
-	if (buttons < 2) {
+	if (buttons < 2 || of_a_keyboard(name)) {
 		say("joystick: %s, %d buttons: not read", name ? name : "(no name)", buttons);
 		if (nrefused < 8) refused[nrefused++] = id;
 		SDL_JoystickClose(j);
@@ -275,9 +298,21 @@ static void open_raw(int s, int i, SDL_JoystickID id) {
 		slot[s].pov >= 0 ? ", its hat an axis" : "");
 }
 
+/* A headless game is a test's: the machine's own controllers belong to
+ * whoever plays on them, and are neither read nor shaken. The one a test
+ * plugs in (--pad) is a virtual one. */
+static bool somebody_elses(int i) {
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+	return P.headless && !SDL_JoystickIsVirtual(i);
+#else
+	(void)i;
+	return P.headless;
+#endif
+}
+
 static void open_one(int i) {
 	SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
-	if (slot_of(id) >= 0) return;
+	if (slot_of(id) >= 0 || somebody_elses(i)) return;
 	int s = 0;
 	while (s < SLOTS && used(s)) ++s;
 	if (s == SLOTS) return;
@@ -302,24 +337,24 @@ void pads_close(void) {
 
 /* ---- reading ---- */
 
-/* The fixed buttons the controls screen reads: a controller's D-pad, left
- * stick, a or start (A), b or back (B), x (clear: SELECT's bit), shoulders
- * and triggers (L and R: its tabs); a raw joystick's hat, first two axes,
- * the first button or a start, the second or a select, the third or
- * fourth, b4 to b7 (its map's directions too, by mapped_menu: its D-pad
- * may be any axis) */
+/* The fixed buttons Options and its screens read: a controller's D-pad,
+ * left stick, a (A), b or back (B), start, x (Controls' clear: SELECT's
+ * bit), shoulders and triggers (L and R: the tabs); a raw joystick's hat,
+ * first two axes, the first button, the second or a select, a start, the
+ * third or fourth, b4 to b7 (its map's directions too, by mapped_menu: its
+ * D-pad may be any axis) */
 static uint32_t menu_of(int family, uint64_t on) {
 	typedef struct { uint8_t input; uint16_t bit; } Fixed;
 	static const Fixed pad[] = {
 		{ PAD_DPUP, BTN_UP }, { PAD_DPDOWN, BTN_DOWN }, { PAD_DPLEFT, BTN_LEFT }, { PAD_DPRIGHT, BTN_RIGHT },
 		{ PAD_AXIS(1, false), BTN_UP }, { PAD_AXIS(1, true), BTN_DOWN }, { PAD_AXIS(0, false), BTN_LEFT }, { PAD_AXIS(0, true), BTN_RIGHT },
-		{ PAD_A, BTN_A }, { PAD_START, BTN_A }, { PAD_B, BTN_B }, { PAD_BACK, BTN_B }, { PAD_X, BTN_SELECT },
+		{ PAD_A, BTN_A }, { PAD_START, BTN_START }, { PAD_B, BTN_B }, { PAD_BACK, BTN_B }, { PAD_X, BTN_SELECT },
 		{ PAD_LEFTSHOULDER, BTN_L }, { PAD_LEFTTRIGGER, BTN_L }, { PAD_RIGHTSHOULDER, BTN_R }, { PAD_RIGHTTRIGGER, BTN_R },
 	};
 	static const Fixed raw[] = {
 		{ PAD_RAW_HAT + 0, BTN_UP }, { PAD_RAW_HAT + 2, BTN_DOWN }, { PAD_RAW_HAT + 3, BTN_LEFT }, { PAD_RAW_HAT + 1, BTN_RIGHT },
 		{ PAD_RAW_AXIS(1, false), BTN_UP }, { PAD_RAW_AXIS(1, true), BTN_DOWN }, { PAD_RAW_AXIS(0, false), BTN_LEFT }, { PAD_RAW_AXIS(0, true), BTN_RIGHT },
-		{ 0, BTN_A }, { 9, BTN_A }, { 11, BTN_A }, { 1, BTN_B }, { 8, BTN_B }, { 10, BTN_B }, { 2, BTN_SELECT }, { 3, BTN_SELECT },
+		{ 0, BTN_A }, { 9, BTN_START }, { 11, BTN_START }, { 1, BTN_B }, { 8, BTN_B }, { 10, BTN_B }, { 2, BTN_SELECT }, { 3, BTN_SELECT },
 		{ 4, BTN_L }, { 6, BTN_L }, { 5, BTN_R }, { 7, BTN_R },
 	};
 	const Fixed *fixed = family == PAD_FAMILY_RAW ? raw : pad;
@@ -517,6 +552,19 @@ int pads_presses(PadPress *out, int most) {
 	return n;
 }
 
+bool pads_has(int input) {
+	int s = played();
+	if (s < 0) return input < PAD_MISC1 || (input >= PAD_AXIS_FIRST && input < PAD_INPUTS);
+	if (slot[s].joy) {
+		if (input < PAD_RAW_HAT) return input < SDL_JoystickNumButtons(slot[s].joy);
+		if (input < PAD_RAW_AXIS_FIRST) return slot[s].nhats > 0 || slot[s].pov >= 0;
+		return (input - PAD_RAW_AXIS_FIRST) / 2 < slot[s].naxes;
+	}
+	SDL_GameControllerButtonBind b = input < PAD_AXIS_FIRST ? SDL_GameControllerGetBindForButton(slot[s].gc, (SDL_GameControllerButton)input) :
+		SDL_GameControllerGetBindForAxis(slot[s].gc, (SDL_GameControllerAxis)((input - PAD_AXIS_FIRST) / 2));
+	return b.bindType != SDL_CONTROLLER_BINDTYPE_NONE;
+}
+
 /* ---- the feel: rumble, and a DualSense's triggers (feel_out.c) ---- */
 
 void pads_rumble(uint16_t low, uint16_t high, uint32_t ms) {
@@ -596,6 +644,7 @@ bool pads_save(void) {
 #if SDL_VERSION_ATLEAST(2, 24, 0)
 static SDL_Joystick *vjoy;
 static bool vjoy_raw;
+static uint32_t vjoy_buttons;   /* those it has (bit n SDL's button n), its own numbers one after another */
 
 /* (what the game sends a virtual pad, told: the feel's way, tested
  * headless; --dev feel traces what it meant) */
@@ -613,28 +662,35 @@ static int SDLCALL virtual_effect(void *user, const void *data, int size) {
 	return 0;
 }
 
-/* (raw: a joystick SDL makes no controller of, as an 8BitDo Micro in its
- * D-input mode is on SDL 2.32: sixteen buttons, two axes, a hat; ps5 a
- * DualSense, which takes the feel's rumble and trigger effects) */
+/* (`more`: what a kind has beside the fifteen buttons all have; raw: a
+ * joystick SDL makes no controller of, as an 8BitDo Micro in its D-input
+ * mode is on SDL 2.32: sixteen buttons, two axes, a hat; keyboard the same
+ * by the name of a keyboard's part; ps5 a DualSense, which takes the
+ * feel's rumble and trigger effects) */
 bool pads_virtual(const char *kind) {
-	static const struct { const char *kind, *name; Uint16 vendor, product; } kinds[] = {
-		{ "xbox", "Xbox 360 Controller", 0x045e, 0x028e },
-		{ "playstation", "PS4 Controller", 0x054c, 0x09cc },
-		{ "ps5", "DualSense Wireless Controller", 0x054c, 0x0ce6 },
-		{ "nintendo", "Nintendo Switch Pro Controller", 0x057e, 0x2009 },
-		{ "generic", "Virtual Controller", 0, 0 },
-		{ "raw", "8BitDo Micro gamepad", 0x2dc8, 0x9020 },
+	static const struct { const char *kind, *name; Uint16 vendor, product; uint32_t more; } kinds[] = {
+		{ "xbox", "Xbox 360 Controller", 0x045e, 0x028e, 0 },
+		{ "ps3", "PLAYSTATION(R)3 Controller", 0x054c, 0x0268, 0 },
+		{ "playstation", "PS4 Controller", 0x054c, 0x09cc, BIT(PAD_TOUCHPAD) },
+		{ "ps5", "DualSense Wireless Controller", 0x054c, 0x0ce6, BIT(PAD_TOUCHPAD) | BIT(PAD_MISC1) },
+		{ "nintendo", "Nintendo Switch Pro Controller", 0x057e, 0x2009, BIT(PAD_MISC1) },
+		{ "generic", "Virtual Controller", 0, 0, 0 },
+		{ "raw", "8BitDo Micro gamepad", 0x2dc8, 0x9020, 0 },
+		{ "keyboard", "USB Keyboard System Control", 0, 0, 0 },
 	};
 	size_t k = 0;
 	while (k < sizeof kinds / sizeof *kinds && strcmp(kinds[k].kind, kind)) ++k;
 	if (k == sizeof kinds / sizeof *kinds) return false;
-	vjoy_raw = !strcmp(kind, "raw");
+	vjoy_raw = !strcmp(kind, "raw") || !strcmp(kind, "keyboard");
 	SDL_VirtualJoystickDesc d;
 	SDL_zero(d);
 	d.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
 	d.type = vjoy_raw ? SDL_JOYSTICK_TYPE_UNKNOWN : SDL_JOYSTICK_TYPE_GAMECONTROLLER;
 	d.naxes = vjoy_raw ? 2 : PAD_AXES;
-	d.nbuttons = vjoy_raw ? 16 : PAD_BUTTONS;
+	vjoy_buttons = (uint32_t)(BIT(PAD_MISC1) - 1) | kinds[k].more;
+	for (int b = 0; b < PAD_BUTTONS; ++b) d.nbuttons = (Uint16)(d.nbuttons + (vjoy_buttons >> b & 1));
+	if (vjoy_raw) d.nbuttons = 16;
+	else d.button_mask = vjoy_buttons;
 	d.nhats = vjoy_raw ? 1 : 0;
 	d.vendor_id = kinds[k].vendor;
 	d.product_id = kinds[k].product;
@@ -663,7 +719,8 @@ void pads_virtual_hold(uint64_t inputs) {
 			SDL_JoystickSetVirtualAxis(vjoy, a, (inputs & BIT(PAD_RAW_AXIS(a, true))) ? 32767 : (inputs & BIT(PAD_RAW_AXIS(a, false))) ? -32768 : 0);
 		return;
 	}
-	for (int b = 0; b < PAD_BUTTONS; ++b) SDL_JoystickSetVirtualButton(vjoy, b, (Uint8)(inputs >> b & 1));
+	for (int b = 0, at = 0; b < PAD_BUTTONS; ++b)
+		if (vjoy_buttons >> b & 1) SDL_JoystickSetVirtualButton(vjoy, at++, (Uint8)(inputs >> b & 1));
 	for (int a = 0; a < PAD_AXES; ++a) {
 		/* (a trigger rests at the bottom of its axis) */
 		Sint16 v = (inputs & BIT(PAD_AXIS(a, true))) ? 32767 : (inputs & BIT(PAD_AXIS(a, false))) ? -32768 : a >= 4 ? -32768 : 0;

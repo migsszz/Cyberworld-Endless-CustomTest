@@ -10,12 +10,12 @@ contains: []
 variants:
   chip: [11, 67, 15, 16, ["Compact · B below the picture", "小型・絵の下のB"]]
   trade: [29, 70, 14, 17, ["Offer · F on the outgoing chip", "交換・渡すチップのF"]]
-  lower: [9, 78, 300, 18, ["Folder · one code under each chip", "フォルダ・各チップの下"]]
+  lower: [9, 77, 302, 13, ["Folder · one code under each chip", "フォルダ・各チップの下"]]
   chip-pad: [11, 67, 15, 16, ["Controller · still B", "パッドでもB"]]
   spares: [20, 74, 14, 16, ["Trade list · A", "交換リスト・A"]]
   custom: [132, 69, 21, 28, ["Companion · code beside the picture", "サブ画面・絵の横"]]
 ja: ["チップコード", "カード、一覧、フォルダの英字や星はチップの情報です。", "該当のチップにコードを添えます。交換では両方のコードを確認します。", "入力機器でコードを変えたり、キーの枠を付けたりしません。", "小型カードは絵の下、横長のサブ画面では絵の横、フォルダではアイコンの下にコードを置きます。", "キー表示を出した静止画で英字や星を読みます。機器を替えても同じチップのコードが変わらないか確認します。"]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T01:01:53Z }
 sources:
   - resource: docs/design/cards.md
   - resource: docs/engine/ui.md

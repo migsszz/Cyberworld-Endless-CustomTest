@@ -11,7 +11,7 @@ infobox:
   Chosen: In the run's setup
   Opens: By a win on the highest rung open
   Changes: The net, never BN6's battles
-  Top rung's mark: The green disc on the title
+  Top rung's mark: ProtoMan on the title
   Since: {{v|0.2.0}}
 ---
 **Threat** is the difficulty a [[Run|run]] is started on: a staircase of ten rungs, chosen on the setup's RUN page. Each rung adds one constraint and keeps all those below it. None of them touches BN6's battle itself; they change what the net holds.
@@ -37,7 +37,7 @@ infobox:
 
 A new profile plays on threat 0. Winning a run on the highest rung open opens the next one; a lost run opens none. The run's summary names a new rung among what the run opened, and the setup starts where the last run's did. [[Unlocks]] lists everything a profile opens.
 
-Helpers and threat are set apart: a helped run counts for everything, a rung's opening too.
+Helpers and threat are set apart: a helped run counts for everything, a rung's opening too. So does a run with a line of [[Accessibility]] turned.
 
 ## In the run
 
@@ -45,7 +45,7 @@ The PET's report says the run's rung ("The threat is 3."), and the second screen
 
 ## What a win on the top rung gives
 
-A win on threat 10 puts the green disc on the title ([[Title_marks]]) and opens a palette ([[Colours]]). Each [[Forms|form]] also keeps the best rung won with it.
+A win on threat 10 puts ProtoMan's mark on the title ([[Title_marks]]) and opens a palette ([[Colours]]). Each [[Forms|form]] also keeps the best rung won with it.
 
 ## History
 

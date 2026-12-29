@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "The core on its own thread"
 description: "The GBA core on its own thread on the New 3DS (`emu_threaded`, `CYBERWORLD_EMU_THREAD=1`): `emu_frame` starts a frame and returns, every other access waits for it, and mGBA's threaded video draws alongside."
 tags: [engine, emulation]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 ---
 
 # The core on its own thread
@@ -89,6 +89,17 @@ Three things hold it now:
   frame for it, which a computer otherwise never draws. That look, on 25
   November 2026, found the ones above, in three rounds: each round's fixes
   uncovered reads the round before could not reach.
+
+## A frame whose picture the engine makes
+
+With BN6's chip window on the second screen
+([One frame laid out for two screens](redraw.md)) the game's picture is
+drawn from a copy of the frame's video memory. The core's own picture
+would be the same work once more on the main core, so those frames run
+without it (`EMU_FRAME_COVERED`; the state's `corepicture` says `covered`).
+The copy is made as the frame is taken in, before the next one starts,
+and its picture when it is first asked for, beside the next frame. It
+reads the copy alone, so `drawwaits` stays at 0.
 
 ## Nothing asked each frame reads a file
 

@@ -15,7 +15,6 @@
 #include "run.h"
 #include "save.h"
 #include "title_setup.h"
-#include "title_summary.h"
 #include "version.h"
 
 #define EVERY 30   /* frames between two reads of the game: twice a second */
@@ -30,6 +29,8 @@ static const char *area(void) {
 /* What MegaMan does in the run's game */
 static DiscordDoing doing(int *foe) {
 	*foe = director_guardian_battle();
+	/* (SciLab's keynote is watched where MegaMan stands, and keeps the game as the Lab's battle does) */
+	if (director_keynote_on()) return DISCORD_WALKING;
 	if (lab_battle_on()) return DISCORD_LAB;
 	if (*foe) return DISCORD_GUARDIAN;
 	if (director_dueling()) return DISCORD_DUEL;
@@ -61,14 +62,12 @@ static void game_facts(DiscordFacts *f) {
 	f->foe = foe && guardian(foe) ? guardian(foe)->name : "a guardian";
 }
 
-/* The title: its summary of the run just over, the setup, or the title */
-static void title_facts(DiscordFacts *f) {
-	if (title_summary_shown()) {
-		f->place = DISCORD_SUMMARY;
-		f->layer = run_reached();
-		f->won = title_won;
-		f->new_best = title_new_best;
-	} else f->place = title_setup_shown() ? DISCORD_SETUP : DISCORD_TITLE;
+/* The summary of the run just over, on the title or at the base camp */
+static void summary_facts(DiscordFacts *f) {
+	f->place = DISCORD_SUMMARY;
+	f->layer = run_reached();
+	f->won = title_won;
+	f->new_best = title_new_best;
 }
 
 void discord_game_frame(void) {
@@ -83,8 +82,9 @@ void discord_game_frame(void) {
 		f.best = profile.best_depth;
 		f.runs = profile.runs;
 		const Scene *s = scene_current();
-		if (s == &scene_emu) game_facts(&f);
-		else if (s == &scene_title) title_facts(&f);
+		if (title_summary_shown()) summary_facts(&f);
+		else if (s == &scene_emu) game_facts(&f);
+		else if (s == &scene_title) f.place = title_setup_shown() ? DISCORD_SETUP : DISCORD_TITLE;
 		else if (s == &scene_arena) {
 			f.place = DISCORD_SQUARE;
 			f.doing = DISCORD_NETBATTLE;

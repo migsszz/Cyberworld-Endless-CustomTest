@@ -3,7 +3,7 @@ type: Overview
 title: "Release notes"
 description: "The players' notes of every release, newest first, which the site's versions page renders and each GitHub release opens with."
 tags: [releases]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T22:26:13Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T19:08:25Z }
 ---
 
 # Release notes
@@ -22,6 +22,12 @@ The players' notes of each release, which the site's versions page renders (`too
 
 ## The releases
 
+- [Cyberworld Endless 0.31.0](v0.31.0.md) - At your own pace.
+- [Cyberworld Endless 0.30.4](v0.30.4.md) - Hotfix 0.30.4 and your folder by touch.
+- [Cyberworld Endless 0.30.3](v0.30.3.md) - Hotfix 0.30.3 and chips on the lower screen.
+- [Cyberworld Endless 0.30.2](v0.30.2.md) - After the flash.
+- [Cyberworld Endless 0.30.1](v0.30.1.md) - Your run goes on.
+- [Cyberworld Endless 0.30.0](v0.30.0.md) - Lifeline.
 - [Cyberworld Endless 0.29.2](v0.29.2.md) - Hotfix 0.29.2 and a voice beyond the golden gate.
 - [Cyberworld Endless 0.29.1](v0.29.1.md) - Back on screen.
 - [Cyberworld Endless 0.29.0](v0.29.0.md) - Home Away from Home.

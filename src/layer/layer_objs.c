@@ -19,11 +19,11 @@
 #include "meta.h"
 #include "navicust.h"
 #include "netmap.h"
-#include "npc.h"
 #include "npc_lines.h"
 #include "rivals.h"
 #include "rush.h"
 #include "save.h"
+#include "server_chips.h"
 #include "trader.h"
 #include "xguardian.h"
 
@@ -55,7 +55,7 @@ const char *layer_objs_dark_does = "";
  * BN6's own words on DarkChips, a rumor before the find) */
 static bool dark_rumor_due;
 const char *layer_objs_server_navi = "";
-bool layer_objs_dark_first;
+int layer_objs_dark_says;
 
 #define FRAGMENT_CHANCE 35   /* % a deep layer hides a ScrtData */
 #define SPECIAL_FROM    9    /* place in the cycle from which a Chip Trader may be a Special */
@@ -103,7 +103,6 @@ static bool program_had(int program) {
 typedef struct {
 	int x, y, z, cat, sprite, script, gone_flag;
 	bool floor;
-	bool variation;     /* its sprite in BN6's variation of it (npc_variation) */
 	uint32_t archive;   /* its text archive; 0: the layer's */
 	/* behind a counter: facing its front (animation), spoken to across it
 	 * at (sx, sy) from where it stands */
@@ -242,6 +241,7 @@ typedef struct {
 	const ShopItem *stock;
 	int nstock;
 	int look_palette, look_md;   /* the run's rare find of colours here (looks_routes.h), -1 none; its Mystery Data */
+	int program_md;              /* the Undernet's NaviCust program's (layer_programs.c), -1 none */
 } MysteryPlan;
 
 /* The plan's RegUp: its MB and Mystery Data, where the layer has one
@@ -250,6 +250,8 @@ static void plan_regup(MysteryPlan *p) {
 	p->reg_mb = layer_regup(run.depth, run.side_kind);
 	p->reg_md = p->reg_mb ? regup_md(p->spin_md) : -1;
 	p->look_md = p->look_palette >= 0 ? layer_look_md(p->spin_md, p->reg_md) : -1;
+	const int taken[LAYER_FINDS] = { p->spin_md, p->reg_md, p->look_md };
+	p->program_md = layer_hides_program(run.side_kind, run.biome) ? layer_program_md(taken, p->fragment + p->key_here) : -1;
 }
 
 static void fill_mystery(MysteryData *m, const NetObj *o, int i, MysteryPlan *p, LayerObjs *out) {
@@ -266,6 +268,10 @@ static void fill_mystery(MysteryData *m, const NetObj *o, int i, MysteryPlan *p,
 		memcpy(m->content, c, 8);
 		m->type = MYSTERY_BLUE;
 		if (emu_debug_on()) fprintf(stderr, "regup: +%d MB in the Mystery Data at %d %d%s\n", p->reg_mb, m->x, m->y, o->prize ? " (a set piece's)" : "");
+	} else if (i == p->program_md) {
+		/* (its own roll first, kept where no program fits) */
+		mystery_content(o, m->content, rich);
+		layer_program_put(m);
 	} else if (p->fragment && o->param != MD_PURPLE) {
 		p->fragment = false;
 		p->fragment_placed = true;
@@ -289,6 +295,9 @@ static void fill_mystery(MysteryData *m, const NetObj *o, int i, MysteryPlan *p,
 		bool hp = m->content[0] == 4 && m->content[4] == SCRIPTS_HP_MEMORY;
 		if (hp) memcpy(out->md_rich[out->nmd], rich, 8);
 		else memset(out->md_rich[out->nmd], 0, 8);
+		/* (Millions' zenny, after the object's own rolls and from its own stream) */
+		memcpy(out->md_green[out->nmd], m->content, 8);
+		out->md_zenny[out->nmd] = m->type == MYSTERY_GREEN ? (uint16_t)loot_green_zenny(run.depth + o->deep) : 0;
 		out->md_obj[out->nmd] = (uint8_t)i;
 		out->md_x[out->nmd] = (int16_t)m->x;
 		out->md_y[out->nmd] = (int16_t)m->y;
@@ -365,7 +374,7 @@ static void flame_stand(TextArchive *text, LayerObjs *out, Talker *tk, int i) {
 	tk->sprite = layer_objs_dark_flame;
 	ScriptsChoice c = { LAYER_DARK_TAKEN_FLAG, LAYER_TOLD_FLAME };
 	tk->script = out->dark_flame = layer_objs_dark6 ? ta_dark_flame6(text, c, layer_objs_dark6)
-		: ta_dark_flame(text, c, layer_objs_dark_chip, layer_objs_dark_does, layer_objs_dark_first);
+		: ta_dark_flame(text, c, layer_objs_dark_chip, layer_objs_dark_does, layer_objs_dark_says);
 	tk->gone_flag = LAYER_DARK_TAKEN_FLAG;
 	out->dark_flame_obj = i;
 	if (emu_debug_on()) fprintf(stderr, "dark: the flame of darkness at %d %d\n", tk->x, tk->y);
@@ -483,7 +492,7 @@ static void install_begin(Install *in) {
 	for (int i = 0; i < OBJ_KINDS; ++i) out->script_of[i] = -1;
 	out->gate_navi = 0;
 	out->gate_reward = -1;
-	out->lib_prize[0] = out->lib_prize[1] = out->lib_prize[2] = -1;
+	for (int k = 0; k <= LIB_PRIZE_DARK; ++k) out->lib_prize[k] = -1;
 	for (int k = 0; k < (int)(sizeof out->lib_loot / sizeof out->lib_loot[0]); ++k) out->lib_loot[k] = -1;
 	out->lib_zenny = -1;
 	for (int k = 0; k < (int)(sizeof out->lib_bonus / sizeof out->lib_bonus[0]); ++k) out->lib_bonus[k] = -1;
@@ -504,7 +513,7 @@ static void install_begin(Install *in) {
 	/* the run's Spin, in the best Mystery Data of one layer of 4-8 (docs/
 	 * docs/game/meta/spins.md: one a run, a colour the profile lacks, kept for good) */
 	int spin_colour = run.side_kind != LAYER_CROSSTALK && meta_spin_here() ? meta_spin_colour() : 0;
-	in->plan = (MysteryPlan){ spin_colour ? best_mystery() : -1, spin_colour, -1, -1, fragment, false, false, NULL, 0, -1, -1 };
+	in->plan = (MysteryPlan){ spin_colour ? best_mystery() : -1, spin_colour, -1, -1, fragment, false, false, NULL, 0, -1, -1, -1 };
 	in->plan.look_palette = run.side_kind == LAYER_CROSSTALK ? -1 : layer_look_find();   /* (the run's rare find of colours: layer_looks.c) */
 	in->spin_first = meta_spins() == 0;
 	/* the Net Dealer's stock, before his words (they say how many of his
@@ -533,7 +542,7 @@ static void install_begin(Install *in) {
 /* The exit (or return) pad: the game's own warp pad, trigger cells taking
  * warp 1. An arena with a cyberbarrier shows the pad beyond it from the start. */
 static void install_exit(Install *in, const NetObj *o, int wx, int wy, int wz) {
-	/* Side trips normally lead deeper too (follow_exit_warp). */
+	/* Side trips normally lead deeper too (director_leave.c). */
 	int pad = layer_pad_sprite(in->out, run.side_kind == LAYER_BACK || guardian_leads_home());
 	in->out->exit_x = wx; in->out->exit_y = wy;
 	set_pads(in->group, in->number, wx, wy);
@@ -542,9 +551,9 @@ static void install_exit(Install *in, const NetObj *o, int wx, int wy, int wz) {
 	 * the same ring, with two more animations for the director to switch
 	 * to between glitches; checked with A, a word) */
 	if (o->type == OBJ_EXIT && run.side_kind == LAYER_NORMAL && !layer.boss_layer && !layer.dark && run_glitch_at(run.depth) && in->ntalk < 16) {
-		Talker tk = { wx, wy, wz, 7, pad, ta_glitch_pad(in->text), -1, true, false, 0, false, -1, 0, 0, true };
+		in->talkers[in->ntalk++] = (Talker){ .x = wx, .y = wy, .z = wz, .cat = 7, .sprite = pad, .script = ta_glitch_pad(in->text), .gone_flag = -1,
+			.floor = true, .anim = -1, .looks = true };
 		glitch_warp_looks(in->out, pad);
-		in->talkers[in->ntalk++] = tk;
 		return;
 	}
 	if (in->npcs.n < 32)
@@ -594,54 +603,24 @@ static void install_vendor(Install *in, Talker *tk) {
 		if (!about || !shop_program_found(out->programs[k].id / 4) || program_had(out->programs[k].id / 4)) continue;
 		snprintf(names[nnames++], sizeof names[0], "%.*s", (int)strcspn(about, ":"), about);
 	}
-	ShopWords w = vendor_words(names, nnames);
 	tk->sprite = SPR_TECH;
-	tk->script = ta_shop(in->text, SHOP_PROGRAMS, FACE_TECH, w.hello, w.again, w.sold_out, LAYER_VENDOR_TOLD_FLAG);
+	tk->script = ta_vendor(in->text, names, nnames);
 }
 
-/* A Server: a win pays a pick of one chip from three (docs/game/core-loop.md,
- * Phase 2), well past Mystery Data, each the hardest hitting of four from
- * where the Net Dealer finds his picks, two layers deeper (a WhiCapsl, a
- * FireBrn1 for 120 HP, then an M-Cannon beside his DolThdr2 were poor
- * prizes for the risk); the three, named in its offer, into in->server */
+/* A Server: a win pays a pick of one chip from three, or a program
+ * (docs/game/core-loop.md, Phase 2), well past Mystery Data
+ * (server_chips.c); the three, named in its offer, into in->server */
 static void install_server(Install *in, Talker *tk) {
 	tk->cat = 7; tk->sprite = SPR_SERVER;
 	ScriptsVault *v = &in->server;
 	memset(v, 0, sizeof *v);
-	for (int k = 0; k < 3; ++k) {
-		char code = '*';
-		int chip = -1, best_power = -1;
-		bool best_fits = false, best_new = false;
-		ChipInfo ci;
-		for (int tries = 0; tries < 4 || (chip <= 0 && tries < 12); ++tries) {
-			char c = '*';
-			int id = roll_chip(run.depth + 2, 4, &c);
-			bool again = id <= 0;
-			for (int j = 0; j < k; ++j) again |= v->chip[j] == id;
-			if (again) continue;
-			chip_info(id, &ci);
-			int power = chip_direct(id) ? ci.power : 0;   /* (a MchnSwrd's 200 needs a paralysed enemy) */
-			/* (one the folder can play first, in its codes or *: a Blade
-			 * folder's won HeatManEX H; and first of all one the layer's
-			 * Net Dealer doesn't sell, from the same pool: a playtester
-			 * won a third MoonBld A beside the two he had just bought) */
-			bool fits = loot_folder_code(id, true) != 0, fresh = true;
-			for (int s = 0; s < in->nstock; ++s) fresh &= !(in->stock[s].kind == 2 && in->stock[s].id == id);
-			if (chip <= 0 || (fresh && !best_new) || (fresh == best_new && ((fits && !best_fits) || (fits == best_fits && power > best_power)))) {
-				best_power = power; best_fits = fits; best_new = fresh; chip = id; code = c;
-			}
-		}
-		if (chip <= 0) chip = roll_chip(run.depth + 2, 4, &code);
-		chip_info(chip, &ci);
-		/* (in the folder's code, or its * where it has none of them, for
-		 * any folder: an M-Cannon R went with nothing a playtester
-		 * carried) */
-		char fit = loot_folder_code(chip, true);
-		if (fit) code = fit;
-		else if (strchr(ci.codes, '*')) code = '*';
-		vault_chip(v, k, chip, code);
-		if (emu_debug_on()) fprintf(stderr, "server: pick %d %s %c\n", k, ci.name, code);
+	ServerChip chips[SERVER_CHIPS];
+	server_chips(run.depth, in->stock, in->nstock, chips);
+	for (int k = 0; k < SERVER_CHIPS; ++k) {
+		vault_chip(v, k, chips[k].id, chips[k].code);
+		if (emu_debug_on()) fprintf(stderr, "server: pick %d %s %c\n", k, v->name[k], chips[k].code);
 	}
+	layer_program_server(v, in->out->programs, in->out->nprograms);
 	in->out->challenge_reward = ta_server_pick(in->text, LAYER_SERVER_TAKEN_FLAG, v);
 }
 
@@ -774,7 +753,7 @@ static void install_choice(Install *in, const NetObj *o, Talker *tk) {
 		: o->type == OBJ_CHALLENGE ? ta_challenge(in->text, c, LAYER_SERVER_WON_FLAG, out->challenge_reward, &in->server, layer_objs_server_navi)
 		: o->type == OBJ_NAVI_GATE ? ta_navi_gate(in->text, c, guardian(o->param)->name, GATE_CODE, GATE_CODE)
 		: o->type == OBJ_BATTLER ? battler_offer(in->text, flag, o->param)
-		: o->type == OBJ_COPY ? ta_copy(in->text, c, LAYER_COPY_WON_FLAG, LAYER_COPY_TAKEN_FLAG, out->copy_reward, &in->copy, false)
+		: o->type == OBJ_COPY ? ta_copy(in->text, c, LAYER_COPY_WON_FLAG, LAYER_COPY_TAKEN_FLAG, out->copy_reward, &in->copy)
 		: o->type == OBJ_TOURNEY ? tourney_objs_talk(in->text, o->param, flag)
 		: o->type == OBJ_RELAY ? ta_relay(in->text, flag, LAYER_RELAY_WON_FLAG, LAYER_RELAY_TAKEN_FLAG, LAYER_RELAY_LOST_FLAG)
 		: ta_secret_gate(in->text, flag);
@@ -793,6 +772,17 @@ static void install_unit(Install *in, const NetObj *o, int wx, int wy) {
 	in->npcs.script[in->npcs.n++] = at;
 	/* (npc_live's script names its sprite at +2, liberation_team.c's lib_team_dress) */
 	in->out->lib_body[u] = at ? at + 2 : 0;
+}
+
+/* ChargeMan's board, and he before it where he has the room (net_station.c) */
+static void install_station(Install *in, const NetObj *o, Talker *tk) {
+	int faces = o->param & ~TRAIN_BOARD_ALONE;
+	uint32_t board = in->npcs.n < 32 ? train_stop_board(&in->npcs, faces, (int)o->x, (int)o->y) : 0;
+	if (board) in->npcs.script[in->npcs.n++] = board;
+	NpcBody b = train_stop_body(faces);
+	if (!o->solid || !npc_need_sprite(&in->npcs, b.list, b.index)) return;
+	tk->cat = b.list; tk->sprite = b.index; tk->anim = b.anim;
+	tk->script = train_stop_talk(in->text);
 }
 
 /* What stands on the layer without a chat: where MegaMan comes in, the
@@ -818,7 +808,7 @@ static bool install_place(Install *in, const NetObj *o, int wx, int wy, int wz) 
  * aisle, facing its front (screen down-right or down-left: the game's
  * facings 3 and 5). */
 static Talker talker_at(const NetObj *o, int wx, int wy, int wz) {
-	Talker tk = { wx, wy, wz, 6, SPR_PROG, -1, -1, false, false, 0, false, -1, 0, 0 };
+	Talker tk = { .x = wx, .y = wy, .z = wz, .cat = 6, .sprite = SPR_PROG, .script = -1, .gone_flag = -1, .anim = -1 };
 	if (o->prop >= 0 && netmap_prop_navi(o->prop, &tk.x, &tk.y, &tk.sx, &tk.sy)) {
 		tk.behind = true;
 		tk.anim = layer.props[o->prop].faces == FACES_X ? 3 : 5;
@@ -833,8 +823,7 @@ static bool install_talk(Install *in, const NetObj *o, Talker *tk, int i) {
 	case OBJ_MYSTERY: mystery_or_flame(in, tk, i); return false;
 	case OBJ_NPC: bystander(in, tk, i); return false;
 	case OBJ_HEAL:
-		tk->script = ta_heal(in->text, o->npc_line + run.depth, LAYER_HEAL_TOLD_FLAG, LAYER_HP_FULL_FLAG, layer_heal_amount(),
-			jobs_vow_holds(&run.job, run.depth), in->heal.amount_at < 0 ? &in->heal : NULL);
+		tk->script = layer_heal_talk(in->text, o->npc_line + run.depth, in->heal.amount_at < 0 ? &in->heal : NULL);
 		return false;
 	case OBJ_TRADER:
 	case OBJ_BUGTRADER: install_trader(in, o, tk); return false;
@@ -849,13 +838,13 @@ static bool install_talk(Install *in, const NetObj *o, Talker *tk, int i) {
 	case OBJ_OFFICIAL: install_official(in, o, tk); return false;
 	case OBJ_VAULT: install_vault(in, tk); return false;
 	case OBJ_TOURNEY: return tourney_objs_stand(in->text, o->param, &tk->cat, &tk->sprite, &tk->script, &tk->anim);   /* (a tournament's Mr.Prog, a watcher, BN4's projector) */
+	case OBJ_TRAIN: install_station(in, o, tk); return false;
 	case OBJ_RELAY:
-		tk->sprite = SPR_PROG_BLUE; tk->variation = true; npc_need_sprite(&in->npcs, 6, SPR_PROG_BLUE);
+		tk->sprite = SPR_PROG_BLUE; npc_need_sprite(&in->npcs, 6, SPR_PROG_BLUE);
 		return true;
 	case OBJ_BATTLER:
 		/* (his own Mr.Prog, as BN6 dresses each of its five) */
 		tk->sprite = battler_sprite(o->param);
-		tk->variation = true;
 		npc_need_sprite(&in->npcs, 6, tk->sprite);
 		if (emu_debug_on()) fprintf(stderr, "battler %d at %d %d\n", o->param, tk->x, tk->y);
 		return true;
@@ -907,7 +896,6 @@ static void install_talkers(Install *in, uint32_t archive) {
 		npcs->script[npcs->n++] = t->looks ? npc_talker_looks(&looks, &in->out->glitch_warp)
 			: t->behind ? npc_counter_talker(t->cat, t->sprite, t->x, t->y, t->z, t->anim, a, t->script, t->sx, t->sy)
 			: npc_talker(t->cat, t->sprite, t->x, t->y, t->z, t->anim >= 0 ? t->anim : t->cat == 7 ? 0 : 4, a, t->script, t->gone_flag, t->floor);
-		if (t->variation) npc_variation(npcs->script[npcs->n - 1]);
 	}
 }
 

@@ -46,6 +46,7 @@ void emu_write32(uint32_t addr, uint32_t value) { put32(at(addr, 4), value); }
 void emu_write_audio(uint32_t a, const void *d, const void *s, size_t n) {
     memcpy(at(a, n), d, n);
 }
+void emu_read_bytes(uint32_t a, uint8_t *out, uint32_t n) { memcpy(out, at(a, n), n); }
 
 int main(void) {
     if (fread(view, 1, sizeof view, stdin) != sizeof view) return 1;
@@ -54,8 +55,7 @@ int main(void) {
     R.layout = &layouts[ROM_BN6_GREGAR_US];
     for (int g = 0; g < XROM_COUNT; ++g) {
         XR[g].data = view[1 + g];
-        XR[g].layout = g == XROM_BN4_RED_SUN_US && !memcmp(XR[g].data + 0xAC, blue_moon.code, 4)
-            ? &blue_moon : xrom_layout(g);
+        XR[g].layout = g == XROM_BN5_DS_US ? xrom_layout(g) : xrom_edition((const char *)XR[g].data + 0xAC);
     }
     xsong_install(XROM_BN5_DS_US, -1, -1);
     for (int i = 0; i < X.nsongs; ++i)

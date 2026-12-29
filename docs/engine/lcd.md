@@ -1,9 +1,9 @@
 ---
 type: Feature
 title: "The GBA's screen: colour correction, frame blending, lcd3x"
-description: "Options' Display can show the game as a GBA's own screen did (issue #265): mGBA's libretro core's Color Correction and Interframe Blending on BN6's picture, step for step (`lcd_frame.c`), libretro's handheld colour shaders (VBA, DS, PSP) over that picture as RetroArch runs them, the chosen colours on what the engine draws over it too (`lcd_canvas.c`), and RetroArch's lcd3x shader over the screen (`lcd_grid.c`); what each does, where it runs, and how it was checked against mGBA's own code and the shaders' math."
+description: "Options' Display can show the game as a GBA's own screen did (issue #265): mGBA's libretro core's Color Correction and Interframe Blending on BN6's picture, step for step (`lcd_frame.c`), libretro's handheld colour shaders (VBA, DS, PSP) over that picture as RetroArch runs them, the chosen colours on what the engine draws over it too (`lcd_canvas.c`), RetroArch's lcd3x shader over the screen (`lcd_grid.c`), and the colours and lcd3x on the second screen where its line is on (`lcd_second.h`); what each does, where it runs, and how it was checked against mGBA's own code and the shaders' math."
 tags: [engine, display, options]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-02T02:04:44Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 sources:
   - id: mgba-libretro
     resource: "https://github.com/libretro/mgba/blob/master/src/platform/libretro/libretro.c"
@@ -31,19 +31,24 @@ A GBA's screen was dark, unlit and slow: its colours came out softer than
 the numbers in the game, and each frame faded into the next. Players who
 know the game from RetroArch turn on what the mGBA core and RetroArch's
 shaders offer for it, and issue #265 asked for the same three here. They
-are three lines of Options' Display ([The PET's
+are lines of Options' Display ([The PET's
 screens](ui.md) has the panel's rules), each off by default, kept in
-`settings.ini`:
+`settings.ini`, and a fourth puts them on the second screen as well:
 
 | Line | settings.ini | Values | What it is |
 | --- | --- | --- | --- |
 | Colour correction | `colour_correction` | `off`, `gba`, `vba`, `nds`, `psp` (`ds` read too, and `on` as `gba`) | mGBA's Color Correction, its GBA setting; libretro's vba-color, nds-color and psp-color shaders |
 | Frame blending | `interframe_blending` | `off`, `simple`, `smart`, `lcd_ghosting`, `lcd_ghosting_fast` (mGBA's `mix` and `mix_smart` read too) | mGBA's Interframe Blending: Simple, Smart, LCD Ghosting (Accurate) and (Fast) |
 | LCD 3x | `lcd3x` | `off`, `on` | RetroArch's lcd3x shader (not on the 3DS) |
+| 2nd screen filter | `second_screen_filter` | `off`, `on` | Colour correction and LCD 3x, as they are set, [on the second screen too](#on-the-second-screen); the line is there while a second screen is |
 
-`--colour-correction`, `--interframe-blending` and `--lcd3x` on the command
-line set them over `settings.ini` (a headless capture reads no
-`settings.ini`: [Headless shots](../devtools/headless-shot.md)).
+`--colour-correction`, `--interframe-blending`, `--lcd3x` and
+`--second-filter` on the command line set them over `settings.ini` (a
+headless capture reads no `settings.ini`:
+[Headless shots](../devtools/headless-shot.md)).
+
+Options' [Colour filter](../game/accessibility.md#the-colour-filter) goes
+the same way as Colour correction and [comes last](#the-colour-filter-the-last-step).
 
 ## mGBA's two, on BN6's picture (`src/gfx/lcd_frame.c`)
 
@@ -152,6 +157,26 @@ feeds no loop of the game: the picture as the game stores it against
 the screen a player remembers, each applied at once and named on the
 panel by the screen it shows ([The PET's screens](ui.md)).
 
+## The Colour filter, the last step
+
+Accessibility's Colour filter (`src/gfx/colour_filter.c`) moves colours
+apart for an eye that takes them for one another. It is for the player's
+eyes and not for a screen's look, so it works on what a screen shows, after
+the correction. `lcd_frame.c` puts each of the table's 65,536 colours
+through it as the table is made. A frame then costs what Colour correction
+costs, a lookup a pixel, and a filter on its own the same. The table is made
+on the next use after either line is turned (`lcd_colours`, one number for
+the two of them, which everything kept in those colours compares).
+
+With the correction Off the table starts from the core's own 8 bits a
+channel (`plain`), not from a GPU's 565: there a white is 251 of green, and
+the filter, which leaves greys alone, would tint every white page.
+
+It reaches further than the correction does. A screen of the app's own and
+the second screen with its line off take it alone, on their 8-bit colours
+(`lcd_canvas.c`, `lcd_second.c`). The touch controls and the cartridges'
+pictures on the ROMs screen stay as they are.
+
 ## The engine's colours, on the same screen (`src/gfx/lcd_canvas.c`)
 
 A frontend corrects the one frame the core hands it, and all a GBA's
@@ -179,8 +204,8 @@ bits as a 565 colour (a colour from a palette, `bgr555`, gives back its
 own five), and that colour's entry in the table, what the screen shows
 (`lcd_correct_argb`). A texture made from colours is made again when the
 colour it takes changes (`lcd_canvas_gen`: Off, another of the five, a
-screen of its own), so the line turned in Options recolours the panel it
-is on, and the picture behind it.
+filter, a screen of its own), so the line turned in Options recolours the
+panel it is on, and the picture behind it.
 
 Two differences from correcting one frame. What lies in front is
 corrected and then laid over the corrected picture, where a frontend
@@ -190,11 +215,11 @@ font's shade is drawn as the corrected shade times the text's corrected
 colour, as its atlas is tinted, where one frame would correct the
 product: white text's shade a few hundredths darker than one frame's.
 
-Kept out, as none of them is a GBA's screen: a screen of its own
+Kept out, as neither is a GBA's screen: a screen of its own
 (`platform_own_taps`: the ROMs screen, SAVES, the Net Square's text
-field), whose canvas is the app's; the touch controls, drawn at the
-phone's own pixels (`touch_art.c`); and the second screen, drawn into
-memory (`gfx_draw_into`). The title and the start are in: they are BN6's
+field), whose canvas is the app's; and the touch controls, drawn at the
+phone's own pixels (`touch_art.c`). The second screen has [a line of its
+own](#on-the-second-screen). The title and the start are in: they are BN6's
 own pixels at the GBA's 240x160 (its logo, the areas' backdrops, PRESS
 START, the chat box), and Options opens over the title, where its
 preview has the game behind it. Frame blending stays on the core's
@@ -218,7 +243,54 @@ screen (`platform.c`'s `show_frames`, after smooth motion's mix and a
 Fill's scaling), at the screen's own pixels as the preset draws it, and
 under the touch controls. Not on a screen of its own (the ROMs screen,
 SAVES), nor on the 3DS, whose top screen its own GPU fills
-(`present_3ds.c`).
+(`present_3ds.c`). Where SDL has no GPU (the PS5, the PS4) it takes MOD
+a pixel at a time, too slowly for the game to keep up: there the same
+factors (`lcd_grid_factors`) go into the game's own loops as they paint
+the screen ([the PS5's picture](../../ps5/README.md#building)), and
+the pixels come out the same.
+
+## On the second screen
+
+A second display beside a corrected picture stood out as Options once
+did: brighter, and with no stripes. Ecks asked on Discord on 29 December
+2026 for a choice to put the shaders there too. **2nd screen filter**
+(`display_second_filter`; what it comes to, `src/gfx/lcd_second.h`) is one
+switch and has no values of its own: the
+panels take what Colour correction and LCD 3x are set to, and follow at
+once as those are turned, the panel in view under Options among them.
+Off, as it comes, they keep the PET's own colours. The Colour filter is on
+them [whatever the line says](#the-colour-filter-the-last-step).
+
+- **The colours where they are drawn.** The panels are drawn into memory
+  ([the second screen](second-screen.md)). A pass over the finished
+  picture would be 76,800 lookups on the 3DS and 148,680 on a Thor, as
+  much as the draw itself. Each colour goes through the table as it enters
+  that memory instead (`gfx_memory_lcd`): a fill's and the text's colour,
+  the font's shade, the palettes of BN6's chip window. ROM tiles and
+  sprites' frames, which are kept as pixels between draws, are kept
+  corrected beside the plain ones and made again when the colour changes.
+  So a **New 3DS's lower screen** has it too, for 0.4% more instructions a
+  draw of the map and 1.8% of the folder editor (counted as in [the 3DS's
+  budget](emulation/redraw.md#within-the-3dss-budget)).
+- **LCD 3x where a display has the pixels.** Android's second display
+  shows the picture 2 to 6 times as large. `SecondScreen.java` multiplies
+  one picture pixel's factors (`lcd_grid_factors`, the shader's numbers)
+  over it as a repeating pattern, on the GPU, at the display's own pixels.
+  The 3DS has none on either screen: its lower one shows a pixel as a
+  pixel, with no room for a stripe.
+- **Frame blending stays the game's picture's.** A panel stands still
+  between its draws and has no frames to blend.
+
+Checked on 29 December 2026: 20 panels (the title's, the map, a battle and
+its chip window, each of the PET's screens; at the Thor's, the Duo's and
+the 3DS's sizes; in all four colours) drawn with the line off and on, and
+every pixel is the plain one's entry in the table. Where something
+translucent lies over a panel the two differ by 9 to 29 of 255 at most: a
+colour is corrected before it is laid over, as on the canvas (above). In
+the Android emulator, with a second display of 1240 x 1080, the title's
+panel is the shader's formula over those colours, pixel for pixel but for
+1 of 255 (up to 8 under a blend), and Options turns it as one looks.
+`tests/scenarios/screens_options.py` holds the line itself (`filter-...`).
 
 ## Checked against mGBA
 

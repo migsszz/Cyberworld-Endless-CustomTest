@@ -15,7 +15,6 @@
 #include <string.h>
 
 #include "bn6_fields.h"
-#include "cinema.h"
 #include "debug.h"
 #include "devtools.h"
 #include "director.h"
@@ -133,14 +132,16 @@ bool home_gate_save(void) {
 	save_queue_wait();
 	if (save_write_failures() != failures) return false;
 	D.home_save_due = false;
-	D.saved_at = "Run saved at the Net Square's gate";
+	D.saved_at = "at the Net Square's gate";
 	return true;
 }
 
-/* The checkpoint not written: told in the game's note, as "Run saved" is,
- * and MegaMan stays home */
+/* The checkpoint not written: told on the capsule, as "Run saved" is, and
+ * MegaMan stays home */
 static void stay(void) {
-	cinema_note("Run not saved", 150);
+	CapsuleLine line = { .mark = CAPSULE_WARN };
+	SDL_strlcpy(line.text, capsule_unsaved_words(), sizeof line.text);
+	capsule_say("saved", &line, 150);
 	talk_start(gate_save_failed(), FACE_MEGAMAN);
 }
 
@@ -152,7 +153,7 @@ static void go(void) {
 	}
 	G.going = 0;
 	if (!home_gate_save()) { stay(); return; }
-	cinema_saved(150);
+	capsule_saved();
 	const char *url = dev.online ? dev.online : G.prefs.servers[G.prefs.selected];
 	const char *name = dev.online_name ? dev.online_name : G.prefs.name;
 	if (!G.identity) store();
@@ -238,6 +239,8 @@ static void field_done(const char *typed) {
 	/* (never the address itself: what a picture of the talk may show) */
 	if (store()) talk_start(gate_keeper_set(), FACE_PROG);
 }
+
+bool home_gate_visiting(void) { return online_visit_active(); }
 
 void home_gate_frame(void) {
 	if (!home_in_hp()) return;

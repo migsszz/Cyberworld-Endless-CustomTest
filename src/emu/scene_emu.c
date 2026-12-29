@@ -37,8 +37,10 @@
 
 
 bool emu_resume_requested;
+bool emu_from_title;
 bool emu_start_in_town;
 bool emu_start_at_home;
+bool emu_story;
 
 const char *emu_saved_place(uint32_t seed, int depth, bool *home, int *area) { return director_saved_place(seed, depth, home, area); }
 
@@ -74,6 +76,7 @@ static void enter(void) {
 	text_draw(P.w / 2, P.h / 2 - 8, "Building the net...", WHITE, TEXT_CENTER);
 	platform_present_now();
 	if (!emu_init(R.data, ROM_SIZE)) { fprintf(stderr, "the GBA core did not start (too little memory?)\n"); return; }
+	devtools_core_started();
 	/* (other games' virus families in BN6's battle engine first: the ROM
 	 * copy's patches, the same at every boot; docs/multirom/) */
 	xinstall_core(dev.xcontrol ? XVIRUS_CONTROL : dev.nofamilies ? XVIRUS_NONE : XVIRUS_FAMILIES,
@@ -86,7 +89,9 @@ static void enter(void) {
 	printf("3ds: the core started, the installs done; %s\n", heap);
 #endif
 	game_hooks_install();
-	emu_video_before_frame(emu_picture_prepare);
+	music_ds_install();
+	effects_ds_install();
+	emu_picture_install();
 	cinema_reset();
 	if (emu_resume_requested) {
 		emu_resume_requested = false;
@@ -114,11 +119,13 @@ static void enter(void) {
 }
 
 static void leave(void) {
-	emblem_popup_close();
 	director_archive_close();
 	if (!title_summary) battle_clip_close();
 	music_fast_drop();
 	music_carry_drop();
+	music_ds_drop();
+	effects_ds_drop();
+	director_duty_shut();
 	pet_leave();
 	director_pick_shut();
 	director_fork_shut();
@@ -126,6 +133,7 @@ static void leave(void) {
 	director_duel_shut();
 	director_spar_shut();
 	director_den_shut();
+	director_camp_shut();
 	online_visit_shutdown();
 	audio_external(NULL);
 	platform_second_screen(NULL, NULL);
@@ -139,9 +147,10 @@ static uint32_t frame_keys(void) {
 	/* (BN6's save holding the RAM masked: the player's keys as they are,
 	 * none of ours read from it, save_mask.h) */
 	if (save_masked()) return autopilot_on() ? 0 : keys_from_buttons();
-	uint32_t keys = autopilot_on() ? autopilot_keys() : emblem_popup_keys(keys_from_buttons());
+	uint32_t keys = shortcut_run_keys(autopilot_on() ? autopilot_keys() : second_keys(capsule_keys(keys_from_buttons())));
 	/* (in the Net Square the run's own keys rest: docs/online/) */
 	if (online_visit_away()) return field_run(online_visit_keys(keys));
+	if (director_keynote_on()) return director_keynote_keys(keys);
 	/* (the Battle Lab's folder in BN6's own editor, docs/game/battle-lab.md: its keys alone, no screen of ours over it) */
 	if (director_lab_editing()) return director_lab_edit_keys(keys);
 	/* (the dev menu's keys first: its A is never a dive's A on a diver) */
@@ -157,19 +166,28 @@ static uint32_t frame_keys(void) {
  * hooks' events still queued. */
 static void after_frame(void) {
 	if (save_masked()) return;
+	xchips_shown_see();
 	TIMED("online", online_visit_update());
-	if (online_visit_away()) { TIMED("second", second_update()); emu_debug_frame(); return; }
+	if (online_visit_away()) { pet_away(); music_ds_frame(); TIMED("second", second_update()); emu_debug_frame(); return; }
+	if (director_keynote_on()) { TIMED("keynote", director_keynote_frame()); music_ds_frame(); TIMED("second", second_update()); emu_debug_frame(); return; }
 	director_see();
 	director_update();
 	director_lab_watch();
 	director_hold_watch();
 	director_settle_watch();
 	pet_update();
+	music_ds_frame();
 	devtools_update();
 	tour_update();
 	cinema_update();
 	second_update();
 	emu_debug_frame();
+	/* (deleted, and Dad's base camp sees it: a new game for the scene, as a run's start has) */
+	if (!director_camp_boots()) return;
+	director_before_boot();
+	emu_boot(NULL);
+	game_hooks_after_boot();
+	director_camp_booted();
 }
 
 /* The GBA's reset chord belongs to the run's title (issue #113): checked
@@ -182,6 +200,7 @@ static void after_frame(void) {
  * closed, the director stopped, the checkpoint as it stands. */
 static void to_title(void) {
 	director_archive_close();
+	director_keynote_end();
 	online_visit_shutdown();
 	emu_sync();
 	director_stop();
@@ -234,6 +253,7 @@ static void save_runs_out(void) {
 
 void emu_keep_run(void) {
 	director_archive_close();
+	director_keynote_end();
 	/* (fast forward's music given back: the game's own kept where it was heard) */
 	music_fast_held();
 	save_runs_out();
@@ -278,26 +298,43 @@ static int frames_speed(void) { return director_lab_loading() ? LAB_LOAD_SPEED :
 /* whether the i-th of the game's frames to the one shown runs: a speed's count of them (the Lab's ending as its field
  * is up), or fast forward's */
 static bool frame_goes_on(int i, int speed) {
-	if (i && (director_duel_shown() || director_cafe_playing())) return false;
+	if (i && (director_duel_shown() || director_cafe_playing() || director_duty_playing())) return false;
 	return speed > 1 ? i < speed && !director_lab_shown() : fast_forward_goes_on(i);
 }
 
 /* the game held under a screen of the engine's this frame, and the scene's
- * own Options and the touch controls' menu (main.c): its music carried on
- * under it (audio.h, music_carry_held), where no screen plays its own (the
- * Jukebox) and no other core sounds (a NetBattle from the Net Square) */
+ * own Options and the touch controls' menu (frame_loop.c): its music carried on
+ * under it (audio.h, music_carry_held, music_ds_frame), where no screen plays its
+ * own (the Jukebox) and no other core sounds (a NetBattle from the Net Square) */
 static void held(void) {
 	music_fast_held();
-	if (!pet_plays_music() && !online_visit_held() && !online_visit_waiting()) music_carry_held();
+	pet_held();
+	if (pet_plays_music() || online_visit_held() || online_visit_waiting()) { music_ds_hold(); return; }
+	music_ds_frame();
+	music_carry_held();
 }
 
 /* fast forward's state read before the update's frames (none at the dev
  * menu's speed), and its music: the song at the GBA's pace on the
- * engine's MP2K while it runs (audio.h, music_fast_update) */
+ * engine's MP2K while it runs, or a fight at the player's slower pace
+ * (audio.h, music_fast_update) */
 static void fast_step(bool dev_fast) {
 	if (!dev_fast) fast_forward_update();
-	/* Beach Day already runs at normal speed on the engine's MP2K. */
-	music_fast_update(!dev_fast && fast_forward_running() && !pet_plays_music());
+	/* The garden's and the run's songs already run at normal speed on the engine's MP2K. */
+	music_fast_update(!dev_fast && song_keeps_pace() && !pet_plays_music());
+}
+
+/* A fight slower than BN6's (assist.h's ASSIST_SPEED): whether the game
+ * stands through this update, its picture as it was. On the core's own
+ * thread the frame done is taken in now, so that what is drawn over its
+ * picture is of the same frame, and none is begun. */
+static bool stands_now(void) {
+	if (devtools_open() || !fight_stands()) return false;
+	if (started) TIMED("director", after_frame());
+	else music_ds_frame();
+	started = false;
+	fight_keys(frame_keys());
+	return true;
 }
 
 /* A screen of the run's choices up, a reward pick or the ROUTE screen: its
@@ -324,6 +361,7 @@ static bool panel_frame(void) {
 	}
 	if (choice_screen()) return true;
 	if (director_cafe_playing()) director_cafe_keys(keys_from_buttons());
+	else if (director_duty_playing()) director_duty_keys(keys_from_buttons());
 	else if (director_den_shown()) director_den_keys(keys_from_buttons());
 	else if (director_spar_shown()) director_spar_keys(keys_from_buttons());
 	else if (director_lab_shown()) director_lab_keys(keys_from_buttons());
@@ -331,15 +369,18 @@ static bool panel_frame(void) {
 	return true;
 }
 
+/* A press the capsule or a shortcut takes: its own frame, before the game's */
+static bool press_ours(void) { return !autopilot_on() && !devtools_open() && (capsule_input() || shortcut_run_update(online_visit_active())); }
+
 static void update(void) {
 	emu_drawing = false;
 	director_fork_tick();
 	if (soft_reset()) return;
-	if (battle_clip_update(false)) return;
+	if (battle_clip_update(false)) { music_ds_hold(); return; }
 	/* (a NetBattle from the Net Square: the game's core holds still under it) */
-	if (online_visit_held()) { music_fast_held(); online_visit_held_frame(keys_from_buttons()); return; }
+	if (online_visit_held()) { music_fast_held(); music_ds_hold(); online_visit_held_frame(keys_from_buttons()); return; }
 	/* (the link to the Square dropped: the game's core holds still under the wait) */
-	if (online_visit_waiting()) { music_fast_held(); online_visit_wait_frame(); return; }
+	if (online_visit_waiting()) { music_fast_held(); music_ds_hold(); online_visit_wait_frame(); return; }
 	if (panel_frame()) { held(); return; }
 	/* (the PET's Jukebox or Library up: the game's core, its music with it, holds still under it) */
 	if (pet_holds()) {
@@ -351,10 +392,11 @@ static void update(void) {
 		}
 		return;
 	}
-	if (!autopilot_on() && !devtools_open() && emblem_popup_input()) { held(); return; }
+	if (press_ours()) { held(); return; }
 	/* (the second screen first, from what the last update saw: the GBA's
 	 * frame runs on beside it, where the reads below would wait for it) */
 	TIMED("second screen", platform_second_screen_draw());
+	if (stands_now()) return;
 	/* (several of the game's frames to one shown: the dev menu's speed, or
 	 * fast forward where it may run, fast_forward_game.h) */
 	/* (the Battle Lab's builder bringing a set's field up: BN6's battle opening run through at once, lab_battle.h) */
@@ -371,7 +413,7 @@ static void update(void) {
 			if (started) TIMED("director", after_frame());
 			/* (without its picture where our start menu stands still over it, pet.h; fast forward's own frames
 			 * without one stay as they were on this thread, every one drawn) */
-			emu_frame_as(cinema_keys(frame_keys()), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how());
+			emu_frame_as(cinema_keys(fight_keys(frame_keys())), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how() | director_frame_how() | emu_picture_how());
 			started = true;
 		}
 		if (revealed || director_arrived()) ++revealed;
@@ -379,12 +421,14 @@ static void update(void) {
 	}
 	uint32_t keys = frame_keys();
 	if (devtools_open()) { held(); return; }   /* the game holds still under the dev menu */
+	keys = fight_keys(keys);
 	music_carry_resume();
 	fast_step(dev_fast);
 	for (int i = 0; frame_goes_on(i, speed); ++i) {
-		/* (the way into BN6's folder editor is pressed a frame at a time, run through at once: its keys each frame) */
-		if (i && director_lab_editing()) keys = frame_keys();
-		emu_frame_as(cinema_keys(keys), dev_fast ? 0 : fast_forward_how(i));
+		/* (the way into BN6's folder editor, or to a shortcut's page, is pressed a frame at a time, run through
+		 * at once: its keys each frame) */
+		if (i && (director_lab_editing() || shortcut_run_moving())) keys = frame_keys();
+		emu_frame_as(cinema_keys(keys), dev_fast ? 0 : fast_forward_how(i) | director_frame_how() | emu_picture_how());
 		TIMED("director", after_frame());
 	}
 	if (revealed || director_arrived()) ++revealed;
@@ -392,9 +436,11 @@ static void update(void) {
 
 /* The engine's own drawing over the game's picture, each part timed */
 static void overlays_draw(void) {
+	TIMED("patrol", director_draw_patrol());   /* (they stand on the layer's floor, under every card and note) */
+	TIMED("pad", director_draw_leave_light());
 	TIMED("cinema", cinema_draw());
+	TIMED("camp", director_draw_camp());
 	TIMED("request clear", director_draw_request_clear());
-	TIMED("emblem", emblem_popup_draw());
 	TIMED("map", director_draw_map());
 	TIMED("archive", director_draw_archive());
 	TIMED("counts", director_draw_counts());
@@ -404,10 +450,10 @@ static void overlays_draw(void) {
 	TIMED("opbattle", director_draw_op_battle());
 	TIMED("board", director_draw_board());
 	TIMED("echo", director_draw_echo());
-	TIMED("patrol", director_draw_patrol());
 	TIMED("tent", director_draw_tent());
 	TIMED("dev tools", devtools_draw());
 	TIMED("visit", online_visit_draw());
+	TIMED("capsule", capsule_draw());
 	TIMED("pet", pet_draw());
 	TIMED("pick", director_draw_pick());
 	TIMED("fork", director_draw_fork());
@@ -416,6 +462,7 @@ static void overlays_draw(void) {
 	TIMED("lab", director_draw_lab());
 	TIMED("spar", director_draw_spar());
 	TIMED("cafe", director_draw_cafe());
+	TIMED("duty", director_draw_duty());
 	TIMED("den", director_draw_den());
 	battle_clip_draw(P.core_x, P.core_y + CORE_H - 8, false);
 }
@@ -424,16 +471,20 @@ static void draw(void) {
 	emu_drawing = true;   /* (until the frame is shown, frame_log_drawn: the second screen's too) */
 	if (!emu_ready()) return;
 	if (online_visit_held()) { online_visit_draw(); return; }
+	if (shortcut_run_black()) { fill_rect(P.core_x, P.core_y, EMU_W, EMU_H, BLACK); return; }
 	int dx = 0, dy = 0;
 	cinema_offset(&dx, &dy);
 	if (dx || dy) gfx_clip(&(SDL_Rect){ P.core_x, P.core_y, EMU_W, EMU_H });
 	TIMED("picture", emu_picture_draw(P.core_x + dx, P.core_y + dy));
 	if (dx || dy) gfx_clip(NULL);
 	if (!revealed) { fill_rect(P.core_x, P.core_y, EMU_W, EMU_H, BLACK); return; }
-	if (revealed < REVEAL_FRAMES) { P.fx_fade = REVEAL_FRAMES - revealed; P.fx_fade_color = BLACK; }
+	int fade = revealed < REVEAL_FRAMES ? REVEAL_FRAMES - revealed : shortcut_run_dark();
+	if (fade) { P.fx_fade = fade; P.fx_fade_color = BLACK; }
 	if (director_archive_shown()) { director_archive_draw(); return; }
 	if (online_visit_away()) { TIMED("square", online_visit_draw()); return; }
-	overlays_draw();
+	if (director_keynote_shown()) fast_forward_draw();
+	else overlays_draw();
+	TIMED("keynote", director_keynote_draw());
 }
 
 const Scene scene_emu = { "emu", enter, update, draw, leave, held };

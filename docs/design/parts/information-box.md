@@ -11,6 +11,7 @@ variants:
   audio: [5, 90, 230, 65, ["One-line explanation", "1行の説明"]]
   display: [5, 90, 230, 65, ["Preview beside the effect", "見本と効果"]]
   game: [5, 90, 230, 65, ["Wrapped control names", "折り返した操作名"]]
+  access: [5, 90, 230, 65, ["Label · where the setting counts", "見出し・設定が働く範囲"]]
   looks: [5, 116, 230, 39, ["Short appearance note", "外見の短い説明"]]
   setup: [5, 104, 230, 51, ["Explanation and action", "説明と操作"]]
   den: [5, 104, 230, 51, ["Action at the point of use", "対象のそばの操作"]]
@@ -19,12 +20,13 @@ variants:
   records: [5, 106, 230, 49, ["Run seed and log action", "シードとログ操作"]]
   vault: [5, 104, 230, 51, ["Locked · missing requirement", "施錠中・不足条件"]]
 ja: ["説明欄", "選んだ項目や設定を話し手なしで説明します。", "選択に合わせて説明を替え、見本がある場合は効果をその横に示します。", "機械的な設定に話す顔を付けません。誰かが話す場合はナビ欄を使います。", "白い本文はラベル帯の下です。キーの幅を取ってから折り返し、画面設定は見本の横の残り幅を使います。", "240×160で最長の説明を出し、行を替えても末尾と初期化キーが読めるか確認します。見本を隠してもう一度読みます。"]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
   - resource: docs/design/navigator.md
   - resource: docs/engine/ui.md
   - resource: src/gfx/pet_look.h
   - resource: docs/screenshots/ui-audio.png
+  - resource: docs/screenshots/ui-access.png
   - resource: docs/screenshots/ui-display.png
   - resource: docs/screenshots/ui-game.png
   - resource: docs/screenshots/ui-looks.png

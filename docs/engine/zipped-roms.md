@@ -3,7 +3,7 @@ type: Feature
 title: "Zipped ROMs"
 description: "How the engine reads the first .gba or .nds from a ZIP, which systems accept it, how the browser checks it and when a player needs to extract it first."
 tags: [engine, rom, launcher, platforms]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T05:13:53Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T22:15:00Z }
 ---
 
 # Zipped ROMs
@@ -41,6 +41,10 @@ refused with a request to extract the ROM first.
   the same digest and data preparation in 32 KiB chunks. The last 32 KiB
   of output are also DEFLATE's history, so a ZIP needs no second 32 MiB
   buffer. The SHA-1 check covers the same uncompressed bytes either way.
+  A start that has checked the cartridge before asks for [some of the
+  chunks](../rom/bn5-ds.md#preparing-the-bn5-input): a loose or stored
+  file's others are passed over unread, a deflated one's are unpacked and
+  not looked at.
   The zip's CRC32 is not checked: the SHA-1 says more.
 
 `src/core/inflate.c` is DEFLATE (RFC 1951) after the shape of Mark
@@ -72,7 +76,7 @@ The Android and iOS pickers still ask for extracted `.gba` or `.nds` files.
 
 ## RecompLauncher
 
-`recomplauncher.json`'s three inputs take `gba` and `zip`. The BN5 input also takes `nds`. The launcher
+`recomplauncher.json`'s inputs for BN6 and BN4 take `gba` and `zip`, BN5's `nds` and `zip`. The launcher
 reads no game code from a zipped ROM (its scanner's own rule), so a zip
 picked there is told by the game at its start, by the SHA-1, as any file.
 

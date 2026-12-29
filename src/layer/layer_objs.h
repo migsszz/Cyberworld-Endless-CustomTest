@@ -13,6 +13,7 @@
 #include "scripts.h"
 #include "shop.h"
 #include "tourney_objs.h"
+#include "train_stop.h"
 
 /* A Navi gate's code: its Navi deleted this many times as a guardian, in
  * any runs (rivals.sav). */
@@ -48,6 +49,9 @@
 /* ... and the NaviCust vendor his, and a Recovery Mr. Prog. */
 #define LAYER_VENDOR_TOLD_FLAG 0x1450
 #define LAYER_HEAL_TOLD_FLAG   0x1451
+/* MegaMan has a program the NaviCust vendor can compress (the director
+ * keeps it on the vendor's layer: workshop.c): his talk offers it. */
+#define LAYER_WORKSHOP_FLAG    0x14FF
 /* The layer's vault gave its chip (docs/game/meta/phase-two.md, gates). */
 #define LAYER_VAULT_FLAG       0x1453
 /* The layer's official gate gave its chip (docs/game/rival.md). */
@@ -92,6 +96,9 @@
  * speaker there and in Bass's scenes at the gate and the stone. */
 #define LAYER_ECHO_FLAG         LAYER_COPY_WON_FLAG
 #define LAYER_ECHO_FACE_FLAG    LAYER_COPY_TAKEN_FLAG
+/* ... and the third the voice that says his words once he is home
+ * (AsterLand's too: ORDER_NONE_FLAG, which is kept there as one comes in) */
+#define LAYER_VOICE_FACE_FLAG   0x14F4
 /* A tournament on the layer (docs/game/tournament.md): entered at its
  * Mr.Prog (the checkpoint taken then keeps it: a CONTINUE comes back into
  * it, round 1 again), and over, won or lost: one try. Cleared as a layer
@@ -99,6 +106,19 @@
 #define LAYER_TOURNEY_IN_FLAG   0x14E0
 #define LAYER_TOURNEY_WON_FLAG  0x14E1
 #define LAYER_TOURNEY_LOST_FLAG 0x14E2
+/* A Navi cornered on the way down (docs/game/last-one-back.md): the two
+ * viruses beaten, and GutsMan's chip taken. One friend is on duty on a
+ * layer, so the other four's jobs (docs/game/friend-duties/) end on the
+ * same two: it went well with their thanks still to come, and nothing more
+ * for MegaMan here. Of the four before them two are the job's own, and
+ * two say that he left the thanks with them and that it fell short. All
+ * six cleared as a layer begins. */
+#define LAYER_DUTY_FLAG         0x14E4   /* 0x14E4 and 0x14E5 */
+#define LAYER_DUTY_FLAGS        4        /* ... with the next two */
+#define LAYER_DUTY_KEPT_FLAG    0x14E6
+#define LAYER_DUTY_SHORT_FLAG   0x14E7
+#define LAYER_RESCUE_WON_FLAG   0x14E8
+#define LAYER_RESCUE_PAID_FLAG  0x14E9
 /* SciLab's Link Relay on the layer (docs/game/real-op.md): entered, won,
  * lost, and prize taken (cleared as a layer begins); RELAY_RANK_FLAG is
  * run-wide (2 bits at 0x14F9..0x14FA: Protocols 1-3, never cleared per
@@ -147,8 +167,11 @@ typedef struct {
 	uint8_t md_colour[16], md_obj[16];
 	uint32_t md_find[16];      /* ... and what each holds: its content's kind << 16 | its value (a chip's id, zenny), for the run's counts */
 	uint8_t md_rich[16][8];    /* ... and an HPMemory's in its place at BN6's cap, the game's content (a chip three tiers up; 0s for the rest) */
+	uint8_t md_green[16][8];   /* ... and a green one's own content, in whose place Millions on the board has md_zenny zenny (director_programs.c) */
+	uint16_t md_zenny[16];     /* ... 0 for the rest */
 	int16_t md_x[16], md_y[16], md_z[16];   /* ... and where each stands in world units (the shared dive's shimmer, dive_traces.c) */
-	int lib_prize[3];          /* a dark layer's prizes by its par (docs/game/liberation/): two under and at par a chip, over zenny; their scripts, -1 none */
+	int lib_prize[4];          /* a dark layer's prizes by its par (docs/game/liberation/): two under and at par a chip, over zenny, then the chip a dark
+	                            * win over the Darkloid gives in place of either (LIB_PRIZE_DARK); their scripts, -1 none */
 	int lib_loot[6];           /* ... its board's chips found in item panels (liberation_board.h's LIB_LOOT, by their loot index), -1 none */
 	int lib_zenny;             /* ... and its zenny found (lib_zenny's), -1 none */
 	int lib_bonus[4];          /* ... the chips its BonusPanels give (LIB_BONUS_CHIPS, the item panels' band), -1 none */
@@ -176,8 +199,10 @@ void lib_prizes_install(LayerObjs *out, TextArchive *text);
  * Server's prize and a tier lower) at `depth` from the layer's seed, its
  * code (0-25, 26 '*'); over par is zenny, liberation_board.h's lib_par_zenny */
 int lib_prize_chip(int tier, int depth, int *code);
-/* ... the chip of par tier `tier` BN5's Darkloid of AI `ai` pays as his
- * own (bn5.h BN5_NAVI_SHADEMAN on: his SP, then his V1), 0 where none plays */
+/* ... the chip of tier `tier` BN5's Darkloid of AI `ai` pays as his
+ * own (bn5.h BN5_NAVI_SHADEMAN on: his SP, then his V1, and his DS as
+ * LIB_PRIZE_DARK), 0 where none plays */
+#define LIB_PRIZE_DARK 3
 int lib_darkloid_prize(int ai, int tier);
 
 /* (layer_whisper.c) A choice of `type` that is a line heard, not a Yes
@@ -207,10 +232,11 @@ int layer_whisper_talk(TextArchive *text, LayerObjs *out, int who);
  * stays bought). */
 void layer_objs_shops(const LayerObjs *o, bool saved);
 
-/* (layer_heal.c) What the layer's Recovery Mr.Prog's patch gives, as
- * ta_heal takes it: half of MegaMan's max HP; 0 to full, on a guardian's
- * layer; -1 to full as often as asked, the Heals helper's (issue #71). */
-int layer_heal_amount(void);
+/* (layer_heal.c) The layer's Recovery Mr.Prog's talk: his patch, half of
+ * MegaMan's max HP, to full on a guardian's layer, or as often as asked,
+ * the Heals helper's (issue #71); by Green's vegetables, that he has none.
+ * `variant` picks his words; `spot` as ta_heal's. */
+int layer_heal_talk(TextArchive *t, int variant, HealSpot *spot);
 /* ... where its amount lies (`spot`, ta_heal's) in the archive at
  * `archive` of `scripts` scripts, into `out` (none: 0) */
 void layer_heal_place(LayerObjs *out, uint32_t archive, int scripts, const HealSpot *spot);
@@ -250,9 +276,9 @@ extern unsigned layer_objs_xlooks;
 /* The level of the layer's official gate (docs/game/rival.md), 0 for none. */
 extern int layer_objs_official_level;
 /* Set before layer_objs_install on a layer that holds a flame of darkness:
- * its list-7 sprite (-1: none), the DarkChip in it, and for one of BN5's
- * own whether MegaMan says all of its price (a profile's first:
- * layer_objs_dark_first). It stands in its last bystander's place. */
+ * its list-7 sprite (-1: none), the DarkChip in it, and for one BN6's rule
+ * does not play what MegaMan says of it (a DARK_FLAME_* of scripts.h:
+ * layer_objs_dark_says). It stands in its last bystander's place. */
 extern int layer_objs_dark_flame;
 extern const char *layer_objs_dark_chip;
 /* NPCs a part above the layer adds to each layer's list as it is built,
@@ -269,7 +295,7 @@ extern const char *layer_objs_dark_does;
  * battle rolled with the layer): the words its signal is named by ("" for
  * viruses). */
 extern const char *layer_objs_server_navi;
-extern bool layer_objs_dark_first;
+extern int layer_objs_dark_says;
 extern bool layer_objs_duel_later;
 
 /* The key items a layer's Mystery Data hold beyond their rolls
@@ -283,5 +309,19 @@ void layer_fragment_content(uint8_t out[8]);
 int layer_look_find(void);
 int layer_look_md(int spin_md, int reg_md);
 int layer_look_put(MysteryData *m, int palette);
+/* The NaviCust programs a layer holds beside its guardian's draft
+ * (layer_programs.c; docs/game/navicust.md, 2). Whether a layer of `kind`
+ * in `biome` hides one in a Mystery Data: the Undernet's do. Which: the
+ * least of its blue ones, none of `taken` (the Spin's, the RegUp's, the
+ * rare find's; -1 for none), where `others` blue ones more are left for
+ * what else the layer hides; -1 none. Its content then a program that fits
+ * MegaMan's board, or its own where none does. And a Server's, from the
+ * tier two layers deeper as its chips, none of the `n` the layer's vendor
+ * lists. */
+#define LAYER_FINDS 3
+bool layer_hides_program(int kind, int biome);
+int layer_program_md(const int taken[LAYER_FINDS], int others);
+void layer_program_put(MysteryData *m);
+void layer_program_server(ScriptsVault *v, const ShopItem *vendor, int n);
 
 #endif

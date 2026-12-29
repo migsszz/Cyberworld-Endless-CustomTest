@@ -45,12 +45,15 @@ typedef struct {
 	bool fullscreen;
 	uint64_t frame;
 	bool keyboard_last; /* last input came from the keyboard */
-	bool skip_present;  /* this frame is played, not shown: the loop catching up (main.c) */
+	bool skip_present;  /* this frame is played, not shown: the loop catching up (frame_loop.c) */
 	bool blend;         /* smooth motion (settings.ini): each refresh a mix of the last two frames */
+	double slow;        /* how much longer a frame lasts now than a 60th of a second, as a share of one (frame_pace.h) */
+	bool lets_go;       /* what a hitch takes is let go, no frame played for it (frame_pace.h): the core's sound makes up for it (emu_sound.c) */
+	unsigned lost;      /* ... and how much that was so far, in milliseconds */
 	bool paused;        /* the browser page's menu open over the game: no frames, no sound (cw_set_paused) */
 	int quit_prompt;    /* frames left of "Esc again to quit" after one Escape */
 	bool quit_pad;      /* ... opened by a controller's SELECT+START, held */
-	bool background;    /* the app sent to the background (SDL_APP_*): on iOS the loop draws nothing then (main.c) */
+	bool background;    /* the app sent to the background (SDL_APP_*): on iOS the loop draws nothing then (frame_loop.c) */
 	int textures_lost;  /* the renderer's resets (SDL_RENDER_DEVICE_RESET): a texture made before the last is gone */
 	/* Full-screen effects, set by the scene each frame while drawing and
 	 * applied to the canvas before it is shown (the GBA's MOSAIC register and
@@ -81,13 +84,15 @@ void platform_load_keys(const char *path);
  * defaults, put in play and written to keys.ini; a button's keys in words
  * ("J, X"; NULL: the map in play), and its key in a slot (0 none). Escape
  * and F11 are no button's. The GBA's ten buttons in buttons.h's order,
- * then fast forward's (KEYS_FAST, BTN_FAST), which may have no key. */
+ * then the shortcuts, which may have no key: fast forward (KEYS_FAST,
+ * BTN_FAST), the capsule (KEYS_CAPSULE, BTN_CAPSULE) and the rest
+ * (BTN_FOLDER to BTN_TILT). */
 #define KEYS_PER 4
 #define KEYS_FAST 10
-#define KEYS_ROWS 11
+#define KEYS_CAPSULE 11
+#define KEYS_ROWS 17
 typedef struct { uint16_t slot[KEYS_ROWS][KEYS_PER]; } KeyMap;
 void platform_keys_get(KeyMap *k);
-void platform_keys_default(KeyMap *k);
 void platform_keys_set(const KeyMap *k);
 void platform_keys_label(const KeyMap *k, int gba, char *out, size_t n);
 int platform_keys_slot(const KeyMap *k, int gba, int slot);
@@ -101,12 +106,26 @@ bool platform_key_free(int scancode);
 enum { KEYS_ALONE = -1, KEYS_REFUSED = -2 };
 int platform_keys_set_slot(KeyMap *k, int gba, int slot, int scancode);
 bool platform_keys_clear_slot(KeyMap *k, int gba, int slot);
+/* The Shortcuts screen's, a key at a time, as padmap.h's padmap_on_gba,
+ * padmap_shortcut, padmap_shortcut_set and padmap_default_half */
+bool platform_key_on_gba(const KeyMap *k, int scancode);
+int platform_key_shortcut(const KeyMap *k, int scancode);
+bool platform_key_shortcut_set(KeyMap *k, int scancode, int own);
+void platform_keys_default_half(KeyMap *k, bool shortcuts);
 /* This frame's keys pressed (scancodes, at most `most`): "press a key"
  * on the controls screen. */
 int platform_keys_pressed(int *out, int most);
 /* A finger at screen pixel (x, y): to the controls screen while it is
  * open, else the touch controls (platform_poll's, and --taps' in tests). */
 void platform_finger(uint32_t type, SDL_FingerID id, float x, float y);
+/* ... before those: true where a screen that takes taps (below) took it.
+ * The mouse, moved, its left button let go or off the window. Where both
+ * were, forgotten; and a screen pixel as the canvas pixel under it
+ * (src/core/platform_taps.c). */
+bool platform_taps_finger(uint32_t type, SDL_FingerID id, float x, float y);
+void platform_mouse(const SDL_Event *e);
+void platform_taps_forget(void);
+void platform_canvas_point(float sx, float sy, int *x, int *y);
 void platform_begin_frame(void);
 /* From here the PET can use a finer grid. Positions and taps stay logical. */
 void platform_detail_begin(void);
@@ -131,6 +150,10 @@ void platform_set_smooth(bool on);
 /* Smooth motion: the display refreshed with the game's last two frames
  * mixed, `w` (0-1) of the newer; the loop's frames were played unshown. */
 void platform_present_blend(double w);
+/* The refreshes a second of the display the window is on, as the system
+ * tells it (59 for 59.94; 0 where it does not), asked anew after the
+ * window's events (platform_window.c) */
+int platform_refresh(void);
 /* --frame-log (or CYBERWORLD_FRAME_LOG): a line a second of the frames'
  * pacing on stdout */
 extern bool platform_frame_log;
@@ -157,10 +180,13 @@ static inline void frame_part_end(const char *name, uint64_t begun) {
 /* The canvas as drawn so far on the display at once, before a long wait
  * (no frame counted; none headless). */
 /* A picture under the canvas (voxel mode's, src/emu/voxel_scene.c): at
- * each present `fn` draws onto the screen, `canvas` the canvas's place on
- * it, and says whether it did; the canvas is then laid over it, clear
- * where its pixels' alpha is 0. */
-typedef bool (*PlatformUnder)(SDL_Renderer *r, const SDL_Rect *canvas);
+ * each present `fn` tells it, `canvas` the canvas's place on the screen, or
+ * false where there is none now: w by h pixels (ABGR8888, opaque), and their
+ * own place, within the canvas's; `made` counts the pictures, from 1 (a
+ * present may show one again, frame_pace.h: its pixels are not sent twice).
+ * The canvas is laid over it, clear where its pixels' alpha is 0. */
+typedef struct { const uint32_t *px; int w, h; SDL_Rect at; unsigned made; } PlatformPicture;
+typedef bool (*PlatformUnder)(const SDL_Rect *canvas, PlatformPicture *out);
 void platform_set_under(PlatformUnder fn);
 void platform_present_now(void);
 /* Draws from here onto the canvas as last shown, not cleared: a word over
@@ -191,6 +217,12 @@ void platform_picture_taps(bool on);
 /* ... where the mouse is over it, or a finger on it: its canvas pixel;
  * false where neither is */
 bool platform_pointer(int *x, int *y);
+/* A part of the canvas a tap acts on while the game runs on around it (the
+ * capsule, src/director/capsule.h), given again each frame it takes them: a
+ * finger that comes down there, on none of the touch controls and whether
+ * or not they are shown, and a left click. Its last tap, once. */
+void platform_tap_zone(SDL_Rect r);
+bool platform_zone_tap(int *x, int *y);
 /* A file dropped on the window this frame (a desktop's): its path, once
  * (SDL's, UTF-8: the one who takes it makes it the program's own on
  * Windows, compat.h's cw_path_from_utf8). */
@@ -221,6 +253,13 @@ typedef bool (*SecondScreen)(int w, int h);
  * the last one drawn: where not, none is drawn (but once a second) */
 typedef bool (*SecondChanged)(void);
 void platform_second_screen(SecondScreen draw, SecondChanged changed);
+/* Whether there is one to show it on now: the 3DS's always, Android's
+ * while a display beside the game's shows it, a test's with --second-size */
+bool platform_second_screen_there(void);
+/* The size it is drawn at: as it was last, a test's as --second-size says;
+ * 0 x 0 before the first picture. What a panel reads for it can depend on
+ * its room. */
+void platform_second_size(int *w, int *h);
 /* Whether the memory the second screen draws into now still holds the
  * last picture drawn there (the 3DS's bottom screen's): what did not
  * change need not be drawn again */
@@ -232,6 +271,16 @@ void platform_second_screen_draw(void);
 /* ... at the next frame too, whatever its pace (a new panel, its title's
  * slide). */
 void platform_second_screen_soon(void);
+/* ... while Options is up and the scene under it is held: a picture still
+ * asked for, or the last again as a line there turns how it looks
+ * (lcd_second.h) */
+void platform_second_screen_held(void);
+/* How many frames ago it was drawn there last, -1 never, for a headless
+ * run's state: a panel standing still is to cost the 3DS nothing */
+int platform_second_screen_still(void);
+/* ... and the look of that picture: its colours' number, and whether LCD 3x
+ * lies over it (lcd_second.h) */
+unsigned platform_second_screen_look(bool *lcd3x);
 /* The second screen's picture now, into a BMP (--second-shot), at the
  * 3DS's size or the one set (--second-size WxH: an Android display's, to
  * 640 x 480) */
@@ -241,9 +290,13 @@ void platform_second_shot_size(int w, int h);
  * display, or --second-taps), once: its pixel in the w x h picture last
  * drawn there (issue #178: the Net Square's palette). */
 bool platform_second_tap(int *x, int *y, int *w, int *h);
+/* ... the finger (the 3DS's stylus) on it now, false for none or one off
+ * the picture; the tap follows as it is let go */
+bool platform_second_finger(int *x, int *y, int *w, int *h);
 /* ... one given (Android's display, a test's), at (x, y) of a w x h
  * picture (0 x 0: the size --second-shot draws at) */
 void platform_second_tap_at(int x, int y, int w, int h);
+void platform_second_finger_at(int x, int y, int w, int h);   /* ... held there from now on; x -1 lifted */
 /* Inject buttons for scripted tests; merged with real input. */
 void platform_inject(uint32_t buttons);
 /* Whether a game controller is connected (a PC without one is told its keys). */

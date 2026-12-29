@@ -24,7 +24,9 @@
 /* a channel (SoundChannel, CgbChannel alike to +0x2C; src/audio/mp2k_state.h) */
 #define BN6_CHAN_SIZE         0x40
 #define BN6_CHAN_STATUS       0x00 /* u8: 0 silent, else it plays (the envelope's phase in its low bits) */
+#define BN6_CHAN_START        0x80 /* ... a note begun since the last frame */
 #define BN6_CHAN_TYPE         0x01 /* u8: 0 a sample (8 its fixed pitch), 1-2 the PSG's squares, 3 its wave, 4 its noise */
+#define BN6_CHAN_ATTACK       0x04 /* u8: its attack (the PSG's: the envelope steps a volume up takes, 0 none) */
 #define BN6_CHAN_KEY          0x08 /* u8: the note's key */
 #define BN6_CHAN_ENV          0x09 /* u8: the envelope's volume, 0-255 (the PSG's 0-15) */
 #define BN6_CHAN_VELOCITY     0x12 /* u8: the note's velocity, 0-127 (the track's volume apart: Options' Effects off leaves it) */
@@ -41,6 +43,10 @@
 #define BN6_MPLAY_TEMPO_D     0x1C /* u16: its tempo as the song sets it (150 at a song's start) */
 #define BN6_MPLAY_TEMPO_U     0x1E /* u16: its tempo's factor in 256ths (0x100 at a song's start: m4aMPlayTempoControl's) */
 #define BN6_MPLAY_TEMPO_I     0x20 /* u16: the two worked out, D x U >> 8, which MPlayMain adds each frame */
+#define BN6_MPLAY_FADE_OI     0x24 /* u16: a fade's frames a step (m4aMPlayFadeOut's), 0 none under way */
+#define BN6_MPLAY_FADE_OC     0x26 /* u16: ... those left to its next step */
+#define BN6_MPLAY_FADE_OV     0x28 /* u16: ... its level now, 0x100 to 0 by 0x10 a step, bit 0 a fade that pauses the song at its end, bit 1 one that comes in */
+#define BN6_MPLAY_TRACK_LIST  0x2C /* u32: its tracks' address, the status's low bits those that play */
 /* a song's entry in the song table (RomLayout.song_table), 8 bytes */
 #define BN6_SONG_ROW          8
 #define BN6_SONGS_EMPTY_SLOT  0x26 /* the first of BN6's own empty slots (bn6_families.h BN6_SONGS_EMPTY_FIRST): the shared header of no tracks, player 0 */
@@ -48,6 +54,13 @@
 /* Two of BN6's songs a run gives a place of its own (docs/multirom/bn6-gaps.md, Music) */
 #define BN6_SONG_SORROW       0x0D        /* bn6f's SONG_SAD: BN6's sad scenes (its opening in ACDC Town): a lost run's summary on the title */
 #define BN6_SONG_SHOWDOWN     0x22        /* bn6f's SONG_CROSSOVER_BATTLE: the music byte of BN6's story record 0, no other battle's: Chaud's netbattle */
+/* ... and the cafe's small games (src/director/cafe_music.c; where each plays: docs/game/pet.md, The Jukebox) */
+#define BN6_SONG_SKY_TOWN     0x07        /* group 0x05's first map */
+#define BN6_SONG_ROBOT_CONTROL 0x10       /* group 0x80, Robot Control Comp */
+#define BN6_SONG_EXPO         0x25        /* bn6f's SONG_EXPO: the Expo's opening day */
+#define BN6_SONG_GOOD_TIMES   0x0E        /* the light scenes' song (the Jukebox's name for it) */
+#define BN6_SONG_PAVILION     0x18        /* the Expo's pavilions */
+#define BN6_SONG_FANFARE      0x1F        /* a battle's win, by its options, else Victory 0x19 */
 /* the five words that name the table, one a routine of the sound engine's that takes a song's number (m4aSongNumStart,
  * StartOrChange, StartOrContinue, Stop and Continue, in the library's order: each ldr r1,=table; lsls r0,#16; lsrs r0,#13;
  * adds r0,r1, no bound on the number): song_table.h points them at the grown copy */
@@ -65,10 +78,12 @@
 #define BN6_TRACK_VOL_SET     0x01 /* ... its volume to be worked out again (TrkVolPitSet), from +0x12 and +0x13 by its pan */
 #define BN6_TRACK_VOL_CHANGED 0x03 /* ... and its notes given it after (ChnVolSetAsm) */
 #define BN6_TRACK_EXISTS      0x80 /* ... it plays: its player's frame runs it */
+#define BN6_TRACK_KEY_X       0x0B /* s8: its player's pitch (keyShiftX), semitones up (m4aMPlayPitchControl, 0x08151564) */
+#define BN6_TRACK_PITCH_X     0x0D /* u8: ... and 256ths of one (pitX) */
 #define BN6_TRACK_VOL_RIGHT   0x10 /* u8: its volume worked out, right and left, which its notes take (ChnVolSetAsm) */
 #define BN6_TRACK_VOL_LEFT    0x11 /* u8: ... and left */
 #define BN6_TRACK_VOL         0x12 /* u8: its own volume (vol), times BN6_TRACK_VOL_X shifted right 5 in TrkVolPitSet */
-#define BN6_TRACK_VOL_X       0x13 /* u8: its player's fade's (volX) */
+#define BN6_TRACK_VOL_X       0x13 /* u8: its player's (volX), 0x40 all of it: a fade's, or m4aMPlayVolumeControl's (0x081514FC) */
 #define BN6_TRACK_PAN         0x14 /* s8: its pan (pan), twice it with BN6_TRACK_PAN_X added */
 #define BN6_TRACK_PAN_X       0x15 /* s8: its player's (panX) */
 #define BN6_TRACK_MOD_M       0x16 /* s8: its LFO's value now (modM): the volume's (x (modM + 128) >> 7) where BN6_TRACK_MOD_T is 1, the pan's where 2 */
@@ -91,6 +106,7 @@
 #define BN6_M4A_MPLAY_MAIN    0x0814FDB0u /* MPlayMain: a music player's frame */
 #define BN6_M4A_PLY_NOTE      0x081500A8u /* ply_note: a note given a channel by priority */
 #define BN6_M4A_SONG_START    0x08150474u /* m4aSongNumStart: the song table's entry on its player (MPlayStart 0x08150C54) */
+#define BN6_M4A_ALL_STOP      0x081505A8u /* m4aMPlayAllStop: every player stopped, its notes cut (MPlayStop 0x08150D38). All of BN6's stops of an effect come to it: PlayMusic's 0x63, and 0x08000784, a scene's end */
 #define BN6_M4A_CGB_SOUND     0x08151058u /* CgbSound: the PSG's envelopes and registers */
 #define BN6_M4A_TRK_VOL_PIT_SET 0x08150E40u /* TrkVolPitSet: r0 the player, r1 its track; the track's volume worked out where its flags ask (BN6_TRACK_VOL_SET), then its pitch */
 #define BN6_M4A_SOUND_MODE    0x0800059Cu /* the word m4aSoundMode is given at the start: 0x0093040D (4 channels, rate 3) */

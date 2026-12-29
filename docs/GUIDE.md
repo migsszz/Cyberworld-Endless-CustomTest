@@ -3,7 +3,7 @@ type: Player Guide
 title: "The player's guide"
 description: "The player's guide on GitHub: what you need, the install on each system, controls, a run in full, saving and moving saves, online play in the Net Square, screen, sound, the Jukebox, troubleshooting and building."
 tags: [player]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T21:07:08Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:37:24Z }
 ---
 
 # The player's guide
@@ -21,9 +21,25 @@ statistics, troubleshooting and building the game yourself.
 
 ## What you need
 
-Bring **three unmodified US ROMs** from your own cartridges. You need
+Bring **three unmodified ROMs** from your own cartridges. You need
 **BN6 Cybeast Gregar** (`.gba`), **BN5 Double Team DS** (`.nds`) and
-either **BN4 Red Sun** or **Blue Moon** (`.gba`).
+either **BN4 Red Sun** or **Blue Moon** (`.gba`). Each can be the USA or
+the Japanese version, in any mix.
+
+| Slot | USA | Japan |
+| --- | --- | --- |
+| BN6 | Mega Man Battle Network 6: Cybeast Gregar, SHA-1 `89fe0bac4fd3d2ab1d2ca35e87ef8b1294a84cd6` | ロックマンエグゼ6 電脳獣グレイガ, SHA-1 `48472efa4657db47cd3b6d146d9fe9fe730c4439` |
+| BN5 | Mega Man Battle Network 5: Double Team DS, SHA-1 `251ac54ed93e680a64b2fc51f2b806d6b768acfc` | ロックマンエグゼ5 DS ツインリーダーズ, SHA-1 `91c0e8cbab2b1887e73f9f0275514965f51f29b8` |
+| BN4 | Mega Man Battle Network 4: Red Sun, SHA-1 `a97e96a7da03abd70f7953328e511b9fa29179f1` | ロックマンエグゼ4 トーナメント レッドサン, SHA-1 `7efe1b77c39b58e1400af5392bec313003fa7861` |
+| or | Mega Man Battle Network 4: Blue Moon, SHA-1 `5e017c803ddc768efb8010314b46bc17e9757f71` | ロックマンエグゼ4 トーナメント ブルームーン, SHA-1 `c4302ada1ff652c740dff51df6dec801fd5b7854` |
+
+**With Japanese cartridges** a run is the same one: a seed gives one net,
+with the same viruses, chips and shops. What the games say themselves is as
+your cartridge has it, so names, dialogue and menus are Japanese. The lines
+Cyberworld Endless adds are English for now. A saved run needs the BN6
+cartridge it began with, records and unlocks count with both. Online you
+share the Square, trades and dives with everyone. A NetBattle needs two
+players whose three cartridges come from the same regions.
 
 - A handheld with PortMaster installed (AmberELEC, ArkOS, Knulli, muOS,
   ROCKNIX and others), a Steam Deck, an
@@ -36,16 +52,16 @@ either **BN4 Red Sun** or **Blue Moon** (`.gba`).
   h-encore) and VitaShell, a PSP-2000, PSP-3000, PSP Go or PSP Street with
   custom firmware (6.61 PRO or ARK-4), a PS4 with GoldHEN, a jailbroken PS5 with
   ShadowMountPlus, or a current browser.
-- **Mega Man Battle Network 6: Cybeast Gregar (USA)** as an unmodified `.gba`
-  file, dumped from your own cartridge. Its SHA-1 is
-  `89fe0bac4fd3d2ab1d2ca35e87ef8b1294a84cd6`. Cybeast Falzar, other regions
-  and the Legacy Collection version do not work yet.
-- **Mega Man Battle Network 5: Double Team DS (USA)**, an unmodified 32 MiB `.nds`
-  (SHA-1 `251ac54ed93e680a64b2fc51f2b806d6b768acfc`). The one cartridge
+- **Mega Man Battle Network 6: Cybeast Gregar** as an unmodified `.gba`
+  file, dumped from your own cartridge. Cybeast Falzar, the European version
+  and the Legacy Collection's do not work yet.
+- **Mega Man Battle Network 5: Double Team DS**, or Twin Leaders DS from
+  Japan, an unmodified 32 MiB `.nds`. The one cartridge
   supplies both teams. If you used Team Colonel before, add the DS file
-  before starting the game. Keep your saves. The [DS music](rom/bn5-ds.md)
-  includes five alternate battle themes. Double Team DS also supplies
-  sound effects.
+  before starting the game. Keep your saves. Its [music](multirom/music.md)
+  plays as on a DS and includes five alternate battle themes. Double Team DS also supplies
+  sound effects. If you like the GBA's music better, Team Colonel or Team
+  ProtoMan can [play it beside the DS file](#bn5s-music-from-the-gba).
   BN5's net areas then turn up
   in runs, in place of the BN6 areas they resemble (ACDC Area, Oran
   Area, SciLab, End Area, its Undernet and Nebula Area), each in about
@@ -59,7 +75,10 @@ either **BN4 Red Sun** or **Blue Moon** (`.gba`).
   TomahawkMan, Meddy for ToadMan, and DarkProto, BN5's ProtoMan, for
   Colonel in the Undernet. The five partners appear in their own bodies and
   speak with their own portraits. Both teams leave their Navi chips,
-  V1 in acts 1 to 3 and SP from act 4.
+  V1 in acts 1 to 3 and SP from act 4. Win with dark power and a Navi
+  leaves his DS chip instead. So does the Darkloid of a dark layer. BN5's
+  DS chips only work after a DarkChip in the same battle, and nothing else
+  hands them out.
   The Undernet's and
   the Graveyard's acts draw their guardians from both games' Navis, all
   twelve of these and BN5's LarkMan and GridMan among them there. Beaten
@@ -67,22 +86,20 @@ either **BN4 Red Sun** or **Blue Moon** (`.gba`).
   twelve gives his Soul, which MegaMan can UNITE with in every battle
   after: Team Colonel's six, and GyroSoul, SearchSoul with its
   SHUFFLE on the Custom screen, NapalmSoul, MagnetSoul, MeddySoul with
-  her capsules there, and ProtoSoul. A partner leaves a chip of his
-  Soul's kind where the others leave their Navi chip (LarkMan and
-  GridMan have no Soul: their Guardian Data holds their Navi chip). Each act of
+  her capsules there, and ProtoSoul. LarkMan and GridMan have no Soul to
+  give. Each act of
   a run is about one virus family, named on the act's card ("BombCorn
   signal"): its first layer meets it alone, the second beside a partner,
   the third in a battle built around it, and that family can be BN5's
   in a BN6 area, more often the deeper the run. Such a battle pays from
   that family's own rewards. Half the chips their shops and
   Mystery Data hold are BN5's, which the Library lists on BN5's page, and its
-  flames of darkness hold BN5's DarkChips. You can collect its songs for the
+  flames of darkness hold BN5's DarkChips, and BlakWing or DjangoDS once you
+  carry one. You can collect its songs for the
   [Jukebox](#the-jukebox).
-- **Mega Man Battle Network 4: Red Sun or Blue Moon (USA)**.
+- **Mega Man Battle Network 4: Red Sun or Blue Moon**.
   Use one unmodified cartridge dump. Both editions fill the same BN4 slot
-  and unlock the same content. Red Sun's SHA-1 is
-  `a97e96a7da03abd70f7953328e511b9fa29179f1` and Blue Moon's is
-  `5e017c803ddc768efb8010314b46bc17e9757f71`. BN4's five net areas
+  and unlock the same content. BN4's five net areas
   then turn up in runs, in place of the BN6 areas they
   resemble (ACDC Area, Town Area, Park Area, the net of far countries and
   its Undernet), each in about half the runs that come there (a quarter
@@ -91,10 +108,13 @@ either **BN4 Red Sun** or **Blue Moon** (`.gba`).
   BN4's guards such an area (GutsMan or AquaMan in ACDC Area, FireMan or
   Roll in Town Area, WoodMan in Park Area, ThunderMan or WindMan in the
   net of far countries, SearchMan, JunkMan and LaserMan in the Undernet's and
-  the Graveyard's acts), leaving Guardian Data as BN5's do. Nine of its
+  the Graveyard's acts), leaving Guardian Data as BN5's do. BN4's comps,
+  homepages and Black Earth stand in for BN6's comps, homepages and the
+  Graveyard the same way, with the BN6 area's guardians. Fifteen of BN4's
   virus families (Billy, Spikey, Shrimpy, Walla, Elmperor, CirKill,
-  VolGear, Kilby and MagTect) join the ones an act can be about, or stand
-  beside its virus, in BN6's areas and in BN5's where BN5 is there too,
+  VolGear, Kilby, MagTect, Spidy, Boomer, Dharma, Weather, Moloko and
+  Gaia) join the ones an act can be about, or stand beside its virus,
+  in BN6's areas and in BN5's where BN5 is there too,
   MegaMan naming them as the older Net's the first time. Each pays from
   its own game's rewards. BN4 adds 139 chips to the ordinary reward pool.
   All 19 of its Program Advances can form, including DarkNeo in a NetBattle.
@@ -152,13 +172,13 @@ is the first that looks: install it by hand once, as before.
 ### The ROMs screen
 
 Add the three ROMs together or one at a time, in any order. Each slot takes the first
-verified cartridge for that game. Double Team DS has a purple label. BN4 is red for Red Sun and blue for Blue Moon.
+verified ROM for that game. BN6 and BN4 stand there as Game Boy Advance cartridges and BN5 as a DS card.
 A check mark means the file passed its SHA-1 check. File names do not matter.
 
 On systems without a file picker, **ROM CHECK** shows which cartridges
 are **READY** and which are **NEEDED**. Quit, copy the missing games into
 the indicated folder and start again. If it names a different edition,
-replace that file with the US edition shown in the slot.
+replace that file with one the slot shows, the USA or the Japanese version.
 
 ![Blue Moon in the BN4 slot beside Gregar and Double Team DS](screenshots/launcher-desktop.png)
 
@@ -171,17 +191,36 @@ replace that file with the US edition shown in the slot.
 - **Steam Deck or Linux without a file chooser.** Put your files in
   Downloads. The screen checks again every few seconds, or use **SCAN
   AGAIN**. The desktop builds also check their own `rom` folder and common
-  GBA folders, including EmuDeck's and RetroDECK's. The games can be in
-  different folders. On Linux the chooser uses `zenity` or `kdialog`.
+  GBA and DS folders, including EmuDeck's and RetroDECK's. The games can be
+  in different folders. On Linux the chooser uses `zenity` or `kdialog`.
 - **Android, iPhone or iPad.** Choose **ADD FOLDER** to remember a folder
   for later starts, or **ADD FILES** to select several ROMs.
   Extract ZIPs first. On Android, use **ADD FILES** for ROMs directly in
   Download.
 
+#### From another computer
+
+If a computer on your network has all three ROMs and Cyberworld Endless
+open, you don't need the files. Start the game on the other device and
+wait a moment: **COPY FROM** and that computer's name appears on the ROMs
+screen. Press it, answer **Yes** on the computer, and the missing ROMs come
+over, checked. On a handheld's **ROM CHECK** press A.
+
+- The question appears on the computer whatever you are doing there, and
+  the game waits until you answer. Online it goes on behind the question.
+- Linux, Windows and macOS share. They, Android and PortMaster handhelds
+  can copy.
+- The copy stays on your network, and every copy asks first. **STOP
+  SHARING** on the computer's ROMs screen turns it off.
+- Nothing appears? Both devices have to be on the same network, not a
+  guest one. A firewall has to allow the game, or port 27913 for UDP and
+  TCP. Windows asks at the first start: allow private networks.
+
 If you add BN4 or BN5 first, it stays ready while you find BN6. A wrong
-edition or damaged file leaves the good ones in place. **PLAY** appears
-when all three slots are ready. Each cartridge shows its game's face, drawn
-from your ROM.
+edition or damaged file leaves the good ones in place, and the slot it was
+meant for says what's wrong with it. **PLAY** appears
+when all three slots are ready. Each label is its game's own title picture,
+read from your ROM.
 
 Later starts go straight to the game. If a ROM is missing, the screen
 opens again so you can replace it before starting or continuing a run.
@@ -288,12 +327,13 @@ software:
    choose **Add to Steam**.
 3. Return to Gaming Mode: the game is in your library under **Non-Steam**,
    and Steam hands the Deck's controls to it as a gamepad.
-4. The ROM: with EmuDeck or RetroDECK there is nothing to do. The game looks
-   in `Emulation/roms/gba` and `retrodeck/roms/gba`, on the Deck and on its
-   SD card, finds the ROM by its contents and keeps a copy of its own.
-   Otherwise put the `.gba` or `.nds` file, or its `.zip`, into Downloads: the ROMs screen
-   finds it within a few seconds, in Gaming Mode too, which has no file
-   chooser. Or choose it there in Desktop Mode.
+4. The ROMs: with EmuDeck or RetroDECK there is nothing to do. The game looks
+   in the `gba` and `nds` folders of `Emulation/roms` and `retrodeck/roms`,
+   on the Deck and on its SD card, finds the ROMs by their contents and keeps
+   copies of its own. Otherwise put the `.gba` and `.nds` files, or their
+   `.zip`s, into Downloads: the ROMs screen finds them within a few seconds,
+   in Gaming Mode too, which has no file chooser. Or choose them there in
+   Desktop Mode.
 
 The AppImage works too: right-click it, **Properties**, **Permissions**,
 **Is executable**, and start it once in Desktop Mode. It offers to add
@@ -331,8 +371,12 @@ screen again. A handheld's own controls, a Bluetooth or USB
 controller (two Joy-Cons as one) and the touch screen all work: the game
 draws touch controls round the picture until a controller's button is
 pressed, and Back asks before it quits. On a handheld with a second
-screen, such as the AYN Thor, the lower one is the PET beside the game, as
-on a 3DS ([android/README.md](../android/README.md#the-second-screen)).
+screen, such as the AYN Thor or the Retroid Pocket Duo, the lower one is
+the PET beside the game, as on a 3DS, with more on it where the screen is
+larger ([android/README.md](../android/README.md#the-second-screen)). You
+can [edit your folder](#your-folder-on-the-second-screen) there by touch,
+and BN6's chip window can stand there too
+([Chip select](#the-chip-window-on-the-second-screen)).
 
 For [updates](#updates), the game shows what's new and can open the
 download page for you. It never needs permission to install apps.
@@ -397,9 +441,9 @@ Android device, take that system's download from the table above.
 2. Copy `cyberworld/` and `Cyberworld Endless.sh` into the handheld's
    `ports` folder, where PortMaster keeps its ports (on ROCKNIX:
    `/storage/roms/ports/`).
-3. Leave the ROMs in the `gba` folder next to `ports`, or copy them into
-   `ports/cyberworld/rom/`. The game checks both folders, starting with
-   its own. File names do not matter.
+3. Leave the ROMs in the `gba` and `nds` folders next to `ports`, or copy
+   them into `ports/cyberworld/rom/`. The game checks its own folder first,
+   then those two. File names do not matter.
 4. Refresh the game list and start **Cyberworld Endless**.
 
 The first start records the game's boot once, which takes a few seconds.
@@ -430,25 +474,27 @@ same game for the Homebrew Launcher (`sdmc:/3ds/`).
   press START to refresh it and A to open it. Choose `cyberworld-endless.cia`
   and confirm. When the queue finishes, start the game from the HOME Menu.
 
-Put your ROM in `sdmc:/3ds/cyberworld-endless/rom/`, or leave it where you
-keep GBA games (`sdmc:/roms/gba/`, `sdmc:/roms/`, `sdmc:/gba/`): any file
-name works. Double Team DS (USA) goes beside it, or in any of those folders,
-and BN4's the same way: the 3DS reads both (one of them, BN5's
-first, until 0.24.0).
+Put your three ROMs in `sdmc:/3ds/cyberworld-endless/rom/`, or leave them
+where you keep GBA and DS games (`sdmc:/roms/gba/`, `sdmc:/roms/nds/`,
+`sdmc:/roms/`, `sdmc:/gba/`, `sdmc:/nds/`). They can be in different
+folders, and any file name works.
 The first NEW GAME boots BN6 once, about 15 seconds of black
 screen. The bottom screen is the PET beside the game, framed like BN6's
 own PET screens, with HP, Zenny and BugFrags; on the net it shows the
-layer's map, always open, in the folder editor the whole folder, in a
+layer's map, always open, in the folder editor the whole folder and your
+pack, to [edit with the stylus](#your-folder-on-the-second-screen), in a
 battle the Custom screen's chip and the fight, in the NaviCustomizer the
 program under the cursor and what RUN would bring, in the Library the
 chip under the cursor, in E-Mail the mail's sender, in a shop the entry
 under the cursor, and in the town and on the title the PET at home with
-MegaMan's face.
+MegaMan's face. Options' **Chip select** can put BN6's chip window there
+as well, to pick your chips with the stylus
+([below](#the-chip-window-on-the-second-screen)).
 The older 3DS and 2DS are too slow for it.
 [3ds/README.md](../3ds/README.md) has the rest.
 
 <img src="screenshots/second-battle.png" width="208" alt="A New 3DS's two screens in a battle: BN6's Custom screen on top, the Cannon under its cursor as a large card below with its text, and the enemies' HP">
-<img src="screenshots/second-folder.png" width="208" alt="The folder editor on top; below, the whole folder as BN6's chip icons with its codes, elements and Megas">
+<img src="screenshots/second-folder.png" width="208" alt="The folder editor on top; below, the whole folder as BN6's chip icons with its codes, elements and Megas, and the pack under it">
 <img src="screenshots/second-navicust.png" width="208" alt="The NaviCustomizer on top; below, Custom1 as a card: its blue shape, where it goes, whether it fits, and what RUN would bring">
 
 ### On a Switch
@@ -459,10 +505,10 @@ card and start it from the Homebrew Menu. Open the Menu by holding R while
 you start a game, which gives the game a title's whole memory; from the
 Album it runs with less.
 
-Put your ROM in `sdmc:/switch/cyberworld-endless/rom/`, or leave it where
-you keep GBA games (`sdmc:/roms/gba/`, `sdmc:/roms/`, `sdmc:/gba/`): any
-file name works. BN5's and BN4's go beside it, or in
-any of those folders. The GBA's buttons are on the Switch's buttons of the same names,
+Put your three ROMs in `sdmc:/switch/cyberworld-endless/rom/`, or leave
+them where you keep GBA and DS games (`sdmc:/roms/gba/`, `sdmc:/roms/nds/`,
+`sdmc:/roms/`, `sdmc:/gba/`, `sdmc:/nds/`). They can be in different
+folders, and any file name works. The GBA's buttons are on the Switch's buttons of the same names,
 Plus for START and Minus for SELECT. Online is as everywhere, NetBattles
 included. [switch/README.md](../switch/README.md) has the rest.
 
@@ -472,10 +518,10 @@ On a PlayStation Vita or PlayStation TV with custom firmware (HENkaku or
 h-encore), copy `cyberworld-endless.vpk` to the memory card and install it
 from VitaShell; the game gets its bubble on the home screen.
 
-Put your ROM in `ux0:data/cyberworld-endless/rom/`, or leave it where you
-keep GBA games (`ux0:roms/gba/`, `ux0:roms/`, `ux0:data/gba/`): any file
-name works. BN5's and BN4's go beside it, or in any of
-those folders. Cross is the GBA's A and Circle its B; a touch on the front screen shows
+Put your three ROMs in `ux0:data/cyberworld-endless/rom/`, or leave them
+where you keep GBA and DS games (`ux0:roms/gba/`, `ux0:roms/nds/`,
+`ux0:roms/`, `ux0:data/gba/`). They can be in different folders, and any
+file name works. Cross is the GBA's A and Circle its B; a touch on the front screen shows
 the touch controls. Closing the game from the LiveArea ends it at once, so
 a run goes on from its last checkpoint. Online is as everywhere.
 [vita/README.md](../vita/README.md) has the rest.
@@ -488,11 +534,12 @@ PRO or ARK-4), unpack `cyberworld-endless-psp.zip` onto the memory stick
 `PSP/GAME/cyberworld-endless/` and shows on the XMB under Game, Memory
 Stick. A PSP-1000 has too little memory for it.
 
-Put your three unmodified US ROMs (two `.gba` files and one `.nds`) in
+Put your three unmodified ROMs (two `.gba` files and one `.nds`) in
 `PSP/GAME/cyberworld-endless/rom/`. The game also checks `ms0:/ROMS/GBA`,
 `ms0:/ROMS` and `ms0:/PSP/GAME/gpSP`. Any file names work.
 PSP plays offline, with no Net Square, NetBattles, trades
-or cloud saves. Cross is the GBA's A and Circle its B. HOME's Exit Game
+or cloud saves. A few effects are thinned out to fit its memory; the game
+is whole. Cross is the GBA's A and Circle its B. HOME's Exit Game
 ends it at once, so a run goes on from its last checkpoint. A new
 version is the new zip unpacked over the old folder; your saves stay
 beside the EBOOT. Its GBA core is gpSP rather than mGBA, so this build is
@@ -505,10 +552,10 @@ On a PS4 with GoldHEN, install `cyberworld-endless.pkg` from its Package
 Installer; a PS5 that installs PS4 packages (etaHEN) takes the same
 package. The game gets its tile on the home screen.
 
-Put your ROM in `/data/cyberworld-endless/rom/` on the internal drive
-(GoldHEN's FTP reaches it), or leave it on a USB drive (`roms/gba/`,
-`gba/` or the drive's top): any file name works. BN5 Double Team DS's and
-BN4's go beside it, or in any of those folders. Cross is the GBA's
+Put your three ROMs in `/data/cyberworld-endless/rom/` on the internal
+drive (GoldHEN's FTP reaches it), or leave them on a USB drive (`roms/gba/`,
+`roms/nds/`, `gba/`, `nds/` or the drive's top). They can be in different
+folders, and any file name works. Cross is the GBA's
 A and Circle its B. Online is as everywhere; this build sends no statistics and never
 asks. [ps4/README.md](../ps4/README.md) has the rest.
 
@@ -582,14 +629,18 @@ hand uses chips and the buster.
 | Start | Enter | Keypad Enter |
 | Select | R | Backspace |
 | [Fast forward](#fast-forward) | Tab | Space |
+| [Data Capsule](#the-data-capsule) | I | |
 
 Keys are positions, so on an AZERTY keyboard you move with Z Q S D. F11 or
 Alt+Enter switches to fullscreen (kept for the next start); Escape twice
 quits. A controller's D-pad
 and left stick move, its A and B are A and B (on a Nintendo pad the buttons
 marked so), its shoulders L and R and its left trigger L too, its right
-trigger and a press of its right stick fast forward, Start is Start and
-Back (Minus) is Select; holding Back and Start for a second, twice, quits,
+trigger and a press of its right stick fast forward, its Y (Triangle on a
+PlayStation pad, X on a Nintendo one) opens the
+[Data Capsule](#the-data-capsule), Start is Start and Back (Minus) is
+Select. The buttons left over can have a job too ([Shortcuts](#shortcuts)).
+Holding Back and Start for a second, twice, quits,
 whatever they are set to. Two Joy-Cons are one controller, on a phone too;
 one alone is a small one held sideways.
 
@@ -619,11 +670,12 @@ there opens it too), and in a run the PET's menu (START on the map) has
 **Options** in the place BN6 gives Comm, which a run never used; the game
 waits under it, and B brings you back to the PET where you were. On a
 phone or tablet the touch controls' menu has **OPTIONS** as well. It has
-three pages, tabs across the top of its list, the one shown lit green: **L** and **R** turn from one to the next as the Library turns its
+four pages, tabs across the top of its list, the one shown lit green: **L** and **R** turn from one to the next as the Library turns its
 own, and a tap on a tab opens it: **Display**, the picture ([Screen](#screen)); **Audio**, the
-music's and the sound effects' levels, the output and the sound ([Sound](#sound)); and **Game**,
+music's and the sound effects' levels, the output and the sound ([Sound](#sound));
+**Access**, how hard and how fast your own runs play, a colour filter and a calmer picture ([Accessibility](#accessibility)); and **Game**,
 with **Controls** (the controls screen, not on the 3DS, whose buttons are
-its own), **Touch controls** where there is a touch screen (below),
+its own), **Shortcuts** (what your other buttons do, below), **Touch controls** where there is a touch screen (below),
 **Fast forward**'s speed ([Fast forward](#fast-forward)),
 **Run** and **A's reach**, **Real-Op HUD** (**Detailed** or **Simple** for Real Operation's chip dock),
 **Statistics**, your answer to the statistics' question, where the game
@@ -632,8 +684,8 @@ and in a run **Return to title** (above) — or on the title, **Saves** and
 (where the launcher is present) **ROMs**. Left and Right turn a line's value, kept at once; B
 leaves (on a phone, the touch controls' B), and Options opens again on
 the page and line you left. **START** (or a tap on START:DEFAULT) puts a
-page's lines back as they came, after a Yes: Fullscreen, Controls and
-Statistics stay as you set them.
+page's lines back as they came, after a Yes: Fullscreen, Controls,
+Shortcuts and Statistics stay as you set them.
 
 On the Display page, under the lines, a battle of BN6's own plays beside
 the note on the line under the cursor, through every Display setting as
@@ -680,6 +732,31 @@ the sticks too. `pad.ini` names a controller's buttons as SDL does (`a`,
 `leftshoulder`, `lefttrigger`, `-lefty`), and those of one read as it is
 under `[joystick]` as SDL's mappings name a joystick's: `b0`, `h0.1` (its
 hat up), `-a1` (its second axis one way).
+
+#### Shortcuts
+
+Your controller has more buttons than a GBA. Options' **Shortcuts** lists
+the ones Controls leaves over, and Left and Right give each a job:
+
+| Shortcut | What the button does |
+| --- | --- |
+| **Fast forward** | [Fast forward](#fast-forward) on or off, or while you hold it |
+| **Data Capsule** | Opens [the capsule](#the-data-capsule) |
+| **Folder** | On the map: straight to your folder |
+| **SubChip** | On the map: straight to your SubChips |
+| **NaviCust** | On the map: straight to the NaviCust |
+| **Options** | Opens Options anywhere in a run, in battle too |
+| **Battle tilt** | Turns [Battle tilt](#screen) on or off, in battle too |
+| **None** | Nothing |
+
+From one of the PET's pages, B or the same button brings you back to the
+map. Not sure what a button is called? Press it and the cursor goes there.
+On the **Keyboard** tab a free key you press gets a line of its own.
+Changes count at once, and **START** puts that device's shortcuts back as
+they came.
+
+X (Square on a PlayStation pad, Y on a Nintendo one) is free from the
+start, so it is a good place for your folder or Battle tilt.
 
 A touch screen shows the buttons on it from its first touch (a Steam
 Deck's too), until a key or a controller is used again. Playing on a
@@ -729,6 +806,73 @@ to one a step or two before him, for running through a layer without
 lining up with each thing; never over a gap or off a ledge, where he
 walks there as in BN6. The real world is BN6's either way.
 
+### How it begins
+
+Your first run opens at SciLab, hours before Lan is up. **A** turns the
+page, **START** skips to the next part and then to your run. From then on
+the game looks in on Dr. Hikari now and then: when you come home after an
+act, after MegaMan's first deletion and at the end of a short net. You see
+each of these once. The short net's end plays every time you win one, with
+your results in the middle of it.
+
+Want to see one again? Press **A** at Lan's bed and let him take a nap. He
+dreams of all you've seen so far. Left and right pick a dream, **A** plays
+it, **START** ends it and **B** wakes him. It takes no time and changes
+nothing, so have as many as you like.
+
+Nothing in these scenes changes your run. If you've played before, your
+next new run shows you the opening once, as a look back. Quit in the
+middle and it starts over next time. The
+[week's DeepNet](#the-weeks-deepnet) and a run on a seed you typed in have
+none of them.
+
+### SciLab's keynote
+
+Once your first run is over, the PET rings the next time you are out on
+the Net: SciLab has sent a mail about the new PET. [The Data
+Capsule](#the-data-capsule) offers it right there and its button starts
+the show. Dad stands on a stage and
+shows a full hall what this game adds to BN6's PET, and the screen behind
+him says where you find it. It takes about two and a half minutes. A
+turns the page, holding B hurries, Start skips the whole thing.
+
+A later run you already have going gets the mail too, where MegaMan
+stands. You are told of it once. After that it lies in E-Mail in every run, and
+closing the letter plays it again. Your run waits meanwhile and goes on
+exactly as it was.
+
+### The Data Capsule
+
+The small box at the top of the screen, in the Net and at home. While
+[a song of yours](#the-jukebox) plays on your run it rests there as a note
+and a little level meter. When something happens it grows and tells you:
+the run was saved, how far your request is, a new song, a new Emblem, a
+virus on its way to your Den. One thing at a time, then it shrinks back.
+
+Press its button to open it: **Y** on a handheld or an Xbox controller,
+**Triangle** on a PlayStation one, **X** on a Switch or a Nintendo one,
+**I** on a keyboard. On a touch screen, tap it. MegaMan waits while it is
+open and the music plays on.
+
+| Open | |
+| --- | --- |
+| Left, Right and A | Pick one of its buttons and press it: the mode, the song before, Play or Stop, the next song, the whole Jukebox |
+| L / R | The song before, the next one |
+| Start or Select | Turn the mode: Repeat, In order, Shuffle |
+| B or its own button | Close it; on a touch screen, tap beside it |
+
+**Stop** gives the layer its own music back. In Lan's HP and in town you
+pick the song for your next run and hear it while the capsule is open.
+
+Under a new song its button plays it right away, and under a new Emblem it
+opens the Navi Log there. Nothing is lost if you let it go: the song is in
+the Jukebox and the Emblem in the log. In a battle or a chat the news
+waits until you are free.
+
+Options' [Shortcuts](#shortcuts) sets its button (it may have none). If
+you had given that button to something else before, it stays there and the
+capsule has none until you pick one.
+
 ### Fast forward
 
 Fast forward runs the game faster where nothing is decided against the
@@ -745,8 +889,8 @@ Press its button to turn it on and again to turn it off: **Tab** or
 right stick, **▶▶** on the touch controls (beside MENU upright, beside
 START on its side). Held instead, it runs only while held; held while it
 is on, the game slows to BN6's pace until you let go, for a careful walk
-along a walkway. The controls screen sets its button as it sets the GBA's
-(its **FAST** row; it may have none). Where it cannot run, its button does
+along a walkway. Options' [Shortcuts](#shortcuts) sets its button (it may
+have none). Where it cannot run, its button does
 nothing and the touch controls' **▶▶** is not there: in a fight, on BN6's
 menus, online, on the title, and everywhere with Options' line at
 **Off**. Turned on before a battle, it waits through the fight and runs
@@ -759,7 +903,7 @@ or **4x**, or **Off**, where its button does nothing (`fast_forward` in
 fast, and the game takes the song up where it got to when fast forward
 stops; the game's sounds play fast with what is on screen, at their own
 pitch. `fast_music = off` in `settings.ini` plays the music faster with
-the game instead, at its own pitch. A machine
+the game instead, at its own pitch (BN5's songs keep their pace). A machine
 that cannot run the game that fast runs it as fast as it can (the New 3DS
 gains little). The run's rules do not change with it: random battles come
 as often per step, every reward is the same, and the run's minutes count
@@ -786,9 +930,9 @@ nothing. Nothing rumbles while fast forward runs or online.
 On a PS5 DualSense the adaptive triggers click where a pull does
 something. Once the Custom gauge is full, the trigger that is L or R
 resists and gives way halfway, as the press opens the Custom screen.
-Where fast forward can run, FAST's trigger has a lighter click like a
+Where fast forward can run, its trigger has a lighter click like a
 switch. Elsewhere both triggers pull free. By default L2 is L and R2 is
-FAST; the controls screen moves them, and the clicks follow.
+fast forward; Controls and Shortcuts move them, and the clicks follow.
 
 Options' **Audio** sets them: **Vibration** (**Strong**, **Medium**, the
 default, **Weak** or **Off**; `vibration` in `settings.ini`) and, while
@@ -809,6 +953,50 @@ a DualSense is the controller in use, **Trigger effects** (**On** or
   through, but the trigger effects don't. Turn Steam Input off for the
   shortcut (its Properties, Controller) or start the game outside Steam
   to feel the triggers.
+
+### Accessibility
+
+Options' **Access** page lets you play your own runs your own way. Every
+line starts as the game was designed. Turn one whenever you like, in the
+middle of a run too:
+
+| Line | What you can set |
+| --- | --- |
+| **Damage taken** | The HP a hit costs MegaMan: **100%**, **75%**, **50%**, **25%** or **None** |
+| **Damage dealt** | The HP a hit costs an enemy: **100%**, **150%**, **200%** or **300%** |
+| **HP after battle** | **As it is**, or **Full** after every battle |
+| **After a defeat** | **Run ends**, or **Last save**: you go on from where the run was last saved, with full HP |
+| **Healing prices** | **Rising** with the acts, or **Flat** at what they cost in the first |
+| **Random battles** | **All**, **Half** or **None**. Guardians and the battles you agree to still wait for you |
+| **Battle speed** | **100%** down to **60%**, for more time to react. The music keeps its pace |
+| **Colour filter** | **Off**, or a filter for eyes weak in red (**Protan**), green (**Deutan**) or blue (**Tritan**) |
+| **Filter strength** | How much of the filter you want: **100%**, **75%**, **50%** or **25%**. The line is there while a filter is on |
+| **Flashes** | **Full**, or **Soft**: a sudden bright picture comes in dim |
+| **Shaking** | **Full**, or **Off**: the screen holds still at quakes and big hits |
+
+Runs played this way count for everything, unlocks and records too. The
+summary's HELP says **Assist** and leaves it at that. **START** puts the
+page back as it came.
+
+The first seven are for single player. In the Net Square and the week's
+net everyone plays the same, so there they rest: the page shows them in
+grey, and they count again in your own run. The filter, Flashes and
+Shaking work everywhere, except that a NetBattle and a crew's battle still
+shake.
+
+BN6 tells some things by colour alone, like the blocks in the NaviCust and
+Mystery Data. If two of them look the same to you, turn **Colour filter**
+until they don't: the box below the list shows them as you try. Greys stay
+grey, everything else shifts a little, on both screens. If that looks too
+strong, turn **Filter strength** down.
+
+Soft dims flashes of the whole screen. Small things can still flicker, so
+please take care if flashing pictures can harm you.
+
+In `settings.ini` the lines are `damage_taken`, `damage_dealt`,
+`hp_after_battle`, `after_defeat`, `healing_prices`, `random_battles`,
+`battle_speed`, `colour_filter`, `colour_filter_strength`, `flashes` and
+`shaking`, each with its choices written beside it.
 
 ### A run
 
@@ -836,6 +1024,9 @@ here. Take a side path when you have something to do at home.
   extends a clearing. Follow the sand behind the Jukebox to find
   Piranha at the **Tide Pools**, or look for Cragger among the rocks
   in the **Quarry**. The ring, pond and Jukebox stay put.
+- Once Mayl has been in town, the ring with the steaming cup leads to the
+  **NetCafe** ([Lan's friends](#lans-friends)). Take the last turn down,
+  then the path off its side before the lawn.
 - Press A on the grass to call nearby friends over, beside one to
   pet it and again to play fetch. L opens its card. Pick **Team** and
   a chip code, or flip through the families with L and R. Leave by the
@@ -872,12 +1063,33 @@ here. Take a side path when you have something to do at home.
 - Float a toy at the **pond** and come back after a Guardian. The hosts
   take turns inviting you to their games.
 
-You can also pick a **Partner** in JACK-IN SETUP. Look for **VP**
+Your den is yours for good. The BtlrCard, every virus on it and all you
+raise them to stay with you from run to run, a deletion included, and
+your saved runs share them. The den and your partners stay home when you
+dive the [week's DeepNet](#the-weeks-deepnet).
+
+You can also pick a **Partner** in JACK-IN SETUP. The row is marked NEW
+after your first run with the card. Look for **VP**
 (Virus Pet) stacked beside its name and a heart in your hand. **Team**
 equips it if there's room for a Mega. Otherwise it waits in the Pack.
 Move it in **ChipFolder**. A new partner takes the same place.
 
-Play the chip with an open panel in your row for four seconds of help.
+The **Team** panel lists the chips your partner powers up. With a
+living Gunner's call chip in your active folder, for example, MachGun1,
+MachGun2 and MachGun3 hit harder even before you draw Gunner. The bonus
+is **5%** for V1, **10%** for V2, **15%** for V3 or Rare, and **20%** for
+SP or Rare2. It stops while your partner rests or its chip is in the
+Pack. Weekly dives and competitive battles leave the bonus off.
+
+Play the chip with an open panel in your row. Your partner comes out
+in front, strikes once for the power on its chip and goes home. Most
+hit along your row, so line it up like a Cannon. If nobody's there it
+waits a few seconds for someone to step in. The card tells you which:
+**Hits row**, **Range 2** or **Finds foe**. If it deletes a foe it gets
+one more go. WindBox doesn't strike. Its wind blows every foe to the back
+or pulls them to the front, depending on its form, and whatever you delete
+in it counts as its knockout.
+
 Each partner keeps its HP between battles. At zero its chip says
 **Resting** and stays out of the draw. The trip back to Lan's HP
 heals every partner. Watch for your friend's heart and refilling bar
@@ -890,8 +1102,9 @@ two different activities, then give it spare Standard chips from the
 Pack. The favorite at the top earns double. Copies in folders stay put.
 
 Choose **Evolve** when all three rows are full. Later forms ask for
-different feats. Browse them with Left and Right. You can earn both
-branches and switch between forms you've learned. Progress carries
+different feats. Browse them with Left and Right. Before you spend a
+chip, **Evolve** shows the HP, MB and power each one brings. You can earn
+both branches and switch between forms you've learned. Progress carries
 over, and your chosen form starts the next run at full strength. In
 the Net Square your best form joins you at full HP.
 
@@ -914,7 +1127,11 @@ morning as it begins, afternoon after the first act, evening after the
 second, night before the Nest. The town remembers: the plaza's Mr.Prog
 calls the Net's news (the guardian MegaMan just deleted, or how the last
 run ended), Lan's classmate, the neighbor and the man from the lab speak
-of the run, and the crowd stands somewhere new at each visit. AsterLand
+of the run, and the crowd stands somewhere new at each visit. In the
+house Lan's mother goes about her day, by the hour: the dishes, the
+laundry, dinner. Talk to her if you like. She hears the fridge from the
+other end of the house, and one night a run somebody else is home for
+dinner. AsterLand
 and the Cyber Academy are open. At AsterLand's counter the Order Service
 sells any chip the Library holds, in your folder's codes, one order a
 visit. Its list sorts as the folder editor's does: START goes on to the
@@ -938,7 +1155,8 @@ Each client has five kinds of work. One day the lab wants every Mystery
 Data on a layer. Another day it wants just one on each of two layers.
 The club might want a pair of clean wins in a row. The NetBattler might
 bet you can't finish the guardian above half HP. Pick one job for the
-act and press **L** in the Net to check on it. At the next visit, collect
+act. The [Data Capsule](#the-data-capsule) counts it with you as you go,
+and **L** in the Net tells you where it stands. At the next visit, collect
 from the client or the courier. Then you can take the next job.
 
 <p align="center">
@@ -1017,6 +1235,51 @@ offers one, or the run's Glitch layer ("???", and the exit pad itself
 glitches where one waits).
 The cursor never starts on the risked row.
 
+Once a cycle ChargeMan waits at one of these pads, by the departure
+board of his train, and the ROUTE screen has a third row: **Rescue
+train**. It takes you past the act's second layer and everything on it,
+straight to the guardian's, if you can drive. Up and down change tracks.
+Pick up every Mr. Prog and keep clear of the rocks, or hold A until the
+engine glows and let go to ram them. Each one left behind and each crash
+turns a face red. They pay by the faces still green when you arrive, and
+the fourth red one ends the ride on the layer you meant to skip. With
+ChargeCross the engine glows in half the time.
+
+The Undernet has no random battles. HeelNavis stand watch there, each
+with one stretch of the walk he looks along and away from again. The
+bracket on the floor is his look. Stay in it too long and he comes at
+you. Go through while he looks away, or walk up to him from any other
+side: the battle is the same, but part of his ground is yours. He's gone
+after it. A SneakRun hides you from all of them for as long as it lasts.
+Stand still with the map open and nobody comes. Walk on under it and they do.
+With EraseCross or DustCross, press A right beside one: he's gone, and
+there is no battle.
+
+Robot Control Comp catches fire. When you come near a steel cube the
+floor turns red and embers fly in from one side: the flames come from
+there. Get to the other side of the cube and stay behind it until the
+floor is itself again. A flame takes a little of your HP and the fire is
+over. Each cube has one. HeatCross and SpoutCross walk right through.
+
+Sky Area has no random battles either. HeelNavis walk their rounds
+there, the same way every time. Watch one go by and step in behind him,
+or run into his back and part of his ground is yours. On the act's
+second layer the lights go out. You see what's near MegaMan and whatever
+shines by itself: lanterns, pads, the Net Dealer, cyberbatteries. Bump
+into a HeelNavi and your light shrinks. A battery fills it, and the
+second one brings the power back. Stand on a floor switch and you see
+everything until you step off. With ElecCross or TenguCross your light
+stays full.
+
+The two layers above a Nest are haunted, unless their area plays a game
+of its own. EvilSpirits hover in a knot off the way, and MegaMan has a
+few SoulWeapons for them, counted in the corner. Look at one from close
+by and press A: up and down pick the weapon, A strikes, B walks away. A
+red spirit goes in one hit, a yellow one takes two and a blue one three,
+but a hit from behind finishes any of them. Whoever is left right beside
+MegaMan bites. Clear them all and the layer has no more battles, and the
+spirits and your unused strikes turn into BugFrags.
+
 On Wi-Fi the endless net can sometimes offer **Crosstalk** in the
 Undernet's place. Three signals have got mixed up. Walk from pad to
 pad on the first island and watch the two lights in the corner.
@@ -1039,7 +1302,9 @@ Gregar's Cross Navis whose Crosses you hold come along, and with Double Team DS 
 room for (two at act 2, up to five later); where you hold more, you pick
 the team as you arrive. Each takes his turn every PLAYER PHASE: walk him
 beside a dark panel and press A for Liberation, his own command or Pass
-to rest; R hands play to the next Navi yet to act. The commands are
+to rest; R hands play to the next Navi yet to act. Hold **L** to look
+round the board: the D-pad moves the view, faster with B, and the panels
+the Darkloids can strike next glow red. The commands are
 BN5's. Team Colonel's: Colonel's ScrenDiv, TomahawkMan's TomahawkSwing,
 NumberMan's NumberCheck, ShadowMan's SneakAttack, ToadMan's LifeMelody,
 MegaMan's LongSwrd; KnightMan has none, and nothing on the board hurts
@@ -1067,7 +1332,7 @@ AquaMan, WoodMan, JunkMan, Roll, BurnerMan, SparkMan, TopMan, ColdMan,
 MetalMan, KendoMan and VideoMan). A round
 lost does not end the run: MegaMan is left with 1 HP, as in ProtoMan's
 netbattle, and is out. Only the champion is paid, with a Navi chip (the
-final's own, or for one of BN4's a BN6 Navi's) and a full heal.
+final's own) and a full heal.
 
 Tournaments grow over a run. Each one won makes the next a bigger one, in
 BN4's own order. Red Sun calls the first three Den Battle, Eagle and
@@ -1138,18 +1403,26 @@ guardian. A run meets two at most, one a fork, and the short net none.
   from each of three builds (buster, hand, guard, field, HP), or BugFrags
   if you take none. BugFrags are what the NaviCust vendor takes, and a
   battle won with bugs on the board pays a BugFrag a bug level, five at
-  most. A program you already hold shows how many beside its
+  most. The Undernet hides one program in a blue Mystery Data on each of
+  its layers, and a Server's prize has one beside its chips. A program you already hold shows how many beside its
   name ("Held 1"), and one a copy would add nothing to (a second UnderSht
   or SuperArmor, SuperArmor beside BodyPack, Attack+1 beside AttckMAX) is
   not offered. The second and fourth acts' guardians grow the board
-  from 4x4 to 5x4, then 5x5. A layout that breaks BN6's rules runs bugged,
+  from 4x4 to 5x4, then 5x5. Programs that work on the net do so on a
+  layer: OilBody, Fish, Battery and Jungle bring battles with viruses of
+  their element, Millions turns the green Mystery Data to zenny, and with
+  Humor or Poem a second L after MegaMan's word on the way gets you a joke
+  or a poem. A layout that breaks BN6's rules runs bugged,
   and MegaMan says what the bug does. A program turns with L and R only
   with its colour's Spin: each run hides one, a colour you don't have yet,
   in a blue Mystery Data deeper in, and you keep it for every run after.
   A program's compression code, once you enter it (hold RIGHT on the
   program in the NaviCust and press its ten buttons), is kept: in every run
   after, the program comes compressed, and Dad's Compression mail lists its
-  code. Entered again, the code undoes it for that run, as in BN6.
+  code. Entered again, the code undoes it for that run, as in BN6. The
+  NaviCust vendor enters one for you, 3 BugFrags for each block it takes
+  off: his screen shows the shape it leaves and which of your programs
+  would then fit, and a program on the board shrinks where it stands.
 - **Reg memory.** Each layer before a guardian hides a RegUp, behind a
   lock or at a detour's end: Reg memory grows from 4 MB to about 20 by the
   third act, and a Regular Chip that fits (the folder's EDIT, SELECT)
@@ -1198,8 +1471,8 @@ guardian. A run meets two at most, one a fork, and the short net none.
 | NaviCust vendor (a pink navi), on every act's middle layer | NaviCust programs and a rare chip, for BugFrags |
 | Chip Trader | Three chips in, one out |
 | BugFrag Trader | The game's BugFrag trades |
-| Recovery Mr. Prog | Restores HP |
-| Server | A strong virus signal: an optional harder battle that pays your pick of three better chips, named before you fight. From the fourth act it may hold an SP Navi. Never on the first layer |
+| Recovery Mr. Prog | Restores HP. In Green he has two vegetables instead: press A in front of one and then the six keys it shows, before the clock runs out. Every key you get heals MegaMan a little, all six a third of his HP. SlashCross and TomahawkCross have longer |
+| Server | A strong virus signal: an optional harder battle that pays your pick of a chip that attacks, one that helps, one of either kind or a NaviCust program, named before you fight. From the fourth act it may hold an SP Navi. Never on the first layer |
 | Golden gate | Three ScrtData open the Secret Area in Undernet Zero; once it has been cleared, Bass waits behind it |
 | Sealed gate | From the third act: sealed with a Navi's code, which deleting him twice as a guardian earns, in any runs. Once earned, every such gate opens to his SP, whose chip is the prize |
 | Collector's vault | From the second act: its lock opens for a Library of 30 chips (60 in act 3, 90 later), and it holds three rare chips, one to take |
@@ -1210,7 +1483,8 @@ AsterLand sells one per act. Heal25% restores a quarter of MegaMan's
 current max HP, with a 50 HP minimum. Heal50% joins the shops in act
 two if max HP is above 100. Heal100% fills the bar. The PET shows the
 actual gain before you spend one. At 400 of 1,000 HP, the three leave
-MegaMan at 650, 900 or 1,000 HP.
+MegaMan at 650, 900 or 1,000 HP. They cost more in every act, unless
+Options' [Accessibility](#accessibility) holds their prices **Flat**.
 
 ### What carries over
 
@@ -1262,7 +1536,8 @@ starts it from any page. RUN holds:
   non-elemental attack chip to UNITE for three turns with **BassCross
   Gold** (Shooting Buster) or **BassCross Silver** (Hell's Rolling).
   For **SolCross**, register Django, DjangoSP and DjangoDS in the
-  Library. Give up a GunDelSol or Django chip to UNITE, then charge
+  Library. DjangoDS waits at a flame of darkness on a BN5 layer once you
+  carry a DarkChip. Give up a GunDelSol or Django chip to UNITE, then charge
   the buster for GunDelSol.
 - **Threat:** ten rungs that each add one constraint (stronger viruses
   from act 2, fewer heals, dearer dealers, EX guardians, SP Navis in
@@ -1282,7 +1557,8 @@ HELP holds the helpers, each on or off: two more
 HPMemory at the start, a heal on every layer, gentler battles, and All *: every chip of the run in *, the wildcard, so any five
 go in a hand and every Program Advance forms from its chips in order.
 Once the endless net's own Nest has fallen, a fifth: BeastOut from the
-first battle. Helped runs count for everything.
+first battle. Helped runs count for everything. To make things easier in
+the middle of a run, turn a line of Options' [Accessibility](#accessibility).
 
 EXTRAS holds what the run adds to BN6, each on or off, all on unless you
 switch one off: Liberation (BN5's Liberation Missions on a dark layer),
@@ -1291,10 +1567,15 @@ with BN4's ROM, on BN4's own bracket;
 [A run](#a-run)),
 Glitch (the rare Glitch layer), Virus Battler, DarkChips (the flames of
 darkness), where another game's ROM is read, Older nets (its areas,
-Navis and viruses in BN6's net), and Seasonal (the time of year: a run
+Navis and viruses in BN6's net), Seasonal (the time of year: a run
 begun in December has snow falling on Central Town, frozen battlefields
 in the Net, Dad's holiday mail and gift, the town's people in a
-holiday mood, and with BN4's ROM ColdMan among the deep acts' guardians). A run keeps what it was started with, counts for
+holiday mood, and with BN4's ROM ColdMan among the deep acts' guardians),
+and Area games (the Undernet's lookouts, Green's vegetables, Robot
+Control's fire, Sky's patrols, the EvilSpirits above a Nest and
+ChargeMan's train; off, the Undernet and Sky have random battles, Green a
+Recovery Mr. Prog's patch and the others a quiet floor, like any other
+area, and no train stops). A run keeps what it was started with, counts for
 everything, and its summary names what was off.
 
 **What does the Chip Archive take?** Mr.Prog introduces himself on
@@ -1333,8 +1614,10 @@ The first Virus Battler you talk to gives you the **BtlrCard** with
 Once you have it, look for **Rare** viruses on dives from Layer 7 onward.
 Delete a Rare or Rare 2 from a family you don't have and win the battle.
 When you get **new Virus Data**, that family is yours across runs.
-Back on the layer, watch it warp from your card into the garden as you
-walk. In Lan's HP, take the last turn on the right before the Net link.
+On a weekly dive the card is the Battler's, and what joins it is gone with
+the dive.
+Back on the layer, watch it warp from your card into the garden in the
+[Data Capsule](#the-data-capsule) as you walk. In Lan's HP, take the last turn on the right before the Net link.
 The blue ring beside Mettaur takes you to the **Virus Den**. You can
 also talk to Mettaur. Visit your new friend, team up or pick it for a
 Virus Battler match. Each new family starts at V1. Later forms come
@@ -1358,10 +1641,10 @@ summary is a two-tab PET screen (**RESULT** and **RECORDS**; **L** and
 bar and a compact telemetry strip — while **RECORDS** lists what the run
 opened (marked NEW), the closest goal, the helpers it had and your run's
 loadout when nothing unlocked. Milestones put BN6's
-own marks on the title: Gregar's head for a won short net, Bass for the
-endless net's Nest, the S for the Secret Area, the green disc for a win on
-the top threat rung, STD, MEGA and GIGA COMP for a class of the Library
-complete.
+own marks in a row above the title's logo: Gregar for a won short net,
+Bass's emblem for the endless net's Nest, the S for the Secret Area,
+ProtoMan for a win on the top threat rung, STD, MEGA and GIGA COMP for a
+class of the Library complete.
 
 ### The Navi Log
 
@@ -1370,28 +1653,32 @@ the PET or press **SELECT** on RECORDS after a personal run. Where you
 can save video, press **SELECT** in the log to switch between Emblems
 and [Replays](#saving-a-battle-clip).
 
-On the **Emblems** tab, **L** and **R** switch categories. On a
-keyboard, **Q** and **E** turn pages by default. The **R** key on
-the other tab means **SELECT**. Move over an Emblem to see its goal. Press
-**A** to pin the goal for MegaMan to remember on **L** in the Net.
-Press **A** again to unpin it. When a socket lights up, press **A**
-to hear what MegaMan remembers about that moment.
+On the **Emblems** tab, press or hold **L** and **R** to turn the pages.
+On a keyboard, **Q** and **E** turn pages by default. The **R** key on
+the other tab means **SELECT**. The marks under the grid stand for the
+pages. A gold mark is a finished page and a red one has something new. Tap
+a mark to go there.
 
-Listen for a chime and watch for **EMBLEM GET!**. Hold **START** while
-the notice shows or tap it on a touchscreen. The log opens on that
-Emblem. **B** takes you straight back to the field. A quick press of
-**START** still opens the PET. If the run ends as you earn an Emblem,
-look for it on RECORDS and press **SELECT**.
+Move over an Emblem to see its goal. Press **A** to pin the goal for
+MegaMan to remember on **L** in the Net. The
+[Data Capsule](#the-data-capsule) tells you when a pinned goal's count goes
+up. Press **A** again to unpin it. When a socket lights up, press **A** to
+hear what MegaMan remembers about that moment.
 
-All three personal runs share the Navi Log offline. Each of the 59
-Emblems records a goal once. Look for Standard, Mega and Giga grades
-and seven goals on the Trials page. Clients pay for requests during a run.
-Emblems give no rewards. Losing or abandoning a run leaves the log intact.
-Try a five-second clean win, a
-guardian finish with a scrap of HP or a new starting folder. Look for
-**WON** when choosing a folder you've already taken through the short
-Net. Weekly dives have their own rules and typed seeds keep no personal
-performance records.
+Listen for a chime and watch for **NEW EMBLEM** in the
+[Data Capsule](#the-data-capsule). Press its button while it shows or tap
+it on a touchscreen. The log opens on that Emblem. **B** takes you
+straight back to the field. If the run ends as you earn an Emblem, look
+for it on RECORDS and press **SELECT**.
+
+All three personal runs share the Navi Log offline. Each of the 98
+Emblems records a goal once, and its grade says how hard it is: Standard,
+Mega or Giga. Clients pay for requests during a run. Emblems give no
+rewards. Losing or abandoning a run leaves the log intact. Try a
+five-second clean win, a guardian finished in a Cross, a round of every
+game in the Virus Den or a new starting folder. Look for **WON** when
+choosing a folder you've already taken through the short Net. Weekly dives
+have their own rules and typed seeds keep no personal performance records.
 
 ### MegaMan's colours
 
@@ -1508,6 +1795,47 @@ damage). Clearing a Protocol pays a folder-aware `SYNCHRO DATA` pick
 in your folder) and unlocks **Real-Op** on the Battle Lab's `STAGE`
 screen.
 
+### Lan's friends
+
+Come home after your first battle with a guardian, won or lost, and there
+is a mail from Mayl: **The ducks!** Meet her at the LevBus stop in Central
+Town before dark, then check the blue bird on the plaza and choose who to
+see first, Dex in class 6-1 or Yai at AsterLand. See both and the bird
+calls everybody together.
+
+After the first walk Roll has the **NetCafe** open, day and night, and
+everything in it is free.
+
+- **Talk** to the Navi at the table and choose what the two of you do from
+  now on. Come back after a dive and they have something on their mind.
+  Then go and see their operator in town. That's where Dad calls the two
+  of them to work.
+- **Play** their own game. There's nothing to win or lose in it.
+- At the counter, have a coffee, save somebody a seat for next time or
+  take the orders yourself.
+
+Dad's work is getting lost Navis out of the Endless Net, so you run into
+the friends near the entrance of a layer. Walk past or stop. The first two
+times you only talk. After that each of them needs a minute of your help,
+on every dive.
+
+| Layer | Who | What you do | What you get |
+| --- | --- | --- | --- |
+| 1 and 10 | Roll | Follow a frightened caller's song up and down until they aren't afraid any more | Her chip |
+| 1 and 10 | Mick's Navi | Shine a light beside the ones who hide, never at them, until they come out | A NaviCust program |
+| 4 and 13 | Glide | Point the way home at the forks of this layer | The act's Mystery Data on your map |
+| 4 and 13 | Tab's Navi | Pack a box for somebody who can't walk any more | One of three good chips, for zenny |
+| 7 and 16 | GutsMan | Fight for a cornered Navi. Pick the virus you take and he hammers the other | His punch, or his Navi chip after the first time |
+
+Past layer 19 the count starts again. The two of a pair take turns from
+dive to dive. On layer 1 the present takes the place of Mr.Prog's Dive
+Gift, so have a look at both. GutsMan's battle is a real one, with your HP
+and your folder. The other jobs can only cost you the present.
+
+What they remember about you stays from run to run and is in your
+[backups](#moving-saves-between-devices). The week's DeepNet has none of
+them.
+
 ### Saving and losing
 
 **NEW GAME** uses a free slot. Keep up to three runs, in any mix of
@@ -1524,7 +1852,8 @@ own folder, pack, HP, zenny and partner trip. Runs share your Library,
 unlocks, records, Archive and Virus Den. A win or a deletion ends just
 that run.
 
-An unfinished weekly dive has its own slot in **RUNS**. You can resume
+An unfinished weekly dive has its own slot in **RUNS**, called **Weekly**.
+It's apart from your own runs and takes nothing from them. You can resume
 it offline. If you have both kinds of save from an older build, the
 first **CONTINUE** picks your most recent playable personal run.
 
@@ -1534,7 +1863,7 @@ This is permanent. A full list never replaces a run for you. If a run
 cannot load, its slot stays reserved until you remove it.
 
 The run is saved each time you arrive on a layer and as a guardian's
-Guardian Data appears ("Run saved" shows in the corner), and again when
+Guardian Data appears ("Run saved" shows at the top), and again when
 you quit while MegaMan is free to move on a layer (not in a battle, a
 talk or a guardian's scene; the quit prompt says which); CONTINUE brings
 you back to where it was saved. The PET's Save saves the run where
@@ -1542,8 +1871,9 @@ MegaMan stands; its E-Mail keeps Dad's mails: the dive's report, your
 records against every guardian, and the battle data on each one you have
 met. When MegaMan is
 deleted the run is over: the title screen shows how deep you got, how many
-viruses and Navis you deleted, and your best depth. When the short net's
-Nest falls, the run is won.
+viruses and Navis you deleted, and your best depth. (Options'
+[Accessibility](#accessibility) can lead you back to the last save
+instead.) When the short net's Nest falls, the run is won.
 
 Saves live in `savedata/` in the data folder: `ports/cyberworld/` on a
 PortMaster handheld, `~/.local/share/cyberworld-endless/` on Linux
@@ -1933,6 +2263,14 @@ DIVING! DIVE IN?"), and Yes warps MegaMan straight onto the dive's first
 layer. Your first dive of a week hears the week's dates first, its
 cursor on No; after that the cursor starts on Yes.
 
+**A dive is a net of its own, not a new run.** Your own run waits where
+the gate saved it, and everything you find on a dive stays on it:
+chips, zenny, songs and viruses. Your settings come along. Your Virus
+Den stays home and so do your partners, so everyone starts alike. You
+can tell where you are by the names: the first layer's card says
+**Weekly Dive**, the map's corner says **Deep Net 4** where your own
+run says Layer 4, and saves say **Dive saved**.
+
 You dive it together with everyone on the server who dives it at the
 same time. Whoever stands on your layer walks there as a MegaMan, his
 name over him; you walk through each other. On the layer's map each is a
@@ -2000,14 +2338,14 @@ the net.
   among the week's divers who fought the same battle.
 
 Your personal runs wait in their own slots. If you played the dive
-last, **CONTINUE** shows its layer (for example **Dive L3**). You can
-also pick **Dive** in **RUNS**. Either way you land at your checkpoint.
+last, **CONTINUE** shows its layer (for example **Weekly L3**). You can
+also pick **Weekly** in **RUNS**. Either way you land at your checkpoint.
 If the Square answers, you see the other divers on your layer and your
 crew forms again when you stand together. The
 portal also offers an unfinished dive: Keep diving, Start over or Not
 now. Divers don't trade.
 
-A dive's end has a RESULT of its own, DEEP NET on its band: the layer
+A dive's end has a RESULT of its own, WEEKLY DIVE on its band: the layer
 reached, the crew's battles fought and won, and the dive's place on the
 week's Board. How deep you got goes up on the Board as your dive ends,
 with no visit to the Square needed: the week's
@@ -2017,7 +2355,8 @@ diving right now and on which layer; and the week's fastest busts of
 each guardian, alone and by party size. Dive as often as you like; your
 best counts. The board says the layers are as players report them, and
 nothing is won for one. A dive unlocks nothing and counts in none of
-your records.
+your records. **RECORDS** says where to pick up your own run again:
+**CONTINUE**, or **NEW GAME** if you have none.
 
 #### Servers
 
@@ -2113,6 +2452,12 @@ shaders do it:
   blue with a dark line through each row, the picture a little darker
   (`lcd3x = on`; not on the 3DS). It looks best at a scale of 3 or more.
 
+A handheld with two screens has a fourth line under them, **2nd screen
+filter**: the lower screen takes the same colours and the same stripes
+(`second_screen_filter = on`). On a New 3DS it takes the colours. Frame
+blending stays on the game's picture. The line is off as it comes, and
+shows only while a second screen is there.
+
 Colour correction changes everything on the game's screen, the map and
 Cyberworld's own PET screens with the game's picture, so Options shows
 it as you choose it; Frame blending changes the game's picture alone.
@@ -2121,12 +2466,13 @@ matches mGBA's is in [The GBA's screen](engine/lcd.md). The battle beside
 Display's lines shows each as you turn it, Frame blending on a MegaMan
 flickering from a hit, as a still picture never could.
 
-**Depth lighting**, under those lines, lights the world in 3D as the
-game runs: a sun with soft shadows, shaded sides, a glow, and the far
-distance out of focus, on the net, in town and in battle. The picture
-is drawn anew at the screen's scale, on a net layer under a camera a
-little lower than BN6's. The HUD, chat boxes and BN6's menus stay the
-game's own pixels. It is off until you turn it on
+**Depth lighting**, under those lines, lights the world as the game
+runs: everybody has a soft shadow in their own shape, platforms have a
+lit and a dark side, flames, crystals and a charged buster light the
+floor, and the sky behind lies a little out of focus. It works on the
+net, in town, in battle and on ChargeMan's train. The game's pixels stay
+as sharp as they are and where they are; the HUD, chat boxes and BN6's
+menus stay out of the light. It is off until you turn it on
 (`depth_lighting = on`), and not offered on the Vita. How it works is in
 [Depth lighting](engine/voxel.md).
 
@@ -2138,6 +2484,59 @@ dialogue boxes, Custom screen and Battle Result crisp at the screen. It is
 on as it comes (`depth_3d`); off, the slider does nothing. How it works
 is in [3D depth](engine/stereo.md).
 
+**Battle tilt** makes the back rows look smaller. Your HP and Custom
+gauge stay in place. On the 3DS, use the depth slider for this view.
+
+**Jack-in** sets the animation you see when Lan throws the plug.
+Choose **Endless**, **BN6**, **BN5 DS** or **BN4**. They all take the
+same time.
+
+### The chip window on the second screen
+
+On a New 3DS, and on an Android handheld with a second screen, Display
+has **Chip select**. **Main screen**, as it comes, leaves BN6's chip
+window over the field's left half, where a GBA has it. **2nd screen** puts
+it on the lower screen, and the upper one keeps the whole field while you
+choose (`chip_select = second` in `settings.ini`).
+
+<img src="screenshots/second-chips.png" width="208" alt="A New 3DS's two screens as a turn begins: the whole field above, both sides' panels clear; below, BN6's chip window, the text of the chip under the cursor beside it">
+<img src="screenshots/second-chips-thor.png" width="312" alt="The same window on an AYN Thor's lower screen at twice its size; beside it the chip's text, and the enemies' HP under it">
+
+Every button works as before. You can also touch the window:
+
+- **Tap a chip, OK or another button** to take it. BN6's cursor walks
+  there first.
+- **Tap a chip you picked** to give it back, with any picked after it.
+- **Tap the tab under the chip's picture** for the Crosses, then the one
+  you want. A tap on the empty picks gives a Cross back.
+- **Rest a finger on a chip, or slide along your chips,** to read them
+  without taking one.
+
+Beside the window is what it has no room for: the chip's text, what a
+Cross or Beast Out gives, your picks by name and the enemies' HP.
+
+### Your folder on the second screen
+
+While you edit a folder, the second screen has all of it above your pack,
+on a New 3DS and on an Android handheld with a second screen. You can move
+chips there with a finger or the stylus:
+
+<img src="screenshots/second-folder-thor.png" width="312" alt="The folder over the pack on an AYN Thor's lower screen: a chip of the pack's, large under the finger, on its way to a Sword's place, which is framed in gold">
+
+- **Drag a chip** from your pack onto one in the folder, or the other way,
+  and the two swap. Drop it on an empty place to put it there, or anywhere
+  in the pack to take it out of the folder.
+- **Or tap the two.** The first stands out of its slot until you tap the
+  second. Tap the first again instead, and it goes to the other side.
+- **Rest a finger on a chip** to read it on the main screen. It stays where
+  it is.
+- **Slide along your pack,** or tap the arrows, to see its other pages.
+- **Tap beside the chips** to let go of the one you picked.
+
+BN6's own editor does all of it, with its own limits. If it turns a chip
+down, tap to go on. A tap also answers when it asks for your Regular chip
+or your TagChips. The buttons work as before.
+
 ## Sound
 
 The music and sounds are BN6's own, played by its own sound engine as a
@@ -2146,7 +2545,8 @@ screens around it by the same engine's rules, followed note for note
 ([The engine's own sound](engine/emulation/engine-sound.md)). The Legacy Collection's are not: it plays recordings from
 the soundtrack CDs in their place, mixed its own way, BN6's more muffled
 than the cartridge (The Rockman EXE Zone's wiki). So the same song can
-sound brighter here. BN6 mixes its music 10512 times a second, and what
+sound brighter here. BN5's songs and its attacks' sounds
+[play as on a DS](multirom/music.md). BN6 mixes its music 10512 times a second, and what
 the GBA makes of that mix carries a bright hiss above the music.
 **Soft** gives the sound the Legacy Collection's balance, measured from a
 recording of it on the same songs: the highs from 5 kHz up taken down as it
@@ -2162,6 +2562,31 @@ on **Sound** changes it at once, so you hear it, and it is kept. The
 browser player's menu has a **Sound** button too, and `sound = gba`,
 `sound = soft` or `sound = mgba` in `settings.ini` in the data folder
 sets it as well.
+
+### BN5's music from the GBA
+
+BN5's songs come from Double Team DS. The GBA games have their own versions
+of them. If you like those better and have **Team Colonel** or **Team
+ProtoMan** as an unmodified `.gba`, add it beside your three ROMs. You still
+need Double Team DS for everything else.
+
+- **PC or Mac.** Drop the file on the title or on the
+  [ROMs screen](#the-roms-screen). The music changes at once.
+- **Android, iPhone or iPad.** Press BN5's cartridge on the ROMs screen, then
+  press it again to pick the file. This works on a PC or Mac too.
+- **Browser.** Drop the file on the page before you press **Play**, or click a
+  cartridge there to pick it.
+- **Handhelds and consoles.** Copy it into the folder your other ROMs are in
+  and set **BN5 music** to **GBA** in Options' **Audio**.
+
+Options' **Audio** has **BN5 music** from then on, **DS** or **GBA**. It
+changes the song that is playing, and it is kept (`bn5_music = ds` or `gba`
+in `settings.ini`). The line is only there if the file is, so if you don't
+see it, the game hasn't found one. On GBA you hear those songs on the layers,
+in battles and in the Jukebox. The five extra battle themes and the sound
+effects stay the DS's. A NetBattle has BN6's own music, as before.
+
+### Output and levels
 
 **Output** lays the sound out for where you listen:
 
@@ -2186,7 +2611,8 @@ together, the game sounds exactly as it does, only quieter. Set far apart
 through the GBA's own volume steps and loses its quietest notes, as the
 game's fades do. In a run, Options holds the game and its music, so a
 music level is heard back in the game or on the title. The Jukebox still
-plays the song you choose with the music off. In a NetBattle the music
+plays the song you choose with the music off. A run stays quiet then, a
+song you left on included. In a NetBattle the music
 and the effects play at the louder of your two levels: both GBAs of a
 NetBattle run alike on both players' systems, and the music is part of
 what they run. Output and Sound are your own there too.
@@ -2201,18 +2627,33 @@ there. You can find 111 songs across the three cartridges. BN6 has
 in the BN5 collection. The week's DeepNet has its own save slot, so
 songs found there stay in that dive.
 
-You can listen right on the layer where you found a song. Open
+You can listen right on the layer where you found a song. It comes up in
+the [Data Capsule](#the-data-capsule) at the top of the screen. Press the
+capsule's button and it plays on your run. For your whole collection open
 **KeyItem** in the PET and choose **Jukebox**. The game and its music
 pause until you close it. You can also play your collection
 for your friends in the Virus Den.
+
+**Leave a song on for your run.** Close the Jukebox while a song plays
+and it becomes the music of your run's layers, this run's and the next
+ones'. The Data Capsule names it and keeps a small note up while it plays.
+Open the capsule to skip to another song, change the mode or stop it, all
+without the PET. Battles, guardians and other big moments keep their own
+music, and your song goes on after them. Lan's home, the Virus Den and the
+NetCafe keep theirs, and so do a Crosstalk layer and the golden gate. To
+hear the layers' own music again, press **Stop** there, or **A** on the
+song that plays in the Jukebox. The week's DeepNet starts without your
+song, as it does without your collection.
 
 Each game has five music sections. Look in **Towns** for real-world places
 like Queen Bohemia and in **The Net** for areas and comps like ToyRobo
 Comp. The other sections are **Battles**, **Story** and **Screens**.
 **L** and **R** (or
 Left and Right) turn the sections, Up and Down pick a song, **A** plays
-it, **START** turns the mode and **B** closes it. On a phone a song's row plays it, the
-green arrows turn the sections and the panel below the player changes mode.
+it or stops it, **START** turns the mode and **B** closes it. On a phone a
+song's row plays or stops it, the green arrows turn the sections and the
+panel below the player changes mode. The mode counts on a run too: with
+In order or Shuffle your layers go through the whole section.
 
 | Mode | Plays |
 | --- | --- |
@@ -2221,8 +2662,8 @@ green arrows turn the sections and the panel below the player changes mode.
 | **Shuffle** | the section in any order, each song that loops twice round |
 
 The lights under a song are its eight tracks, lit as they sound. The
-last song and mode are kept for the next time (`jukebox.ini` in the data
-folder).
+song you left on and the mode are kept for the next time (`jukebox.ini`
+in the data folder).
 
 ## Updates
 
@@ -2326,7 +2767,7 @@ project page's:
 | When | What is sent |
 | --- | --- |
 | The game starts | the system (Linux, Windows, Steam Deck, Android, 3DS, Switch, PS Vita, PS5, the browser...), the version and the screen's size |
-| A run begins | its setup (net, folder, MegaMan's form, Cross, threat, helpers, the extras switched off, its season, whether its seed was typed), whether BN5 joins, and how many runs you finished before |
+| A run begins | its setup (net, folder, MegaMan's form, Cross, threat, helpers, the extras switched off, its season, whether its seed was typed), with the word Assist among the helpers where [Accessibility](#accessibility) changes how it plays, never which line, whether BN5 joins, and how many runs you finished before |
 | A guardian's battle ends | the guardian, won, lost or left, the layer, net and threat, MegaMan's HP left in percent, the battle's seconds, and how many times you have met him |
 | A new run finds the game's kept start broken (it held a played game, and is made again) | what it held: its zenny, MegaMan's max HP, a run's key items and the pack's chips, as numbers |
 | A run ends | won or lost, the layer and area, who deleted MegaMan (a guardian, ProtoMan or viruses), the minutes played, its setup, and what it found: how many chips and how many of them good ones (3 stars or more, Mega or Giga), how many Mystery Data opened and how much zenny earned, in the whole run and in its first act; and of how many virus families your battle data is complete |
@@ -2342,7 +2783,7 @@ rollback are tuned on real networks.
 | When | What is sent |
 | --- | --- |
 | A visit to a Net Square ends | the system, how it ended (left, called off, no answer, another version, another ROM, the name refused, full, barred, removed, the connection lost, gone to dive, under maintenance, an older server, another Square after the connection came back, the game closed), the minutes in the Square, and whether the server was the official one (never its address) |
-| A NetBattle ends | the system, which side of the cable you were, the input delay and rollback window, the rollbacks and the deepest, the longest tick in milliseconds, the stalls waiting for the other's keys, its seconds, and how it ended (won, lost, disconnected, the two games apart, stopped, left) |
+| A NetBattle ends | the system, which side of the cable you were, the input delay and rollback window, the rollbacks and the deepest, the longest tick in milliseconds, the stalls waiting for the other's keys, the frames of delay lent to a slow link, how much of the other's keys came by the faster way (UDP) in percent, its seconds, and how it ended (won, lost, disconnected, the two games apart, stopped, left) |
 | A trade is done | that one was, and whether it began with a trade board's offer |
 | You stop watching a battle | how (its end, left, too slow, stopped, the connection lost) and its seconds |
 | The week's dive begins | MegaMan's form, whether its setup was the week's standard one and MegaMan a new game's, and a hash of its starting folder (a number, never the chips) |
@@ -2372,13 +2813,13 @@ has for this alone.
 
 ## Troubleshooting
 
-- **"Put your Mega Man Battle Network 6: Cybeast Gregar (USA) ROM in ..."**:
+- **"Put your Mega Man Battle Network 6: Cybeast Gregar ROM (USA or Japan) in ..."**:
   the game could not find Gregar. Check that its `.gba` file is in
   `ports/cyberworld/rom/`.
 - **"... is not a supported ROM"** or **"... is not an 8 MB GBA ROM"**: the
   file is a different game, version or region, or it is patched or
-  compressed. Check the [US versions and file hashes](#what-you-need).
-- **"Add the missing USA ROMs"** means the game found Gregar but still
+  compressed. Check the [versions and file hashes](#what-you-need).
+- **"Add the missing ROMs (USA or Japan)"** means the game found Gregar but still
   needs Double Team DS (`.nds`), Red Sun or Blue Moon (`.gba`), or both.
   Add the files named on screen and restart. Your saves stay in place.
 - **Anything else**: the last start's output is in `ports/cyberworld/log.txt`.
@@ -2432,10 +2873,12 @@ bookworm with SDL2 built to load X11, Wayland and the sound servers at run
 time, the browser with Emscripten.
 
 GitHub Actions runs lint and ROM-free tests on ready pull requests.
-A push to `main` checks all game platforms before publishing the browser
-build on GitHub Pages. A version tag at the tip of `main` starts the
-[release workflow](code/platforms.md#publishing-a-release) automatically.
-It builds and checks the tagged commit before publishing the downloads.
+A push to `main` checks every platform but macOS and iOS before publishing
+the browser build on GitHub Pages. A version tag at the tip of `main` starts
+the [release workflow](code/platforms.md#publishing-a-release) automatically.
+It builds and checks the tagged commit before publishing the downloads. The
+Mac, iPhone and iPad files [join them](code/platforms.md#the-macs) once
+GitHub has a Mac free to build them.
 
 `build.py shot` runs the game headlessly for scripted screenshots and soak
 tests, `build.py atlas` draws every area's layers and `build.py tour` has the

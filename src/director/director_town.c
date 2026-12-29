@@ -60,8 +60,8 @@ bool home_map(int group, int number) {
 bool home_indoors(void) { return D.town && place_here() != HOME_PLACE_NONE; }
 
 const char *home_check(void) {
-	return D.town ? home_places_check(emu_read8(BN6_MAP_GROUP), emu_read8(BN6_MAP_NUMBER), bn6_player_x(), bn6_player_y(),
-		emu_read8(BN6_PLAYER_FACING) & 7, house_tv_playing()) : NULL;
+	return D.town ? home_mom_reads(home_places_check(emu_read8(BN6_MAP_GROUP), emu_read8(BN6_MAP_NUMBER), bn6_player_x(), bn6_player_y(),
+		emu_read8(BN6_PLAYER_FACING) & 7, house_tv_playing())) : NULL;
 }
 
 bool home_counter(uint32_t *archive, int *script) {
@@ -127,9 +127,9 @@ const char *home_status(void) {
 }
 
 /* home: Lan held while the act's card shows, A ending it early, as on a
- * layer */
+ * layer, and while the other MegaMan comes in behind him */
 static void home_hold(void) {
-	bool hold = D.home && D.town_seen && cinema_busy();
+	bool hold = D.home && D.town_seen && (cinema_busy() || home_other_lands());
 	if (hold && cinema_input_mode() == CINEMA_FREE) cinema_input(CINEMA_HOLD);
 	else if (!hold && D.arrival_hold && cinema_input_mode() == CINEMA_HOLD) cinema_input(CINEMA_FREE);
 	D.arrival_hold = hold;
@@ -157,9 +157,12 @@ static void hp_greeting(void) {
 	bool teach = !D.home && !profile.hp_taught;
 	if (introduce) {
 		if (!home_archive_greet(profile.hp_taught)) return;
+	} else if (D.other_comes) {
+		if (!home_other_greets()) return;
 	} else if (!talk_start(D.home ? arrival_words() : home_hp_words(profile.hp_taught), FACE_MEGAMAN)) return;
 	if (D.home) D.intro_said = true;
 	else D.hp_said = true;
+	if (D.home && !D.home_back) home_words_said();
 	if (introduce) profile.heard |= HEARD_ARCHIVE;
 	if (teach) profile.hp_taught = 1;
 	if (introduce || teach) profile_save();
@@ -175,6 +178,7 @@ static void home_talk(void) {
 	if (D.home || D.intro_said || !talk_script(town_info()->talk_archive, town_info()->intro)) return;
 	D.intro_said = true;
 	if (!profile.seen_intro) { profile.seen_intro = true; profile_save(); }
+	camp_story_called(town_call);
 	/* (Dad's word on the CybeastButton, all of it once: town_intro) */
 	if (run_beast_start() && !(profile.beast & BEAST_TAUGHT)) { profile.beast |= BEAST_TAUGHT; profile_save(); }
 }
@@ -208,9 +212,8 @@ static void link_portal(void) {
 	if (k == 0 && idle && settled()) lanhp_pad_take(x, y);
 }
 
-/* MegaMan on a portal: its way's first layer built (another way's than the
- * one built at the exit), or an older portal's trip back, while BN6's link
- * plays, and the run locked again */
+/* MegaMan on the pink pad where it is the one way: the layer built at the
+ * act's exit is its, and the run is locked again */
 static void portal_taken(void) {
 	if (!home_in_hp() || D.portal_taken || emu_read8(BN6_WARP_PENDING) != 1) return;
 	int k = lanhp_portal_of(emu_read8(BN6_WARP_INDEX));
@@ -231,13 +234,15 @@ int home_hour(void) {
 	return acts >= last ? 3 : acts * 3 / last;
 }
 
-/* the town's tint as Lan stands on its map, BN6's own indoors lit as ever:
- * through a door's fade too, where the game is off the map (a flash of
- * daylight as Lan stepped into AsterLand, issue #92), but not over the
- * PET's menu */
+/* the town's tint as Lan stands on its map, BN6's own indoors lit as ever
+ * (but his house on the story's first morning, camp.h): through a door's
+ * fade too, where the game is off the map (a flash of daylight as Lan
+ * stepped into AsterLand, issue #92), but not over the PET's menu */
 static void town_tint(void) {
-	D.tint = main_mode() == BN6_MODE_GAME && emu_read8(BN6_GAMESTATE) != BN6_SUB_PET && map_is(town_info()->group, town_info()->number) ?
-		home_hour() : 0;
+	bool world = main_mode() == BN6_MODE_GAME && emu_read8(BN6_GAMESTATE) != BN6_SUB_PET;
+	bool town = world && map_is(town_info()->group, town_info()->number), house = world && (place_here() == HOME_PLACE_ROOM || place_here() == HOME_PLACE_HOUSE);
+	int dawn = camp_morning();
+	D.tint = dawn ? (town || house ? dawn : 0) : town ? home_hour() : 0;
 	D.tint_box = emu_read8(BN6_CHATBOX) != 0;
 }
 
@@ -254,6 +259,12 @@ static void megaman_in_pet(void) {
 	if (flag_get(BN6_FLAG_NAVI_IN_PET)) return;
 	flag_set(BN6_FLAG_NAVI_IN_PET);
 	fprintf(stderr, "home: MegaMan was not in the PET with Lan free in the real world; put back (issue #682)\n");
+}
+
+/* Home after an act, its words said and the run saved there: what Dad's
+ * base camp sees of it (camp_story.c), before the player is free to go on */
+static bool camp_tonight(void) {
+	return home_in_hp() && D.home && D.home_saved && !D.home_back && settled() && talk_due_now() && camp_story_home();
 }
 
 void home_update(void) {
@@ -289,15 +300,20 @@ void home_update(void) {
 	home_order_watch();
 	if (on_map()) looks_due_frame();
 	home_places_frame(emu_read8(BN6_MAP_GROUP), emu_read8(BN6_MAP_NUMBER));
+	home_mom_frame();
 	town_tint();
 	was_hp = hp;
 	if (on_map() && home_map(emu_read8(BN6_MAP_GROUP), emu_read8(BN6_MAP_NUMBER))) { D.town_seen = true; ++D.town_frames; }
 	talk_update();
+	home_other_frame();
 	home_hold();
 	home_talk();
 	home_saves();
+	if (camp_tonight() || home_bed_frame()) return;
+	home_calls_frame();
 	link_portal();
 	portal_taken();
+	leave_home_frame();
 	bool arrived = D.town_seen && on_map() && emu_read8(BN6_WARP_PENDING) == 0 &&
 		emu_read8(BN6_MAP_GROUP) == D.group && emu_read8(BN6_MAP_NUMBER) == D.number;
 	if (!arrived) return;

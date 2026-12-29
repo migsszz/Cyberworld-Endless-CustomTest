@@ -135,9 +135,18 @@ static AnalyticsAct *act_now(void) {
 	return &T.act;
 }
 
+/* (whether a battle of this kind is one of the layer's own: its random
+ * ones, and those a HeelNavi of its area's game begins in their place) */
+static bool act_own(const char *kind) {
+	static const char *const own[] = { "battle", "challenge", "floor", "lookout", "patrol", "ambush" };
+	for (unsigned i = 0; i < sizeof own / sizeof *own; ++i)
+		if (!strcmp(kind, own[i])) return true;
+	return false;
+}
+
 static void act_battle_start(const Encounter *e, const char *kind) {
 	counted = NULL;
-	if (!e || run.side_kind != LAYER_NORMAL || (strcmp(kind, "battle") && strcmp(kind, "challenge") && strcmp(kind, "floor"))) return;
+	if (!e || run.side_kind != LAYER_NORMAL || !act_own(kind)) return;
 	AnalyticsAct *a = act_now();
 	counted = e->group ? &a->group : &a->own;
 	counted_hp = megaman_hp();
@@ -150,12 +159,12 @@ static void act_battle_start(const Encounter *e, const char *kind) {
 }
 
 /* (the battle over: won, left, or MegaMan deleted in it, neither) */
-static void act_battle_end(bool won, bool left) {
+static void act_battle_end(bool won, bool left, int level) {
 	if (!counted) return;
 	int max = megaman_max(), lost = counted_hp - (won || left ? megaman_hp() : 0);
 	counted->won += won;
 	counted->left += left;
-	if (won) counted->bust += emu_read8(BN6_BATTLE_BUSTING);
+	if (won) counted->bust += (uint16_t)level;
 	if (max > 0 && lost > 0) counted->hp_lost += (uint32_t)(lost * 100 / max);
 	counted = NULL;
 }
@@ -259,16 +268,15 @@ static void count_reward(bool guardian) {
 	if (guardian) analytics_count_chip(e, true, act1);
 }
 
-void runlog_battle_end(bool won, int frames) {
+void runlog_battle_end(bool won, int frames, int level) {
 	if (!L.open) return;
 	if (won) count_reward(L.guardian != 0);
-	act_battle_end(won, !won);
+	act_battle_end(won, !won, level);
 	L.open = false;
 	/* (a win's busting level and the reward it picked, BN6's encoding:
 	 * the battle drops in docs/game/economy/) */
 	if (won)
-		snprintf(L.line + L.len, sizeof L.line - (size_t)L.len, " -> won hp %d bust %d reward %04x", megaman_hp(), emu_read8(BN6_BATTLE_BUSTING),
-			emu_read16(BN6_BATTLE_REWARD));
+		snprintf(L.line + L.len, sizeof L.line - (size_t)L.len, " -> won hp %d bust %d reward %04x", megaman_hp(), level, emu_read16(BN6_BATTLE_REWARD));
 	else snprintf(L.line + L.len, sizeof L.line - (size_t)L.len, " -> left hp %d", megaman_hp());
 	append(L.line);
 	guardian_over(won ? ANALYTICS_WON : ANALYTICS_LEFT, frames);
@@ -280,9 +288,16 @@ void runlog_layer_left(int battles, int guardian) {
 	int n = snprintf(line, sizeof line, "seed %08x depth %d area %d act %d %s%s left battles %d", (unsigned)run.seed, run.depth, run.biome,
 		pacing_act(run.depth) + 1, kind[run.side_kind & 3], layer.dark ? " dark" : "", battles);
 	if (guardian && n < (int)sizeof line) snprintf(line + n, sizeof line - (size_t)n, " guardian g%d", guardian);
+	else if (layer.game.kind && n < (int)sizeof line) snprintf(line + n, sizeof line - (size_t)n, " %s", layer_game_name(layer.game.kind));
 	append(line);
 	/* (the act's last layer of the main path: its battles' counts sent) */
 	if (run.side_kind == LAYER_NORMAL && (layer_in_act(run.depth) == 2 || pacing_act(run.depth) == 6)) act_over(true);
+}
+
+void runlog_ride(int faces) {
+	char line[60];
+	snprintf(line, sizeof line, "seed %08x depth %d train %s faces %d", (unsigned)run.seed, run.depth, faces ? "arrived" : "threw off", faces);
+	append(line);
 }
 
 void runlog_run_end(bool won) {
@@ -293,7 +308,7 @@ void runlog_run_end(bool won) {
 		snprintf(L.line + L.len, sizeof L.line - (size_t)L.len, " -> deleted");
 		append(L.line);
 		if (!won) guardian_over(ANALYTICS_LOST, 0);
-		act_battle_end(false, false);
+		act_battle_end(false, false, 0);
 	}
 	act_over(won);
 	char line[320];   /* (the choices' line, its counts at their widest, is 273) */

@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 typedef struct {
 	bool god;       /* MegaMan's HP stays full, in battle and out */
@@ -42,6 +43,7 @@ typedef struct {
 	bool missed;    /* a dark layer's special route left unfound on the act before's board (at home): the ROUTE panel's faded row (docs/game/ways-on.md, The teases) */
 	bool route;     /* a special route found on the act before's dark layer (at home; on a layer, this act's): the next fork's third way (docs/game/liberation/) */
 	bool veteran;   /* a profile that has met seven guardians, found two Spins and beaten the rival (captures: the PET's mail) */
+	int runs;       /* runs=N: at least N runs behind the profile (what waits for the first one's end: SciLab's mail, docs/game/keynote.md); 0 left alone */
 	bool folders;   /* every starting folder open in the profile (captures: the setup's Folder row, each folder's first hand) */
 	int duels;      /* duels=N: the rival's wins made N, for a capture of a rung or an official gate (docs/game/rival.md); -1 left alone */
 	int looks;      /* looks=MASK: MegaMan's palettes owned and said (a bit each, 1 << LookPalette; docs/game/looks-earning.md), for a route's scenario; 0 left alone */
@@ -56,6 +58,7 @@ typedef struct {
 	int reward;     /* reward=ID: every battle's reward chip ID, in its first code (a chip on the results screen; past 511 a reward's wide form) */
 	int archive;    /* archive=N: the first N standard kinds in the chip archive at the start (archive_fill), for its pictures and the gift's pack */
 	int library;    /* library=N: every Nth chip id in the profile's Library at the start (1: every chip; devtools_veteran), for its pictures (src/library/) */
+	int emblems;    /* emblems=N: the Emblems of the first N ids earned, the last two of them unread (the Navi Log's finished pages) */
 	int pack;       /* pack=N: a copy of each of the first N chips in the pack, in its first code (the folder editor's pack, issue #75) */
 	int programs;   /* programs=N: a copy of each of the first N NaviCust programs, in a colour the ROM draws (the NaviCustomizer, issue #76) */
 	int program;    /* program=P: a copy of program P too, in the first colour the ROM draws (a draft's held count, docs/game/navicust.md) */
@@ -198,6 +201,9 @@ bool devtools_open(void);
 /* Whether this build has the dev menu: a development build's alone
  * (devtools_built.c, docs/devtools/dev-menu.md) */
 bool devtools_built(void);
+/* The game's core has the ROM: such a build spoils what a PSP's would put
+ * its own pages over (rom_spare.h), so a read there shows here first. */
+void devtools_core_started(void);
 /* 10000 zenny, the game's way (the menu's, and --talk zenny). */
 void devtools_zenny(void);
 /* After each game frame: the switches' effects. */
@@ -213,9 +219,12 @@ extern char devtools_shot[512];
  * gives some), "trade deal ID CODE ID CODE" shows the chip trade of the
  * two (MegaMan's first) and "trade swap" swaps its cards as a done trade
  * does. The other player is "Beta"; nothing is sent, and what is chosen is
- * printed. */
+ * printed. "trade powers" holds every chip's power as the cards show it
+ * against BN6's own word (power_check.h). */
 void trade_preview(const char *spec);
 bool trade_preview_on(void);
+/* ... in the state's words, its screen's own (trade_screen_describe) */
+void trade_preview_describe(FILE *f);
 /* While one is up: its frame, the game's keys none */
 uint32_t trade_preview_keys(uint32_t keys);
 void trade_preview_draw(void);

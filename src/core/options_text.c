@@ -44,8 +44,8 @@ static const char *const words[] = {
 	"The sounds of menus, chips and battles play",   /* OW_EFFECTS_ON_NOTE */
 	"No sounds from menus, chips or battles",   /* OW_EFFECTS_OFF_NOTE */
 	"Fast forward",   /* OW_FAST */
-	"FAST's button speeds up walks, talk and fades. Fights keep BN6's pace",   /* OW_FAST_ON_NOTE */
-	"The game always at the GBA's pace: FAST's button does nothing",   /* OW_FAST_OFF_NOTE */
+	"Its shortcut speeds up walks, talk and fades. Fights keep BN6's pace",   /* OW_FAST_ON_NOTE */
+	"The game always at the GBA's pace: its shortcut does nothing",   /* OW_FAST_OFF_NOTE */
 	"Vibration",   /* OW_VIBRATION */
 	"Weak",   /* OW_WEAK */
 	"Medium",   /* OW_MEDIUM */
@@ -53,7 +53,7 @@ static const char *const words[] = {
 	"The controller rumbles on hits, your attacks, counters and deletes",   /* OW_VIBRATION_ON_NOTE */
 	"No rumble: the controller stays still",   /* OW_VIBRATION_OFF_NOTE */
 	"Trigger effects",   /* OW_TRIGGERS */
-	"L's trigger clicks at a full Custom gauge, FAST's where it can run",   /* OW_TRIGGERS_ON_NOTE */
+	"L's trigger clicks at a full Custom gauge, fast forward's where it can run",   /* OW_TRIGGERS_ON_NOTE */
 	"Both triggers pull free, as on any controller",   /* OW_TRIGGERS_OFF_NOTE */
 	"Colour correction",   /* OW_COLOUR */
 	"Darker and softer, as on a GBA",   /* OW_COLOUR_GBA_NOTE */
@@ -77,6 +77,10 @@ static const char *const words[] = {
 	"LCD 3x",   /* OW_LCD3X */
 	"Each pixel striped red, green, blue",   /* OW_LCD3X_ON_NOTE */
 	"Plain pixels, no stripes or lines",   /* OW_LCD3X_OFF_NOTE */
+	"2nd screen filter",   /* OW_FILTER */
+	"Colours and LCD 3x there too",   /* OW_FILTER_ON_NOTE */
+	"The same colours there too",   /* OW_FILTER_COLOUR_NOTE */
+	"The second screen's own colours",   /* OW_FILTER_OFF_NOTE */
 	"Depth lighting",   /* OW_VOXEL */
 	"Sun, shadows and depth on the world",   /* OW_VOXEL_ON_NOTE */
 	"The world as BN6 draws it",   /* OW_VOXEL_OFF_NOTE */
@@ -125,6 +129,47 @@ static const char *const words[] = {
 	"Export, import, or sync your saves across devices",   /* OW_SAVES_NOTE */
 	"ROMs",   /* OW_ROMS */
 	"Check your ROMs or choose a ROM folder",   /* OW_ROMS_NOTE */
+	"BN5 music",   /* OW_BN5_MUSIC */
+	"BN5's songs as Double Team DS plays them",   /* OW_BN5_DS_NOTE */
+	"BN5's songs as its GBA versions play them",   /* OW_BN5_GBA_NOTE */
+	"Battle tilt",   /* OW_TILT */
+	"Back rows look smaller.",   /* OW_TILT_NOTE */
+	"Chip select",   /* OW_CHIPS */
+	"Main screen",   /* OW_MAIN */
+	"2nd screen",   /* OW_SECOND */
+	"Over the field, as on a GBA",   /* OW_CHIPS_MAIN_NOTE */
+	"Tap a chip there, the field in view",   /* OW_CHIPS_SECOND_NOTE */
+	"Jack-in",   /* OW_JACK */
+	"Endless",   /* OW_ENDLESS */
+	"BN5 DS",   /* OW_BN5 */
+	"BN4",   /* OW_BN4 */
+	"Dive past the areas you cleared",   /* OW_ENDLESS_NOTE */
+	"Take the tunnel from BN6",   /* OW_BN6_NOTE */
+	"Take the tunnel from BN5 DS",   /* OW_BN5_NOTE */
+	"Take the tunnel from BN4",   /* OW_BN4_NOTE */
+	"Shortcuts",   /* OW_SHORTCUTS */
+	"What your other buttons do: your folder, Battle tilt and more",   /* OW_SHORTCUTS_NOTE */
+	"None",   /* OW_NONE */
+	"Data Capsule",   /* OW_CAPSULE */
+	"Folder",   /* OW_FOLDER */
+	"SubChip",   /* OW_SUBCHIP */
+	"NaviCust",   /* OW_NAVICUST */
+	"Nothing yet. Left and Right choose what it does",   /* OW_NONE_DOES */
+	"On or off at a press, or while you hold it",   /* OW_FAST_DOES */
+	"Opens the Data Capsule at the top of the screen",   /* OW_CAPSULE_DOES */
+	"On the map: straight to your folder. B leads back",   /* OW_FOLDER_DOES */
+	"On the map: straight to your SubChips. B leads back",   /* OW_SUBCHIP_DOES */
+	"On the map: straight to the NaviCust. B leads back",   /* OW_NAVICUST_DOES */
+	"Opens these Options anywhere in a run, in battle too",   /* OW_OPTIONS_DOES */
+	"Turns Battle tilt on or off, in battle too",   /* OW_TILT_DOES */
+	"Every button is one of the GBA's. Controls can free one",   /* OW_NO_SPARE */
+	"No controller",   /* OW_NO_PAD */
+	"Press one to find it",   /* OW_FIND_BUTTON */
+	"Press a key to add it",   /* OW_FIND_KEY */
+	"All back as they came?",   /* OW_ASK_SHORTCUTS */
+	"Access",   /* OW_ACCESS */
+	"Accessibility",   /* OW_ACCESSIBILITY */
+	"Accessibility back as it came?",   /* OW_ASK_ACCESS */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 
@@ -173,6 +218,13 @@ const char *options_effects_note(void) {
 		"# battles': 10 (their own level) down to 1, each step 3 dB quieter, or 0\n"
 		"# (off) for none. With music at 0 as well, the game makes no sound.\n"
 		"# Options' Audio changes it too.\n";
+}
+
+const char *options_bn5_music_note(void) {
+	return "\n# bn5_music: whose songs BN5's are. ds plays them as Double Team DS does;\n"
+		"# gba as its GBA versions do, from a Team Colonel or Team ProtoMan ROM\n"
+		"# in the ROM folder beside the other three. Songs only the DS has stay\n"
+		"# its own. Options' Audio changes it too, where such a ROM is there.\n";
 }
 
 const char *options_screen_note(void) {
@@ -275,6 +327,29 @@ const char *options_lcd3x_note(void) {
 		"# the 3DS. Options' Display changes it too.\n";
 }
 
+const char *options_filter_note(void) {
+	return "\n# second_screen_filter: on puts colour_correction and lcd3x, as they are\n"
+		"# set above, on the second screen too, where there is one (the 3DS's\n"
+		"# lower screen: colour_correction); off leaves it its own colours.\n"
+		"# Options' Display changes it too.\n";
+}
+
+const char *options_jack_note(void) {
+	return "\n# jack_in selects the animation on the way into the Net.\n"
+		"# Choose endless, bn6, bn5 (Double Team DS) or bn4.\n";
+}
+
+const char *options_tilt_note(void) {
+	return "\n# battle_tilt = on tilts the field back so distant rows look smaller.\n";
+}
+
+const char *options_chips_note(void) {
+	return "\n# chip_select: main opens the chips of a battle over the field, as a GBA\n"
+		"# does; second puts them on the second screen, where there is one, to tap\n"
+		"# or to pick with the buttons, and leaves the whole field on the first.\n"
+		"# Options' Display changes it too.\n";
+}
+
 const char *options_voxel_note(void) {
 #ifdef __3DS__
 	return "\n# depth_3d: on, the 3D slider gives the picture depth: the world goes\n"
@@ -283,9 +358,8 @@ const char *options_voxel_note(void) {
 		"# comes. Options' Display changes it too.\n";
 #endif
 	return "\n# depth_lighting: on lights the world as the game runs: a sun with soft\n"
-		"# shadows, shaded sides, a glow off what is bright and what is far a\n"
-		"# little out of focus, on the net, in town and in battle; on the net's\n"
-		"# layers the camera also looks from a little lower. Menus and the HUD\n"
+		"# shadows, shaded sides, a glow off what is bright and the sky a little\n"
+		"# out of focus, on the net, in town and in battle. Menus and the HUD\n"
 		"# stay as they are. Not on the 3DS (its depth_3d instead) or the Vita.\n"
 		"# Options' Display changes it too.\n";
 }

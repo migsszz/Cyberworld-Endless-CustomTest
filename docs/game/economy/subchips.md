@@ -3,7 +3,7 @@ type: Research
 title: "SubChips for a long run"
 description: "How a carried heal grows with MegaMan, why each counter sells one and two field tools to consider later."
 tags: [game, economy, progression, subchips]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T18:16:29Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
   - id: player
     resource: "Aguiargo 100's suggestion relayed by the owner on 21 December 2026"
@@ -137,6 +137,10 @@ every Mystery Data. Actual cash at the counter will vary.
   The [vow](../../world/home/jobs.md) forbids Mr.Prog's patch. A bought
   heal is still allowed. If buying full every time trivializes that vow
   or a dangerous branch, test scarcer full stock first.
+- **The rise is the design, and a player may switch it off.** Healing
+  prices on [Accessibility](../accessibility.md) holds all three at act
+  one's 100, 500 and 1,000z in their own runs (`shop_heal_price`). The
+  stock, the one heal a counter and the threat surcharge stay.
 
 ## Two tools worth testing separately
 
@@ -148,7 +152,11 @@ locked target. It reveals no hidden paths or unknown guardians. This is
 a separate proposal. Keep Untrap in its slot. It now guarantees the
 chip in [Red Data](../../world/level-design/red-data.md).
 
-**SneakRun.** After the layer's [required battle](../progression/structure.md),
+**SneakRun.** Since 23 December 2026 it has a use of its own: on [the
+Undernet's layers](../field-games.md#the-undernets-lookouts) no lookout
+sees MegaMan while its walk lasts, 6,000 frames, about three layers. Its
+panel says so. In [Sky](../field-games.md#lights-out) no patrol hears him,
+and whoever walks into him is the one surprised. The proposal below is for the other layers and stands. After the layer's [required battle](../progression/structure.md),
 let it cancel the next optional random encounter on that layer. The
 player gives up the potential battle reward. Spend it only on an actual skip.
 Leaving disarms it. No effect on scripted fights, challenges, boards,

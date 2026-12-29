@@ -3,7 +3,7 @@ type: Feature
 title: "3D depth: the 3DS's 3D screen"
 description: "Options' Display's 3D depth on the 3DS (on by default, `depth_3d` in settings.ini) gives the picture depth through the 3DS's own 3D slider: the moving background deepest, the floor tilted back by its rows, what stands on it (MegaMan, viruses, people) upright at its feet's depth, the HUD flat at the screen; how each pixel's part is read as a frame ends and carried in its alpha, how the GPU draws each eye in layers from the frame's own texture, looked at on a computer, what it costs, the two versions before it, and what is still open."
 tags: [engine, display, options, 3ds]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-16T09:52:58Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:37:24Z }
 sources:
   - id: charge
     resource: "https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/issues/1216"
@@ -48,6 +48,29 @@ screen shows the left eye alone and nothing is sorted. Off, the screen is
 not in 3D and the slider does nothing. Its notes: "The 3D slider sets the
 world's depth" and "The picture flat, as BN6 draws it".
 
+## Battle tilt on a single screen
+
+In **Options > Display**, Battle tilt starts off. With it on, the
+back rows look smaller. The field narrows toward the back, the fighters
+stand upright over their shadows and the player's HP and Custom gauge
+stay in place. Enemy HP follows the fighter at native pixel size to
+keep every digit readable. The Custom controls and menus stay flat.
+Walking keeps its regular view. Turned on or off in a battle, by its
+[shortcut](../game/shortcuts.md) or from Options, the field leans over in
+10 frames (`lean_step` in `src/emu/stereo_scene.c`).
+
+The setting `battle_tilt` selects one centred view of the
+[battle stage](#battle-floor-perspective-tilt) at the same perspective
+as full depth on the 3DS. Both eye shift and separation are zero.
+[Depth lighting](voxel.md) can light the picture before projection.
+A frame without a recognised stage stays flat. The Display preview
+reads its own core's floor and sprites, separate from the paused game.
+
+The 3DS omits the row and ignores a copied `battle_tilt` setting,
+including with 3D depth off. The hardware slider keeps its existing
+role. The PSP's gpSP canvas lacks the layer tags needed to separate
+the field and actors, so it leaves out this effect.
+
 ## What goes where
 
 Nothing comes out of the screen: the picture goes back into it, so the
@@ -62,7 +85,7 @@ So the picture is three kinds of thing, each at a depth of its own:
 | What | Its depth (the eyes' parting with the slider at its top, in the frame's pixels) |
 | --- | --- |
 | The moving background: BG3 on a net layer and BG1 behind a battle's field (mGBA's tag on each pixel of the core's picture, that layer's or the `0xFC` backdrop's; in a battle BG3 is the Custom HUD and never sky, issue #1102) | Tilted back by its rows behind the map: 5 at the last row, 10 at the first |
-| The map: the floor's backgrounds, the sprites lying on it (priority 3, and the one-colour blob BN6 lays under one who stands), blended ones, and what the engine draws over the game | By its row, tilted back as BN6's camera looks down on it: 0 at the last row (at the screen, as the HUD), 7.5 at the first, the background 2.5 to 5 behind it at every row |
+| The map: the floor's backgrounds, the sprites lying on it (priority 3, [the engine's pads](voxel.md#the-lift), and the one-colour blob BN6 lays under one who stands), blended ones, and what the engine draws over the game | By its row, tilted back as BN6's camera looks down on it: 0 at the last row (at the screen, as the HUD), 7.5 at the first, the background 2.5 to 5 behind it at every row |
 | What stands: each sprite drawn plainly (not blended, not lying), outside the HUD's places; sprites that touch or overlap joined into one body (a Navi's or a virus's parts) | Upright, the whole body at the map's depth under its feet (its box's last row): its head no deeper than its feet |
 | The HUD's sprites: priority 0-1 sprites in the HP/PET corner (`0..48`, `0..36`), sprites in an open chat box's rows, priority 0-1 sprites and the priority-2 Emotion Window in a battle's top 40 rows (so jumping enemies like Quaker stay 3D bodies), and priority 0-1 sprites over flat HUD cells (the Custom screen's cursor and buttons, chat portraits) | Flat, at the screen, trimmed to their opaque pixel bounds and merged by row band; sprites already covered by flat cells add no extra rects |
 | BG0's tiles (the chat's text) and those of a BG3 in front of the map's backgrounds (a battle's Custom screen) | Flat, at the screen, each 8x8 cell of the frame with a pixel of theirs |
@@ -78,9 +101,11 @@ An engine screen can hold the core on the last frame of a map. Its
 sprite mask cut through the O in CHIP ORDER while choosing from
 ProtoMan's folder (#1217). `stereo_scene_frame` checks what covers the
 picture at draw time, including the first frame of a pick, the closing
-halves of ROUTE, the Battle Lab while its field loads, the Den, the
-map panel, the PET's own screens drawn by the engine, Options and the
-quit question. Both eyes see the same canvas until the screen clears.
+halves of ROUTE, the Battle Lab while its field loads, the Den, a cafe
+game or [a friend's scene on a dive](../game/friend-duties/four-jobs.md)
+with their wipes, the map panel, the PET's own screens drawn by the
+engine, Options and the quit question. Both eyes see the same canvas
+until the screen clears.
 A card or a jolt that moves the whole picture off its mask also draws
 flat. None of these checks reads the running core.
 
@@ -117,8 +142,10 @@ pixel's part; `src/core/present_3ds.c` draws the eyes.
    read the game: a read would wait for the next frame. A step after each
    frame the core ends (`emu_after_frame`, as the frame's picture is taken
    in) reads the sprites' table and the backgrounds' VRAM where the core
-   keeps them (`emu_memory`: copying their 65 KB cost the 3DS a
-   millisecond a frame) and the IO registers, and from them (`stereo_analyze`,
+   keeps them (`emu_shown_memory`: copying their 65 KB cost the 3DS a
+   millisecond a frame; with BN6's chip window on the bottom screen, the
+   copy the picture was [drawn again from](emulation/redraw.md)) and the
+   IO registers, and from them (`stereo_analyze`,
    sharing a single `gba_obj_boxes` OAM scan) the HUD's sprites' boxes and
    the cells of BG0 and a BG3 in front that have a pixel, then the standing
    sprites' pixels, each one's own (`gba_obj_pixels`), and their boxes

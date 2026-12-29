@@ -3,7 +3,7 @@ type: Style Guide
 title: "Voice"
 description: "Voice guide for every character line, measured from BN6's script: about six words a box, how BN6's people talk, the cast, what reads machine-written, what nobody says, where lines live, checks before committing."
 tags: [voice]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T02:37:00Z }
 ---
 
 # Voice
@@ -15,7 +15,7 @@ reading a summary of a regular sentence". They were right: our boxes held too
 much, said it flatly, and explained where BN6's people just talk.
 
 This page is the measure for all of it: MegaMan, Lan, Mr.Prog, the shops,
-the bystanders, the guardians, Dad, Chaud, ProtoMan, the townsfolk, the
+the bystanders, the guardians, Dad, Mom, Chaud, ProtoMan, the townsfolk, the
 rumors, the PET's mails and the BBS. Read it before writing or changing any
 of them (AGENTS.md points here). Menus, labels, the README and the site
 keep their own plain style.
@@ -35,6 +35,7 @@ is ours.
 | Mr.Prog | 6.6 | 0.17 | 0.32 | rare | (ALL CAPITALS) WELCOME, HELLO |
 | Navis (bosses, bystanders) | 6.2 | 0.20 | 0.39 | 1 in 70 | Hey, Hmm, C'mon, Heh |
 | Dad | 7.4 | 0.03 | 0.33 | rare | OK, Now, now |
+| Mom | 7.2 | 0.04 | 0.38 | never | Lan, Oh, Welcome home |
 | Chaud | 6.7 | 0.05 | 0.41 | never | Hmph, Lan |
 | **Ours, before this page** | **8.8** | rare | rare | never | facts |
 
@@ -130,6 +131,10 @@ Mr.Prog does it in capitals. MegaMan reminds, he doesn't lecture.
   trails and silence, stretched vowels for shouts ("Laaaan!").
 - Stutters with a hyphen: "W-Wait!", "I-I'm fine..."
 - Mr.Prog speaks in ALL CAPITALS.
+- A strong feeling can show on the face, where the games have drawn one:
+  a mark after the speaker's letter, `@D?` Dad troubled, `@D!` shouting,
+  `@D~` hurt or worn out, `@D+` smiling, `@L!` Lan startled
+  (`src/layer/xpeople.c`). `@Z` is Lan with his eyes shut.
 
 ## The cast
 
@@ -211,6 +216,33 @@ now.", "Be careful,OK?".
 > I'll keep a backup of MegaMan,just in case.
 > Now,now. Don't look so down.
 
+### Dad's crew
+
+A man and a woman in lab coats on [the base camp's](../game/base-camp.md)
+night shift. They have no names. They say what they see on the wall and
+never what it means, loudly when it goes wrong and tired when it doesn't.
+He worries about his Navi. She worries about Dr. Hikari.
+
+> There's two of them!
+> With the same name!?
+> You too,Doctor!
+
+### Mom
+
+Keeps the house while the other two save the world, and is not impressed.
+She asks about hands, shoes, dinner and homework, answers her own
+questions, and says the driest thing in the room without noticing. She
+calls Lan with his name drawn out, her husband "honey", and speaks to
+MegaMan as to a son: BN6 has her
+[know who he is](../research/lans-mother.md#what-she-knows). She learns of
+the Net from the news and from the phone, so she never explains it. What
+she does all day: [Lan's mother](../world/home/mom.md).
+
+> Laaan! Dinner!
+> That's nice! Did you eat?
+> He said he'd be home at seven. ...I didn't ask which day.
+> MegaMan has such nice manners.
+
 ### Chaud
 
 An official NetBattler: cool, terse, competitive, secretly respects Lan.
@@ -262,8 +294,9 @@ A Navi's tic goes in about every other box, not every one.
 
 ### The super bosses
 
-Bass and the Cybeast are no copies ([Super bosses](../game/bosses/super-bosses.md)), and
-talk like no guardian.
+Bass is no copy, and the Cybeast none of a guardian ([Super
+bosses](../game/bosses/super-bosses.md)): it's [the page MegaMan keeps at the
+bottom](../game/unknown.md#what-everybody-says-then). They talk like no guardian.
 
 - **Bass**: BN6's legend, cold and short. "...Hmph." more than any
   exclamation, MegaMan by his name, the strong his prey, never a joke or
@@ -383,6 +416,9 @@ any that creep back (`words` in `tests/lint/smells.txt`).
 | --- | --- |
 | L's briefing: where they are, what is here, the way on; the last stop before an arena | `src/director/briefing_words.c` |
 | Arriving somewhere new, Dad's calls and mail, the act's cards, the short net's end, Chaud after the Secret Area | `src/director/story_words.c` |
+| The base camp: Dr. Hikari and his crew, his calls home, the one down there, and what their screens say | `src/director/camp_words.c` |
+| The other MegaMan and whoever has his words: on a layer; at the exit, the gate and on the phone | `src/director/echo_words.c`, `src/director/other_words.c` |
+| The story's calls between two dives and on the way down, and whose page growls in the Nest | `src/director/call_words.c` |
 | Chaud's duel call and verdict | `src/director/duel_words.c` |
 | MegaMan on the NaviCust: programs off the board, no room, compression, Reg memory | `src/director/board_words.c`, `src/layer/navicust_words.c` (what each program does, which turn, its bugs) |
 | MegaMan on DarkChips: a price paid, a DarkChip run as its base chip | `src/director/dark_words.c` |
@@ -394,9 +430,10 @@ any that creep back (`words` in `tests/lint/smells.txt`).
 | The guardians: meeting, rematch, revenge, defeat, their tips, rumors, Souls | `src/layer/guardian_lines.c` |
 | The super bosses: Bass's and the Cybeast's meetings by their record, last words, tips, their data's words and title cards | `src/layer/super_lines.c` |
 | The older Net's legends (Nebula Grey, Duo, BN5's and BN4's Bass): the fork's warning, the act's arrival, L's word, the last stop, their meetings by record, last words, cards and data | `src/layer/legend_lines.c` |
-| The Net Dealer, the NaviCust vendor, ProtoMan's terms, a rumor, the invisible path's hint, a ScrtData, a Spin | `src/layer/layer_words.c` |
+| The Net Dealer, ProtoMan's terms, a rumor, the invisible path's hint, a ScrtData, a Spin | `src/layer/layer_words.c` |
+| The NaviCust vendor: his greeting, his programs, his compression | `src/layer/vendor_words.c` |
 | Services' chats: Mr.Prog's heal, shops, a Server, flames of darkness, the duel, dark warps, the golden gate | `src/layer/service_words.c` |
-| A Virus Battler Mr.Prog: the BtlrCard and his rules (once a profile), his pair and stake, a round's result, the pot, TAKE THE POT or FIGHT ON, a series won and his prize | `src/layer/battler_words.c` |
+| A Virus Battler Mr.Prog: the BtlrCard and his rules (once a profile; on a weekly dive his own card lent, in short to a player who has one at home), his pair and stake, a round's result, the pot, TAKE THE POT or FIGHT ON, a series won and his prize | `src/layer/battler_words.c` |
 | Rewards' chats: Guardian Data and its draft, a Navi gate, a vault, an official gate, the gift | `src/layer/reward_words.c` |
 | Locks: security cubes, skull and number doors, the P-Code's teller, a Link Navi's obstacle | `src/layer/lock_words.c` |
 | Bystanders' small talk; the net's whispers | `src/layer/npc_lines.c`; `src/layer/rumor_lines.c` |
@@ -415,6 +452,8 @@ any that creep back (`words` in `tests/lint/smells.txt`).
 | The title's summary of a run: MegaMan in its NAVIGATOR box (how he came home, his word); its PET text (the screens' names, the rows, how the run ended) | `src/scenes/title_lines.c`, `src/scenes/title_summary_text.c` |
 | The stands in the Net Square (issue #128): the referee Mr.Prog calling the channel's NetBattle (who fights whom, the HP, the last chips, who watches, the winner, the cheers) and his "WANNA WATCH?", the Board's posts on it; the watching screen's heading, keys and end | `src/online/stands_words.c`, `src/online/stands_text.c` |
 | MegaMan on a Practice NetBattle in the Net Square: the challenge sent, a challenge refused (busy, gone, the Arena closed, the stamp), the question a challenge asks, the folder he carries, a MegaMan who can't go, the word after the battle | `src/online/arena_words.c` |
+| SciLab's keynote: Dad on its stage, the hall's answers, what the screen behind him says; MegaMan and Lan on its mail | `src/director/keynote_words.c` |
+| Lan's mother at home, asked and unasked; his father at dinner; Lan and MegaMan before the TV that recorded him | `src/director/mom_words.c` |
 | A NetBattle's PET screens (issue #167): the way in's panel, the result card and the rematch asked on it with the other's answer, the stall's note, a stop's line | `src/online/arena_text.c` |
 
 ## The voice review

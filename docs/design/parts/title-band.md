@@ -19,6 +19,7 @@ variants:
   display: [5, 0, 230, 15, ["Options · Display", "設定・画面"]]
   audio: [5, 0, 230, 15, ["Options · Audio", "設定・音声"]]
   game: [5, 0, 230, 15, ["Options · Game", "設定・ゲーム"]]
+  access: [5, 0, 230, 15, ["Options · Accessibility", "設定・アクセシビリティ"]]
   result: [5, 0, 230, 15, ["Result", "結果"]]
   den: [5, 0, 230, 15, ["Virus Den", "ウイルスの庭"]]
   looks: [5, 0, 230, 15, ["Colours", "カラー"]]
@@ -37,7 +38,7 @@ variants:
   spares: [5, 0, 230, 15, ["Trade list", "交換リスト"]]
   defaults: [5, 0, 230, 15, ["Options · reset", "設定・初期化"]]
 ja: ["タイトル帯", "どの画面を開いているかを示します。", "画面名は一つです。子画面では名前を入れ替え、2本の斜線を残します。", "階層表示や操作名を斜線に重ねません。操作は対象のそばに移します。", "メインの帯の下には1ピクセルの区切りがあり、左右にレールが続きます。名前と数は斜線の手前までに収めます。", "最小表示で短い名前と長い名前を試し、タイトル、数、斜線が重ならないか見ます。"]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:13:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
   - resource: docs/design/frames.md
   - resource: docs/engine/ui.md
@@ -52,6 +53,7 @@ sources:
   - resource: docs/screenshots/ui-revisit.png
   - resource: docs/screenshots/ui-display.png
   - resource: docs/screenshots/ui-audio.png
+  - resource: docs/screenshots/ui-access.png
   - resource: docs/screenshots/ui-game.png
   - resource: docs/screenshots/ui-result.png
   - resource: docs/screenshots/ui-den.png
@@ -78,7 +80,7 @@ The band tells the player which screen is open.
 
 ## Specs
 
-The main band is followed by a one-pixel divider. Rails run down the sides. The title and optional count must end before the stripes start.
+The main band is followed by a one-pixel divider. Rails run down the sides. The title and an optional count must end before the stripes start.
 
 ## Do
 

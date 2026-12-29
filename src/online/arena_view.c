@@ -8,6 +8,8 @@
 
 #include "arena_pair.h"
 #include "arena_text.h"
+#include "assist.h"
+#include "flash_soft.h"
 #include "gfx.h"
 #include "lcd_frame.h"
 #include "pixfont.h"
@@ -56,6 +58,11 @@ void arena_view_core(const uint32_t *v) {
 	/* (the GBA's screen on it as on BN6's own picture: a frame the Arena
 	 * steps each time it is drawn) */
 	lcd_frame(px, ARENA_W * ARENA_H, true);
+#ifndef CW_GPSP   /* (its pictures are narrower, and no NetBattle runs on it) */
+	static FlashSoft soft;
+	if (assist_soft()) flash_soft_darken(px, ARENA_W * ARENA_H, flash_soft_next(&soft, px, ARENA_W * ARENA_H, true));
+	else soft.begun = false;
+#endif
 	for (int i = 0; i < ARENA_W * ARENA_H; ++i) px[i] |= 0xFF000000u;
 	SDL_UpdateTexture(tex, NULL, px, ARENA_W * 4);
 	SDL_Rect dst = { P.core_x, P.core_y, ARENA_W, ARENA_H };

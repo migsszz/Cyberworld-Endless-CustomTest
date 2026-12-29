@@ -9,6 +9,9 @@
 #include "director.h"   /* DirectorWay */
 #include "second_state.h"
 
+/* A row of the PET's: its name and its value */
+typedef struct { const char *name; char value[24]; } SecondRow;
+
 /* A Cross's card in CROSSSELECT (navi 1-5): what hits him twice as hard,
  * what it gives, what it does to Navis; lines apart by '|', into `out` */
 void second_cross_lines(int navi, char *out, size_t n);
@@ -17,23 +20,32 @@ void second_cross_lines(int navi, char *out, size_t n);
  * '|', into `out` */
 void second_beast_lines(int turns, char *out, size_t n);
 
-/* A Soul or DS Cross by its battle id, "" none */
+/* A Soul (BN5's twelve, BN4's) or DS Cross by its number in BN6's engine
+ * (BN6_SOUL_ID), "" none */
 const char *second_soul_name(int soul);
 /* UNITE's card where the emblem stands (docs/multirom/one-net.md): the
  * Soul the last pick lights, its turns, the chip it takes, a Soul or a
  * Cross; grey, what lights it; chosen, when it comes (s->unite_*); lines
  * apart by '|', into `out`, its name into `name` */
 void second_unite_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n);
-/* ColonelSoul's chip button's card: what it does, its chip (s->soul_chip) */
-void second_button_lines(const SecondState *s, char *out, size_t n);
+/* The card of the button in the hand's last two places (s->button):
+ * SHUFFLE's and the Trash Chute's, how often they may still be taken this
+ * turn; ColonelSoul's, the chip in it (s->button_chip) */
+void second_button_lines(const SecondState *s, char *name, size_t nn, char *out, size_t n);
 
 /* One of MegaMan's states while he fights: its name and a line */
-typedef struct { char name[24], line[40]; } SecondStateLine;
+typedef struct { char name[ROM_NAME], line[40]; } SecondStateLine;
 /* His Cross (s->form, BN6_BATTLE_FORM) or the Soul he is united with
  * (s->soul, its turns, its Chaos Unison), Beast Out with the turns left,
  * BeastOver, tired (Beast Out his and the EmotionCounter at 0), Full
  * Synchro: how many of `most` it wrote into `out` */
 int second_state_lines(const SecondState *s, SecondStateLine *out, int most);
+
+/* MegaMan's buster where he holds no chip (s->buster): a row a level, as
+ * BN6's STATUS writes them; how many of `most` */
+int second_buster(SecondRow *out, int most, const SecondState *s);
+/* ... and a line for it: of the `held` he sent none is left, or he sent none */
+const char *second_no_chip(int held);
 
 /* The NaviCust program the NaviCustomizer's cursor is on (s->nc_*): its
  * colour and kind and where that may go, the copies left or where it is,
@@ -55,7 +67,9 @@ const char *second_board_rules(void);
 enum { SECOND_HOME_HP, SECOND_HOME_ROOM, SECOND_HOME_UP, SECOND_HOME_PORT };
 void second_home_next(int where, const char *landmark_at, char *out, size_t n);
 /* The run's setup in lines ("Short net, threat 2|Standard folder,
- * HeatCross"), into `out` */
+ * HeatCross"), into `out`, under its heading; the week's dive's says what
+ * a dive is instead of its net's kind, and what stays there */
+const char *second_setup_head(void);
 void second_home_setup(char *out, size_t n);
 /* The Net's clock (docs/world/home/going-back.md): its notches and what they
  * cost, empty before the first trip back; into `out` */
@@ -69,8 +83,6 @@ void second_home_ways(const DirectorWay *ways, int n, char *out, size_t size);
 void second_home_job(char *out, size_t n);
 /* The town's hour (director_town_hour: 0 morning .. 3 night) as a word. */
 const char *second_hour_name(int hour);
-/* A row of the PET's: its name and its value */
-typedef struct { const char *name; char value[24]; } SecondRow;
 /* The profile's record: how many rows of `most` */
 int second_record(SecondRow *out, int most);
 /* The run's record for MegaMan's status: the layer, the guardians
@@ -101,6 +113,8 @@ void second_layer_next(int guardian, char *out, size_t n);
 /* What the run holds of the shop's entry under the cursor (s->sh_*):
  * lines apart by '|', into `out` */
 void second_held_lines(const SecondState *s, char *out, size_t n);
+/* ... as rows; how many of `most` */
+int second_held_rows(SecondRow *out, int most, const SecondState *s);
 /* What a key item a shop sells does in the run, a line; "" where the
  * PET's own description says it */
 void second_item_name(int id, char *out, size_t n);

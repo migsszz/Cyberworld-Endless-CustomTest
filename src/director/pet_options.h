@@ -34,6 +34,8 @@ const uint8_t *pet_options_forms_tile(int n);
 void pet_options_describe(FILE *f);
 /* Each game frame: Options taken from the menu opens. */
 void pet_options_update(void);
+/* ... opened over the game wherever it is (its shortcut, shortcut_run.h) */
+void pet_options_open(void);
 void pet_navi_log_open(const EmblemNotice *notice);
 bool pet_navi_log_map(uint16_t out[2 * 9]);
 /* The player's keys: those held as Options closes kept from the game

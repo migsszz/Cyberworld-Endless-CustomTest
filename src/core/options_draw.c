@@ -1,5 +1,5 @@
 /* Options' picture (options_state.h), in BN6's PET screens' look
- * (pet_look.h): the band named Options, the page's lines in a
+ * (pet_look.h): the band named Options (Accessibility on its page), the page's lines in a
  * window whose band names the page between the Library's green arrows,
  * three rows at a time; under them the note on the line under the cursor
  * in KeyItem's information box and, on the Display page, the scene
@@ -15,12 +15,12 @@
 #include "analytics_ask.h"
 #include "analytics_text.h"
 #include "controls.h"
-#include "controls_prompt.h"
 #include "display.h"
 #include "fast_forward.h"
 #include "feel_out.h"
 #include "field_buttons.h"
 #include "game.h"
+#include "options_colours.h"
 #include "options_news.h"
 #include "options_scene.h"
 #include "options_state.h"
@@ -45,54 +45,44 @@
 #define BOX_Y     (WIN_Y + WIN_H + 3)
 #define BOX_H     (CORE_H - 6 - BOX_Y)
 #define SCENE_W   106             /* the scene's slot, where KeyItem's box holds its tag */
-#define TEXT_IN   8               /* the note's letters in from the page's left, as KeyItem's */
 #define TABS_L    (WIN_X + LOOK_TABS_IN)   /* the tabs' row, between the arrows (look_tabs') */
 #define TABS_R    (WIN_X + WIN_W - LOOK_TABS_IN)
 
-/* The shortcut and its tap target share the information strip. */
-static SDL_Rect hint_rect(int x0, int y0) {
-	int w = control_tag_width(BTN_START, options_word(OW_DEFAULT));
-	return (SDL_Rect){ x0 + WIN_X + WIN_W - w - 3, y0 + BOX_Y - 1, w, 11 };
-}
-
-/* KeyItem's information box across the foot */
-static SDL_Rect box_rect(int x0, int y0) { return (SDL_Rect){ x0 + WIN_X, y0 + BOX_Y, WIN_W, BOX_H }; }
-
-/* ... its white page under the label, to the right of the scene on the
- * Display page (where KeyItem's tag stands), the box's width elsewhere */
-static SDL_Rect page_rect(int x0, int y0) {
-	SDL_Rect b = box_rect(x0, y0);
-	int px = b.x + 2 + (O.page == PAGE_DISPLAY ? SCENE_W + 3 : 0);
-	return (SDL_Rect){ px, b.y + 2 + LOOK_CAPS_H + 2, b.x + b.w - 2 - px, b.h - LOOK_CAPS_H - 7 };
-}
-
-/* Yes and No on the question's last line in the box's page `r` */
-static SDL_Rect answer_rect(SDL_Rect r, bool yes) {
-	int y = r.y + r.h - LOOK_LINE - 1, x = r.x + TEXT_IN + LOOK_CHOICE_W + 2;
-	if (!yes) x += look_text_width(analytics_word(AW_YES)) + LOOK_CHOICE_W + 12;
-	return (SDL_Rect){ x - LOOK_CHOICE_W - 3, y - 1, (yes ? look_text_width(analytics_word(AW_YES)) : look_text_width(analytics_word(AW_NO))) +
-		LOOK_CHOICE_W + 6, LOOK_LINE + 2 };
-}
-
-static bool inside(SDL_Rect r, int x, int y) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
-
-int options_tap(int x, int y) {
-	if (O.asking) {
-		SDL_Rect page = page_rect(0, 0);
-		return inside(answer_rect(page, true), x, y) ? TAP_YES : inside(answer_rect(page, false), x, y) ? TAP_NO : TAP_NONE;
-	}
-	if (options_page_resets() && inside(hint_rect(0, 0), x, y)) return TAP_DEFAULT;
-	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
-	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
-		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - (x - TABS_L) * PAGE_COUNT / (TABS_R - TABS_L);
-	int kinds[LINES_MAX], n = options_lines(kinds), row = (y - ROW_Y + 2) / ROW_H;
-	if (y < ROW_Y - 2 || row >= OPTIONS_ROWS || O.top + row >= n || x < WIN_X || x >= WIN_X + WIN_W) return TAP_NONE;
-	return O.top + row;
+/* KeyItem's information box across the foot, the scene in its left on the
+ * Display page (where KeyItem's tag stands), Colour filter's colours on its
+ * lines */
+static SettingBox info_box(int x0, int y0) {
+	int kind = options_line_kind();
+	int picture = O.page == PAGE_DISPLAY ? SCENE_W : options_assist_colours(kind) && !O.asking ? OPTIONS_COLOURS_W : 0;
+	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = picture,
+		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : NULL };
 }
 
 static const char *page_word(int page) {
-	static const OptionsWord names[PAGE_COUNT] = { OW_DISPLAY, OW_AUDIO, OW_GAME };
+	static const OptionsWord names[PAGE_COUNT] = { OW_DISPLAY, OW_AUDIO, OW_ACCESS, OW_GAME };
 	return options_word(names[page]);
+}
+
+static const char *const *page_words(void) {
+	static const char *names[PAGE_COUNT];
+	for (int p = 0; p < PAGE_COUNT; ++p) names[p] = page_word(p);
+	return names;
+}
+
+int options_tap(int x, int y) {
+	SettingBox box = info_box(0, 0);
+	switch (setting_box_tap(&box, x, y, O.asking)) {
+	case BOX_YES: return TAP_YES;
+	case BOX_NO: return TAP_NO;
+	case BOX_DEFAULT: return TAP_DEFAULT;
+	default: if (O.asking) return TAP_NONE;
+	}
+	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
+	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
+		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - look_tab_at(WIN_W, PAGE_COUNT, page_words(), x - WIN_X);
+	int kinds[LINES_MAX], n = options_lines(kinds), row = (y - ROW_Y + 2) / ROW_H;
+	if (y < ROW_Y - 2 || row >= OPTIONS_ROWS || O.top + row >= n || x < WIN_X || x >= WIN_X + WIN_W) return TAP_NONE;
+	return O.top + row;
 }
 
 static const char *sound_word(void) {
@@ -111,6 +101,8 @@ static int switched(int kind) {
 	case LINE_FULLSCREEN: return P.fullscreen;
 	case LINE_SMOOTH: return P.blend;
 	case LINE_LCD3X: return lcd_grid();
+	case LINE_SECOND: return display_second_filter();
+	case LINE_TILT: return display_tilt();
 	case LINE_VOXEL: return display_voxel() || display_stereo();
 	case LINE_TRIGGERS: return feel_triggers();
 	case LINE_UPDATES: return update_on();
@@ -119,18 +111,32 @@ static int switched(int kind) {
 	}
 }
 
-/* a turned line's value: an On/Off line's, the scale's, the GBA's screen's, the music's, the effects', the output's,
- * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's */
-static const char *value_word(int kind) {
-	int on = switched(kind);
-	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
+/* a turned line's value on the Display page: the jack-in's, the scale's, the chip window's, the GBA's screen's; NULL for any other line */
+static const char *display_word(int kind) {
+	static const OptionsWord style[JACK_COUNT] = { OW_ENDLESS, OW_BN6, OW_BN5, OW_BN4 };
 	switch (kind) {
+	case LINE_JACK: return options_word(style[display_jack()]);
 	case LINE_SCALE: return options_word((OptionsWord)(OW_AUTO + display_scale()));
+	case LINE_CHIPS: return options_word(display_chips_below() ? OW_SECOND : OW_MAIN);
 	case LINE_COLOUR: return options_word(colour_words[lcd_colour()]);
 	case LINE_BLEND: return options_word(lcd_blend() == LCD_BLEND_OFF ? OW_OFF : (OptionsWord)(OW_SIMPLE + lcd_blend() - LCD_BLEND_SIMPLE));
+	default: return NULL;
+	}
+}
+
+/* a turned line's value: an On/Off line's, the Display page's own, the music's, the effects', the output's, BN5's music's,
+ * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's; the Accessibility page's */
+static const char *value_word(int kind) {
+	if (kind >= LINE_ASSIST) return options_assist_value(kind);
+	int on = switched(kind);
+	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
+	const char *display = display_word(kind);
+	if (display) return display;
+	switch (kind) {
 	case LINE_MUSIC: return options_level_word(sound_heard_music());
 	case LINE_EFFECTS: return options_level_word(sound_heard_effects());
 	case LINE_OUTPUT: return options_word((OptionsWord)(OW_SPEAKERS + sound_output()));
+	case LINE_BN5_MUSIC: return options_word(options_bn5_gba() ? OW_GBA : OW_NDS);
 	case LINE_FAST: return fast_speed() > FAST_OFF ? fast_speed_word(fast_speed()) : options_word(OW_OFF);
 	case LINE_VIBRATION: return options_word(feel_level() == FEEL_OFF ? OW_OFF : (OptionsWord)(OW_WEAK + feel_level() - FEEL_WEAK));
 	case LINE_TOUCH: return options_word(touch_off() ? OW_OFF : OW_AUTO);
@@ -160,10 +166,12 @@ static const char *update_value(void) {
 
 /* a line's name */
 static const char *line_name(int kind) {
-	static const OptionsWord names[] = { [LINE_CONTROLS] = OW_CONTROLS, [LINE_FULLSCREEN] = OW_FULLSCREEN, [LINE_SCALE] = OW_SCALE,
+	static const OptionsWord names[] = { [LINE_CONTROLS] = OW_CONTROLS, [LINE_SHORTCUTS] = OW_SHORTCUTS, [LINE_FULLSCREEN] = OW_FULLSCREEN, [LINE_SCALE] = OW_SCALE,
 		[LINE_SMOOTH] = OW_SMOOTH, [LINE_SOUND] = OW_SOUND, [LINE_MUSIC] = OW_MUSIC, [LINE_EFFECTS] = OW_EFFECTS, [LINE_FAST] = OW_FAST,
-		[LINE_VIBRATION] = OW_VIBRATION, [LINE_TRIGGERS] = OW_TRIGGERS, [LINE_COLOUR] = OW_COLOUR, [LINE_BLEND] = OW_BLEND, [LINE_LCD3X] = OW_LCD3X,
-		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS };
+		[LINE_VIBRATION] = OW_VIBRATION, [LINE_TRIGGERS] = OW_TRIGGERS, [LINE_COLOUR] = OW_COLOUR, [LINE_BLEND] = OW_BLEND, [LINE_LCD3X] = OW_LCD3X, [LINE_SECOND] = OW_FILTER,
+		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_CHIPS] = OW_CHIPS, [LINE_JACK] = OW_JACK,
+		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS };
+	if (kind >= LINE_ASSIST) return options_assist_name(kind);
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
 	case LINE_UPDATE: return update_name();
@@ -174,37 +182,32 @@ static const char *line_name(int kind) {
 }
 
 void options_describe(FILE *f) {
-	static const char *const lines[] = { [LINE_CONTROLS] = "controls", [LINE_STATS] = "statistics", [LINE_UPDATE] = "update",
+	static const char *const lines[] = { [LINE_CONTROLS] = "controls", [LINE_SHORTCUTS] = "shortcuts", [LINE_STATS] = "statistics", [LINE_UPDATE] = "update",
 		[LINE_FULLSCREEN] = "fullscreen", [LINE_SCALE] = "scale", [LINE_SMOOTH] = "smooth", [LINE_SOUND] = "sound", [LINE_MUSIC] = "music",
 		[LINE_EFFECTS] = "effects", [LINE_FAST] = "fast", [LINE_VIBRATION] = "vibration", [LINE_TRIGGERS] = "triggers", [LINE_COLOUR] = "colour",
-		[LINE_BLEND] = "blend", [LINE_LCD3X] = "lcd3x", [LINE_OUTPUT] = "output", [LINE_VOXEL] = "depth", [LINE_UPDATES] = "updates",
-		[LINE_DISCORD] = "discord", [LINE_TOUCH] = "touch", [LINE_RUN] = "run", [LINE_REACH] = "reach", [LINE_OP_HUD] = "ophud", [LINE_TITLE] = "title", [LINE_SAVES] = "saves", [LINE_ROMS] = "roms" };
+		[LINE_BLEND] = "blend", [LINE_LCD3X] = "lcd3x", [LINE_SECOND] = "second", [LINE_OUTPUT] = "output", [LINE_VOXEL] = "depth", [LINE_TILT] = "tilt", [LINE_CHIPS] = "chips", [LINE_JACK] = "jackin", [LINE_UPDATES] = "updates",
+		[LINE_DISCORD] = "discord", [LINE_TOUCH] = "touch", [LINE_RUN] = "run", [LINE_REACH] = "reach", [LINE_BN5_MUSIC] = "bn5music", [LINE_OP_HUD] = "ophud", [LINE_TITLE] = "title", [LINE_SAVES] = "saves", [LINE_ROMS] = "roms" };
 	analytics_ask_describe(f);
 	news_box_describe(f);
 	controls_describe(f);
+	shortcuts_describe(f);
 	if (navi_log_shown()) { navi_log_describe(f); return; }
 	if (!O.open) return;
 	int kind = options_line_kind();
 	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
-	fprintf(f, "line %s\nvalue %s\n", lines[kind], value);
+	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : lines[kind], value);
+	if (kind >= LINE_ASSIST) fprintf(f, "rests %s\n", options_assist_rests(kind) ? "yes" : "no");
 	if (O.asking) fprintf(f, "defaults %s\n", O.yes ? "yes" : "no");
 }
 
 /* a line: its name, its value at the right between the PET's arrows, or
- * a screen's chevron (Controls, Statistics, the update where A does something) */
+ * a screen's chevron (Controls, Shortcuts, Statistics, the update where A does something) */
 static void line_draw(int x0, int y, int kind, bool on) {
 	const char *name = line_name(kind);
 	/* (BN6's lists keep a line's colour under the cursor: the arrow alone says where it is) */
 	look_text(x0 + LABEL_X, y, name, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
 	if (on) look_cursor(x0 + 10, y + 2);
-	if (options_line_turns(kind)) {
-		const char *v = value_word(kind);
-		int r = x0 + VALUE_R, l = r - look_text_width(v);
-		look_text(l, y, v, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
-		look_pointer(l - 5, y, 4, true, LOOK_ADJUST);
-		look_pointer(r + 4, y, 4, false, LOOK_ADJUST);
-		return;
-	}
+	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), kind >= LINE_ASSIST && options_assist_rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
 		kind == LINE_UPDATE ? update_value() : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
@@ -239,6 +242,10 @@ static const char *display_note(int kind) {
 	case LINE_COLOUR: return options_word(colour_notes[lcd_colour()]);
 	case LINE_BLEND: return options_word((OptionsWord)(OW_BLEND_OFF_NOTE + lcd_blend()));
 	case LINE_LCD3X: return options_word(lcd_grid() ? OW_LCD3X_ON_NOTE : OW_LCD3X_OFF_NOTE);
+	case LINE_SECOND: return options_word(!display_second_filter() ? OW_FILTER_OFF_NOTE : display_has_lcd3x() ? OW_FILTER_ON_NOTE : OW_FILTER_COLOUR_NOTE);
+	case LINE_JACK: return options_word((OptionsWord)(OW_ENDLESS_NOTE + display_jack()));
+	case LINE_TILT: return options_word(OW_TILT_NOTE);
+	case LINE_CHIPS: return options_word(display_chips_below() ? OW_CHIPS_SECOND_NOTE : OW_CHIPS_MAIN_NOTE);
 	case LINE_VOXEL:
 		if (display_has_stereo()) return options_word(display_stereo() ? OW_STEREO_ON_NOTE : OW_STEREO_OFF_NOTE);
 		return options_word(display_voxel() ? OW_VOXEL_ON_NOTE : OW_VOXEL_OFF_NOTE);
@@ -262,6 +269,7 @@ static const char *audio_note(int kind) {
 	switch (kind) {
 	case LINE_SOUND: return options_word(sound_filter() == SOUND_MGBA ? OW_MGBA_NOTE : sound_filter() == SOUND_SOFT ? OW_SOFT_NOTE : OW_GBA_NOTE);
 	case LINE_OUTPUT: return options_word((OptionsWord)(OW_SPEAKERS_NOTE + sound_output()));
+	case LINE_BN5_MUSIC: return options_word(options_bn5_gba() ? OW_BN5_GBA_NOTE : OW_BN5_DS_NOTE);
 	case LINE_MUSIC: return options_word(level_note(sound_heard_music(), OW_MUSIC_ON_NOTE, OW_MUSIC_LOW_NOTE, OW_MUSIC_OFF_NOTE));
 	case LINE_EFFECTS: return options_word(level_note(sound_heard_effects(), OW_EFFECTS_ON_NOTE, OW_EFFECTS_LOW_NOTE, OW_EFFECTS_OFF_NOTE));
 	case LINE_VIBRATION: return options_word(feel_level() == FEEL_OFF ? OW_VIBRATION_OFF_NOTE : OW_VIBRATION_ON_NOTE);
@@ -271,10 +279,12 @@ static const char *audio_note(int kind) {
 }
 
 static const char *note_words(int kind) {
+	if (kind >= LINE_ASSIST) return options_assist_note(kind);
 	const char *audio = audio_note(kind);
 	if (audio) return audio;
 	switch (kind) {
 	case LINE_CONTROLS: return options_word(OW_CONTROLS_NOTE);
+	case LINE_SHORTCUTS: return options_word(OW_SHORTCUTS_NOTE);
 	case LINE_STATS: return analytics_word(AW_ROW_NOTE);
 	case LINE_UPDATE: return update_note();
 	case LINE_UPDATES: return update_word(update_on() ? UW_ON_NOTE : UW_OFF_NOTE);
@@ -296,11 +306,7 @@ static const char *note_words(int kind) {
  * cursor lit), each named in a screen's heavy capitals; the Library's
  * green arrows at the row's ends with L and R in a hint's small capitals
  * (Valhalla's tab row and its Q and E: docs/engine/settings-screens.md) */
-static void tabs_draw(int x0, int y0) {
-	const char *names[PAGE_COUNT];
-	for (int p = 0; p < PAGE_COUNT; ++p) names[p] = page_word(p);
-	look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, names);
-}
+static void tabs_draw(int x0, int y0) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); }
 
 /* the pages' tabs, then the page's lines in their window */
 static void list_draw(int x0, int y0) {
@@ -311,34 +317,22 @@ static void list_draw(int x0, int y0) {
 	look_scroll((SDL_Rect){ x0 + WIN_X, wy, WIN_W, WIN_H }, 0, O.top, OPTIONS_ROWS, n);
 }
 
-/* KeyItem's information box: the note on the cursor's line, or START's
- * question with BN6's Yes and No, the green triangle before the one chosen */
+/* the information box: the note on the cursor's line, or START's question */
 static void box_draw(int x0, int y0) {
-	static const OptionsWord asks[PAGE_COUNT] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_GAME };
-	SDL_Rect b = box_rect(x0, y0), r = page_rect(x0, y0);
-	look_info(b.x, b.y, b.w, b.h, NULL);
-	SDL_Rect reset = hint_rect(x0, y0);
-	bool shortcut = !O.asking && options_page_resets();
-	if (!shortcut || r.x + 6 + look_caps_width(options_word(OW_INFORMATION)) <= reset.x)
-		look_caps(r.x + 2, b.y + 2, options_word(OW_INFORMATION), LOOK_PAGE, (SDL_Color){ 0, 0, 0, 0 });
-	fill_rect(r.x, r.y, r.w, r.h, LOOK_PAGE);
+	static const OptionsWord asks[PAGE_COUNT] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME };
+	SettingBox b = info_box(x0, y0);
+	setting_box_draw(&b);
 	/* (the scene in STATUS's slot, the box's height, beside the page) */
-	if (O.page == PAGE_DISPLAY) options_scene_draw(look_slot(b.x + 2, b.y + 2, SCENE_W, b.h - 5));
-	int most = (r.h - 2) / LOOK_LINE;
-	if (shortcut) control_tag(reset.x + reset.w, b.y + 1, BTN_START, options_word(OW_DEFAULT));
-	if (!O.asking) {
-		look_wrapped(note_words(options_line_kind()), r.x + TEXT_IN, r.y + 3, r.w - 2 * TEXT_IN, most, LOOK_INK, LOOK_INK_SHADE);
-		return;
+	if (b.picture) {
+		SDL_Rect field = look_slot(b.x + 2, b.y + 2, b.picture, b.h - 5);
+		if (O.page == PAGE_DISPLAY) options_scene_draw(field);
+		else options_colours_draw(field);
 	}
+	if (!O.asking) { setting_box_note(&b, note_words(options_line_kind())); return; }
 	/* (Return to title's says where the run goes on from, as the quit prompt does) */
 	char leaving[96];
 	if (O.leaving) options_title_ask(leaving, sizeof leaving, emu_title_where());
-	look_wrapped(O.leaving ? leaving : options_word(asks[O.page]), r.x + TEXT_IN, r.y + 3, r.w - 2 * TEXT_IN, most - 1, LOOK_INK, LOOK_INK_SHADE);
-	for (int k = 0; k < 2; ++k) {
-		SDL_Rect a = answer_rect(r, k == 0);
-		look_text(a.x + LOOK_CHOICE_W + 3, a.y + 1, analytics_word(k == 0 ? AW_YES : AW_NO), LOOK_INK, LOOK_INK_SHADE, TEXT_LEFT);
-		if ((k == 0) == O.yes) look_choice(a.x, a.y);
-	}
+	setting_box_ask(&b, O.leaving ? leaving : options_word(asks[O.page]), O.yes);
 }
 
 static void options_panel_draw(void) {
@@ -347,7 +341,8 @@ static void options_panel_draw(void) {
 	options_scene_grab();
 	frame_part_end("options: the scene", part);
 	part = frame_part_begin();
-	pet_panel_draw(x0, y0, options_word(OW_TITLE));
+	/* (its tab holds six letters, the band the whole word) */
+	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : OW_TITLE));
 	frame_part_end("options: the panel", part);
 	part = frame_part_begin();
 	list_draw(x0, y0);
@@ -358,11 +353,12 @@ static void options_panel_draw(void) {
 	frame_part_end("options: the box", part);
 }
 
-/* the question over all, else the controls screen over Options, else it */
-void options_draw(void) {
+/* the question over all, else a screen over Options, else it */
+void options_own_draw(void) {
 	if (analytics_ask_shown()) analytics_ask_draw();
 	else if (news_box_shown()) news_box_draw();
 	else if (controls_shown()) controls_draw();
+	else if (shortcuts_shown()) shortcuts_draw();
 	else if (navi_log_shown()) navi_log_draw();
 	else if (O.open) options_panel_draw();
 }

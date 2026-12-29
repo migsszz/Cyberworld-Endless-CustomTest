@@ -7,6 +7,12 @@
 /* CachedFrame's part for a whole frame kept as pixels, for memory */
 #define RAW_PART (-1)
 #define SHADOWLESS_PART (-2)
+/* ... and one kept as pixels without its shadow, for its shape (sprite_shape) */
+#define SHAPE_PART (-3)
+/* ... and a whole one kept as pixels in the colours of lcd_second.h, for the
+ * second screen (gfx_memory_lcd) */
+#define RAW_LCD_PART (-4)
+#define PART_IS_RAW(part) ((part) == RAW_PART || (part) == SHAPE_PART || (part) == RAW_LCD_PART)
 /* Pre-baked 3DS software-renderer sprite variants: avoid per-frame SDL_RenderCopyEx
  * temp-surface allocation/flip/stretch for flipped or FX_HALF sprites. */
 #define VARIANT_BASE (-16)
@@ -32,4 +38,6 @@ typedef struct CachedFrame {
 } CachedFrame;
 
 CachedFrame *gfx_frame_part(Sprite *s, int anim, int frame, int pal, int part);
+/* The part of a frame that has any ink, from the sprite's origin; w 0 none */
+SDL_Rect sprite_ink(Sprite *spr, int anim, int frame);
 #endif

@@ -43,45 +43,9 @@ size_t netmap_tilemap_bytes(void) { return tilemap_bytes; }
 /* the centrepieces' tiles (the four surface areas share their tile set) */
 const int nm_ornament_tile[3] = { 0x379, 0x372, 0x375 };
 
-/* A learned area holds several MiB. PSP and New 3DS keep only the
- * current one and learn it afresh on a return visit. The host can
- * exercise the same eviction with tools/heap3ds.py or set AREAS_KEPT
- * for another limit (docs/engine/emulation/3ds-memory.md). */
-#ifndef AREAS_KEPT
-#if defined(__3DS__) || defined(CW_HEAP_3DS) || defined(__PSP__) || defined(CW_HEAP_PSP)
-#define AREAS_KEPT 1
-#else
-#define AREAS_KEPT 0   /* (all) */
-#endif
-#endif
 static Learned pool[AREAS_KEPT ? AREAS_KEPT : NET_AREAS + XAREAS_MAX];
 static Learned *learned[NET_AREAS + XAREAS_MAX];
 static unsigned area_used[NET_AREAS + XAREAS_MAX], area_clock;
-
-/* What `L` learned, freed: the area is learned afresh where it is asked
- * for again */
-static void forget(Learned *L) {
-	for (int k = 0; k < MAX_BOOKS; ++k) tiles_free(&L->book[k]);
-	for (int k = 0; k < 2; ++k) tiles_free(&L->road[k]);
-	seams_free(&L->seams);
-	breaks_add(&L->breaks, NULL);
-	decor_free(&L->decor);
-	free(L->judge);
-	free(L->circuit);
-	free(L->comp);
-	free(L->plateau);
-	free(L->bn4_net);
-	free(L->toy);
-	for (int k = 0; k < L->sides.n; ++k) { free(L->sides.piece[k].tiles); free(L->sides.piece[k].prio); }
-	free(L->sides.piece);
-	free(L->hole.tiles);
-	free(L->hole.prio);
-	stairs_free(L->stairs);
-	PropStamp *stamps[] = { &L->counter[0], &L->counter[1], &L->ornament[0], &L->ornament[1], &L->ornament[2], &L->bush[0],
-		&L->bush[1], &L->emblem, &L->pad, &L->arrow[0], &L->arrow[1], &L->arrow[2], &L->arrow[3] };
-	for (size_t i = 0; i < sizeof stamps / sizeof *stamps; ++i) props_free(stamps[i]);
-	memset(L, 0, sizeof *L);
-}
 
 /* Allocate only the records we can keep. Reuse the oldest slot once
  * the pool fills, releasing its maps before learning the next area. */
@@ -96,7 +60,7 @@ static Learned *area_slot(int area) {
 	if (held < AREAS_KEPT) return &pool[held];
 	printf("netmap: area %d's learned maps forgotten for area %d's (%d kept)\n", oldest, area, AREAS_KEPT);
 	Learned *slot = learned[oldest];
-	forget(slot);
+	nm_forget(slot);
 	learned[oldest] = NULL;
 	return slot;
 }
@@ -110,6 +74,13 @@ static Learned *learn_area(int area) {
 	}
 	area_used[area] = ++area_clock;
 	return learned[area];
+}
+
+bool netmap_known(int area) { return !net_area_def(area) || learned[area]; }
+
+void netmap_forget(void) {
+	for (int a = 0; a < NET_AREAS + XAREAS_MAX; ++a)
+		if (learned[a]) { nm_forget(learned[a]); learned[a] = NULL; }
 }
 
 unsigned netmap_road_hues(int area) { return net_area_def(area) && learn_area(area)->ok ? learn_area(area)->road_hues : 0; }
@@ -203,6 +174,11 @@ static bool pad_split(int x, int y) {
 
 /* A floor cell beside the void or another look's piece (8 ways): a rim. */
 static bool edge(int x, int y) {
+	int w = nm_cur->gw;
+	if (!(picking && split_pads) && x >= 1 && y >= 1 && x + 1 < w && y + 1 < nm_cur->gh) {
+		const uint8_t *c = nm_cur->cell + y * w + x;
+		return !(c[0] && c[-1] && c[1] && c[-w] && c[w] && c[-w - 1] && c[-w + 1] && c[w - 1] && c[w + 1]);
+	}
 	bool p = pad_split(x, y);
 	for (int dy = -1; dy <= 1; ++dy)
 		for (int dx = -1; dx <= 1; ++dx)
@@ -757,6 +733,7 @@ bool netmap_build(int area, const NetLayout *lay) {
 	nm_build_extra(L);
 	nm_gaps_place();
 	nm_blocks_place(area);
+	nm_spirits_place();
 	nm_lanes_place();
 	if (!write_tilemap(L)) return false;
 	/* (the side pieces the tiles set, their layer priorities with them) */
@@ -928,6 +905,7 @@ bool netmap_build_layer(int area, uint32_t seed) {
 	for (int i = 0; i < layer.nstairs; ++i) lock(locked, layer.stair[i].x, layer.stair[i].y, stair_w(&layer.stair[i]), stair_h(&layer.stair[i]), 2);
 	lock_pieces(locked);
 	layer_keep_heart(locked);
+	layer_keep_game(locked);
 	/* (and in another game's area, the way's floor: its maps' walkways are
 	 * one panel wide, and the legalizer wore the way's widened walkways
 	 * back to one wide, stepped them aside and cut their mouths off a
@@ -958,7 +936,9 @@ bool netmap_build_layer(int area, uint32_t seed) {
 		const Room *a = &layer.rooms[layer.arena];
 		lay.ax = a->x; lay.ay = a->y; lay.aw = a->w; lay.ah = a->h;
 	}
-	return netmap_build(area, &lay);
+	if (!netmap_build(area, &lay)) return false;
+	layer_settle_game();
+	return true;
 }
 
 const uint16_t *netmap_last_tiles(int *tw, int *th) {

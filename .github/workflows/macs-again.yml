@@ -1,0 +1,43 @@
+# Asks again for the Macs GitHub dropped (macs.yml). A job nobody had a Mac
+# for ends as cancelled without a single step, and its run as a failure, so
+# the run's failed jobs start over until they get one: what is built stays
+# built. GitHub allows 50 attempts a run. A job that did fail on a Mac gets two
+# more tries (its Simulator and hdiutil fail now and then), then waits for
+# somebody to look. A run cancelled by hand stays cancelled.
+#
+# GitHub reads this file from main alone.
+name: Macs again
+
+on:
+  workflow_run:
+    workflows: [Macs]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask again for what GitHub dropped
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          # (an error of GitHub's own must not end the chain)
+          patiently() { for pause in 10 60 300 600; do "$@" && return; sleep "$pause"; done; "$@"; }
+          jobs() { gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" > jobs.json; }
+          patiently jobs
+          dropped=$(jq -r '.jobs[] | select((.conclusion == "cancelled" or .conclusion == "failure") and (.steps | length) == 0) | .name' jobs.json)
+          failed=$(jq -r '.jobs[] | select(.conclusion == "failure" and (.steps | length) > 0) | .name' jobs.json)
+          printf 'Attempt %s\nDropped by GitHub:\n%s\nFailed:\n%s\n' "$ATTEMPT" "${dropped:-none}" "${failed:-none}"
+          if [ -n "$dropped" ] && [ "$ATTEMPT" -lt 48 ] || [ "$ATTEMPT" -lt 3 ]; then
+            patiently gh run rerun "$RUN" --failed
+          else
+            echo "::error::The Macs are not asked for again: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$RUN"
+            exit 1
+          fi

@@ -94,6 +94,7 @@ enum { RUN_ENDLESS, RUN_SHORT };
  * BeastOut from the first battle (the one a profile earns: the endless
  * net's own Nest cleared, meta_beast_open; issue #99) */
 enum { HELP_HEAD_START = 1, HELP_HEALS = 2, HELP_GENTLE = 4, HELP_ALL_STAR = 8, HELP_BEAST = 16 };
+#define HELP_ASSIST 32   /* (none of the setup's: Options' Accessibility changed how the run played, assist.h; the summary names it) */
 #define HELPERS 5
 #define HELPER_BEAST 4   /* (its index: the last, shown once open) */
 
@@ -102,10 +103,11 @@ enum { HELP_HEAD_START = 1, HELP_HEALS = 2, HELP_GENTLE = 4, HELP_ALL_STAR = 8, 
  * BN5's Liberation Missions (the dark layer), the tournament (a bracket
  * of three Navis in an act's arena), the Glitch layer, the Virus Battler,
  * the DarkChips' flames of darkness, the older nets (BN5's and BN4's
- * areas, Navis and viruses in BN6's) and the seasons (a run begun in
- * December dressed for it, docs/game/seasons/). A run's are chosen in the
- * setup's EXTRAS and kept. */
-enum { EXTRA_LIBERATION, EXTRA_TOURNEY, EXTRA_GLITCH, EXTRA_BATTLER, EXTRA_DARKCHIPS, EXTRA_OLDER, EXTRA_SEASONAL, EXTRAS };
+ * areas, Navis and viruses in BN6's), the seasons (a run begun in
+ * December dressed for it, docs/game/seasons/) and the areas' games (what
+ * BN6 plays in an area, docs/game/field-games.md). A run's are chosen in
+ * the setup's EXTRAS and kept. */
+enum { EXTRA_LIBERATION, EXTRA_TOURNEY, EXTRA_GLITCH, EXTRA_BATTLER, EXTRA_DARKCHIPS, EXTRA_OLDER, EXTRA_SEASONAL, EXTRA_GAMES, EXTRAS };
 /* The run's season (SEASON_*, season.h) in run.extras_off's top four bits,
  * apart from the extras' own: taken as the run begins (run_take_season),
  * kept to its end */
@@ -255,6 +257,18 @@ bool run_glitch_at(int depth);
 extern bool run_debug_glitch;
 /* The one eligible first layer in a cycle, before checking Wi-Fi. */
 bool run_crosstalk_at(int depth);
+/* Whether ChargeMan's train stops at the exit of the run's layer at `depth`
+ * (docs/game/field-games.md, The train), a way on beside the act's others:
+ * once a cycle, at an act's first layer from the second act, by the seed;
+ * never where the Glitch layer's way or a stray signal's is. (dev:
+ * run_debug_train, 1 at every such exit, -1 at none). Due there with the
+ * areas' games off too, whose switch it goes by */
+bool run_train_at(int depth);
+bool run_train_due(int depth);
+extern int run_debug_train;
+/* ... and how hard a course it runs from there: 0, 1, and 2 from the
+ * second cycle on */
+int run_train_tier(int depth);
 /* Whether the run's layer at `depth` (a normal layer's) holds a
  * tournament (docs/game/tournament.md): an event off the way, entered at
  * its Mr.Prog or left alone, as the rival's duel is. Rare: an act's first
@@ -378,6 +392,8 @@ int run_nest_second(void);
 int biome_bg(int b);
 /* A navi's HP at a version (0 V1, 1 EX, 2 SP) from the ROM; -1 unknown. */
 int navi_hp(int navi, int version);
+/* ... and the HP he is fought at as layer `depth`'s guardian (pacing_guardian_hp: act 2 holds three of them) */
+int navi_hp_fought(int navi, int version, int depth);
 /* One of the area's two battle backgrounds (`which` 0 or 1), without a roll (the title's backdrop, the Battle Lab's). */
 int biome_backdrop(int b, int which);
 

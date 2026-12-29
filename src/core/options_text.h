@@ -1,4 +1,5 @@
-/* Options' words (options_text.c): its pages, its lines, their notes,
+/* Options' words (options_text.c), and those of the Shortcuts screen over
+ * it (shortcuts.h): its pages, its lines, their notes,
  * the Display and Audio pages' choices, START's hint and question, settings.ini's notes for the display's
  * lines, the sound, mGBA's filter's level, the output, the music, the
  * effects, fast forward and the
@@ -37,6 +38,7 @@ typedef enum {
 	OW_BLEND, OW_SIMPLE, OW_SMART, OW_LCD, OW_LCD_FAST,   /* (LcdBlend's order from Simple; Off OW_OFF) */
 	OW_BLEND_OFF_NOTE, OW_SIMPLE_NOTE, OW_SMART_NOTE, OW_LCD_NOTE, OW_LCD_FAST_NOTE,   /* (LcdBlend's order) */
 	OW_LCD3X, OW_LCD3X_ON_NOTE, OW_LCD3X_OFF_NOTE,
+	OW_FILTER, OW_FILTER_ON_NOTE, OW_FILTER_COLOUR_NOTE, OW_FILTER_OFF_NOTE,   /* those lines on the second screen too (lcd_second.h); the 3DS's Colour correction alone */
 	OW_VOXEL, OW_VOXEL_ON_NOTE, OW_VOXEL_OFF_NOTE,
 	OW_STEREO, OW_STEREO_ON_NOTE, OW_STEREO_OFF_NOTE,   /* the same line on the 3DS: its 3D screen */
 	OW_DEFAULT,         /* START's hint on the band: the page's lines back */
@@ -52,6 +54,17 @@ typedef enum {
 	OW_REACH, OW_BN6, OW_WIDE, OW_REACH_BN6_NOTE, OW_REACH_WIDE_NOTE,   /* ... its A's reach line (field_buttons.h) */
 	OW_OP_HUD, OW_DETAILED, OW_OP_HUD_DETAILED_NOTE, OW_OP_HUD_SIMPLE_NOTE,   /* ... its Real-Op HUD line (field_buttons.h) */
 	OW_SAVES, OW_SAVES_NOTE, OW_ROMS, OW_ROMS_NOTE,   /* ... its Saves and ROMs lines on the title */
+	OW_BN5_MUSIC, OW_BN5_DS_NOTE, OW_BN5_GBA_NOTE,   /* the Audio page's BN5 music (bn5_gba.h): OW_NDS or OW_GBA */
+	OW_TILT, OW_TILT_NOTE,
+	OW_CHIPS, OW_MAIN, OW_SECOND, OW_CHIPS_MAIN_NOTE, OW_CHIPS_SECOND_NOTE,   /* the Display page's Chip select, with a second screen */
+	OW_JACK, OW_ENDLESS, OW_BN5, OW_BN4,
+	OW_ENDLESS_NOTE, OW_BN6_NOTE, OW_BN5_NOTE, OW_BN4_NOTE,
+	OW_SHORTCUTS, OW_SHORTCUTS_NOTE,   /* the Game page's Shortcuts, a screen of its own (shortcuts.h) */
+	OW_NONE, OW_CAPSULE, OW_FOLDER, OW_SUBCHIP, OW_NAVICUST,   /* ... what a button does there, beside OW_FAST, OW_TITLE and OW_TILT */
+	OW_NONE_DOES, OW_FAST_DOES, OW_CAPSULE_DOES, OW_FOLDER_DOES, OW_SUBCHIP_DOES, OW_NAVICUST_DOES, OW_OPTIONS_DOES, OW_TILT_DOES,
+	OW_NO_SPARE, OW_NO_PAD, OW_FIND_BUTTON, OW_FIND_KEY,   /* ... no button left over; right of its tabs */
+	OW_ASK_SHORTCUTS,   /* ... START's question, for the tab shown */
+	OW_ACCESS, OW_ACCESSIBILITY, OW_ASK_ACCESS,   /* the Accessibility page (options_assist_text.h): its tab, its band, START's question */
 	OW_COUNT
 } OptionsWord;
 const char *options_word(OptionsWord w);
@@ -69,15 +82,22 @@ const char *options_output_note(void);
 /* ... before the music's and the effects' */
 const char *options_music_note(void);
 const char *options_effects_note(void);
+/* ... before BN5's music's */
+const char *options_bn5_music_note(void);
 /* ... before the display's: screen, smooth_motion, fullscreen and the
- * GBA's screen's colour_correction, interframe_blending and lcd3x */
+ * GBA's screen's colour_correction, interframe_blending, lcd3x and
+ * second_screen_filter */
 const char *options_screen_note(void);
 const char *options_smooth_note(void);
 const char *options_fullscreen_note(void);
 const char *options_colour_note(void);
 const char *options_blend_note(void);
 const char *options_lcd3x_note(void);
+const char *options_filter_note(void);
 const char *options_voxel_note(void);
+const char *options_jack_note(void);
+const char *options_tilt_note(void);
+const char *options_chips_note(void);
 /* ... before fast forward's */
 const char *options_fast_note(void);
 const char *options_fast_music_note(void);

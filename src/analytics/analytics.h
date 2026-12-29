@@ -14,8 +14,10 @@
  *   (a view)    the game's start: its system as the address's path
  *               ("/linux", "/3ds"), its version as the page's title, the
  *               screen's size
- *   run-start   a new run's setup: net, folder, cross, threat, helpers,
- *               whether BN5 joins (bn5), the runs finished before (runs)
+ *   run-start   a new run's setup: net, folder, cross, threat, helpers
+ *               ("Assist" among them where the Accessibility page changes
+ *               how it plays, never which line), whether BN5 joins (bn5),
+ *               the runs finished before (runs)
  *   guardian    a guardian's battle over: who, result (won, lost or left),
  *               layer, net, threat, MegaMan's HP left in percent (hp), the
  *               battle's seconds, the how-manyth time MegaMan meets him in
@@ -76,6 +78,14 @@ bool analytics_dev(const char *option);
 const char *analytics_url(void);
 /* ... and whether this is statscheck's session (its outcome printed) */
 bool analytics_checking(void);
+/* The User-Agent the payloads go with, `sys` the system in a browser's
+ * words ("X11; Linux x86_64"), so Umami's reports name it right. Umami
+ * takes an address and its User-Agent for one visitor: no version here,
+ * as each update would count its player again (the view's title says it).
+ * And the parentheses stay: a request whose agent looks like a tool's
+ * (isbot's list, "Mozilla/5.0 CyberworldEndless" too) gets a 200 and is
+ * dropped. */
+void analytics_agent(char *out, size_t n, const char *sys);
 
 /* Whether this session can send: the build, the system, and a player's
  * start (or a test's switch); the controls screen's row shows then */

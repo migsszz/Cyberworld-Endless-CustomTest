@@ -16,11 +16,12 @@ def won(seed, foes, reward, paid):
             ('expect', 'rules=plain'),
             ('until', 'phase=results', 3000),
             ('expect', 'result=won'),
+            ('expect', 'bustingby=virus'),
             ('expect', f'foes={foes}'),
             ('expect', f'down={foes}'),
             ('expect', f'reward~{reward}'),
             ('until', 'screen=map', 1200),
-            ('expect', 'lastbattle=won'),
+            ('until', 'lastbattle=won', 300),      # (a few frames after the map is up)
             ('expect', f'viruses={foes}'),         # counted as he is back on the map
             ('expect', 'battles=1'),
             ('expect', paid),
@@ -29,6 +30,6 @@ def won(seed, foes, reward, paid):
 
 
 MANY = {
-    'zenny': won(2, 2, 'zenny 200', 'zenny=200'),
-    'chip': won(1, 3, 'chip', 'zenny=0'),
+    'zenny': won(1, 3, 'zenny 200', 'zenny=200'),
+    'chip': won(2, 2, 'chip', 'zenny=0'),
 }

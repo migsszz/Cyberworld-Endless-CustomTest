@@ -3,7 +3,7 @@ type: Design
 title: "BN4's chips in a run"
 description: "Phase 4 of BN4 Red Sun in a run, designed and scoped, its pairings (unit 0), its chips in the finds (unit 7), BN5's first batch and ten-bit chip ids (unit 1) built, an id past 511 whole to 602, every BN4 folder chip given a pack entry (ids 635-1023 in the cart's save RAM) and BN4 in the online registry (unit 8): the census of BN4's 388 chip records against BN6's and BN5's registry (191 new to a run, 6 on BN6's code, the rest in 66 units of BN4's code), chip ids past 511 by ten bits for BN4's chips and BN5's alike (BN5's ShadeMan and BlizzardMan chips at 505-510, 511 held), the design (BN4's own chips found on BN4's ground, by its own records), the online rule, the build plan in units with their proofs, and the owner's calls."
 tags: [multirom, bn4, chips, design]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-28T04:29:00Z }
 sources:
   - id: bn4-rom
     resource: "Mega Man Battle Network 4: Red Sun (USA), B4WE, SHA-1 a97e96a7da03abd70f7953328e511b9fa29179f1"
@@ -308,7 +308,7 @@ the next paragraph).
 
 **Unit 8, online.** HELLO carries BN4's identity from protocol v17.
 Since [v37](../online/server-and-wire.md) the server requires one of
-the two US editions on every connection. A
+BN4's editions on every connection. A
 NetBattle's folder may hold any chip the game has a record of to id
 1023 (`online_chips.h`, both games' `arena_loadout_check`), where it
 refused every id past 511 before: a chip of BN4's whose code is not
@@ -918,8 +918,8 @@ them by its worry, not its karma). One used by MegaMan in BN6's engine
 is seen where every DarkChip's use is (`BN6_DARK_AFTER`'s hook, by the
 row's id) and the battle costs 20 max HP once. The tool's guard is
 lifted: a dark chip may be listed in `MOVED` or `ON_BN6`. The other
-eight dark-aligned records have no row: Static, Muramasa, Anubis and
-BlakWing are BN6's own chips by name (BN6's code, no price), NumberMan's
+eight dark-aligned records have no row: Static, Muramasa and Anubis are
+BN6's own chips by name (BN6's code, no price), BlakWing BN5's, NumberMan's
 and ShadeMan's DS the registry's rows of BN5's, ProtoMan's DS and
 BugCharg none. **Not taken from BN4:** a dark MegaMan himself (his
 object's +0x94, his dark sprite, what else his karma changes); a dark
@@ -936,7 +936,7 @@ moved yet; why each waits:
 
 | Chips | What they are in BN4's code | Waits on |
 | --- | --- | --- |
-| Static, Muramasa, Anubis, BlakWing | dark-aligned records of names BN6 has | nothing: a run's are BN6's own chips, one chip a name, no row |
+| Static, Muramasa, Anubis, BlakWing | dark-aligned records of names BN6 has, BlakWing's BN5 | nothing: a run's are BN6's own chips and BN5's BlakWing, one chip a name, no row |
 | DrkStage (562), Hole (527), DrkLine (528) | one object, the panel changer (the fourth kind's 0x1F), by a kind of its table: Hole a Hole panel ahead, DrkLine a row of them, DrkStage Holes on MegaMan's whole side and poison on the other | **moved** (11 November 2026): one unit of support 0x0B and 0x3B, the changer once, its kinds' table in BN6's numbers, its blink BN6's, its four sounds at 0x280-0x282 and 0x29F; `bn4_chip_hole`, `bn4_chip_drkline` and `bn4_chip_drkstage` PASS by a dark MegaMan, five mutations caught |
 | BlakWeap (602) | support 0x4B, 156 bytes: a third-kind object spawned by one call with no twin | its unit (call 7: moved with Marking and the Plus chips, not cut); its record is Marking's kind (no Library number, the blank picture), and not dark |
 | DrkCanon (695), DarkBomb (696), DrkVulcn (601), DrkSpred (594) | subfamilies of BN4's cannons (0x0B/3), bombs (0x09/2), vulcans (0x1F/4) and spreads (0x1E/3); DrkCanon's power computed (1046) | DrkVulcn, DarkBomb and DrkSpred **moved** (12 November 2026, below); DrkCanon's power is BN4's 1046 (`0x080195AE`), a routine the powers' unit can take beside the SP's and DS's (`POWER4_ROUTINES`; 12 November 2026) |
@@ -1002,6 +1002,23 @@ treats each as such:
   caller's leftover r4), its sprite state and the word that keeps it
   are allowed, its being in play and life compared (legit.json's bn4
   allowed, Full Synchro's aura; a mutation drops BN6's).
+
+**The spread shot meets a foe that floats** (28 December 2026, HUB3180's
+report: DrkVulcn did nothing to Bass). The shot flies without a hit and
+is given one where it meets something. BN4 and BN5 fly it as region 0,
+whose word has no bits. BN6 hides an object that floats (its flag 0x20,
+`BN6_OBJ_FLOATS`, from its AI's traits) from whatever is without bit
+0x80 in its word, and flies its own twin as region 0x3D, that bit alone
+(`0x080C8202`). Both copies take BN6's number (`IMMS` `0x080CF46C` in
+`tools/xchiprecipe_bn4.py`, `FEELERS` in `tools/xchiprecipe.py`). It was
+DrkVulcn, DrkSpred, HeatShot, Heat-V, HeatSide, Bubbler, Bub-V, BublSide,
+HeatSprd, BubSprd and AquaSoul's charged shot of BN4's, and InfVulc1-3 of
+BN5's. `build.py scenarios battle-chips-on-a-floater` uses the shot's
+chips on Bass. Each of the 333 moved chips was then used on a held Bass
+and, where it did nothing, on a held ProtoMan: 198 hurt Bass, 134 hurt
+neither from where MegaMan stood (what heals, guards or waits, and the
+Program Advances, which one chip's folder never forms), and DrkStage
+alone hurt ProtoMan only, as BN6's poison spares what floats.
 
 **BugCurse is moved** (12 November 2026: id 730), BN4's support
 routine 0x2A as BN6's grown support routine 0xAA: its object (the
@@ -1219,11 +1236,13 @@ bits).
 
 A BN4 virus's reward chip pays the run's chip it is (`xchips_bn4_paid`,
 unit 0, built 9 November 2026), by three rules in turn, each one chip per
-name as the registry's:
+name as the registry's. A name is compared by its number, read off the USA
+ROMs (`src/core/xchips_names.inc`), so a [Japanese cartridge](../rom/japan.md)
+pays the same:
 
 1. **By name, BN6's own, whatever the class**: BN6's folder chip of its
    name (BN4's names in BN6's codes first: its dash 0x40, plus 0x46 and
-   dot 0x4E are BN6's 0x98, 0x9E and 0xA6, `rom.c`'s `bn4_code`). 78
+   dot 0x4E are BN6's 0x98, 0x9E and 0xA6, `rom_text.c`'s `bn4_code`). 78
    chips: the 65 paid before, 3 more now that the punctuation reads
    (M-Cannon, Atk+10, Navi+20), and the 10 BN4 calls Mega where BN6's are
    standard (Muramasa, Guardian, Anubis, Atk+30, BugFix, DblPoint,

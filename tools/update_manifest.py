@@ -129,13 +129,13 @@ def pack(pictures):
     return bytes(out)
 
 # (the game's key for each file: src/update/update_install.c's, and the
-# ones the systems that update themselves later will ask for)
+# ones the systems that update themselves later will ask for; none for a
+# Mac's, which joins the release after this is written: tools/release_macs.py)
 FILES = {
     'appimage': 'cyberworld-endless-x86_64.AppImage',
     'deb': 'cyberworld-endless_amd64.deb',
     'windows-setup': 'cyberworld-endless-windows-x64-setup.exe',
     'windows-zip': 'cyberworld-endless-windows-x64.zip',
-    'macos': 'cyberworld-endless-macos.dmg',
     'android': 'cyberworld-endless.apk',
     'portmaster': 'cyberworld-endless-portmaster.zip',
     '3ds-cia': 'cyberworld-endless.cia',

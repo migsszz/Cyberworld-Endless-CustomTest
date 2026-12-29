@@ -2,7 +2,7 @@
 title: Deletion
 summary: When MegaMan is deleted the run is over: the summary and the title show how deep it got, the profile keeps its best depth and what the run opened, and the next run starts as strong as the first.
 categories: Gameplay
-sources: docs/releases/v0.27.0.md, docs/GUIDE.md, docs/game/meta/arena-door.md, docs/game/meta/overview.md, docs/game/progression/structure.md, docs/game/progression/status.md, docs/engine/emulation/layer.md, src/director/director_end.c
+sources: docs/releases/v0.27.0.md, docs/GUIDE.md, docs/game/meta/arena-door.md, docs/game/meta/overview.md, docs/game/progression/structure.md, docs/game/progression/status.md, docs/engine/emulation/layer.md, docs/game/accessibility.md, src/director/director_end.c
 redirects: Deleted, Game_over
 image: shots/summary-guardian.png
 caption: HeatManEX had 240 HP left when the run ended
@@ -13,11 +13,11 @@ infobox:
   A checkpoint: At a guardian arena's door
   Since: {{v|0.1.0}}
 ---
-**Deletion** ends a [[Run|run]]. When MegaMan's HP runs out in any battle of the run, the run is over: there is no retry and no continue from an earlier layer.
+**Deletion** ends a [[Run|run]]. When MegaMan's HP runs out in any battle of the run, the run is over: there is no retry and no continue from an earlier layer. A player who would rather have one sets **After a defeat** to Last save ([[Accessibility#In_a_run]]).
 
 ## What happens
 
-RESULT shows the guardian or virus that deleted MegaMan, its remaining HP, the layer reached and the viruses and Navis deleted. L or R switches to RECORDS for the [[Library]], best depth, unlocks and seed. A advances from RESULT to RECORDS and then to the title.
+RESULT shows the guardian or virus that deleted MegaMan, its remaining HP, the layer reached and the viruses and Navis deleted. L or R switches to RECORDS for the [[Library]], best depth, unlocks and seed. A advances from RESULT to RECORDS and then to the title. A profile's first deletion has a short scene of the [[Story|story]] before it.
 
 ![RECORDS shows the setup and seed when nothing new opened](shots/summary-records-27.png)
 
@@ -38,6 +38,10 @@ The run's chips, zenny, HPMemory, programs and Crosses are gone: MegaMan starts 
 - A battle in the [[Battle_Lab]] or a NetBattle in the [[Net_Square]] costs a run nothing.
 
 A [[Tournament|tournament]] round lost does not end it either: MegaMan is left with 1 HP and out of the tournament, as in ProtoMan's netbattle.
+
+### After a defeat, the last save
+
+With Options' **After a defeat** on Last save, GAME OVER leads back to where the run was last saved, on the same layer or at the arena's door, with full HP. What the guardian remembers of the battle stays. The week's DeepNet and a crew's dive end as ever.
 
 ## The arena's door
 
@@ -68,3 +72,4 @@ A NEW GAME over a saved run ends that run. So does deleting `savedata/run.sav` i
 - {{v|0.1.0}}: deletion ends the run.
 - {{v|0.9.0}}: the run saves at a guardian arena's door.
 - {{v|0.27.0}}: the RESULT tab shows what deleted MegaMan and how much HP it had left.
+- {{v|0.31.0}}: After a defeat, which can lead back to the last save.

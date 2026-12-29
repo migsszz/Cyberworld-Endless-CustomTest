@@ -3,7 +3,7 @@ type: Design
 title: "The Virus Den and MegaMan's partner"
 description: "The Virus Den, the BtlrCard families you can bring on a run, how a call chip works and grows, what the den remembers, and the design choices behind it."
 tags: [game, design, viruses, meta]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T14:36:52Z }
+generated: { by: codex/gpt-6.3-astra, at: 2026-12-27T01:36:31Z }
 sources:
   - id: discord
     resource: "https://discord.com/channels/1572977737558265896/1572978639568511006 (the ideas forum: Virus \"Pet\" System, Gotcha Force Style Virus Mode, Greg's idea, Operation Battle Mode) and #general, read through the owner's signed-in browser"
@@ -43,18 +43,100 @@ pairs a short message with an image. Here the same portrait connects
 two places.
 
 BN6 gives its Virus Data message in the battle results. Once the layer
-is clear, a little BtlrCard window shows the new family and the count.
-A shaft of light takes the virus off the grid and puts it on the grass
+is clear, the [Data Capsule](data-capsule.md) grows into a little window
+with the new family and the BtlrCard's count. A shaft of light takes the
+virus off the grid and puts it on the grass
 by the trees. The landing names the new habitat under the family name.
 A hop and a heart finish the arrival. The card cue, warp and landing sound come from BN6. The player
 can walk the whole time.
 
 The sequence takes 148 visible frames, about two and a half seconds.
-The map, a conversation, a battle or an earlier song find can take
-the picture back and pause the clock. Only newly set family bits queue
-a visit. The two starters, a repeat Rare and a restored card skip it.
+The map, a conversation or a battle can take the picture back. Before the
+landing it then plays again from the card once MegaMan is free. Only newly
+set family bits queue a visit. The two starters, a repeat Rare and a
+restored card skip it.
 The profile already has the family when the picture starts. A quit
 during the warp keeps the resident without replaying the animation.
+
+## Matching chips
+
+The owner's choice on 27 December 2026 gives the active partner a
+second use. A living Gunner boosts MachGun1, MachGun2 and MachGun3
+while its call chip is in the equipped folder. It works before the
+player draws or uses the call. The Den's Team panel cycles through
+the matching chips and shows the percentage for the current form.
+Moving the call to the Pack or equipping another folder loses the
+bonus. Weekly dives and competitive battles get no bonus.
+
+| Partner form | Increase to base power |
+| --- | ---: |
+| V1 | 5% |
+| V2 | 10% |
+| V3 or Rare | 15% |
+| SP or Rare2 | 20% |
+
+Each family uses its [original damaging drops](../rom/chips-code.md),
+across all six forms and all codes. A chip counts once even if several
+versions drop it. A support chip such as WindBox stays at zero.
+When the battle asks for base power, round the increase to the nearest
+point, halves up. Ordinary attack modifiers follow. The call's own
+attack and the rewards are unchanged.
+
+`virus-partner/gunner` checks the hand and the hits. At V1 a MachGun1
+takes 32 HP each hit, leaving a 180 HP RareMttr2 with 52 after four.
+With the call in the Pack it takes 30 each time and leaves 60.
+
+## Kept across runs
+
+The den belongs to the player, not to a run. The BtlrCard and its
+families, each one's forms, care, meals, feats and diary, the songs and
+the games' best scores are on the profile, which all of a player's own
+runs share. A run holds only who travels with it, under which code, and
+the HP each family has left. Raising a virus takes many visits home,
+which is why it lasts.
+
+On 23 December 2026 a 3DS player asked whether the garden is kept.
+Nothing on the way had told them. Now it is said where it matters, once
+each:
+
+- The Virus Battler hands over the card with YOURS FOR GOOD!
+- Grow's strip reads KEPT ACROSS RUNS before a chip is spent.
+- RECORDS lists "a virus partner" after the first run with the card.
+- The next run's setup opens on its Partner row, marked NEW: "Bring one
+  from your card". Somebody who has brought one on two runs already has
+  found the row and is told neither.
+
+### Closed on a weekly dive
+
+The viruses this player missed were on [the week's
+dive](../online/weekly-net.md#telling-a-dive-from-a-run), which had a
+copy of the den. A player could spend visits and chips on a virus there
+and lose it with the dive a few layers later. A partner raised at home
+came along, so a V2 owner started ahead of everyone else on the Board.
+The owner's call the same day closes both: **the den stays home on a
+weekly dive, and so does every partner.**
+
+A dive's profile starts with no card (`standard_profile`,
+`src/core/weekly.c`). Lan's HP then has no ring to the clearing and no
+HeelNavi to practise with, and the folder has no VP chip. The
+[Virus Battler](../world/level-design/virus-battler.md) lends a card of
+his own for his series. It has Mettaur and Gunner on it and takes the
+Rares deleted on that dive. `partner_card` (`src/core/partner.c`) tells
+it from the player's: `BTLR_CARD_LENT` opens no den and no partner.
+
+A dive must not look like a lost den again, so a player who has one hears
+where it is. The portal says YOUR NET AND DEN WAIT before the first dive
+with it. The Battler asks for the card, MegaMan answers "It's at home
+with our viruses!" and the Battler lends his.
+
+A dive begun before this change keeps its card, den and partner until it
+ends. Only there does Grow still read THIS DIVE ONLY.
+
+`virus-partner/kept-across-runs` wins the card and a Rare in one run,
+cares for one at home, is deleted and finds all of it in the next run.
+`weekly-dive/den-stays-home` picks a partner, dives without it and has it
+back in the next run. `weekly-dive/viruses-stay-down-there` wins a virus
+on the lent card and loses it with the dive.
 
 ## The clearing
 
@@ -254,19 +336,24 @@ The player can move on at any point in the sequence.
 has V above P in one cell, like ProtoMn's EX. The family has seven cells
 and the code keeps its own column in ChipFolder, the Pack and battle.
 A heart marks the chip in the list and the hand. Its picture stays clear.
-The card spells out Virus Pet, shows the form, call time and current HP,
-and says Resting while the partner is down. Its history lives in Diary.
+The card says the form, its power, how it reaches a foe and the HP it has
+left, or Resting while the partner is down. Its history lives in Diary.
+Team shows the same power and reach before a friend is picked, and Grow on
+its Evolve row before a form is raised, so two friends or two branches can be
+weighed first.
 
-The call uses the frontmost free panel of the caller's row for 240 battle
-frames. The first balance pass measured two Mettaur waves or one three-shot
-Gunner burst in that window.
+The call takes the frontmost free panel of the caller's row. The partner
+strikes once and goes home. [What a Virus Pet does when it is
+called](virus-partner-call.md) has the rules and each family's numbers. It
+replaced a stay of 240 frames on 24 December, in which a Swordy V3 never got
+to its first cut.
 
 ### Returning home
 
 Each family keeps its own HP for the run. At zero, MegaMan and Lan
 check on the partner after battle. The VP chip stays in its chosen
-place and sits out future draws. A healthy call timing out and one
-losing its last HP still share the battle's deletion effect.
+place and sits out future draws. Only a pet that lost its last HP goes in
+an explosion. One that has struck turns white and is gone, as it came.
 
 Returning to Lan's HP from a layer restores all travelling families
 immediately. Let the player hear the recovery without holding up the
@@ -287,8 +374,8 @@ The owner's exception to the [meta rule](core-loop.md) is one lasting
 bond. A chosen form joins the next dive at full strength in that same
 Mega slot. Older diaries start with the best recorded form. In the
 [Square](../online/arena/overview.md) the highest tier comes at full HP,
-the current one winning a tie. A shared dive uses each caller's run HP
-and form.
+the current one winning a tie. A weekly dive has [no
+partner](#closed-on-a-weekly-dive).
 
 The tension is attachment across runs against mastery on a fresh dive.
 Care makes the return home matter. A feat asks the player to time the
@@ -310,8 +397,12 @@ the two branches stay open and a long absence costs nothing.
   much you have already given and keeps preferred chips first. You can
   still send a reserved chip by hand or feed it to another family.
 - A feat needs a successful call and a win. Only deleting hits credited
-  to the partner count. The family remembers each feat, care activity
+  to the partner count. A WindBox deals no damage, so what is deleted while
+  it blows is its KO. The family remembers each feat, care activity
   and meal across runs. Playing a learned form again is free.
+- MegaMan and Lan notice a new feat after the battle's results. They say so
+  too when it was the last thing the next form waited for. In 0.29.0 Grow
+  alone told it, at home.
 
 | Form | Feat for this branch | Food | MB |
 | --- | --- | --- | --- |
@@ -322,7 +413,8 @@ the two branches stay open and a long absence costs nothing.
 | SP | As V3, land the final hit on a Guardian | 8 | 20 |
 | Rare 2 | As Rare, score two KOs in one win | 8 | 20 |
 
-Grow shows the requirements. Left and Right browse reachable forms.
+Grow shows the requirements. Left and Right browse reachable forms and stay
+on the row, so one branch reads against the other.
 Evolve spends the food shown and clears care for the next form. The
 family and the call change before the reveal starts. The owner's
 [opening sequence reference](https://www.youtube.com/watch?v=P2J0Lvs1rMM&t=15s)
@@ -342,7 +434,8 @@ the reward cue. Changing to a familiar form uses a confirmation sound.
 
 `tests/scenarios/virus_partner.py` enters through the guide, tests both
 exits, changes partners and saves on the lawn. Two wins leave Mettaur
-at V1. Care and gifts on another visit unlock its V2 reveal. Check the
+at V1, the first a feat that MegaMan and Lan talk about and the second none.
+Care and gifts on another visit unlock its V2 reveal. Check the
 Pack, CONTINUE and a fresh start. The suite also checks two different first
 arrivals, the full garden, a toy left through a Guardian fight and two
 dances. `tests/test_den.c` checks each family as the first and last
@@ -585,17 +678,18 @@ first four and chose otherwise on the fifth.
 
 Concept B worked out with the skill's mechanic lens (the problem, the
 dialectic, the budget, the telegraph, the pitfalls). Shapes, not numbers:
-the numbers come by measuring.
+the numbers come by measuring. [What a Virus Pet does when it is
+called](virus-partner-call.md) is where they went.
 
 **The call.** The partner is a chip of the player's own in the folder:
 Mega class, one copy (BN6's rule for a Navi chip), drawn like any chip and
 Reg'd by its MB. Called, it appears on the front free panel of MegaMan's
 row, aimed as a Cannon is by where he stands, does its form's own attack
 (BN6's for that virus), and leaves; how many attacks a call holds is to be
-measured. It can be hit while it is out. The dialectic is the folder's, a
-planned hand against a drawn one ([Reg memory and
-TagChips](meta/reg-memory-and-tagchips.md)): every decision it adds is one
-BN6 already teaches.
+measured (since then: one that lands). It can be hit while it is out. The
+dialectic is the folder's, a planned hand against a drawn one ([Reg memory
+and TagChips](meta/reg-memory-and-tagchips.md)): every decision it adds is
+one BN6 already teaches.
 
 **Its price.** A folder slot; one of the five Mega slots, so it takes the
 place of a power the run already gives (the guardians' Navi chips) rather
@@ -662,4 +756,5 @@ except the last.
    it until BN5's engine is looked into). Nine runs in ten carry BN5
    ([the core loop](core-loop.md), What the statistics say).
 8. **In NetBattles and online from the start** (chosen over leaving it out
-   at first).
+   at first). The week's dive went the other way on 23 December 2026:
+   [no partner there](#closed-on-a-weekly-dive).

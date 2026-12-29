@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "battle_spare.h"
+#include "battle_hurt.h"
 #include "bn6.h"
 #include "bn6_panels.h"
 #include "bytes.h"
@@ -58,6 +58,10 @@ static bool forcing, quiet;
  * near, a battle BN6 rolled held back meanwhile, and the dev's battle step
  * through BN6's roll (emu_encounter_roll_next) */
 static bool offering, crew_held, roll_next;
+/* How many of BN6's random battles are left out (emu_encounters_thin), and
+ * whether the last one was, where every other is */
+static int thin;
+static bool thinned;
 /* Whether each record is a guardian's battle, and the battle on is one
  * (emu_encounter_started): his Guardian Data gives his chip, and his
  * battle's own reward gave a second, which no folder can hold (one Mega
@@ -85,6 +89,11 @@ static HookAct rolled(HookRegs *r, void *user) {
 	 * is fought elsewhere: emu_encounter_go, emu_encounter_drop) */
 	if (quiet || offering || crew_held) {
 		crew_held |= offering && !quiet;
+		r->r[12] = BN6_ENCOUNTER_SKIP;
+		return HOOK_JUMP;
+	}
+	/* (the player's choice, Options' Accessibility: this one as if no roll had come) */
+	if (!step && thin && (thin == ENCOUNTERS_NONE || (thinned = !thinned))) {
 		r->r[12] = BN6_ENCOUNTER_SKIP;
 		return HOOK_JUMP;
 	}
@@ -117,7 +126,7 @@ void emu_encounters_install(void) {
 	emu_hook(BN6_REWARD_PICK, picking, NULL);
 	darkbn6_install();   /* (BN6's own DarkChips' uses: docs/game/meta/) */
 	lib_battle_install();   /* (a liberation's battle on BN6's loop: liberation_battle.h) */
-	battle_spare_install();   /* (ProtoMan's netbattle, never MegaMan's last: battle_spare.h) */
+	battle_hurt_install();   /* (ProtoMan's netbattle, never MegaMan's last: battle_spare.h) */
 }
 
 void emu_battle_force(const Encounter *e) {
@@ -136,6 +145,8 @@ bool emu_battle_forcing(void) { return forcing; }
 
 void emu_encounters_hold(bool hold) { quiet = hold; }
 
+void emu_encounters_thin(int how) { thin = how; }
+
 void emu_encounters_offer(bool on) { offering = on; }
 
 bool emu_encounters_offering(void) { return offering; }
@@ -151,6 +162,19 @@ void emu_encounter_go(void) {
 void emu_encounter_drop(void) { crew_held = false; }
 
 void emu_encounter_roll_next(void) { roll_next = true; }
+
+/* A battle's options: a random battle's, which MegaMan may run from unless
+ * it is held (BN6's story bosses hold him, its roaming SP Navis do not). A
+ * Navi makes it a boss's, as in BN6: its busting level then goes by a
+ * boss's times, 30, 40 and 50 seconds, not a virus battle's 5, 12 and 36,
+ * by which a guardian beaten cleanly in 20 was a 7 (docs/rom/battle.md, The
+ * busting level) */
+static uint32_t record_options(const Encounter *e) {
+	uint32_t options = e->held ? BN6_OPTIONS_RANDOM & ~BN6_OPTION_RUN : BN6_OPTIONS_RANDOM;
+	for (int i = 0; i < e->nfoes && i < MAX_FOES; ++i)
+		if (e->foes[i].kind == FOE_NAVI) options |= BN6_OPTION_BOSS;
+	return options;
+}
 
 static void set_record(const Encounter *e, int backdrop) {
 	uint8_t list[4 * (MAX_FOES + 1 + MAX_FIELD_OBJS) + 1], *p = list;
@@ -223,10 +247,7 @@ static void set_record(const Encounter *e, int backdrop) {
 	 * bn6f sub_8026F1A: where (max HP + 4) / 5 is more the escape is sure,
 	 * so 0 lets him leave at the first try) */
 	uint8_t s[16] = { (uint8_t)e->field, (uint8_t)(e->leave ? 0 : BN6_ESCAPE_WEIGHT), (uint8_t)song, 0x00, (uint8_t)bg, 0x00, (uint8_t)(e->sides ? e->sides : BN6_SIDES_PLAIN), 0x00 };
-	/* (bit 0x20 of the options lets MegaMan run, bn6f 0x08026EC8: the
-	 * story's bosses clear it, the random battles and BN6's roaming SP
-	 * Navis set it; docs/rom/) */
-	put32(s + 8, e->held ? 0x000049C2 : 0x000049E2);
+	put32(s + BN6_SETTINGS_OPTIONS, record_options(e));
 	put32(s + 12, settings + 0x20);
 	emu_write(settings, s, sizeof s);
 	record = settings;
@@ -286,6 +307,8 @@ static void lean_row(int id) {
 	if (!row) return;
 	for (uint32_t k = 0; k < 20; ++k) {
 		uint16_t v = enemy_drop(id, (int)k);
+		/* (a guardian with no row in his own game, DarkMegaMan, pays as the others do) */
+		if (boss_on && v == REWARD_NONE) hook_write16(row + 2 * k, boss_zenny());
 		if (!reward_is_chip(v)) continue;
 		int chip = (int)reward_chip_id(v), code = (int)reward_chip_code(v);
 		bool navi = chip_family(chip) == CHIP_FAMILY_NAVI || xguardian_navi_chip(chip);   /* (BN5's Navi chips by the registry: their families BN5's) */
@@ -311,12 +334,28 @@ static void lean_row(int id) {
 	}
 }
 
+/* Gregar's deletion leaves the palettes white over both pages of RESULT.
+ * Only turn around that completed fade. Kinds 4 and 0 use the same palettes
+ * and colour. Give BN6 the target and speed of its fade in at battle entry
+ * (docs/rom/game-state.md) and let it run on the core showing the result. */
+void emu_battle_reveal(void *user) {
+	(void)user;
+	if (hook_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE || hook_read8(BN6_BATTLE_PHASE) != BN6_PHASE_RESULTS ||
+		hook_read8(BN6_BATTLE_RESULT) != BN6_RESULT_WON) return;
+	if (hook_read8(BN6_SCREEN_FADE) != 1 || hook_read8(BN6_FADE_ACTIVE) ||
+		hook_read8(BN6_FADE_KIND) != BN6_FADE_TO_WHITE || hook_read16(BN6_FADE_LEVEL) != 0x100) return;
+	hook_write8(BN6_FADE_KIND, BN6_FADE_FROM_WHITE);
+	hook_write16(BN6_FADE_END, 0);
+	hook_write16(BN6_FADE_STEP, 0x10);
+	hook_write8(BN6_FADE_ACTIVE, 1);
+}
+
 /* The reward pick, as a battle ends (bn6f sub_80AA910, the rows' one
  * reader): the rows of the enemies it picks from, leaned just before. */
 static bool unpaid;   /* the battle watched pays nothing (emu_battle_unpaid) */
 
 static HookAct picking(HookRegs *r, void *user) {
-	(void)user;
+	emu_battle_reveal(user);
 	/* (a battle that pays nothing: the pick answered at its first instruction with no entry of any row, as a row's
 	 * empty entry is, so BN6's results screen has nothing to show or give) */
 	if (unpaid) {
@@ -335,31 +374,10 @@ static HookAct picking(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-/* A watched battle (the duel's): MegaMan's hits, and the HP the first
+/* A watched battle (the duel's; its hits: battle_hurt.h): the HP the first
  * enemy spawns with at most, which the spawn's hook clears once used; and
  * a guardian's HP raised, from his own to the clock's */
 static int cap, hp_from, hp_to;
-
-/* MegaMan's object: the first of the battle's objects in play on his side */
-static uint32_t megaman_object(void) {
-	for (uint32_t k = 0; k < BN6_T1_COUNT; ++k) {
-		uint32_t o = BN6_T1_OBJECTS + k * BN6_T1_SIZE;
-		if ((hook_read8(o + BN6_T1_IN_PLAY) & 1) && hook_read8(o + BN6_T1_ALLIANCE) == 0) return o;
-	}
-	return 0;
-}
-
-/* Every HP loss can trigger a rescue. Only the player's hit damage call
- * counts for ProtoMan. NaviCust drain and poison use other calls to the
- * same routine, even when they take HP on the same frame as a hit. */
-static HookAct hurt(HookRegs *r, void *user) {
-	(void)user;
-	uint32_t hp = r->r[0] ? hook_read16(r->r[5] + BN6_T1_HP) : 0;
-	if (!hp || r->r[5] != megaman_object()) return HOOK_CONTINUE;
-	r->r[0] = battle_spare_blow(r->r[0], hp);
-	if ((r->lr & ~1u) == BN6_PLAYER_HIT_RETURN) hook_post(r, EV_MEGAMAN_HIT);
-	return HOOK_CONTINUE;
-}
 
 /* An enemy's spawn, as it is given its HP and MaxHP (r2): the first
  * enemy's at most the cap; the guardian's, his own HP, raised */
@@ -378,17 +396,14 @@ static HookAct spawned(HookRegs *r, void *user) {
 }
 
 void emu_battle_watch(int hp_cap, bool spare) {
-	battle_spare_arm(spare);
-	emu_hook(BN6_SUBTRACT_HP, hurt, NULL);
+	battle_hurt_watch(spare);
 	if (hp_cap > 0) emu_hook(BN6_SPAWN_HP, spawned, NULL);
 	cap = hp_cap > 0 ? hp_cap : 0;
 }
 
 bool emu_battle_unwatch(void) {
-	emu_unhook(BN6_SUBTRACT_HP);
 	emu_unhook(BN6_SPAWN_HP);
-	bool spared = battle_spare_down();
-	battle_spare_arm(false);
+	bool spared = battle_hurt_unwatch();
 	cap = hp_from = 0;
 	unpaid = false;
 	return spared;

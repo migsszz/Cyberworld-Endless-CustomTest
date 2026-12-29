@@ -5,9 +5,9 @@
 #include "data.h"
 #include "save.h"
 
-bool partner_open(int ai) {
-	return partner_family(ai) && (profile.btlr_card & BTLR_CARD_HELD) && (profile.btlr_data >> ai & 1);
-}
+bool partner_card(void) { return (profile.btlr_card & (BTLR_CARD_HELD | BTLR_CARD_LENT)) == BTLR_CARD_HELD; }
+
+bool partner_open(int ai) { return partner_family(ai) && partner_card() && (profile.btlr_data >> ai & 1); }
 
 int partner_next(int ai, int dir, bool none) {
 	for (int i = 0; i <= PARTNER_FAMILIES; ++i) {
@@ -63,7 +63,7 @@ PartnerRecovery partner_rest(void) {
 		t->hp = (uint16_t)full;
 	}
 	/* A warp may have taken the field before the post-battle conversation. */
-	if (healed.ai && p->notice == PET_HURT) p->notice = 0;
+	if (healed.ai) p->notice &= (uint8_t)~PET_HURT;
 	return healed;
 }
 
@@ -160,9 +160,10 @@ bool partner_change(int ai, int form) {
 }
 
 /* Only a victory can earn a feat. A surviving call against a Guardian
- * gives a slow or defensive family its first way forward. */
-static void feats(int ai, const PartnerTrip *t, int finishes, int result) {
-	if (!(result & FEAT_WIN)) return;
+ * gives a slow or defensive family its first way forward. True where one
+ * is new. */
+static bool feats(int ai, const PartnerTrip *t, int finishes, int result) {
+	if (!(result & FEAT_WIN)) return false;
 	PartnerGrowth *g = &profile.growth[ai];
 	unsigned badges = g->feats;
 	int rare = g->rare;
@@ -176,10 +177,12 @@ static void feats(int ai, const PartnerTrip *t, int finishes, int result) {
 		if (t->form == PET_V3 && (result & FEAT_LAST)) badges |= 1u << PET_SP;
 		if (t->form == PET_RARE && finishes >= 2) badges |= 1u << PET_RARE2;
 	}
-	if (badges == g->feats && rare == g->rare) return;
+	bool more = badges != g->feats;
+	if (!more && rare == g->rare) return false;
 	g->feats = (uint8_t)badges;
 	g->rare = (uint8_t)rare;
 	profile_save();
+	return more;
 }
 
 static uint16_t count(int n) { return n > UINT16_MAX ? UINT16_MAX : (uint16_t)n; }
@@ -192,8 +195,10 @@ void partner_battle(int chip, int hp, int calls, int finishes, int result) {
 	t->calls = count(t->calls + calls);
 	t->finishes = count(t->finishes + finishes);
 	t->guardians = count(t->guardians + !!(result & FEAT_LAST));
+	achievement_earn(AC_PARTNER);
+	if (result & FEAT_LAST) achievement_earn(AC_FINISH);
 	int max = partner_max(p->active, t->form);
 	t->hp = (uint16_t)(hp < 0 ? 0 : hp > max ? max : hp);
-	feats(p->active, t, finishes, result);
-	if (!t->hp) p->notice = PET_HURT;
+	if (feats(p->active, t, finishes, result)) p->notice |= PET_PROUD;
+	if (!t->hp) p->notice |= PET_HURT;
 }

@@ -1,6 +1,7 @@
 package io.github.saschb2b.cyberworldendless;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.Presentation;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -8,10 +9,14 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
@@ -34,11 +39,14 @@ import java.util.List;
  * AYN Thor's lower screen), as the 3DS's bottom screen shows it. The game
  * draws it every fifth frame (second_android.c) into pixels this copies
  * into a Bitmap; a Presentation on that display shows it at a whole scale,
- * black round it. The Presentation never takes focus: the game's keys,
- * Back and touch controls stay on the game's screen. A finger let go on
- * the picture is handed to the game at its pixel, as the 3DS's bottom
- * screen's stylus is (the Net Square's palette, issue #178); elsewhere
- * the game has no use for one.
+ * black round it, LCD 3x's stripes over it where Options says so, or
+ * SecondActivity's window where the game is the one on the other display.
+ * Neither takes focus: the game's keys,
+ * Back and touch controls stay on the game's screen. A finger on the
+ * picture is handed to the game at its pixel, and a tap as it is let go,
+ * as the 3DS's bottom screen's stylus is (the Net Square's palette, issue
+ * #178, the chip window, custom_touch.c, and the folders, folder_touch.c);
+ * elsewhere the game has no use for one.
  */
 final class SecondScreen {
     private static final String TAG = RomLook.TAG;
@@ -49,11 +57,16 @@ final class SecondScreen {
     /* the game's pixels, the first w * h * 4 bytes each picture's */
     private final ByteBuffer pixels = nativePixels();
     private Panel panel;        // shown, null none
+    private SecondActivity own; // ... or the window on Android's own display
+    private boolean asked;      // ... asked for, on its way
+    private boolean put;        // ... and put away by the player since the game came up
     private Picture view;       // its picture's view
     private boolean started, slept;
     private Bitmap picture;     // the game's last, kept across panels
+    private boolean lcd3x;      // ... with LCD 3x over it (Options' 2nd screen filter)
     private boolean dark = true;
     private volatile int nextW, nextH;   // the picture the game handed, taken on the main thread
+    private volatile boolean nextLcd3x;
 
     private SecondScreen(Activity activity) {
         this.activity = activity;
@@ -62,10 +75,16 @@ final class SecondScreen {
         activity.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
     }
 
+    /* the game's, for SecondActivity, which Android makes: main thread */
+    private static SecondScreen now;
+
+    static SecondScreen now() { return now; }
+
     /** The second screen, or null where it cannot be: it is never worth the game. */
     static SecondScreen open(Activity activity) {
         try {
-            return new SecondScreen(activity);
+            now = new SecondScreen(activity);
+            return now;
         } catch (Throwable e) {
             Log.w(TAG, "second screen: none, " + e);
             return null;
@@ -76,6 +95,7 @@ final class SecondScreen {
     void start() {
         if (started) return;
         started = true;
+        put = false;
         try {
             displays.registerDisplayListener(listener, main);
             pick();
@@ -102,6 +122,7 @@ final class SecondScreen {
 
     void close() {
         stop();
+        if (now == this) now = null;
         try {
             activity.unregisterReceiver(screenOff);
         } catch (RuntimeException ignored) {
@@ -117,17 +138,21 @@ final class SecondScreen {
                 int on = panel.getDisplay().getDisplayId();
                 for (Display d : all) if (d.getDisplayId() == on) return;
             }
+            boolean across = all.isEmpty() && ownFree();
+            if (across && (own != null || asked)) return;
             hide();
             for (Display d : all) if (show(d)) return;
+            if (across && !put) ask();
         } catch (RuntimeException e) {
             Log.w(TAG, "second screen: " + e);
         }
     }
 
     /** A picture of w x h in the pixels, from the game's thread (GameActivity.secondFrame). */
-    void frame(int w, int h) {
+    void frame(int w, int h, boolean lcd3x) {
         nextW = w;
         nextH = h;
+        nextLcd3x = lcd3x;
         main.post(take);
     }
 
@@ -159,9 +184,73 @@ final class SecondScreen {
     }
 
     @SuppressWarnings("deprecation")
+    private Display gameOn() {
+        return Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+    }
+
     private int gameDisplay() {
-        Display d = Build.VERSION.SDK_INT >= 30 ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+        Display d = gameOn();
         return d != null ? d.getDisplayId() : Display.DEFAULT_DISPLAY;
+    }
+
+    /* Whether Android's own display is beside the game's: the game on
+     * another, no monitor on a cable (the phone under it is the player's),
+     * and an Android that runs an activity on each (10 on; before, the one
+     * would stop the other). */
+    private boolean ownFree() {
+        Display phone = displays.getDisplay(Display.DEFAULT_DISPLAY), game = gameOn();
+        return Build.VERSION.SDK_INT >= 29 && phone != null && lit(phone) && game != null
+                && game.getDisplayId() != Display.DEFAULT_DISPLAY && !cabled(game);
+    }
+
+    private void ask() {
+        asked = true;
+        activity.startActivity(new Intent(activity, SecondActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
+                ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+    }
+
+    /** SecondActivity made: whether it is still wanted; then its picture. */
+    boolean arrived(SecondActivity a) {
+        boolean wanted = started && asked && !activity.isFinishing();
+        asked = false;
+        if (!wanted) return false;
+        own = a;
+        view = new Picture(a);
+        a.setContentView(view);
+        Log.i(TAG, "second screen: the map on Android's own display");
+        return true;
+    }
+
+    /** SecondActivity gone from sight. By the player, unless hide() closed
+     *  it: it stays away until the game comes up again. */
+    void left(SecondActivity a) {
+        if (own != a) return;
+        Log.i(TAG, "second screen: put away");
+        put = true;
+        hide();
+    }
+
+    /** SecondActivity up: the display last opened on is where Android sends
+     *  the gamepad's keys, and that window takes none. So the game is
+     *  started again on its own display, which for the one there is brings
+     *  it to the front (a task's own moveToFront also raised the home
+     *  screen, over the picture: Android 13). */
+    void toFront(SecondActivity a) {
+        if (own != a || !started) return;
+        try {
+            activity.startActivity(new Intent(activity, activity.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
+                    ActivityOptions.makeBasic().setLaunchDisplayId(gameDisplay()).toBundle());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "second screen: the game not brought to the front, " + e);
+        }
+    }
+
+    /** A window that takes no keys (a focused one took the gamepad's from
+     *  the game, and Back, a gamepad's B too, closed it: tmc-android, on the
+     *  Thor) and keeps its display on. */
+    static void passive(Window w) {
+        w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private static boolean lit(Display d) {
@@ -197,9 +286,13 @@ final class SecondScreen {
 
     private void hide() {
         Panel p = panel;
+        SecondActivity a = own;
         panel = null;   // (first: the dismissal's listener then knows it for ours)
+        own = null;
+        asked = false;
         view = null;
         nativeDisplay(0, 0);
+        if (a != null) a.finish();
         if (p == null) return;
         Log.i(TAG, "second screen: off");
         try {
@@ -244,6 +337,7 @@ final class SecondScreen {
                     picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                 pixels.rewind();
                 picture.copyPixelsFromBuffer(pixels);
+                lcd3x = nextLcd3x;
                 dark = false;
                 if (view != null) view.invalidate();
             } catch (RuntimeException e) {
@@ -259,11 +353,9 @@ final class SecondScreen {
         if (view != null) view.invalidate();
     };
 
-    /* The map's window on its display: never focused (a focused one took
-     * the gamepad's keys from the game, and Back, a gamepad's B too,
-     * cancelled it: tmc-android, on the Thor), never cancelled, with the
-     * system's bars hidden on it (the Thor's lower screen keeps a band for
-     * its navigation bar otherwise). */
+    /* The map's window on its display: never focused (passive), never
+     * cancelled, with the system's bars hidden on it (the Thor's lower
+     * screen keeps a band for its navigation bar otherwise). */
     private final class Panel extends Presentation {
         Panel(Display d) {
             super(activity, d);
@@ -276,9 +368,8 @@ final class SecondScreen {
             super.onCreate(state);
             Window w = getWindow();
             if (w != null) {
-                w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                hideBars(w.getDecorView());
+                passive(w);
+                WholeScreen.take(w);
             }
             Picture v = new Picture(getContext());
             view = v;
@@ -286,19 +377,13 @@ final class SecondScreen {
         }
     }
 
-    @SuppressWarnings("deprecation")
-    private static void hideBars(View decor) {
-        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-    }
-
     /* The picture at the largest whole scale the view takes, its pixels
      * sharp, in the middle; shrunk smoothly into a view smaller than it.
      * Its size is the game's to draw at (nativeDisplay). */
     private final class Picture extends View {
-        private final Paint sharp = new Paint(), soft = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Paint sharp = new Paint(), soft = new Paint(Paint.FILTER_BITMAP_FLAG), stripes = new Paint();
         private final Rect to = new Rect();
+        private int striped;   // the scale the stripes are made for, 0 none yet
 
         Picture(Context c) {
             super(c);
@@ -322,18 +407,41 @@ final class SecondScreen {
             int w = Math.round(bw * s), h = Math.round(bh * s), x = (vw - w) / 2, y = (vh - h) / 2;
             to.set(x, y, x + w, y + h);
             c.drawBitmap(b, null, to, k >= 1 ? sharp : soft);
+            if (!lcd3x || k < 2 || !stripes(k)) return;
+            c.save();
+            c.translate(x, y);
+            c.drawRect(0, 0, w, h, stripes);
+            c.restore();
         }
 
-        /* a finger let go on the picture: its pixel in the game's picture, by onDraw's placement */
+        /* LCD 3x: a pixel of the picture's `k` x `k` of the display's, each the shader's factors
+         * (lcd_grid.h), side by side and multiplied over the picture */
+        private boolean stripes(int k) {
+            if (striped == k) return true;
+            int[] cell = nativeLcd3x(k);
+            if (cell == null) return false;
+            stripes.setShader(new BitmapShader(Bitmap.createBitmap(cell, k, k, Bitmap.Config.ARGB_8888), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+            stripes.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+            stripes.setFilterBitmap(false);
+            stripes.setAntiAlias(false);
+            striped = k;
+            return true;
+        }
+
+        /* the finger's pixel in the game's picture, by onDraw's placement, while it is down; a tap
+         * where it is let go, handed over before it is lifted (second_android.c reads them so) */
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
-            performClick();
+            int act = e.getActionMasked();
+            boolean up = act == MotionEvent.ACTION_UP;
+            if (up) performClick();
             Bitmap b = picture;
-            if (b == null || dark || to.width() <= 0 || to.height() <= 0) return true;
-            int x = (int) ((e.getX() - to.left) * b.getWidth() / to.width());
-            int y = (int) ((e.getY() - to.top) * b.getHeight() / to.height());
-            if (x >= 0 && y >= 0 && x < b.getWidth() && y < b.getHeight()) nativeTap(x, y);
+            boolean on = b != null && !dark && to.contains((int) e.getX(), (int) e.getY());
+            int x = on ? (int) (e.getX() - to.left) * b.getWidth() / to.width() : -1;
+            int y = on ? (int) (e.getY() - to.top) * b.getHeight() / to.height() : -1;
+            if (up && on) nativeTap(x, y);
+            if (up || act == MotionEvent.ACTION_CANCEL) nativeFinger(-1, -1);
+            else nativeFinger(x, y);
             return true;
         }
 
@@ -344,7 +452,9 @@ final class SecondScreen {
     }
 
     private static native ByteBuffer nativePixels();
+    private static native int[] nativeLcd3x(int k);
     private static native void nativeDisplay(int w, int h);
     private static native void nativeCopied();
     private static native void nativeTap(int x, int y);
+    private static native void nativeFinger(int x, int y);
 }

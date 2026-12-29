@@ -3,7 +3,7 @@ type: Tool
 title: "The Net Square: two games at once"
 description: "Testing the Net Square on a local server: `python3 build.py server-run`, a data folder's `network.ini` or `--dev online=URL`, two `tools/play.py` games, dev steps (`emote`, `trade`, `reconnect`, `look`) and `tools/link_relay.py` for dropped links."
 tags: [devtools]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 ---
 
 # The Net Square: two games at once
@@ -32,7 +32,8 @@ as the strip does, aimed at the MegaMan faced where it can be (issue #176;
 `.build/`'s harness of three to five games on a local server, as
 `tools/trailer_online.py` runs them, played every emote, a wave and its
 answer, the cap, the burst, the quiet and a group's cheer with it), and
-`stap X Y` taps the second screen at its pixel (X, Y), in the picture
+`stap X Y` taps the second screen at its pixel (X, Y) (`sfinger X Y N`
+holds a finger there), in the picture
 `--second-shot` draws (the 3DS's 320 x 240, or `--second-size`'s): the
 Square's palette (issue #178; `.build/strip/harness.py` ran a strip,
 a palette at an Android display's size and a phone's touch flow in one
@@ -42,7 +43,7 @@ it from `--scene home --run-depth 7`: `place 16 72 3` puts MegaMan on the
 gate, LEFT and A answer Yes; the log names the Square's area and arrival
 ("online: square area 0, arrival at X,Y") and every visit's end and
 trade. A visit plays at the clock's pace even headless, so the two meet.
-All games in a visit need the three US ROMs in `--rom-dir`. Server
+All games in a visit need their three ROMs in `--rom-dir`. Server
 tests exercise missing or mismatched identities before a visit starts.
 Never point a test at the official server.
 
@@ -54,7 +55,10 @@ those that meet a want (online_board.h's numbers, 1 a Fire chip), and
 `trade deal 20 5 411 12` shows the chip trade of FireBrn1 F for MrkCan1
 M, `trade swap` then swapping its cards as a done trade does. The other
 player is "Beta"; nothing is sent, and what is chosen is printed
-("trade preview: picked 411 12"):
+("trade preview: picked 411 12"). `trade powers` holds
+[the power each chip's card shows](../multirom/chips-code.md#a-chips-power-on-a-card)
+against BN6's own routine, run in the game for every chip id
+(`src/dev/power_check.c`), and prints each that differs:
 
 ```bash
 CHIPS="250:,0:chip 1 A 1,0:chip 20 F 1,0:chip 411 M 1,0:chip 413 E 1"
@@ -69,7 +73,16 @@ A dropped link ([A dropped link](../online/square/dropped-link.md)) is tried wit
 "cut 5" | nc 127.0.0.1 8932`): `cut N` holds every byte both ways for N
 seconds (a stall: the sockets survive), `close N` closes every link and
 refuses new ones for N seconds (a drop: the server sees it at once),
-`status` says what is in force. A second game straight to the server, run
+`status` says what is in force. A NetBattle's datagrams go by the relay
+too, lost while a cut lasts. It also stands in for a distance and a bad
+network ([Late keys](../online/arena/late-keys.md)): `--way 58` holds
+everything 58 ms each way (US East to the official server), `--noise 2`
+some ms more, each message its own, `--every 5 --block 40` lets nothing
+pass for some 40 ms every five seconds as a Wi-Fi does, `--loss 0.3`
+loses that many packets in a hundred (what follows one on the WebSocket
+waits until it is sent again), `--no-udp` lets no datagram through, and
+`--seed N` makes the same network again. Two games to fight each other
+take a relay each. A second game straight to the server, run
 with `CYBERWORLD_ONLINE_TRACE=FILE`, writes the peers it sees every sixth
 frame, which says whether it ever lost sight of the first. Its wait is
 drawn over any screen, for a capture, by the dev step `reconnect N` (as

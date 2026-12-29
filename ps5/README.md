@@ -13,17 +13,17 @@ installs PS4 packages can take the PS4 build's PKG instead, ps4/README.md.)
 - From Prospero Store once it lists the game, or by hand: unzip
   `cyberworld-endless-ps5.zip` and copy its `CWEN00001/` folder into
   `/data/homebrew/` (over FTP); ShadowMountPlus registers it.
-- The ROM, Mega Man Battle Network 6: Cybeast Gregar (USA), goes in
-  `/data/cyberworld-endless/rom/`, or stays on a USB drive:
-  `/mnt/usb0/roms/gba`, `/mnt/usb0/gba` or the drive's top. Any file name
-  works. You also need BN5 Double Team DS (USA) and BN4 Red Sun or Blue
-  Moon (USA). Put them beside it or in any of
-  those folders.
+- The three ROMs, Mega Man Battle Network 6: Cybeast Gregar, Battle
+  Network 5: Double Team DS and Battle Network 4: Red Sun or Blue Moon, each
+  the USA or the Japanese version, go in `/data/cyberworld-endless/rom/`, or
+  stay on a USB drive: `/mnt/usb0/roms/gba`, `/mnt/usb0/roms/nds`,
+  `/mnt/usb0/gba`, `/mnt/usb0/nds` or the drive's top. Any file name works.
 - Saves, `settings.ini`, `keys.ini` and `log.txt` are in
   `/data/cyberworld-endless/`, outside the app's folder, so an update
   keeps them; the PS4 build keeps its own there too.
 - Cross is the GBA's A, Circle its B, the touchpad's press SELECT (BN6's
-  map; Create is the PS5's own); Options' Controls moves the rest.
+  map; Create is the PS5's own). Triangle opens the Data Capsule. Options'
+  Controls moves the rest.
 - Online is as on every system, and the anonymous statistics are asked
   for as elsewhere.
 - At each start the game looks on GitHub for a newer version (Options'
@@ -119,11 +119,21 @@ What differs from the other builds:
 - **The picture.** PacBrew's SDL draws the PS5's screen in software: its
   renderer draws into a 1920x1080 surface in ABGR order, which each
   present turns into the video buffer's tiles and then waits for the
-  refresh. The canvas is ARGB, and SDL stretches across two orders pixel
-  by pixel (some 20 ms a frame at 6x), so up to 0.27.0 a frame missed its
-  refresh and the PS5 showed 30 frames a second, the game still at the
-  GBA's pace. The canvas is copied into the window's order at its own size
-  first, and that copy stretched (2 ms; `src/core/platform_window.c`).
+  refresh. That renderer is quick at a plain copy alone. A step that turns
+  the pixels' order (the canvas is ARGB), multiplies (LCD 3x, twice),
+  blends (Depth lighting's world under the canvas) or smooths (Scale's
+  Fill and Stretch) goes pixel by pixel, 6 to 20 ms of a desktop's core at
+  1080p. The game plays two frames at most for each one shown, so what
+  takes longer than two refreshes slows the game itself. The first of the
+  steps left 30 frames a second up to 0.27.0, and Smooth motion, with two
+  of them a frame, half the game's speed; LCD 3x and Depth lighting slowed
+  it up to 0.29.2. So SDL draws the canvas at its own size alone, into a
+  copy in the window's order
+  (`src/core/platform_window.c`), and the game's own loops paint the
+  window from that (`src/core/platform_paint.c`): 0.3 ms of the same core
+  as the picture comes, 0.8 with LCD 3x, 3 with Fill, Depth lighting and
+  LCD 3x at once. The picture is SDL's own, but for Fill's rounding (a
+  shade or two of 255).
 - **The launch and the end** (`src/core/main.c`, `start_ps4.c`): the
   system passes the app its title ID as an argument, which the game
   passes over; and an app may not return from `main` or call `exit` (its
@@ -165,8 +175,9 @@ the app as Prospero Store installed it): started from the home screen,
 `log.txt` over FTP with the "ps5:" line, the 1080p display, BN6's and
 BN5's ROMs found in `/data/cyberworld-endless/rom/`, the audio and the
 title's music; the system's quit ends it without a crash. Still to check
-by hand: NEW GAME to the first layer at full speed, Cross as A, a 4K
-screen, online (the Net Square, a trade, a NetBattle), the statistics'
+by hand: NEW GAME to the first layer at full speed, each line of
+Options' Display at 60 frames a second (`frame_log = on` in
+`settings.ini`), Cross as A, a 4K screen, online (the Net Square, a trade, a NetBattle), the statistics'
 question, and an update over an earlier folder with the saves kept.
 
 When it does not start, the console says why in its kernel log, not on

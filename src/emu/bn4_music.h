@@ -28,6 +28,9 @@
 #define BN4_BATTLE_LOST       0x08007252u /* ... its step 3, a battle lost (its count of losses kept): for the modes from 0x46 */
 #define BN4_SONG_DEFEAT       0x19        /* ... this */
 #define BN4_SONG_TUTORIAL     0x21        /* the story battles 0-2 and 7's (BN4_STORY_BATTLES; modes 0x40-0x43, Mettaurs) */
+/* The four tile streams following four palettes (docs/rom/bn4.md).
+ * Search up to one page either side for other editions. */
+#define BN4_JACK_TILES        0x6A04BCu
 #define BN4_MODE_JACK_IN      0x0C        /* the main mode of a jack-in's tunnel (its step in 0x0200A140): its first step (0x080298E0) */
 #define BN4_SONG_JACK_IN      0x0E        /* ... plays this */
 #define BN4_MODE_TITLE        0x00        /* the title's main mode (0x14 goes back to it); its start (0x08025424) begins song 0x00 by */
@@ -41,6 +44,10 @@
 #define BN4_SONG_NAVICUST     0x1D
 #define BN4_FREE_BRACKET_WON  0x08045320u /* the Free Tournament's bracket, MegaMan its winner (its message 0x10): plays BN4_SONG_CHAMPION, */
 #define BN4_SONG_CHAMPION     0x1F        /* ... which the tournaments' stages (maps 0x02:3, 0x03:3, 0x04:4) start in their scenes too */
+
+/* Two of BN4_MAP_MUSIC's songs, as docs/game/pet.md, The Jukebox, places them */
+#define BN4_SONG_INDOORS      0x03        /* group 0x00's houses */
+#define BN4_SONG_ELECTOWN     0x04        /* group 0x01, the street of shops */
 
 /* A warp, as a script's 0x48 asks it (the research's way to each map group in romlab: docs/rom/bn4.md) */
 #define BN4_WARP_SET          0x08005664u /* r0 a list of warps, 16 bytes each (group, map, 0, its fade; x, y, z as words), r1 the one */

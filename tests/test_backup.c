@@ -199,6 +199,8 @@ static void test_weekly_slot(void) {
 	if (!b) return;
 	CHECK(info.files == 7 && info.runs == 12 && info.run_depth == 4, "weekly: %d files, the normal run's summary (runs %d, layer %d)",
 		info.files, info.runs, info.run_depth);
+	CHECK(info.dive_depth == 6 && info.checkpoints == 1, "weekly: the unfinished dive's layer beside it, no run of the player's own (%d, %d)",
+		info.dive_depth, info.checkpoints);
 	CHECK(backup_unpack(to, b, n), "weekly: unpacked into a fresh folder");
 	for (size_t i = 0; i < sizeof names / sizeof *names; ++i) {
 		snprintf(path, sizeof path, "%s/savedata/%s", from, names[i]);
@@ -251,7 +253,7 @@ static void test_personal_runs(void) {
 	size_t n = 0;
 	uint8_t *b = backup_pack(dir, 1700000000u, &n);
 	BackupInfo info;
-	CHECK(b && backup_info(b, n, &info) && info.files == 63 && info.played_at == 1600000003u && info.checkpoints == 3 && info.run_slot == 1 &&
+	CHECK(b && backup_info(b, n, &info) && info.files == 65 && info.played_at == 1600000003u && info.checkpoints == 3 && info.run_slot == 1 &&
 		info.run_depth == 82 && !memcmp(info.depths, depths, sizeof info.depths) && backup_check(&info, false) == BACKUP_NEEDS_BN5,
 		"three runs and a dive: all carried, deepest shown, shorter run's ROM required");
 	free(b);

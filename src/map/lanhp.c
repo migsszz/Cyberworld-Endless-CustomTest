@@ -8,6 +8,7 @@
 
 #include "area_src.h"
 #include "bn6.h"
+#include "bn6_expression.h"
 #include "emu.h"
 #include "flags.h"
 #include "gamecall.h"
@@ -30,16 +31,18 @@
 static const int portal_entry[LANHP_PORTALS] = { 2, 5, 4, 3, 6 };
 
 /* The courier at the bulletin board, with BN6's burst for news. */
+#define OFF_THE_MAP (-2000)  /* where no camera sees whoever waits there */
 #define COURIER_FACE 3     /* +y: towards the room, from the board */
 #define COURIER_SPRITE 60
 #define MARK_SPRITE 0x07
 #define MARK_Z 46
-#define COURIER_TEXT 1280  /* the bytes his words may take (a request's chip asked for, seven held and the keys: 780, issue #841; with the Chip Trader's pick among them, issue 842) */
+#define COURIER_TEXT 2048  /* the bytes his words may take (a request's chip asked for, seven held and the keys: 780, issue #841; with the Chip Trader's pick among them, issue 842). The rooms
+                            * here have as much again and more to spare for a Japanese BN6, whose small letters take two bytes (rom_text.h) */
 
 /* The Net Square's gate (docs/world/home/square-gate.md; docs/online/): BN6's
  * great white teleporter (sprite list 7's 0x06: its core lit in animation
  * 0, dark in 2) on the free floor at the middle crossing, the way out
- * to other players; its keeper, a Mr.Prog (list 6's 61) beside it, facing
+ * to other players; its keeper, a Mr.Prog (list 6's 60) beside it, facing
  * the room, his words an archive of their own, which the director writes */
 #define GATE_SPRITE 0x06
 #define GATE_LIT 0
@@ -47,8 +50,8 @@ static const int portal_entry[LANHP_PORTALS] = { 2, 5, 4, 3, 6 };
 #define GATE_FLICKER 8     /* frames lit and dark while a call is under way */
 #define GATE_REACH 14      /* MegaMan on its core: within this of its middle */
 #define KEEPER_FACE 7      /* -y: towards the room */
-#define KEEPER_SPRITE 61
-#define KEEPER_TEXT 1536
+#define KEEPER_SPRITE 60
+#define KEEPER_TEXT 2304
 
 /* The Battle Lab (docs/game/battle-lab.md, Where it lives): the lab's
  * station. Its keeper, a Navi of Dad's lab (BN6's teal
@@ -59,18 +62,18 @@ static const int portal_entry[LANHP_PORTALS] = { 2, 5, 4, 3, 6 };
  * the gauge. Each talks as the keeper does, whose words are an archive of
  * their own, which the director writes */
 #define LAB_FACE 3         /* +y: towards the room and whoever walks up to him */
-#define LAB_SPRITE 0x41    /* list 6's teal Navi, by BN6's own variation of her sprite (npc_variation): no one else in a run has this look */
+#define LAB_SPRITE 0x41    /* list 6's teal Navi: no one else in a run has this look */
 #define LAB_CAPSULE 61
 #define LAB_MONITOR 149
-#define LAB_TEXT 768
+#define LAB_TEXT 1152
 
 /* The sparring HeelNavi (docs/world/level-design/virus-battler.md, Practice
  * at home; issue #921): BN6's own BtlrCard seller's look (list 6's 0x43,
- * a HeelNavi), on the practice floor; there while the profile holds the card,
- * his words an archive of their own, which the director writes */
+ * a HeelNavi), on the practice floor; there while the player has a card of
+ * their own, his words an archive of their own, which the director writes */
 #define SPAR_FACE 3        /* +y: towards the room */
 #define SPAR_SPRITE 0x43
-#define SPAR_TEXT 1024
+#define SPAR_TEXT 1536
 
 /* The chip archive's Mr.Prog (docs/game/meta/archive.md, issue #918): a
  * Mr.Prog of Dad's lab, at the archive;
@@ -78,7 +81,7 @@ static const int portal_entry[LANHP_PORTALS] = { 2, 5, 4, 3, 6 };
  * own, which the director writes */
 #define ARCHIVE_FACE 5     /* -x: face the visitor on the gold landing */
 #define ARCHIVE_SPRITE 60
-#define ARCHIVE_TEXT 1280
+#define ARCHIVE_TEXT 1920
 
 /* On the original HP the pink trigger missed MegaMan at (194, 0)
  * and at (176, 0) on its left rim. Measure the 62 by 42 ring at his
@@ -102,6 +105,7 @@ static struct {
 	uint32_t spar_text;                   /* the sparring HeelNavi's */
 	uint32_t archive_text;                /* the chip archive's Mr.Prog's */
 	uint32_t gate_anim;                   /* the gate's animation byte, 0 none */
+	uint32_t guest_anim;                  /* the other MegaMan's */
 } H;
 
 static bool read_spots(void) {
@@ -166,6 +170,18 @@ static void courier(NpcList *npcs) {
 	}
 }
 
+/* the other MegaMan into `npcs`, the first of them: his object is the
+ * game's first, and what the room has no space for with him is a bench */
+static void guest(NpcList *npcs) {
+	if (!npc_need_sprite(npcs, 6, BN6_OW_MEGAMAN)) return;
+	uint32_t at = npc_live(6, BN6_OW_MEGAMAN, OFF_THE_MAP, OFF_THE_MAP, 0, 0, &H.guest_anim);
+	npcs->script[npcs->n++] = at;
+}
+
+void lanhp_guest(int x, int y, int anim) {
+	if (H.guest_anim) npc_set_down(0, H.guest_anim, x, y, 0, anim);
+}
+
 /* the gate and its keeper into `npcs`, his words' room cleared */
 static void gate(NpcList *npcs) {
 	static const uint8_t empty[KEEPER_TEXT] = { 2, 0, 0xE6 };
@@ -189,7 +205,6 @@ static void lab(NpcList *npcs, bool open) {
 		npc_talker(7, LAB_MONITOR, HP_SCOPE_X, HP_SCOPE_Y, HP_RISE, 0, H.lab_text, 0, LANHP_LAB_GONE_FLAG, false),
 	};
 	part[2] = npc_talker(6, LAB_SPRITE, HP_LAB_X, HP_LAB_Y, HP_RISE, LAB_FACE, H.lab_text, 0, LANHP_LAB_GONE_FLAG, false);
-	npc_variation(part[2]);
 	for (int i = 0; i < 3; ++i)
 		if (part[i]) npcs->script[npcs->n++] = part[i];
 }
@@ -242,7 +257,8 @@ int lanhp_cafe_number(void) { return current.cafe ? cafe_slot : -1; }
 
 int lanhp_wash_number(void) { return current.cafe ? wash_slot : -1; }
 
-/* Still recognise a saved visit when the preview has been turned off. */
+/* Still recognise a saved visit where there is no cafe to go back to (the
+ * friends' own file gone from beside the run's). */
 bool lanhp_wash_save(int number) { return number == wash_slot; }
 
 void lanhp_cafe_link(uint32_t back) {
@@ -305,6 +321,8 @@ bool lanhp_install(const HpVisit *visit, int layer_group, int layer_number) {
 	if (!read_spots() || !garden_install(visit)) return false;
 	NpcList npcs = { 0 };
 	mapslot_hp(true);
+	H.guest_anim = 0;
+	if (visit->guest) guest(&npcs);
 	courier(&npcs);
 	gate(&npcs);
 	lab(&npcs, visit->lab);
@@ -363,8 +381,20 @@ void lanhp_arrival(int *x, int *y) {
 	*y = H.arrive_y;
 }
 
+/* The rooms were given their slots beside the first way's layer. Another
+ * way's, or a trip back's, is made as MegaMan leaves and can take one of
+ * them over: the map is the layer's then, and no room of home's until
+ * the next visit (issue #1439). */
+static void slot_taken(int group, int number) {
+	if (group != LANHP_GROUP) return;
+	if (den_slot == number) den_slot = -1;
+	if (cafe_slot == number) cafe_slot = -1;
+	if (wash_slot == number) wash_slot = -1;
+}
+
 void lanhp_portal(int k, int group, int number, int x, int y, int facing) {
 	if (k < 0 || k >= LANHP_PORTALS) return;
+	slot_taken(group, number);
 	mapslot_warp(H.warps, portal_entry[k], group, number, x, y, facing);
 }
 

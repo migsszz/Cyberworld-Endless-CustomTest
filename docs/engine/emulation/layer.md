@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "A layer"
 description: "How a layer is built into the game (`net_gen.c`, `netmap.c`, `layer_objs.c`, `mapslot.c`), its exit pad's warp, what `director.c` watches, checkpoints and CONTINUE, the engine's event flags and `talk.c`'s conversations."
 tags: [engine, emulation]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T14:52:27Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T22:45:00Z }
 ---
 
 # A layer
@@ -19,22 +19,82 @@ generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T14:52:27Z }
 4. `gamecall.c` warps MegaMan in with the game's own warp routine.
 
 The exit pad is the game's own warp pad: trigger cells that take warp 1 of
-the map's warp list. When MegaMan steps on it, the game starts its jack-out;
-the director builds the next layer meanwhile and points warp 1 at its start,
-so the game jacks him in there. A guardian keeps the pad hidden and shut
+the map's warp list. When MegaMan steps on it, the game starts its jack-out,
+and the director makes the next layer once that has the screen black and
+points warp 1 at its start, so the game jacks him in there ([Leaving a
+layer](#leaving-a-layer)). A guardian keeps the pad hidden and shut
 (flag `0x16F1`) until its Guardian Data is taken ([Guardians and super bosses](../../game/bosses/overview.md)). A Yes to the Undernet or the Secret Area
-starts the same departure (`0x080059B5`) to a side layer built at once.
+starts the same departure (`0x080059B5`) to a side layer.
 On an act's last layer the pad leads home instead ([Home](../../world/home/overview.md),
-`director_home.c`): the next layer is built as ever, Lan's HP is
+`director_home.c`): the next layer is made as ever, Lan's HP is
 installed (`lanhp.c`) with that layer behind its first portal, and warp 1
 points at its arrival, BN6's blue pad, where Lan's PC's jack-in lands. In
 Lan's HP the director holds the open links' story flags every frame (BN6's
-link markers lock the others), and a portal's warp, seen pending as it
-starts, builds its way's layer where another's was built and points the
-portal's own warp entry at it before the game reads it. The run's town
+link markers lock the others), and where the way out forks, the way taken
+has its layer made, and the pink pad's warp entry pointed at it, under that
+warp's black. The run's town
 stays installed, its jack-in to Lan's HP's arrival, and GameState's saved
 real-world place at its port, so BN6's own jack-out from Lan's HP (R, or
 the blue pad's warp) sets Lan down there.
+
+## Leaving a layer
+
+`director_leave.c` follows every way on: the exit pad, a side layer's way
+in, the ways out of Lan's HP. A layer takes a computer 50 to 150 ms to
+make, most of it the tiles' choice, and the first of an area 100 to 400
+more, whose original maps are read for it. A handheld takes many times that
+(a run's first about 20 seconds on the New 3DS, [The PSP and the DS,
+measured](psp-and-ds.md)). It was made as MegaMan stepped on the pad, the
+map still on the screen: the picture stood, the music with it, and only
+then did he jack out. That was the largest part of a player's "it lags a
+tiny bit exploring", who had put it down to the layout being generated, and
+was right ([The loop's pacing](../frame-pacing.md), The three causes).
+
+BN6 has the place for it. A pad's departure ends in a sub-mode of its own
+(`BN6_SUB_WARP`, bn6f `sub_800536E`) that waits for the fade, then for a
+count of frames (`BN6_WARP_WAIT`, none by a pad), and only then reads where
+the warp leads. The director sees the fade done, holds the count up for the
+two frames the black takes to reach the screen (three with [Smooth
+motion](../../GUIDE.md#screen), which mixes in the frame before), makes the
+layer there, points warp 1 at it and lets the count go. The core stands
+still while a layer is made, so the engine plays the song on meanwhile and
+gives it back ([The engine's own sound](engine-sound.md), The game's music
+under the engine's screens). Where making the last one took 300 ms or more
+the black says "Building the next layer...".
+
+In the runs that tell [the story](../../game/base-camp.md#what-nobody-mentions)
+a small light comes to the empty pad during the fade, stands on it in the
+black while the next layer is made, and drops out of the picture before the
+next one comes up. It's drawn over the game's picture and waits for nothing,
+so the way takes the same number of frames with it and without. Only the
+train below waits for it, some fifteen frames, or it would come up over the
+light still standing there.
+
+[ChargeMan's train](../../game/field-games.md#the-train) runs in that same
+dark. BN6's ride is a main mode of its own that clears the map, so once the
+screen has shown the pad's black the warp's count is held, the mode set to
+the ride and left alone until its last fade is black. Then the mode is the
+map's again, the next layer is made and the warp goes on
+(`src/layer/train.c`). A checkpoint is saved on the pad before it, so a quit
+on the way has the ways up again.
+
+What leaving does to the run (its depth, what the layer left had found and
+earned) is done there too, not on the pad (`director_next.c`). A quit during the fade runs the
+game on through it, as below; on the way home, where the run's last save is
+kept, it does not. A warp that ends with no layer made is forgotten and
+MegaMan has the map back.
+
+The new layer's frames (`D.frame`) go on from the step on the pad. What
+waits by them (Chaud's call, the checkpoint, a liberation board's opening)
+comes as MegaMan is let go. Counted from the making it came a third of a
+second later, and Chaud called him back from his first steps.
+
+In the state, `leaving` is `fade` from the pad to the black (`home` where
+the way leads home), `ride` on the train, `made` until he has arrived, else `no`, and `fade` how
+much of the picture BN6's fade has taken:
+`tests/scenarios/next_layer_in_the_dark.py` holds the making to `fade 100%`.
+
+## What the director watches
 
 `director.c` then watches the game: the exit pad's warp, choices made in text (event flags set by
 Yes), battles won (viruses counted, bosses beaten), the game's GAME OVER
@@ -121,16 +181,18 @@ a CONTINUE brings none of them either. `run.seen` beside it keeps the map's pane
 far, and event flag `0x144E` in the state that L has told where they are,
 which CONTINUE clears so that L starts over (`0x144F`: that the Net
 Dealer has said his words, so a later talk is a line and the list;
-`0x1450` the same for the NaviCust vendor, `0x1451` for a
+`0x1450` the same for the NaviCust vendor, whose talk offers his
+compression while `0x14FF` is set, the director's on his layer while
+MegaMan has a program with blocks to lose (`workshop.c`), `0x1451` for a
 Recovery Mr. Prog, whose heal is then one box, and `0x1464` that
 MegaMan's HP is full, the director's each frame on the map, so he keeps
 his patch; `0x1452` that a super
 boss's staging has Bass's stone shake and crack (it was the Guardian
 Data's second way on, until the act's ways became ports at home, issue
 #86; [Super bosses](../../game/bosses/super-bosses.md)).
-On a BN4 guardian's layer without a legend the same flag is
-`LAYER_BN4_DS_FLAG`. It selects the DS chip in the Guardian Data
-script after a win with dark power. The script holds both prizes
+On the layer of a guardian who has a DS chip (`xguardian_ds_chip`: BN5's
+and BN4's, no legend) the same flag is `LAYER_DS_FLAG`. It selects that
+chip in the Guardian Data script after a win with dark power. The script holds both prizes
 from generation, sharing the HP cap and the draft. The flag survives
 a Continue with the data still there. A super boss's seal and this
 choice never share a layer.
@@ -162,18 +224,18 @@ that one is held and `0x146A` that the held one was settled, which the
 askers' scripts set and the director keeps as each visit's places are
 installed, [5. Jobs (the Request BBS)](../../world/home/jobs.md); `0x146C` that the town holds nothing
 more for this visit, which the director keeps every frame at home and
-which sends Lan's HP's courier and his mark off, piece 2; `0x146F` the
-Yes of a link's question in Lan's HP (a trip back's or a way on's), which the director clears
-before it asks and acts on as the talk closes, and `0x1470`-`0x1471`
-set while Lan's HP's link on the left and down front is no way back,
-which sends their way-back marks off, piece 2; `0x1472` that the
+which sends Lan's HP's courier and his mark off, piece 2; `0x1470` the
+Yes to a nap at Lan's bed ([Dream Land](../../game/dream-land.md), `NAP_FLAG` in `home_bed.c`), which the director clears
+before it asks and reads as the talk closes (`0x146F` and `0x1471` are free
+again: with it they were Lan's HP's links', until its ways became one
+ROUTE screen); `0x1472` that the
 courier has been heard, which his words set and which sends his burst
 off, piece 2; `0x146B` that this visit's order was
 made at AsterLand's counter, piece 6, and `0x14F4` that its list can order
 nothing (no chip it lists held with stock left), which the director keeps
 in AsterLand and the clerk's script asks before his screen; `0x147A` that a Glitch layer's
 copy was deleted and `0x147B` that its pick gave its chip ([the Glitch
-layer](../../game/glitch-layer.md)); taken too, each named where its code defines it: `0x1458` (`BLOCK_PRESENT_FLAG`, `blockers.h`), `0x1465`, `0x1466`, `0x146D`, `0x147E` and `0x147F` (`LAYER_PCODE_FLAG`, `LAYER_NUMBER_SEALED_FLAG`, `LAYER_DARK_TAKEN_FLAG`, `LAYER_SERVER_WON_FLAG`, `LAYER_SERVER_TAKEN_FLAG`, `layer_objs.h`), `0x1467`-`0x1469` and `0x147C` (`REWARD_KIND_FLAG`, `REWARD_PICK_FLAG`, `reward_pick.h`), `0x1477`-`0x1479` (the Virus Battler's, `battler.h`), `0x147D` (`LAB_OPEN_FLAG`, `lab_keeper.h`), `0x14A5`-`0x14AE` (Trade Central's board and an offer answered for each of seven peers, `trade_central.c`), `0x14DA` (`LOOKS_SOLD_FLAG`, `order_looks.h`), `0x14DE` (`SPAR_OPEN_FLAG`, `spar.c`), `0x14E3` (`LANHP_ARCHIVE_GONE_FLAG`, `lanhp.h`), `0x14E4` through `0x14E9` (four bits of choice, two spare) and `0x14EA` (heard the introduction or report) in `archive_prog.c` (`ARCHIVE_PICK_FLAG`, `ARCHIVE_HEARD_FLAG`); `0x1473` the Yes of the Net
+layer](../../game/glitch-layer.md)); taken too, each named where its code defines it: `0x1458` (`BLOCK_PRESENT_FLAG`, `blockers.h`), `0x1465`, `0x1466`, `0x146D`, `0x147E` and `0x147F` (`LAYER_PCODE_FLAG`, `LAYER_NUMBER_SEALED_FLAG`, `LAYER_DARK_TAKEN_FLAG`, `LAYER_SERVER_WON_FLAG`, `LAYER_SERVER_TAKEN_FLAG`, `layer_objs.h`), `0x1467`-`0x1469` and `0x147C` (`REWARD_KIND_FLAG`, `REWARD_PICK_FLAG`, `reward_pick.h`), `0x1477`-`0x1479` (the Virus Battler's, `battler.h`), `0x147D` (`LAB_OPEN_FLAG`, `lab_keeper.h`), `0x14A5`-`0x14AE` (Trade Central's board and an offer answered for each of seven peers, `trade_central.c`), `0x14DA` (`LOOKS_SOLD_FLAG`, `order_looks.h`), `0x14DE` (`SPAR_OPEN_FLAG`, `spar.c`), `0x14E3` (`LANHP_ARCHIVE_GONE_FLAG`, `lanhp.h`), `0x14E8` and `0x14E9` ([a cornered Navi](../../game/last-one-back.md#this-isnt-practice) freed and GutsMan's chip taken: `LAYER_RESCUE_WON_FLAG`, `LAYER_RESCUE_PAID_FLAG`, `layer_objs.h`), `0x14E4`-`0x14E7` ([a friend's job](../../game/friend-duties/four-jobs.md) on this layer, `layer_objs.h`: two of the job's own, `LAYER_DUTY_FLAG`, then `LAYER_DUTY_KEPT_FLAG`, MegaMan left the thanks with them, and `LAYER_DUTY_SHORT_FLAG`, it fell short; the two of the cornered Navi then say that it's over and that nothing is left here), `0x14EA` (heard the introduction or report: `ARCHIVE_HEARD_FLAG`, `archive_screen.h`), and on a layer AsterLand's `0x14F4` (`LAYER_VOICE_FACE_FLAG`, `layer_objs.h`: the face in the box is [the voice](../../game/both-of-them.md#the-voice)'s, as `0x147B` says on such a layer that it's the other MegaMan's); `0x1473` the Yes of the Net
 Square's gate's questions and `0x1474`-`0x1476` its keeper's options,
 the official Square, another server and the name, piece 11, which the
 director clears as each visit home begins). In the Net Square itself,
@@ -193,7 +255,10 @@ asked for, its Yes and its order or a team challenge's format (`0x14C6`-`0x14C9`
 (`0x14D0`, issue #176);
 [Online: the Net Square](../../online/overview.md). Its life
 (`square_life.c`: the walkers, the log-in beam, the cheer, the greeter's
-and the referee's words) takes none.
+and the referee's words) takes none. In Lan's house, which never meets the
+Square's RAM, `0x1480` and `0x1481` are A at [his
+mother](../../world/home/mom.md) and at his father (`MOM_FLAG`,
+`DAD_FLAG`, `mom.h`), cleared as the director reads them.
 CONTINUE loads the state and enters the map again, so the game reloads it
 from the current build's tables.
 

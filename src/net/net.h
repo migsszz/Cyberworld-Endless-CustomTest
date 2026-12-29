@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "net_games.h"
+
 #define MAP_W 64
 #define MAP_H 64
 #define MAX_OBJS 64
@@ -43,7 +45,8 @@ typedef enum {
 	OBJ_COPY,        /* the copy at a Glitch layer's heart, fought in its forms (docs/game/glitch-layer.md) */
 	OBJ_TOURNEY,     /* a tournament's Mr.Prog, off the way: three Navis in a row for its champion's prize (docs/game/tournament.md) */
 	OBJ_RELAY,       /* Dad's SciLab Link Relay Mr.Prog, off the way: Operation Battle trial (docs/game/real-op.md) */
-	OBJ_KINDS
+	OBJ_TRAIN,       /* ChargeMan by the board of his train (net_station.c); param: the way he faces, FACES_*, | TRAIN_BOARD_ALONE */
+	OBJ_KINDS, TRAIN_BOARD_ALONE = 2
 } ObjType;
 
 typedef struct {
@@ -153,6 +156,7 @@ typedef struct { int x, y, dir, len; } NetLane;
  * it leaves from, DIR_* into it, and its half width (0 if absent). */
 typedef struct { int x, y, dir, radius; } NetHeart;
 void layer_keep_heart(uint8_t keep[MAP_H][MAP_W]);
+void layer_keep_game(uint8_t keep[MAP_H][MAP_W]);   /* (... and the floor its game's pieces need) */
 
 typedef struct {
 	uint8_t cell[MAP_H][MAP_W];
@@ -201,6 +205,7 @@ typedef struct {
 	int arrive_side;   /* the side of the screen MegaMan arrives at (SIDE_*, issue #106) */
 	int arrive_face;   /* ... and the way he faces there, BN6's (0-7, UP first): along the way on */
 	bool dark;         /* a dark layer (docs/game/liberation/): its floor flat and bare, a liberation's board */
+	LayerGame game;    /* the game its floor plays (net_games.h), its pieces where they stand */
 } Layer;
 
 /* The sides of the screen a layer's arrival lies at (docs/world/level-design/arrivals.md,
@@ -285,8 +290,8 @@ extern bool layer_make_dark;
  * the caller knows whether it is one) */
 enum {
 	HOLDS_DEALER = 1u << 0, HOLDS_HEAL = 1u << 1, HOLDS_TRADER = 1u << 2, HOLDS_PROGRAMS = 1u << 3,
-	HOLDS_BUGTRADER = 1u << 4, HOLDS_SERVER = 1u << 5, HOLDS_DUEL = 1u << 6,
-	HOLDS_GATE = 1u << 8, HOLDS_GUARDIAN = 1u << 9, HOLDS_TOURNEY = 1u << 10, HOLDS_RELAY = 1u << 11
+	HOLDS_BUGTRADER = 1u << 4, HOLDS_SERVER = 1u << 5, HOLDS_DUEL = 1u << 6, HOLDS_KITCHEN = 1u << 7,
+	HOLDS_GATE = 1u << 8, HOLDS_GUARDIAN = 1u << 9, HOLDS_TOURNEY = 1u << 10, HOLDS_RELAY = 1u << 11, HOLDS_FIRE = 1u << 12, HOLDS_LOOKOUTS = 1u << 13, HOLDS_PATROLS = 1u << 14, HOLDS_BLACKOUT = 1u << 15, HOLDS_SPIRITS = 1u << 16
 };
 unsigned layer_holds(uint32_t seed, int depth, int biome, int kind);
 /* The game runs at most 16 NPCs on a map (BN6_NPC_COUNT) and leaves the

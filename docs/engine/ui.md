@@ -3,7 +3,7 @@ type: Style Guide
 title: "The PET's screens: Battle Network's rules"
 description: "BN6's PET screens' rules measured from Gregar (band, windows, information box, cursor, motion, keys, letters, colours) and what the engine's own screens (the Jukebox, Options and its pages and scene, Trade Central) take from them through `pet_look.c`."
 tags: [engine, ui]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 ---
 
 # The PET's screens: Battle Network's rules
@@ -89,7 +89,8 @@ with `look_band_space`.
 
 The cursor selects a request. Mr.Prog describes that row, then asks
 Yes or No in the same space. The Navi Log's page arrows belong by
-the page name. PIN or CHAT belongs with the Navigator's goal. Both
+the page name, and a mark for each page on the window's lower frame.
+PIN or CHAT belongs with the Navigator's goal. Both
 screens use the usual confirm and cancel inputs without a legend.
 
 A shortcut a player has little reason to guess stays visible. Put
@@ -360,7 +361,7 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   START key. The whole control takes a tap. It is absent from an empty
   collection and the den's song picker.
 - Pages turn by L and R under green arrows: the Jukebox's sections,
-  Options' three pages (Display, Audio, Game: no hub above them, as
+  Options' four pages (Display, Audio, Access, Game: no hub above them, as
   Valhalla's tabs and Forza's LB and RB turn,
   [Settings screens elsewhere](settings-screens.md)), the emote strip's
   two pages. Options' pages are tabs in a row over its list: STATUS's
@@ -368,7 +369,8 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   and SAVES' buttons light the one under the cursor), each named in a
   screen's heavy capitals, the Library's green arrows at the row's ends
   with L and R in a hint's small capitals as BN6 names START in
-  START:SORT, each tab a tap's place (the owner's call, 2 November 2026:
+  START:SORT, each tab a tap's place, as wide as its name asks where four
+  equal ones are too narrow (the owner's call, 2 November 2026:
   one name between the arrows did not say there were other pages, nor
   which key turns them; Valhalla's tab row with its Q and E, Forza's LB
   and RB).
@@ -412,7 +414,10 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   run's `NEW` unlocks (or the run's Folder, Form and Net loadout when
   nothing unlocked) and the `INFORMATION` box with the run's `SEED` in its
   header `look_tag` and the closest goal on its page. Like BN6's RESULT it
-  waits for A, without naming A.
+  waits for A, without naming A. After a short net is won it comes up in
+  the middle of [the net's last scene](../game/base-camp.md#the-short-nets-end),
+  over the darkened lab, and the best layer on RECORDS runs on past 10
+  while the rest of the card goes out.
 - Over a battle's field, a crewmate's name and HP stand beside his
   MegaMan as BN6 writes an enemy's HP under it, in BN6's own digits; BN6
   places one label per actor and never stacks actors in a column, so
@@ -424,9 +429,14 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
   #886).
 - A list's line keeps its colour under the cursor (Options).
 - Yes and No as BN6 asks them: the statistics question.
-- The layer's map (`director_map.c`, `director_map_art.c`): on SELECT, a PET screen naming the layer's area directly on the band in heavy capitals (`look_title`, no redundant "NET MAP" word) over a full-body cyan beveled viewport (`look_box`); on the second screen, the same viewport seamless inside `second_frame`'s body. No bottom text legend: every marker carries a self-signifying pixel-art silhouette (Navi crest with facing pip, golden warp diamond, medical `+`, Zenny `Z`, miniature Battle Chip card, horned boss crest, `!` beacon, ProtoMan's visor, round crew/diver rings, faceted Mystery Data crystals) and sensed-but-unseen services show a holographic glyph inside a pulsing scanner reticle, over a calm world-locked cyber grid and biome-tuned 3D extruded floor panels with stairs, arrow lanes, teleport and arrival pads, an animated energy-trace way on, and a tucked Mystery Data count pill in BN6's chat font (`look_text`).
+- The layer's map (`director_map.c`, `director_map_art.c`): on SELECT, a PET screen naming the layer's area directly on the band in heavy capitals (`look_title`, no redundant "NET MAP" word) over a full-body cyan beveled viewport (`look_box`); on the second screen, the same viewport seamless inside `second_frame`'s body, its floor and marks twice as large where [the display is](second-screen.md#a-larger-display). No bottom text legend: every marker carries a self-signifying pixel-art silhouette (Navi crest with facing pip, golden warp diamond, medical `+`, Zenny `Z`, miniature Battle Chip card, horned boss crest, `!` beacon, ProtoMan's visor, round crew/diver rings, faceted Mystery Data crystals) and sensed-but-unseen services show a holographic glyph inside a pulsing scanner reticle, over a calm world-locked cyber grid and biome-tuned 3D extruded floor panels with stairs, arrow lanes, teleport and arrival pads, an animated energy-trace way on, and a tucked Mystery Data count pill in BN6's chat font (`look_text`).
 - The second screen's HP, ZENNY and BUGFRAGS named as the PET menu
-  names them.
+  names them; BN6's chip window on it, where Options' Chip select puts it
+  there, is BN6's own to the pixel, never a copy of ours
+  ([The second screen](second-screen.md#the-chip-window-below)). A chip
+  marked in [the folder there](second-screen.md#the-folder-by-touch) stands
+  raised out of its slot, one the finger carries larger above it, the place
+  it would go to in the cursor's gold.
 - MegaMan speaks in the NAVIGATOR box (`look_navigator`, his face from
   the ROM): the chip trade asks "Lan,trade our FireBrn1 F for Beta's
   MrkCan1 M?" with Yes and No there, waits, and tells what came, where
@@ -478,8 +488,26 @@ the name stands still in white. Return costs and clear times use the
 same space without a wave. A side route with nothing to show there
 closes the strip below its motto.
 
-The corner note opposite HP has a thin cyan edge. A mint check settles
-beside “Run saved” once. The note on CONTINUE says where the run resumed
-and carries no check. The arena door keeps its save in the lower bar.
-`cinema.c` draws both the note and the card. The native canvas reuses
-the settled card as a texture and draws the live wave over it.
+`cinema.c` draws the card. The native canvas reuses the settled card as a
+texture and draws the live wave over it. The arena door keeps its save in
+the lower bar.
+
+### The Data Capsule
+
+[What happens on the map](../game/data-capsule.md) is told in one box at
+the picture's top centre (`src/director/capsule_draw.c`). A dark pixel all
+round keeps it apart from any floor, the line inside that has the news'
+colour, and its ground is `LOOK_NAVY_LO`. The corners' rows stand in by
+5, 3, 2, 1 and 1 pixels: round ends on the 15-pixel line, and the same cut
+on the taller shapes. What it holds stands in by 6.
+
+A line has its words in the pixel font, a heading before them in gold
+small capitals, a value after them in gold. A mint check marks a save, a
+note a song, a stroke with a dot a loss. An alert has a socket of 23 x 22
+at (6, 3), then the heading over the name, and at its right end the
+button's face over what it does. On touch screens TAP stands there.
+
+The song's level is three columns over dim ones, so a quiet moment still
+reads as a meter and not as dots after the note. At rest the capsule keeps
+to the plain grid: the [finer one](#display-density) copies the picture
+each frame, and a song would ask for that the whole run long.

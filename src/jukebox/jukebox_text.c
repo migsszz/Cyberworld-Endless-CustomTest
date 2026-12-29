@@ -2,8 +2,8 @@
  * lists, its battles' records, the scripts and code that start it
  * (docs/game/pet.md, The Jukebox, says which are verified and how; BN5's
  * read by tools/bn5_songs.py, BN4's by tools/bn4_songs.py). Community
- * music lists identify themes the script searches missed. Keep table
- * order stable for album_find's seeded picks. The player filters by kind. */
+ * music lists name some of the places. Keep table order stable for
+ * album_find's seeded picks. The player filters by kind. */
 #include "jukebox_text.h"
 
 #include <stdio.h>
@@ -60,7 +60,7 @@ const JukeSong jukebox_songs[] = {
 	{ 1, 0x16, JUKE_BATTLES, "Boss Battle" },
 	{ 1, 0x17, JUKE_BATTLES, "Final Battle" },
 	{ 1, 0x02, JUKE_STORY, "Nebula" },
-	{ 1, 0x0B, JUKE_STORY, "A Stranger" },
+	{ 1, 0x0B, JUKE_TOWNS, "Oran Isle Mine" },
 	{ 1, 0x0C, JUKE_STORY, "Crisis" },
 	{ 1, 0x0D, JUKE_STORY, "Sorrow" },
 	{ 1, 0x0E, JUKE_STORY, "Hope" },
@@ -134,6 +134,7 @@ const char *const jukebox_mode_names[3] = { "Repeat", "In order", "Shuffle" };
 const char jukebox_title[] = "Jukebox";
 const char jukebox_now_label[] = "NOW PLAYING";
 const char jukebox_idle_label[] = "COLLECTION";
+const char jukebox_next_label[] = "NEXT RUN";
 const char jukebox_empty[] = "No songs yet";
 const char *const jukebox_find[3] = { "Find songs in", "Mystery Data", "on the Net." };
 

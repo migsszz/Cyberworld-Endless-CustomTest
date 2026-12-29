@@ -10,7 +10,7 @@ infobox:
   種類: 携帯ゲーム機
   ファイル: `cyberworld-endless.cia`（HOMEメニュー）か`cyberworld-endless.3dsx`（Homebrew Launcher）
   必要なもの: Luma3DSを入れたNew 3DS、New 3DS LL、New 2DS LL。CIAにはFBI
-  ROM: `sdmc:/3ds/cyberworld-endless/rom/`、または`sdmc:/roms/gba/`、`sdmc:/roms/`、`sdmc:/gba/`
+  ROM: `sdmc:/3ds/cyberworld-endless/rom/`、または`sdmc:/roms/gba/`、`sdmc:/roms/nds/`、`sdmc:/roms/`、`sdmc:/gba/`、`sdmc:/nds/`
   セーブ: `sdmc:/3ds/cyberworld-endless/`
   オンライン: [[NetBattles|ネットバトル]]以外
   アップデート: `.3dsx`は自分で入れる。CIAはQRコードを出す
@@ -31,13 +31,13 @@ Homebrew Launcherで使うなら、`cyberworld-endless.3dsx`を`sdmc:/3ds/`に�
 
 ## ROMとセーブ
 
-ROMは`sdmc:/3ds/cyberworld-endless/rom/`に置くか、3DSでGBAのゲームをよく置く場所（`sdmc:/roms/gba/`、`sdmc:/roms/`、`sdmc:/gba/`）にそのまま置いておきます。ファイル名は何でもかまいません。北米版の[[Battle_Network_5|エグゼ5（Double Team DS）]]と[[Battle_Network_4|エグゼ4（Red Sun または Blue Moon）]]のROMは、その横か、同じどれかのフォルダへ。ゲームが読んで確かめるぶん、起動が数秒長くなります。
+3本のROMは`sdmc:/3ds/cyberworld-endless/rom/`に置くか、3DSでGBAやDSのゲームをよく置く場所（`sdmc:/roms/gba/`、`sdmc:/roms/nds/`、`sdmc:/roms/`、`sdmc:/gba/`、`sdmc:/nds/`）にそのまま置いておきます。ファイル名は何でもかまいません。[[Battle_Network_5|エグゼ5 DS]]と[[Battle_Network_4|エグゼ4]]のROMは、エグゼ6と別のフォルダにあってもかまいません。ゲームが3本を読んで確かめるので、起動に数秒かかります。
 
 [[Saves|セーブ]]、`settings.ini`、`keys.ini`、`log.txt`は`sdmc:/3ds/cyberworld-endless/`にあります。
 
 ## この機種でのちがい
 
-**2つの画面。** 下画面は、エグゼ6のPETの画面と同じ枠のPETで、HP、ゼニー、バグのかけらが出ます。ネットではレイヤーのマップを開いたまま、フォルダ編集ではフォルダ全体、バトルではカスタム画面のカーソルのチップと戦いのようす、ナビカスタマイザーではカーソルのプログラムとRUNの結果を映します。すべてのパネルは[[Second_screen]]にあります。
+**2つの画面。** 下画面は、エグゼ6のPETの画面と同じ枠のPETで、HP、ゼニー、バグのかけらが出ます。ネットではレイヤーのマップを開いたまま、フォルダ編集ではフォルダ全体とリュック（タッチペンでチップを動かせます。[[Second_screen#The_folder_by_touch|フォルダをタッチで編集]]）、バトルではカスタム画面のカーソルのチップと戦いのようす、ナビカスタマイザーではカーソルのプログラムとRUNの結果を映します。すべてのパネルは[[Second_screen]]にあります。[[Options|オプション]]の**Chip select**を**2nd screen**にすると、バトルではエグゼ6のチップ選択のウィンドウがここに出て、タッチペンでもボタンでもチップを選べます（[[Second_screen#The_chip_window|チップ選択のウィンドウ]]）。**2nd screen filter**を入れると、Colour correctionの色が下画面にもつきます。
 
 **画面。** 上画面の高さいっぱいに1.5倍で映り、ピクセルのふちは少しなじませてあります。オプションの[[Display]]のページの**Scale**で変えられます：**Integer**はまん中に等倍でくっきり、**Stretch**は上画面の横幅いっぱい。
 
@@ -45,7 +45,7 @@ ROMは`sdmc:/3ds/cyberworld-endless/rom/`に置くか、3DSでGBAのゲームを
 
 **速さ。** ゲームはフルスピード、毎秒60フレームで動きます。最初のNEW GAMEでは、エグゼ6を一度起動するため、約15秒画面が黒くなります。新しいランの最初のレイヤーは、作るのに約20秒かかります（「Building the net...」）。CONTINUEも同じです。
 
-**操作。** 3DSのボタンがGBAのボタンで、十字ボタンかスライドパッドで動きます。HOMEボタンは、ほかのゲームと同じように中断します。
+**操作。** 3DSのボタンがGBAのボタンで、十字ボタンかスライドパッドで動きます。ZR、Y、Xには[[Shortcuts|ショートカット]]を1つずつ割り当てられます。最初はZRが早送り、Yが[[Data_Capsule|データカプセル]]、Xは空きです。HOMEボタンは、ほかのゲームと同じように中断します。
 
 **オンライン。** [[Net_Square|ネットスクエア]]、トレード、今週の[[DeepNet|ディープネット]]は、ほかの機種と同じです。ネットバトルへの参加と観戦はできません。ネットバトルで2台分のGBAを動かすと1フレームに約26ミリ秒かかり、1フレームの時間の1.5倍になるためです。チャンネルのバトルの実況は届きます。
 
@@ -66,10 +66,13 @@ ROMは`sdmc:/3ds/cyberworld-endless/rom/`に置くか、3DSでGBAのゲームを
 - {{v|0.24.1}}：エグゼ5とエグゼ4のROMを両方読む。
 - {{v|0.27.0}}：バトルに遠近感がつき、下画面のマップが立体に。レイヤーの生成も高速化。
 - {{v|0.28.0}}：3Dバトルの敵とHP表示の奥行き、グリッチレイヤーの処理落ちを修正。
+- {{v|0.30.3}}：Chip selectで、エグゼ6のチップ選択のウィンドウを下画面に。
+- {{v|0.30.4}}：フォルダのチップをタッチペンで動かせるように。2nd screen filterで、下画面もゲームと同じ色に。
 
 ## ギャラリー
 
 ![バトル。上にカスタム画面、下にカーソルのチップ](shots/second-battle.png)
+![Chip selectを2nd screenに。上にフィールド、下にエグゼ6のチップ選択のウィンドウ](shots/second-chips.png)
 ![上にフォルダ編集、下にフォルダ全体](shots/second-folder.png)
 ![上にナビカスタマイザー、下にカーソルのプログラム](shots/second-navicust.png)
 ![エグゼ5とエグゼ4のROMが見つかったタイトル](shots/3ds-both-roms.png)

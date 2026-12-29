@@ -3,7 +3,7 @@ type: Feature
 title: "Portable saves"
 description: "Portable saves (issue #114): the SAVES screen's views (`src/saves/`), the `.cwsave` carrier and manifest (`src/core/backup*.c`), what travels, import checks, UNDO IMPORT and recovery, the automatic copy (`mirror.c`), and saves sent by a code and kept in step with a cloud slot over the Net Square's server (`saves_code.c`, `saves_cloud.c`, `transfer.c`, `cloud.c`)."
 tags: [engine, saves]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T01:39:44Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T22:34:00Z }
 ---
 
 # Portable saves
@@ -46,8 +46,10 @@ which keeps the run as a quit does and shows the title's menu.
 ## Personal runs
 
 The [Navi Log](../game/meta/achievements.md) travels with the common
-profile. Its 24 bytes begin at byte 3568. Older profiles load with that
-tail zeroed and the log credits established records on load. The earned
+profile. Its 24 bytes begin at byte 3568 and hold the first 64 goals. The
+next 64 have 16 bytes at 3,672, the end of the 3,688-byte profile. Older
+profiles load with that tail zeroed and the log credits established
+records on load. The earned
 and read bits, paid request types and pin stay in place when changing
 personal slots. A checkpoint keeps the active job in its existing Run
 fields. A save import replaces the profile along with its log.
@@ -67,7 +69,7 @@ explain the list. [Saving and losing](../GUIDE.md#saving-and-losing)
 covers the controls.
 
 - With a save, the title opens on CONTINUE. Its label names the last
-  playable run and layer, such as 02 L3 or Dive L10. One step down,
+  playable run and layer, such as 02 L3 or Weekly L10. One step down,
   RUNS lists the personal slots, an unfinished weekly dive and New run
   when a personal slot is free. SAVES still handles transfers.
 - `title_runs.c` keeps slot order fixed and selects the most recently
@@ -117,6 +119,12 @@ Options' kin: the pages CLOUD, CODE and FILE as its tabs, turned by L
 and R or a tap (no row where the system has FILE alone: the PSP, a 3DS
 build without libcurl). The THIS DEVICE strip shows the run and the
 latest recorded play date across personal slots and the weekly dive.
+An unfinished dive is named with the run, as it is saved and carried with
+it: "L4  Weekly L5" on a slim strip, which gives up the date where the two
+need its room, and "Weekly Dive L5" in the area's place on a tall one and
+in a comparison (`BackupInfo.dive_depth`, read from the files by
+`read_dive`). Until 23 December 2026 a device with a dive alone read "No
+runs yet".
 A tall strip also shows the record ("3 runs, best
 Layer 9", or "No runs yet", which a first start's device, its `savedata/`
 not yet made, reads too: `backup_local_info` takes a missing folder for
@@ -185,6 +193,7 @@ The file holds only the progress files under `savedata/`:
 | `profile.sav` | Runs, records, unlocks and the Library |
 | `played.sav` | Three unsigned 32-bit UTC timestamps in slot order, seconds since 1970, zero for unknown (`CWPD`). The dive uses the first entry in its own `weekly-played.sav`. |
 | `rivals.sav`, `battle.sav` | The rival and guardian records, and the last two fights' virus families for [encounter rotation](../game/progression/encounter-groups.md#after-gregar) |
+| `friends.sav` | What Lan's friends remember of him and MegaMan: visits, habits, the seat kept, [their jobs](../game/last-one-back.md) and who has been brought home (`src/world/friends.h`, magic `CRF1`). It grows at its end alone, and the week's net has none |
 | `run.sav`, `run.state` | The current run and its emulator checkpoint |
 | `run.make`, `run.area`, `run.seen`, `run.folder`, `run.act`, `run.dark`, `run.souls`, `run.board`, `run.lib`, `run.tally`, `run.data` | The checkpoint's generation version, area and the rest of the run's data (`run.act`: what the director knows of the act, where the checkpoint was saved and the random battles fought on its layer, so a CONTINUE goes on with the layer's next battle, [Encounter groups](../game/progression/encounter-groups.md). At home bytes 40–51 hold the [archive report](../game/meta/archive.md) until read. Bytes 52–135 hold the short walk, the first two families met and the call's progress for [the rebuilt Net](../game/progression/structure.md#the-last-command). Bytes 136–139 hold the [rescue](../game/progression/structure.md#the-fight-he-lost) stage and HP lent. Byte 140 keeps the third family of a trio, zero in an older note. Bytes 144–147 keep the spent [gift reroll](../game/reward-pick.md#dive-gift). The note takes 148 bytes. A spare byte of the walk records the [ambush](../game/bosses/sequence.md#the-empty-arena) visitor at his crystal until the next layer. The two replies start from the checkpoint after the debit and the one before the credit. Older notes read with their missing tail zeroed. The profile keeps the facing and depth of the last personal Endless loss in three previously reserved bytes at 1673–1675. `run.lib`: a dark layer's liberation board as it stood, [Liberation Missions](../game/liberation/overview.md); `run.tally`: its economy's counts, [Economy](../game/economy/overview.md); `run.data`: the viruses it deleted by family, which join the profile's battle data as it ends, [the Battle Lab](../game/battle-lab.md)) |
 | `2-` or `3-` before `battle.sav` and the listed `run.*` files | The two additional personal checkpoints |
@@ -192,7 +201,9 @@ The file holds only the progress files under `savedata/`:
 | `transfer.manifest` | Its format, where it was made and a summary of its progress |
 
 The [Virus Den](../game/virus-partner.md) appends its family histories
-and the last setup choice to the profile (1,684 to 2,408 bytes). The
+and the last setup choice to the profile (1,684 to 2,408 bytes). Its last
+byte, at 2,407 and spare before, has two bits of [Lan's
+mother](../world/home/mom.md): told of the keynote, dined together. The
 [Jukebox](../game/pet.md#the-jukebox) and garden take it to 3,208 bytes.
 Each cartridge has 64 slots for the layer seed of a find. The last 32
 bytes hold a song per family and the pond's toy, host and keepsakes.
@@ -251,7 +262,10 @@ an older format plays to its end as the mix, every system at once
 (`tests/test_legacy.c`). `run.souls` holds BN4's twelve Souls past the
 eight bytes it held, which an older file reads as none.
 
-ROMs, boot states and any other file are never packed. Controls, keys,
+ROMs, boot states and any other file are never packed, nor is
+`house-tape.sav`, what the [TV at
+home](../world/home/town-remembers.md#what-the-tv-recorded) recorded of
+the keynote. Controls, keys,
 the touch layout, screen settings, the volumes and the statistics answer
 stay on each device, as do SAVES' own files (below). The two volumes are
 stored inside `Profile`, so an export sets them to fixed values and
@@ -271,8 +285,10 @@ and `weekly.sav` (`src/core/weekly.h`, magic `CWW1`, 76 bytes,
 week and seed, unfinished or not, whether its crew has pulled it
 back, [the shared dive](../online/shared-dive.md), and how it began,
 [the week's net](../online/weekly-net.md), The start's fingerprint), a dive's end waiting
-to be posted and the deepest layer of the week's dives (the summary's
-"This week"). It grows at its end: a file of an older build (28 or 36
+to be posted, the deepest layer of the week's dives (the summary's
+"This week") and what the portal has said a dive is (byte 35, `told`,
+spare until 23 December 2026: 1 that the player's own net waits, 2 their
+Virus Den as well). It grows at its end: a file of an older build (28 or 36
 bytes) reads with the new bytes zero, its dive's start none read.
 The normal slot's files are not written while a dive is played: a
 playtest hashed all twelve before a dive began and after it ended, the
@@ -297,8 +313,10 @@ profile's size are the same in both slots; the slot's profile is a
 
 The carrier, automatic copy, Undo and recovery move the whole set.
 `backup_progress_name` admits only the listed names. At capacity that is
-42 personal files, three shared records, 17 weekly files, the weekly record
-and the manifest, all 64 entries. `backup_info.c` checks each personal
+42 personal files, four shared records, 18 weekly files, the weekly record
+and the manifest, all 66 entries (`BACKUP_FILES_MAX`; 64 until
+23 December 2026, before the friends' file travelled, so an older version
+refuses a file whose every slot is full). `backup_info.c` checks each personal
 run against its own state. The deepest personal checkpoint supplies the
 manifest's layer, act and area. The newest layer maker and any need for
 BN5 apply across slots. The list of depths is read from the files. A
@@ -315,7 +333,7 @@ allow 2,097,152 bytes including the seal (`shared/online/protocol.h`).
 State sizes can differ by core.
 
 One more personal run at the measured 444,432 bytes would exceed that
-budget and bring the entry count to 76. Growing the list calls for
+budget and bring the entry count to 80. Growing the list calls for
 revisiting both limits, as well as navigation beyond three visible rows.
 The [game comparisons](saves-screens.md#choosing-a-run) informed the
 interaction. They establish no ideal slot count.
@@ -333,7 +351,7 @@ before SAVES still reads. Every number is little endian:
 | Each file: name length, name, byte length, bytes | u16, that many bytes, u32, that many bytes |
 | FNV-1a of all the bytes before it | u32 |
 
-A file is at most 16 MiB, with at most 64 entries of at most 4 MiB each.
+A file is at most 16 MiB, with at most 66 entries of at most 4 MiB each.
 Every name and bound is checked before anything is written: duplicate
 names, embedded nulls, paths that climb out and unknown names are
 refused. The four settings files an old carrier held (`settings.ini`,
@@ -370,7 +388,7 @@ cannot be read refuses an import or an Undo before any folder moves.
 ### A checkpoint that does not load
 
 A run whose `run.state` is missing, cut short or refused by the core
-(another game's, a ROM of another size; mGBA's reason, where it gives one, goes to the log as
+(another game's, the other region's BN6, a ROM of another size; mGBA's reason, where it gives one, goes to the log as
 `emu: GBA Savestate: ...`) is not continued: `director_resume` returns
 false having entered and saved nothing, and CONTINUE goes back to the
 title's menu, its note "The run did not load. It is kept." (`saves_text.c`) over it
@@ -455,6 +473,21 @@ IMPORT shows it first. A file that cannot be read holds the copy too (on
 iOS one in iCloud and not yet on the phone, which is sent for). A copy
 that fails is tried again at the next save, and the line on SAVES' home
 says so.
+
+The copy is made off the frame (`src/core/save_work.c`): its three
+seconds end as the player walks on. On the game's thread it held the game
+still for 21 to 30 ms each time on a computer, 450 KB with one run saved, and
+longer on a phone, whose folder is written through some seven calls to
+its document provider: one of three causes of a player's "sometimes it lags
+a tiny bit exploring" (December 2026; [The loop's
+pacing](frame-pacing.md#the-three-causes) has them all). A thread of its own
+now reads and packs the saves, looks at the folder and writes the file; the
+game's thread begins it and takes in what came of it, under 0.3 ms for both.
+The saves stand still while they are read: a file the game saves meanwhile waits in the
+save queue (`save_queue_still`), so a copy is always one moment's saves,
+and the later save is copied in its turn. The app going away waits for
+the copy, and so do SAVES and the title's look, which read the same file.
+The browser has no threads and no copy.
 
 The folder is read once a start or resume and as SAVES opens (a
 desktop's Downloads only then, or with the copy on): its file read into
@@ -612,8 +645,10 @@ opens the comparison at once with THE CLOUD, USE THOSE and KEEP THESE
 ("KEEP THESE sends this device's saves to the cloud."),
 the cursor on the side with more progress as ever; DONE leaves it to
 the next start. Three seconds after the saves were last written
-(mirror.c's hooks, `MirrorFollow`) they are pushed where they are not
-the ones in step, and again as the game closes, waited for four seconds
+(mirror.c's hooks, `MirrorFollow`) they are packed off the frame, as [the
+automatic copy](#the-automatic-copy) is, and pushed where they are not
+the ones in step (saves written since the pack began outdate it, a pull
+taken in above all), and again as the game closes, waited for four seconds
 at most; a New 3DS packs and seals only outside a run (its heap), its
 run's saves going up at the title or as it closes. A push the server
 answers CONFLICT (another system's came first) stops the pushes until

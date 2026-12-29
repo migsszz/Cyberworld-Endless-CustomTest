@@ -3,7 +3,7 @@ type: Review Log
 title: "Voice sweep: the net and the run"
 description: "Log of the 19 October 2026 voice sweep of L's briefing, lessons, NaviCust words, services, rewards, bystanders, rumors and DarkChips: 434 lines read, 109 cut, 16 noted, and the hint systems removed with them."
 tags: [voice]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T00:10:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-28T23:35:00Z }
 ---
 # Voice sweep: the net and the run
 
@@ -187,11 +187,17 @@ layer seed. `build.py test` passes `LAYER_MAKE_HASH` unchanged.
 | `rumor_lines:secret_line:0` | Did you hear? NaviCust programs can shrink! / Hold RIGHT on one and press a secret pattern! / Nobody I know has it,though... | 2, 3 (compression), 7 |
 | `rumor_lines:secret_line:4` | Every layer before a guardian hides a RegUp,off the path! / More Reg memory,a bigger Regular Chip! | 3: box 2 ("More Reg memory,a bigger Regular Chip!") cut |
 | `service_words:ta_dark_flame:1` | L-Lan... That flame is dark data! / There's a DarkChip in it. {chip}!{bar}{does} / It only comes when I'm worried. / At a quarter HP,or hit again and again! / It's real power... But it eats at me. / Use one,and I go dark for that battle. / And each battle I use one in... / ...takes {DARK_PRICE} max HP,for this whole dive! | 3 (BN5's own worried rule and dark battle): "At a quarter HP,or hit again and again!" and "Use one,and I go dark for that battle." cut |
-| `service_words:ta_dark_flame:2` | A flame of darkness,Lan! / A DarkChip's inside. {chip}!{bar}{does} / It comes when I'm worried,at a quarter HP. / Each battle I use one in takes {DARK_PRICE} max HP,for the dive. | 4 (the rule once): "It comes when I'm worried,at a quarter HP." cut; the price kept |
 | `service_words:ta_dark_flame:5` | It's in our Pack! To use it,pick PET, Folder,then EDIT. It'll come when I'm worried. At a price. | 3: the Pack, PET, Folder, EDIT |
 | `service_words:ta_dark_flame6:2` | A flame of darkness,Lan! / A DarkChip's inside. {chip}! / Each use burns a BugFrag... / ...for {does}. / Then it bugs me for the battle. / No BugFrags? Then it's {an} {base}. / Each battle it runs in takes {DARK_PRICE} max HP,for the dive. | 4: the rule's four boxes, said at the first flame, cut from every later one; the price kept |
 | `service_words:ta_dark_flame6:5` | It's in our Pack! To use it,pick PET, Folder,then EDIT. Three DarkChips max in a Folder,though. | 3: the Pack, PET, Folder, EDIT |
 | `service_words:ta_challenge_reward:1` | It's in our Pack! Let's add it to our Folder,Lan! | 3: the Pack and the Folder |
+
+**Came back, 29 December 2026:** a later BN5 flame's "It comes when I'm
+worried,at a quarter HP." (`ta_dark_flame:2`, cut as said once already),
+now "It only comes when I'm worried,at a quarter HP.", and the first
+flame's box with it. The quarter is the run's own rule, which BN5 never
+had, and BN6's and BN4's dark chips don't wait: HUB3180 waited for
+DarkWide without knowing. BN4's flames leave it out.
 
 ## NOTE
 

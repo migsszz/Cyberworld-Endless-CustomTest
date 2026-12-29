@@ -124,18 +124,24 @@ bool meta_beast_open(void);
 /* How many helpers the setup's Help row shows: BeastOut, the last, once
  * open. */
 int meta_helpers_shown(void);
+/* The run's helpers by their names, `between` between two, into `out`, and
+ * the Accessibility page's mark after them (HELP_ASSIST); how many */
+int meta_helper_names(char *out, size_t n, const char *between);
 
-/* The title's marks, BN6's own (its GetTitleScreenIconCount bits, drawn
- * with its sprites): each for a milestone here, never power. */
+/* The title's marks, drawn with BN6's own sprites (title_marks.c): each for
+ * a milestone here, never power. The bits are BN6's (its
+ * GetTitleScreenIconCount) but for two, whose pictures change places so that
+ * Bass's stands for the Nest: BN6's 0x02 is Bass SP's, its 0x100 ProtoMan
+ * FZ's (docs/game/meta/title-marks.md). */
 enum {
-	MARK_THREAT = 0x02,   /* the green disc: a win on the top threat rung */
+	MARK_THREAT = 0x02,   /* ProtoMan: a win on the top threat rung */
 	MARK_PA = 0x04,       /* P.A. COMP (not yet earned here) */
 	MARK_SECRET = 0x08,   /* the S: the Secret Area cleared */
 	MARK_GIGA = 0x10,     /* GIGA COMP, MEGA COMP, STD COMP: a Library class complete (meta_library_count) */
 	MARK_MEGA = 0x20,
 	MARK_STD = 0x40,
 	MARK_WIN = 0x80,      /* Gregar: a short net won (BN6's for its ending) */
-	MARK_NEST = 0x100,    /* Bass in Gregar's form: the endless net's own Nest cleared */
+	MARK_NEST = 0x100,    /* Bass's emblem: the endless net's own Nest cleared */
 };
 
 /* The profile's Library: every chip MegaMan has held, in any run (BN6's
@@ -178,7 +184,7 @@ int meta_vault_need(int depth);
 
 /* The setup's rows with news since the last summary (profile.setup_new):
  * the setup opens on the first, marked NEW, until the next jack-in. */
-enum { SETUP_NEW_NET = 1, SETUP_NEW_FOLDER = 2, SETUP_NEW_CROSS = 4, SETUP_NEW_THREAT = 8, SETUP_NEW_HELP = 16, SETUP_NEW_FORM = 32 };
+enum { SETUP_NEW_NET = 1, SETUP_NEW_FOLDER = 2, SETUP_NEW_CROSS = 4, SETUP_NEW_THREAT = 8, SETUP_NEW_HELP = 16, SETUP_NEW_FORM = 32, SETUP_NEW_PARTNER = 64 };
 /* What a run opened that no summary announced (a run given up for a NEW
  * GAME): open, and NEW in the setup. */
 void meta_unlocks_unsaid(void);
@@ -202,6 +208,9 @@ void meta_run_quiet(void);
 /* The marks the run just over earned (MARK_* bits): the title shows them
  * arriving. */
 uint16_t meta_marks_new(void);
+/* The endless net it opened is told by the scene that follows, not in a
+ * line (src/director/camp_story.c). */
+void meta_endless_unsaid(void);
 /* What the run just over unlocked, up to `max` lines; how many. */
 int meta_unlocked(const char **out, int max);
 /* The closest unlock still ahead, a line, or NULL. */

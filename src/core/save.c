@@ -9,6 +9,7 @@
 #include "compat.h"
 #include <string.h>
 
+#include "assist.h"
 #include "audio.h"
 #include "backup.h"
 #include "battle_data.h"
@@ -52,6 +53,8 @@ static bool slot_weekly;
 void save_slot(bool weekly) {
 	save_queue_wait();   /* (a write queued for the other slot, written first) */
 	slot_weekly = weekly;
+	/* (the week's net is played as it is by everyone: the Accessibility page's lines rest) */
+	assist_rest(ASSIST_REST_WEEK, weekly);
 }
 
 bool save_slot_weekly(void) { return slot_weekly; }
@@ -180,7 +183,8 @@ void profile_load(void) {
 	if (profile.shelf.kept != SHELF_KEPT) profile.shelf = (FolderShelf){ .kept = SHELF_KEPT };
 	if (profile.personal >= PERSONAL_RUNS) profile.personal = 0;
 	looks_profile_loaded();
-	achievements_refresh(true);
+	rivals_load();   /* (the Navi Log reads both) */
+	achievements_loaded();
 }
 
 void save_init(void) {

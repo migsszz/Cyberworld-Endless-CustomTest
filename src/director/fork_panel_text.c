@@ -14,6 +14,7 @@
 
 #include "fork_panel.h"
 #include "net.h"
+#include "net_games.h"
 #include "run.h"
 
 const char *fork_text_title(void) { return "ROUTE"; }
@@ -22,6 +23,9 @@ const char *fork_text_navigator(void) { return "NAVIGATOR"; }
 
 const char *fork_text_radio(void) { return "Crosstalk"; }
 const char *fork_text_air(void) { return "3 crossed signals"; }
+
+const char *fork_text_train(void) { return "Rescue train"; }
+const char *fork_text_ride(void) { return "Straight to the guardian"; }
 
 const char *fork_text_unknown(void) { return "???"; }
 
@@ -42,7 +46,10 @@ static const char *call(unsigned holds, bool portal) {
 	return "";
 }
 
-void fork_text_first(char *out, size_t n, unsigned holds) { snprintf(out, n, "%s", call(holds, true)); }
+void fork_text_first(char *out, size_t n, int game, unsigned holds) {
+	static const char *const games[GAME_KINDS] = { [GAME_LOOKOUTS] = "Lookouts", [GAME_KITCHEN] = "Fresh veggies", [GAME_FIRESTORM] = "Firestorm", [GAME_BLACKOUT] = "HeelNavi patrols", [GAME_SPIRITS] = "EvilSpirits" };
+	snprintf(out, n, "%s", game > GAME_NONE && game < GAME_KINDS ? games[game] : call(holds, true));
+}
 
 void fork_text_middle(char *out, size_t n, unsigned holds) {
 	const char *stops = holds & HOLDS_HEAL ? "Shop + Heal" : "Shop";
@@ -53,7 +60,11 @@ void fork_text_middle(char *out, size_t n, unsigned holds) {
 
 void fork_text_guardian(char *out, size_t n, const char *name) { snprintf(out, n, "%s", name ? name : "NEW"); }
 
-const char *fork_text_undernet(void) { return "Tough viruses,better data"; }
+/* (with its lookouts, which are what the way asks of a player: the
+ * viruses are MegaMan's read's, undernet_way_words) */
+const char *fork_text_undernet(void) {
+	return layer_game(run.depth, BIOME_UNDERNET, LAYER_UNDERNET) == GAME_LOOKOUTS ? "Lookouts,better data" : "Tough viruses,better data";
+}
 
 const char *fork_text_dark(void) { return "Liberation / Par bonus"; }
 

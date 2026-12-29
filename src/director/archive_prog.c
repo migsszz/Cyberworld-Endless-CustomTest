@@ -85,6 +85,7 @@ void home_archive_frame(void) {
 	if (home_archive_pan()) return;
 	if (!home_in_hp() || !there() || talk_busy() || emu_read8(BN6_CHATBOX) || !on_map()) return;
 	if (flag_get(ARCHIVE_HEARD_FLAG)) {
+		if (home_archive_tells()) return;   /* (the file opens after it) */
 		flag_clear(ARCHIVE_HEARD_FLAG);
 		if (A.news.sent) home_archive_read();
 		archive_screen_open(A.news);
@@ -97,7 +98,7 @@ void home_archive_frame(void) {
 static bool desk_tag(char *tag, size_t size) {
 	int id = profile.archive_target;
 	if (archive_takes(id)) {
-		char name[24];
+		char name[ROM_NAME];
 		chips_name(id, name, sizeof name);
 		int left = archive_left(id), total = archive_codes(id);
 		if (left) snprintf(tag, size, "%s %d/%d", name, total - left, total);

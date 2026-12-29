@@ -1,6 +1,6 @@
 /* Layers made and entered: the area a layer is drawn in and its host map,
  * its song, its flags, the run's start in the town and the layer's start,
- * the label the map shows and the next random battle's roll. */
+ * and the next random battle's roll. */
 #include "director_layer.h"
 
 #include <stdio.h>
@@ -25,7 +25,6 @@
 #include "encounter.h"
 #include "game.h"
 #include "gamecall.h"
-#include "gfx.h"
 #include "guardians.h"
 #include "loot.h"
 #include "meta.h"
@@ -55,87 +54,12 @@ int director_debug_area = -1;
  * region on entering it. */
 void begin_area(bool new_act) {
 	D.area_card = true;
+	D.dive_card = false;
 	D.arrived = 0;
 	if (!new_act) return;
 	D.act_viruses = run.viruses_deleted;
 	D.act_frames = 0;
 	D.act_resumed = false;
-}
-
-/* The label the game keeps at the map's bottom right: its own name for the
- * original map ("AquarumComp3") gave way to where the run is. The game's
- * label routine is pointed at an archive of ours whose every name is it. */
-#define LABEL_AT    FREE_LABEL
-#define LABEL_SIZE  0x1000
-#define PET_LABEL_AT FREE_PET_LABEL          /* the PET's PLACE: the area and the layer (docs/engine/emulation/) */
-
-/* The archive holds more than names: the PET prints its HP, zenny and
- * BugFrags by scripts 0xF0-0xF2, and others are placeholders. A copy of the
- * player's own archive is written with only its twelve-character names
- * pointed at the label. */
-static int label_archive(const char *label, uint8_t *out, int max) {
-	uint32_t src = rom_u32(BN6_MAP_NAMES_PTR - 0x08000000u) - 0x08000000u;
-	if (src + 2 > ROM_SIZE) return 0;
-	int n = rom_u16(src) / 2, end = 0;
-	if (n <= 0 || n > 512) return 0;
-	for (int k = 0; k < n; ++k) {
-		int o = rom_u16(src + 2 * (uint32_t)k), j = o;
-		while (src + (uint32_t)j < ROM_SIZE && R.data[src + (uint32_t)j] != 0xE6) ++j;
-		if (j + 1 > end) end = j + 1;
-	}
-	if (end + 13 > max) return 0;
-	memcpy(out, R.data + src, (size_t)end);
-	char padded[20];
-	snprintf(padded, sizeof padded, "%12.12s", label);
-	ta_encode(padded, out + end, 12);
-	out[end + 12] = 0xE6;
-	for (int k = 0; k < n; ++k) {
-		int o = rom_u16(src + 2 * (uint32_t)k), len = 0;
-		bool name = true;
-		while (R.data[src + (uint32_t)(o + len)] != 0xE6 && len < 16) { name &= R.data[src + (uint32_t)(o + len)] < 0xE7; ++len; }
-		if (!name || len != 12) continue;
-		out[2 * k] = (uint8_t)end;
-		out[2 * k + 1] = (uint8_t)(end >> 8);
-	}
-	return end + 13;
-}
-
-void map_label(void) {
-	char name[16];
-	if (D.town) snprintf(name, sizeof name, "%s", home_place_name());
-	else if (run.side_kind == LAYER_UNDERNET) snprintf(name, sizeof name, "Undernet");
-	else if (run.side_kind == LAYER_SECRET) snprintf(name, sizeof name, "Secret Area");
-	else if (run.side_kind == LAYER_CROSSTALK) snprintf(name, sizeof name, "Crosstalk");
-	else if (run.side_kind == LAYER_GLITCH) snprintf(name, sizeof name, "Layer %d?", run.depth);
-	else if (run.side_kind == LAYER_BACK) snprintf(name, sizeof name, "%s", guardian_area_short(run.biome));
-	else if (run.biome == BIOME_NEST) snprintf(name, sizeof name, "Cybeast Nest");
-	else snprintf(name, sizeof name, "Layer %d", run.depth);
-	/* the PET's PLACE says where, beside the layer ("ACDC HP 8"): a
-	 * label of its own, the map's entry keeping "Layer 8" */
-	char place[16];
-	if (D.town || run.side_kind != LAYER_NORMAL || run.biome == BIOME_NEST) snprintf(place, sizeof place, "%s", name);
-	else snprintf(place, sizeof place, "%s %d", guardian_area_short(run.biome), run.depth);
-	director_map_label(home_in_hp() || home_in_den() || home_in_cafe() ? home_hp_label() : name, place);
-}
-
-void director_map_label(const char *name, const char *place) {
-	static char last[16], last_place[16];
-	if (!strcmp(name, last) && !strcmp(place, last_place) && emu_read32(BN6_MAP_NAMES_PTR) == LABEL_AT &&
-		emu_read32(BN6_PET_MAP_NAMES_PTR) == PET_LABEL_AT) return;
-	snprintf(last, sizeof last, "%s", name);
-	snprintf(last_place, sizeof last_place, "%s", place);
-	/* (right-aligned with spaces: the game pads its own with underscores,
-	 * which show) */
-	static uint8_t a[LABEL_SIZE];
-	int len = label_archive(name, a, sizeof a);
-	if (!len) return;
-	emu_write(LABEL_AT, a, (size_t)len);
-	emu_write32(BN6_MAP_NAMES_PTR, LABEL_AT);
-	int plen = label_archive(place, a, sizeof a);
-	if (plen) {
-		emu_write(PET_LABEL_AT, a, (size_t)plen);
-		emu_write32(BN6_PET_MAP_NAMES_PTR, PET_LABEL_AT);
-	} else emu_write32(BN6_PET_MAP_NAMES_PTR, LABEL_AT);
 }
 
 /* A Navi on the net has named the act's guardian this session: the first
@@ -219,8 +143,10 @@ void roll_encounter(void) {
 	bool mixed = false;
 	glitch_battle(&depth, &mixed);
 	loot_groups_always = dev.group > 0 ? 1 + dev.group : dev.groups || mixed;
+	loot_lure = programs_lure();   /* (OilBody's, Fish's, Battery's or Jungle's: these rolls' alone) */
 	Encounter e = loot_random_battle(depth, run.biome, encounter_kind(D.battles), run.layer_seed, D.battles);
 	echo_encounter(&e);
+	loot_lure = 0;
 	if (dev.gem) loot_add_gem(&e);
 	if (e.arc_beat && emu_debug_on()) {
 		static int said = -1;
@@ -267,24 +193,6 @@ static void server_roll(void) {
 	}
 }
 
-/* A layer takes a second to make on a New 3DS, seconds more where a new
- * area's tiles are learned: where the last took long, the next one's
- * making is named over the still picture as MegaMan leaves a layer, or the
- * pause reads as a hang (a player on a 3DS: "felt like it froze"). A PC's
- * 60 ms show nothing. */
-#define SLOW_BUILD_MS 100
-static double build_ms;
-
-static void building_word(void) {
-	if (build_ms < SLOW_BUILD_MS) return;
-	static const char *word = "Building the next layer...";
-	int w = text_width(word) + 12, y = P.core_y + EMU_H - 38;
-	platform_draw_over();
-	fill_rect(P.core_x + (EMU_W - w) / 2, y, w, 16, rgba(0, 16, 40, 200));
-	text_draw(P.core_x + EMU_W / 2, y + 4, word, WHITE, TEXT_CENTER);
-	platform_present_now();
-}
-
 /* The net area a layer is drawn in: the biome's own, another game's that
  * dresses it in this run (run_dress), or the test hook's area of another
  * game (docs/multirom/), laid out as the BN6 area it is like, which then
@@ -301,6 +209,22 @@ static int layer_area(int *biome) {
 	if (!x) return run.side_kind == LAYER_NORMAL || run.side_kind == LAYER_BACK ? run_dress(*biome) : *biome;
 	*biome = x->like;
 	return director_debug_area;
+}
+
+/* ... of the run's layer as it stands, a dark layer's its mission's, and
+ * its biome */
+static int layer_drawn_in(int *biome) {
+	*biome = layer_biome();
+	int tiles = layer_area(biome);
+	return lib_layer_dark() ? lib_layer_tiles(tiles, *biome) : tiles;
+}
+
+/* how long the last layer took without its area's maps, and the last maps learned */
+static double made_ms, learned_ms;
+
+double layer_make_ms(void) {
+	int biome, tiles = layer_drawn_in(&biome);
+	return made_ms + (netmap_known(tiles) ? 0 : learned_ms);
 }
 
 /* The song an area's layers play: another game's area its own theme,
@@ -343,8 +267,10 @@ static void layer_flags_clear(void) {
 	static const int flags[] = { LAYER_TOLD_FLAG, LAYER_DEALER_TOLD_FLAG, LAYER_VENDOR_TOLD_FLAG, LAYER_HEAL_TOLD_FLAG, LAYER_VAULT_FLAG,
 		LAYER_OFFICIAL_FLAG, LAYER_DUEL_CALLED_FLAG, LAYER_PCODE_FLAG, LAYER_NUMBER_SEALED_FLAG, LAYER_DARK_TAKEN_FLAG, LAYER_SERVER_WON_FLAG,
 		LAYER_SERVER_TAKEN_FLAG, LAYER_COPY_WON_FLAG, LAYER_COPY_TAKEN_FLAG, LAYER_TOURNEY_IN_FLAG, LAYER_TOURNEY_WON_FLAG,
-		LAYER_TOURNEY_LOST_FLAG, LAYER_RELAY_IN_FLAG, LAYER_RELAY_WON_FLAG, LAYER_RELAY_LOST_FLAG, LAYER_RELAY_TAKEN_FLAG };
+		LAYER_TOURNEY_LOST_FLAG, LAYER_RELAY_IN_FLAG, LAYER_RELAY_WON_FLAG, LAYER_RELAY_LOST_FLAG, LAYER_RELAY_TAKEN_FLAG,
+		LAYER_RESCUE_WON_FLAG, LAYER_RESCUE_PAID_FLAG, LAYER_VOICE_FACE_FLAG };
 	for (unsigned k = 0; k < sizeof flags / sizeof *flags; ++k) flag_clear(flags[k]);
+	for (int k = 0; k < LAYER_DUTY_FLAGS; ++k) flag_clear(LAYER_DUTY_FLAG + k);
 	for (int f = LAYER_TOLD_BASE; f <= LAYER_TOLD_FLAME; ++f) flag_clear(f);
 }
 
@@ -426,8 +352,10 @@ static void prepare_layer_objects(void) {
 	if (D.layer_act && flag_get(LAYER_DEALER_TOLD_FLAG) && layer_objs_dealer_named) D.dealer_act = D.layer_act;
 	D.layer_act = run.side_kind == LAYER_NORMAL ? (run.depth - 1) / 3 + 1 : 0;
 	layer_objs_dealer_again = D.layer_act && D.dealer_act == D.layer_act;
-	navicust_set_spins(meta_spins());   /* (the draft fits what turns) */
+	drafts_sync();   /* (the draft fits what turns, and what is compressed) */
 	soult_sync();   /* (... and offers the older Net's program while the run holds a Soul) */
+	floor_sync();   /* (... and what the next area's floors ask for) */
+	navicust_set_lures(!dive_battles());   /* (... and an element's lure where a layer's battles are the run's own) */
 	D.duel_call_due = false;
 	for (int i = 0; i < layer.nobj; ++i)
 		if (layer.obj[i].type == OBJ_DUEL) duel_roll();
@@ -438,8 +366,7 @@ static void prepare_layer_objects(void) {
 }
 
 static bool build_layer(void) {
-	int biome = layer_biome(), tiles = layer_area(&biome);
-	if (lib_layer_dark()) tiles = lib_layer_tiles(tiles, biome);
+	int biome, tiles = layer_drawn_in(&biome);
 	run.biome = biome;
 	D.layer_tiles = tiles;
 	/* The crossing's seed includes the wiring frozen at the fork. */
@@ -464,12 +391,13 @@ static bool build_layer(void) {
 	extras_log(tiles);
 	prepare_layer_objects();
 	int song = layer_song(tiles, a->song);   /* (before the objects: the guardian's prelude names its song) */
-	if (!layer_objs_install(D.group, D.number, &D.objs)) return false;
+	if (!layer_objs_install(D.group, D.number, &D.objs) || !area_game_install(D.group, D.number, encounter_backdrop)) return false;
 	lib_begin();
 	glitch_layer_begin();
 	/* (the run's choices: a dark layer or the Undernet's entered, once) */
 	runlog_layer_entered((uint32_t)run.depth << 8 | (uint32_t)run.side_kind, layer.dark, run.side_kind);
-	mapslot_music(D.group, D.number, run.side_kind == LAYER_CROSSTALK ? 0 : lib_board_song(song));
+	D.song = run.side_kind == LAYER_CROSSTALK ? 0 : lib_board_song(song);
+	mapslot_music(D.group, D.number, D.song);
 	D.chosen = D.choices_due = 0;
 	boss_begin_layer(D.objs.archive, &D.objs.guardian);
 	tourney_begin_layer();
@@ -483,6 +411,7 @@ static bool build_layer(void) {
 	D.start_y = D.objs.start_y;
 	D.start_face = layer.arrive_face;
 	patrol_begin();
+	area_game_begin();
 	D.free_x = D.start_x;
 	D.free_y = D.start_y;
 	D.wedged = 0;
@@ -495,6 +424,7 @@ static bool build_layer(void) {
 	bool first_of_act = run.side_kind == LAYER_NORMAL && layer_in_act(run.depth) == 0;
 	if (first_of_act || run.side_kind != LAYER_NORMAL || biome == BIOME_NEST) begin_area(first_of_act);
 	arrival_words();
+	layer_story_due();
 	memset(D.seen, 0, sizeof D.seen);
 	D.layer_told = false;
 	D.fragment_due = false;
@@ -523,9 +453,9 @@ static bool build_layer(void) {
 	return true;
 }
 
-/* build_layer timed (build_ms), named first where MegaMan leaves a layer */
-bool new_layer(bool leaving) {
-	if (leaving) building_word();
+/* build_layer timed (layer_make_ms) */
+bool new_layer(void) {
+	leave_forget();
 	/* (no battle watched: a duel's, left by a battle never finished) */
 	emu_battle_unwatch();
 	/* (the chip records as the run's helpers have them, in the ROM copy,
@@ -535,11 +465,14 @@ bool new_layer(bool leaving) {
 	darkbn6_records();
 	D.dark_pack_due = true;
 	uint64_t t0 = SDL_GetPerformanceCounter();
-	netmap_times_begin();
+	netmap_make_begin();
 	bool ok = build_layer();
-	build_ms = (double)(SDL_GetPerformanceCounter() - t0) * 1000.0 / (double)SDL_GetPerformanceFrequency();
+	netmap_make_end();
+	double ms = (double)(SDL_GetPerformanceCounter() - t0) * 1000.0 / (double)SDL_GetPerformanceFrequency();
+	made_ms = ms - netmap_times.learn;
+	if (netmap_times.learn > 0) learned_ms = netmap_times.learn;
 	/* (its parts, for a slow system's log.txt: docs/devtools/profiling.md) */
-	printf("net: layer made in %.0f ms: maps learned %.0f, floor %.0f, tiles %.0f, coordinates %.0f\n", build_ms, netmap_times.learn,
+	printf("net: layer made in %.0f ms: maps learned %.0f, floor %.0f, tiles %.0f, coordinates %.0f\n", ms, netmap_times.learn,
 		netmap_times.fix, netmap_times.pick, netmap_times.coords);
 	return ok;
 }
@@ -583,7 +516,7 @@ bool director_start_run(void) {
 	bool abandoned = meta_run_was_open();
 	/* the first layer, behind Lan's HP's portal, which the town's port
 	 * reaches (director_home.c) */
-	if (!new_layer(false)) return false;
+	if (!new_layer()) return false;
 	if (home_run_start(abandoned)) return true;
 	fprintf(stderr, "town: not built; starting in the net\n");
 	lock_run();
@@ -619,7 +552,7 @@ bool director_start_layer(void) {
 	note_folder_codes();
 	meta_library_from_here();
 	director_start_noted();
-	if (!new_layer(false)) return false;
+	if (!new_layer()) return false;
 	lock_run();
 	emu_warp(D.group, D.number, D.start_x, D.start_y, D.start_face);
 	D.checkpoint = true;

@@ -47,6 +47,10 @@ void fast_button(FastButton *b, bool down) {
 	b->held = 0;
 }
 
+static bool shown_off;
+void fast_show(bool on) { shown_off = on; }
+bool fast_shown(void) { return shown_off; }
+
 bool fast_scene_allows(const FastScene *s) {
 	if (!s->run || s->apart) return false;
 	/* (BN6's own menus, shops, traders and mail: a cursor's repeat at its pace) */
@@ -56,6 +60,30 @@ bool fast_scene_allows(const FastScene *s) {
 	if (s->sub == BN6_SUB_BATTLE && s->mode == BN6_MODE_VIRUS_BATTLER) return s->phase != BN6_PHASE_CUSTOM;
 	if (s->sub == BN6_SUB_BATTLE && (s->phase == BN6_PHASE_CUSTOM || s->phase == BN6_PHASE_FIGHT)) return false;
 	return true;
+}
+
+bool fast_scene_fights(const FastScene *s) {
+	return s->run && !s->apart && s->toolkit == BN6_MODE_GAME && s->sub == BN6_SUB_BATTLE && s->phase == BN6_PHASE_FIGHT &&
+		s->mode != BN6_MODE_VIRUS_BATTLER;
+}
+
+bool slow_fight_plays(SlowFight *f, int percent) {
+	/* (its first update plays, so its sound is ahead of the ones that pass without a frame) */
+	if (!f->on) f->due = 100 - percent;
+	f->on = true;
+	f->due += percent;
+	if (f->due < 100) return false;
+	f->due -= 100;
+	return true;
+}
+
+void slow_fight_ends(SlowFight *f) { f->on = false; }
+
+uint32_t slow_fight_keys(SlowFight *f, uint32_t keys, bool plays) {
+	if (!plays) { f->pressed = keys & ~f->had; return 0; }
+	f->had = keys | f->pressed;
+	f->pressed = 0;
+	return f->had;
 }
 
 bool fast_batch_more(int s, int played, double spent, double last, double budget) {

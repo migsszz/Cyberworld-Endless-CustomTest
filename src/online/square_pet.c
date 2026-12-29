@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "bn6.h"
+#include "capsule.h"
 #include "cinema.h"
 #include "debug.h"
 #include "devtools.h"
@@ -48,6 +49,7 @@ static struct {
 	int calm;       /* frames on the Square's map since it closed */
 	bool saved;     /* Save chosen: the note due */
 	int note;       /* ... showing, its frames so far (0 none) */
+	const char *says;   /* another line in its place, over the PET too; NULL the save's */
 	bool known;     /* the record in memory is this visit's (else the file's, at a CONTINUE) */
 	Work *w;
 } S;
@@ -171,6 +173,7 @@ bool square_pet_frame(void) {
 	if (S.saved && square_pet_calm()) {
 		S.saved = false;
 		S.note = 1;
+		S.says = NULL;
 	}
 	/* The director rests in the Square. Give BN6's menus and shops their
 	 * own keys while MegaMan is off the map. */
@@ -178,8 +181,21 @@ bool square_pet_frame(void) {
 	return changed;
 }
 
+/* The note's words while it shows; NULL */
+static const char *note_words(void) {
+	static char saved[40];
+	if (!S.note || (!S.says && S.open)) return NULL;
+	snprintf(saved, sizeof saved, "%s at the gate", capsule_saved_words());
+	return S.says ? S.says : saved;
+}
+
 void square_pet_draw(void) {
-	if (S.note && !S.open) cinema_note_box(P.core_x, P.core_y, "Run saved at the gate", S.note, SAVED_NOTE, true);
+	const char *words = note_words();
+	if (words) {
+		CapsuleLine line = { S.says ? CAPSULE_WARN : CAPSULE_CHECK, NULL, "", "" };
+		snprintf(line.text, sizeof line.text, "%s", words);
+		capsule_line_draw(P.core_x, P.core_y, &line, S.note, SAVED_NOTE);
+	}
 	if (!S.open) return;
 	jukebox_draw();
 	library_draw();
@@ -188,6 +204,16 @@ void square_pet_draw(void) {
 bool square_pet_calm(void) { return !S.open && S.calm >= CALM && online_square_arrived(); }
 
 void square_pet_saved(void) { S.saved = true; }
+
+void square_pet_say(const char *words) {
+	S.says = words;
+	S.note = 1;
+}
+
+void square_pet_describe(FILE *f) {
+	const char *words = note_words();
+	fprintf(f, "squarenote %s\n", words ? words : "-");
+}
 
 void square_pet_leave(void) {
 	S.open = S.saved = false;

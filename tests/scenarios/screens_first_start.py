@@ -67,8 +67,8 @@ MANY = {
         ('expect', 'screen=title'),
         ('repeat', 'press SELECT; wait 40', 'screen~options'),
         ('repeat', 'press L; wait 20', 'screen=options-game'),
-        ('expect', 'line=controls'),              # the page's lines: Controls, Fast forward, Run, A's reach, Real-Op HUD, Saves and ROMs, no Statistics
-        *[step for name in ('fast', 'run', 'reach', 'ophud', 'saves', 'roms', 'controls')
+        ('expect', 'line=controls'),              # the page's lines: Controls, Shortcuts, Fast forward, Run, A's reach, Real-Op HUD, Saves and ROMs, no Statistics
+        *[step for name in ('shortcuts', 'fast', 'run', 'reach', 'ophud', 'saves', 'roms', 'controls')
           for step in (('do', 'press DOWN; wait 6'), ('expect', f'line={name}'))],
     ]),
 }

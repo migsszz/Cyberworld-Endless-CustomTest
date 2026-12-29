@@ -1,4 +1,5 @@
 /* ROM-free checks: hashing, decompression and map generation. */
+#include <ctype.h>
 #include <math.h>
 #include <dirent.h>
 #include <stdio.h>
@@ -26,6 +27,7 @@
 #include "net_shapes.h"
 #include "net_signature.h"
 #include "layer_make.h"
+#include "layer_objs.h"
 #include "layer_make_record.h"   /* LAYER_MAKE_RECORD and its hash, from the build (tests/layer_make_hash.txt) */
 #include "letters.h"
 #include "navicust.h"
@@ -37,6 +39,7 @@
 #include "bracket.h"
 #include "analytics.h"
 #include "audio_pace.h"
+#include "frame_pace.h"
 #include "analytics_online.h"
 #include "online_visit.h"
 #include "area_src.h"
@@ -46,12 +49,31 @@
 #include "lab_text.h"
 #include "scripts.h"
 #include "shop.h"
+#include "test_assist.h"
+#include "test_colour_filter.h"
 #include "test_backup.h"
+#include "test_battle_field.h"
+#include "test_chip_power.h"
+#include "test_chip_worth.h"
+#include "test_dark_prizes.h"
 #include "test_discord.h"
+#include "test_frame_pace.h"
 #include "test_rom_file.h"
+#include "test_rom_spare.h"
 #include "test_den.h"
+#include "test_emblems.h"
+#include "test_keynote.h"
+#include "test_mom.h"
+#include "test_other.h"
+#include "test_dream.h"
+#include "test_duty_tab.h"
+#include "test_programs.h"
+#include "test_cartridge.h"
+#include "test_games.h"
+#include "test_ds_song.h"
 #include "test_transfer_code.h"
 #include "test_update.h"
+#include "test_paint.h"
 #include "test_stereo.h"
 #include "test_voxel.h"
 #include "chip_pool.h"
@@ -60,6 +82,7 @@
 #include "xguardian_bn4.h"
 #include "launcher_roms.h"
 #include "launcher_text.h"
+#include "pick.h"
 #include "fork_words.h"
 #include "fork_panel.h"
 #include "fork_read.h"
@@ -68,6 +91,10 @@
 #include "glitch_words.h"
 #include "super_boss.h"
 #include "home_words.h"
+#include "call_words.h"
+#include "camp.h"
+#include "camp_words.h"
+#include "xpeople.h"
 #include "economy.h"
 #include "jobs.h"
 #include "album.h"
@@ -91,6 +118,7 @@
 #include "flags.h"
 #include "mapslot.h"
 #include "text.h"
+#include "story.h"
 #include "town.h"
 #include "town_lines.h"
 #include "townmath.h"
@@ -153,6 +181,7 @@
 #include "xvirus_shim.h"
 #include "soul_room.h"
 #include "looks.h"
+#include "looks_routes.h"
 #include "extras.h"
 #include "extras_text.h"
 #include "season.h"
@@ -173,6 +202,16 @@ bool chips_all_star(void) { return run_all_star(); }
  * guardian is the run's pick) */
 int run_dress(int biome) { return biome; }
 int run_guardian(int biome) { return run.boss_order[biome]; }
+/* (what Lan promised the other MegaMan, camp_story.c: home_words.c asks) */
+static bool promised_him;
+bool camp_story_asks(void) { return promised_him; }
+static bool scenes_told;
+bool camp_story_told(int scene) { return scenes_told && scene; }
+bool camp_story_clean(void) { return scenes_told; }
+void camp_story_asked(void) { promised_him = false; }
+/* (... and whether the lab waits for who went ahead of them) */
+static bool went_ahead;
+bool camp_story_door(void) { return went_ahead; }
 /* Two dark forks when enabled, to test that the radio roll keeps off them. */
 bool run_dark_act(int act) { return run_extra(EXTRA_LIBERATION) && (act == 2 || act == 3); }
 static uint32_t rng_s = 1;
@@ -218,6 +257,7 @@ uint32_t mapslot_alloc(const void *bytes, int len) { (void)bytes; (void)len; ret
 /* (another game's songs: no core to copy them into) */
 void emu_write_audio(uint32_t addr, const void *data, const void *shared, size_t len) { (void)shared; emu_write(addr, data, len); }
 void emu_write(uint32_t addr, const void *data, size_t len) { (void)addr; (void)data; (void)len; }
+void emu_read_bytes(uint32_t addr, uint8_t *out, uint32_t len) { (void)addr; memset(out, 0, len); }
 /* (a made-up sprite list at FAKE_SPRITES for npc_sprite.c's reader, test_npc_sprite; nothing anywhere else) */
 #define FAKE_SPRITES 0x08F00000u
 static uint8_t fake_sprites[0x200];
@@ -239,6 +279,9 @@ int chip_pool_class_count(int cls) { (void)cls; return 0; }
 bool chip_pool_older(int rom_id) { (void)rom_id; return false; }
 int chip_pool_tier(int rom_id) { (void)rom_id; return -1; }
 bool town_after_abandon;
+int town_call;
+/* (a face in a mood is the player's BN5 cartridge's, xpeople.c: his plain one) */
+int xpeople_face(int face, char mood) { (void)mood; return face; }
 /* (the older net's chips' share, home's requests' rolls; BN6's stages by depth) */
 int loot_older_share, loot_older_net;
 int loot_stage_allowed(int depth) { return depth > 12 ? 2 : depth > 6 ? 1 : 0; }
@@ -314,6 +357,29 @@ static void test_looks(void) {
 		}
 		CHECK(distinct == LOOK_COLOURS, "palette %d's sixteen colours differ (%d)", p, distinct);
 	}
+	profile = keep;
+}
+
+/* The Nebula palette (src/core/looks_routes.c): one of BN5's Darkloids
+ * deleted, on his board (his version noted, no rival's record) or as a
+ * guardian; any other Navi's version is noted as he is met, and is none */
+static void test_nebula_earned(void) {
+	Profile keep = profile;
+	const unsigned nebula = 1u << LOOK_NEBULA;
+	for (int how = 0; how < 2; ++how)
+		for (int navi = 1; navi < RIVAL_NAVIS; ++navi) {
+			memset(&profile, 0, sizeof profile);
+			looks_profile_loaded();
+			rivals_load();
+			CHECK(!(looks_milestones() & nebula) && !looks_owned(LOOK_NEBULA), "no Darkloid deleted, no Nebula colours");
+			if (how) rival_result(navi, RIVAL_MEGAMAN_WON, NULL, 1);
+			else profile.lab_navi_versions[navi] = 1;
+			unsigned got = looks_milestones();
+			CHECK(!!(got & nebula) == guardian_darkloid(navi) && looks_owned(LOOK_NEBULA) == guardian_darkloid(navi),
+			      "navi %d %s: the Nebula colours %s", navi, how ? "beaten" : "noted in the Battle Lab", got & nebula ? "given" : "not given");
+			CHECK(!(looks_milestones() & nebula), "the Nebula colours given once");
+		}
+	rivals_load();
 	profile = keep;
 }
 
@@ -586,7 +652,7 @@ static int gap_layers, gap_panels, teleport_layers, teleport_islands, block_laye
 static bool talker_near(int x, int y, int reach) {
 	for (int i = 0; i < layer.nobj; ++i) {
 		int t = layer.obj[i].type;
-		if (t == OBJ_WARP_IN || t == OBJ_EXIT || t == OBJ_MYSTERY || t == OBJ_RETURN) continue;
+		if (t == OBJ_WARP_IN || t == OBJ_EXIT || t == OBJ_MYSTERY || t == OBJ_RETURN || (t == OBJ_TRAIN && !layer.obj[i].solid)) continue;
 		if (abs((int)layer.obj[i].x - x) <= reach && abs((int)layer.obj[i].y - y) <= reach) return true;
 	}
 	return false;
@@ -1217,6 +1283,13 @@ static uint32_t set_pieces_hash(uint32_t h) {
 	for (int i = 0; i < 2 && layer.nteleports; ++i) h = mix(mix(h, layer.teleport_x[i]), layer.teleport_y[i]);
 	h = mix(h, layer.nlanes);
 	for (int i = 0; i < layer.nlanes; ++i) h = mix(mix(mix(mix(h, layer.lane[i].x), layer.lane[i].y), layer.lane[i].dir), layer.lane[i].len);
+	h = mix(mix(h, layer.game.kind), layer.game.n);
+	for (int i = 0; i < layer.game.n; ++i) {
+		const GameSpot *p = &layer.game.spot[i];
+		h = mix(mix(mix(h, p->x), p->y), p->dir);
+		for (int d = 0; d < 4; ++d) h = mix(h, p->reach[d]);
+		if (p->what) h = mix(h, p->what);
+	}
 	return h;
 }
 
@@ -1375,6 +1448,7 @@ static void test_bracket_draw(void) {
 /* The seasons (docs/game/seasons/): December's dates, the run's season in
  * extras_off's top bits apart from the extras, December's words where a
  * December run asks for them and none in a run of no season */
+static void check_talk(const char *what, const char *s);
 static void test_seasons(void) {
 	CHECK(season_of_date(12, 1) == SEASON_DECEMBER && season_of_date(12, 31) == SEASON_DECEMBER, "December's days are its season");
 	CHECK(season_of_date(11, 30) == SEASON_NONE && season_of_date(1, 1) == SEASON_NONE, "November and January are none");
@@ -1398,7 +1472,33 @@ static void test_seasons(void) {
 	int december = 0;
 	for (int i = 0; i < 12; ++i) december += strstr(npc_line(2, i), "Brrr") || strstr(npc_line(2, i), "winter") || strstr(npc_line(2, i), "ice") || strstr(npc_line(2, i), "scarf");
 	CHECK(december >= 3, "one bystander in three speaks of December, %d of 12", december);
+	/* (the morning after the base camp's opening, in December too: seven of
+	 * them and Lan's own door speak of the night, docs/game/base-camp.md) */
+	town_call = TOWN_CALL_MORNING;
+	t = town_lines_of(0);
+	CHECK(strstr(t->checks[0], "pancakes") && strstr(t->checks[9], "scarf"), "the morning after the opening: his door's words over December's");
+	check_talk("his door on the morning after the opening", t->checks[0]);
+	static const struct { int cat, sprite; } up[] = { { 7, 0x0F }, { 5, 0x34 }, { 5, 0x36 }, { 5, 0x2E }, { 5, 0x38 }, { 5, 0x39 }, { 5, 0x2D } };
+	for (size_t k = 0; k < sizeof up / sizeof *up; ++k) {
+		const char *said = town_morning_folk(up[k].cat, up[k].sprite);
+		CHECK(said, "%d:%02x speaks of the night the lights went out", up[k].cat, up[k].sprite);
+		check_talk("the town on the morning after the opening", said);
+		/* (and the second time, for the stars, the same seven know whose doing it was) */
+		town_call = TOWN_CALL_FED;
+		const char *since = town_morning_folk(up[k].cat, up[k].sprite);
+		CHECK(since && strcmp(since, said), "%d:%02x says of the second night what it said of the first", up[k].cat, up[k].sprite);
+		check_talk("the town on the morning he made breakfast", since);
+		town_call = TOWN_CALL_MORNING;
+	}
+	CHECK(!town_morning_folk(5, 0x2C), "whoever slept through it says what they always say");
+	town_call = TOWN_CALL_FED;
+	CHECK(strstr(town_lines_of(0)->checks[0], "slippers"), "his door does not know that he is home: \"%s\"", town_lines_of(0)->checks[0]);
+	check_talk("his door on the morning he made breakfast", town_lines_of(0)->checks[0]);
+	town_call = TOWN_CALL_MORNING;
 	run.extras_off = 0;
+	t = town_lines_of(0);
+	CHECK(strstr(t->checks[0], "pancakes") && t->checks[9] == town_lines[0].checks[9], "... and out of the season over the town's own");
+	town_call = TOWN_CALL_NONE;
 	CHECK(run_season() == SEASON_NONE && town_lines_of(0) == &town_lines[0], "a run of no season keeps the town's own lines");
 	for (int i = 0; i < 12; ++i) CHECK(!strstr(npc_line(2, i), "Brrr"), "no December bystander out of the season");
 	CHECK(!strcmp(looks_palette_name(LOOK_HOLIDAY), "Holiday") && LOOK_HOLIDAY == LOOK_PALETTES - 1, "the Holiday colours, the thirteenth palette");
@@ -1797,6 +1897,25 @@ static void test_pacing(void) {
 		g = pacing_guardian_pick(sky_hp, others, (int)sizeof others, 0, 0, false, fake_navi_hp);
 		CHECK(fake_navi_hp(g, 0) <= 600, "a first-act guardian of 600 HP at most, got %d", g);
 	}
+	/* act 2's six: three V1s of 800 held to its band's top, 700, there on
+	 * the first cycle alone; EraseMan not among them */
+	static const int held[] = { 3, 8, 15 };
+	for (int i = 0; i < 3; ++i) {
+		int n = held[i];
+		CHECK(pacing_guardian_hp(n, 1, 0, 0, 800) == 700 && pacing_guardian_miss(n, 1, 0, false, fake_navi_hp) == 0, "guardian %d is fought at 700 in act 2", n);
+		CHECK(pacing_guardian_hp(n, 1, 0, 1, 1200) == 1200 && pacing_guardian_hp(n, 1, 1, 2, 1500) == 1500 && pacing_guardian_hp(n, 2, 0, 0, 800) == 800 &&
+			pacing_guardian_hp(n, 1, 0, 0, -1) == -1, "guardian %d at his own HP at EX, on a later cycle, in act 3 and where it is not known", n);
+	}
+	CHECK(pacing_guardian_hp(4, 1, 0, 0, 800) == 800 && pacing_guardian_hp(6, 1, 0, 0, 600) == 600, "EraseMan and SpoutMan at their own HP");
+	unsigned second = 0;
+	static const uint8_t undernet[4] = { 3, 3, 4, 13 }, sky[4] = { 8, 8, 2, 15 };
+	for (uint32_t seed = 1; seed <= 200; ++seed) {
+		rng_seed(seed);
+		second |= 1u << pacing_guardian_pick(heavy, others, (int)sizeof others, 1, 0, false, fake_navi_hp);
+		second |= 1u << pacing_guardian_pick(undernet, others, (int)sizeof others, 1, 0, false, fake_navi_hp);
+		second |= 1u << pacing_guardian_pick(sky, others, (int)sizeof others, 1, 0, false, fake_navi_hp);
+	}
+	CHECK(second == (1u << 1 | 1u << 3 | 1u << 6 | 1u << 8 | 1u << 14 | 1u << 15), "act 2 meets HeatMan, SlashMan, SpoutMan, TenguMan, CircusMan and JudgeMan, got %x", second);
 	CHECK(pacing_guardian_version(18, 3, 0, false, fake_navi_hp) == 0, "Colonel V1 in the fourth act");
 	CHECK(pacing_guardian_version(3, 3, 0, false, fake_navi_hp) == 1, "SlashMan EX in the fourth act");
 	CHECK(pacing_guardian_version(3, 0, 1, false, fake_navi_hp) == 2, "SP on the second cycle");
@@ -1883,7 +2002,7 @@ static void check_pages(const char *what, const char *s);
 static void check_talk(const char *what, const char *s) {
 	if (!s) return;
 	check_pages(what, s);
-	static const char marks[] = "LMDPBCYHNE";
+	static const char marks[] = "LMDPBCYHNERGIXAKTOJWSFZ1V";
 	static const char punct[] = " *-=:%?+!&,.;'\"~/()>_\n|";
 	int box = 0, word = 0;
 	for (const char *p = s; *p; ++p) {
@@ -1900,6 +2019,14 @@ static void check_talk(const char *what, const char *s) {
 		CHECK(word <= 20, "%s: a word longer than a line: \"%s\"", what, s);
 	}
 	CHECK(s[0] && s[strlen(s) - 1] != '|', "%s: an empty box: \"%s\"", what, s);
+}
+
+/* a read says two of its calls at most, so every pair of the HOLDS_* bits
+ * has every read there is: the k-th, none of them last */
+enum { HOLDS_BITS = 17, HOLDS_PAIRS = HOLDS_BITS * HOLDS_BITS };
+_Static_assert(HOLDS_SPIRITS == 1u << (HOLDS_BITS - 1), "HOLDS_BITS counts the HOLDS_* bits");
+static unsigned holds_pair(int k) {
+	return k == HOLDS_PAIRS ? 0 : 1u << k % HOLDS_BITS | 1u << k / HOLDS_BITS;
 }
 
 /* A fork's read (docs/world/level-design/fork-read.md): what layer_holds
@@ -1934,7 +2061,8 @@ static void test_fork_read(void) {
 		}
 	}
 	CHECK(wrong == 0, "a fork's read differs from the layer built in %d of %d calls", wrong, read);
-	for (unsigned h = 0; h < 1u << 10; ++h) {
+	for (int k = 0; k <= HOLDS_PAIRS; ++k) {
+		unsigned h = holds_pair(k);
 		check_talk("a fork's read at its pad", fork_words(h, false, FORK_PAD));
 		const char *portal = fork_words(h, false, FORK_PORTAL);
 		if (portal) check_talk("a fork's read at a portal", portal);
@@ -2006,7 +2134,19 @@ static void check_route_read(const char *what, const char *read) {
 static void test_route_reads(void) {
 	Run before = run;
 	char what[96];
-	for (unsigned h = 0; h < 1u << 12; ++h) check_route_read("an act's fork, the second layer", fork_words(h, false, FORK_PAD));
+	for (int k = 0; k <= HOLDS_PAIRS; ++k) check_route_read("an act's fork, the second layer", fork_words(holds_pair(k), false, FORK_PAD));
+	/* (the areas' games with the Cross for each, cross_tricks.h) */
+	run.form = RUN_FORM_CROSS;
+	for (int navi = 1; navi <= RUN_CROSS_NAVIS; ++navi) {
+		run.cross_held = (uint16_t)(1u << (navi - 1));
+		static const unsigned games[] = { HOLDS_LOOKOUTS, HOLDS_KITCHEN, HOLDS_FIRE };
+		for (int g = 0; g < 3; ++g) {
+			check_talk("a fork's read with a Cross for it", fork_words(games[g], false, FORK_PAD));
+			check_route_read("an act's fork, a Cross for its game", fork_words(games[g], false, FORK_PAD));
+			check_route_read("Lan's HP, a Cross for the way's game", fork_words(games[g], false, FORK_PORTAL));
+		}
+	}
+	run = before;
 	check_route_read("an act's fork, a dark layer", fork_words(0, true, FORK_PAD));
 	check_route_read("an act's fork, the Glitch layer", glitch_way_words());
 	check_route_read("an act's fork, Crosstalk", fork_radio_words());
@@ -2022,7 +2162,8 @@ static void test_route_reads(void) {
 	}
 	for (int deeper = 0; deeper <= 1; ++deeper)
 		for (int server = 0; server <= 1; ++server) check_route_read("an act's fork, the Undernet", undernet_way_words(deeper, server));
-	static const unsigned portal[] = { HOLDS_TOURNEY, HOLDS_SERVER, HOLDS_PROGRAMS, HOLDS_TRADER };
+	enum { CALLS = 7 };
+	static const unsigned portal[CALLS] = { HOLDS_TOURNEY, HOLDS_SERVER, HOLDS_LOOKOUTS, HOLDS_KITCHEN, HOLDS_FIRE, HOLDS_PROGRAMS, HOLDS_TRADER };
 	/* (a box is laid out alone, so each guardian's with no call and each
 	 * mix of calls with one guardian's reach every box there is) */
 	for (int met = 0; met <= 1; ++met) {
@@ -2030,10 +2171,10 @@ static void test_route_reads(void) {
 			for (int navi = 1; navi <= GUARDIAN_BN4_LAST; ++navi) rival_result(navi, RIVAL_MEGAMAN_WON, NULL, 1);
 		for (int b = 0; b < BIOME_COUNT; ++b)
 			for (int navi = 0; navi <= GUARDIAN_BN4_LAST; ++navi)
-				for (unsigned m = 0; m < 1u << 4; ++m) {
+				for (unsigned m = 0; m < 1u << CALLS; ++m) {
 					if (m && navi != SUPER_CYBEAST && navi != 1) continue;
 					unsigned holds = 0;
-					for (int i = 0; i < 4; ++i) holds |= m & (1u << i) ? portal[i] : 0;
+					for (int i = 0; i < CALLS; ++i) holds |= m & (1u << i) ? portal[i] : 0;
 					snprintf(what, sizeof what, "Lan's HP, area %d's way (guardian %d%s)", b, navi, met ? ", met" : "");
 					for (int dark = 0; dark <= 1; ++dark)
 						for (int route = 0; route <= 1; ++route) check_route_read(what, home_port_words(b, navi, dark, false, route, holds));
@@ -2206,7 +2347,7 @@ static void check_pages(const char *what, const char *s) {
 					CHECK(page_lines[k] > 1 || total == 1, "%s: a line alone on a page", what);
 				}
 				pages = 0;
-				i += t.buf[i + 1] == 0x00 ? 2 : 1;   /* F5 00 face, F5 01 */
+				i += t.buf[i + 1] == 0x01 ? 1 : 2;   /* F5 00 face, F5 01, F5 03 animation */
 			}
 			continue;
 		}
@@ -2219,6 +2360,40 @@ static void check_pages(const char *what, const char *s) {
 		CHECK(page_lines[k] <= 3, "%s: a page of %d lines", what, page_lines[k]);
 		CHECK(page_lines[k] > 1 || total == 1, "%s: a line alone on a page", what);
 	}
+}
+
+/* What stands on a Glitch layer has other people's words, with holes in
+ * them. `s` without its pauses and its stutter: */
+static void plain(char *to, size_t n, const char *s) {
+	size_t k = 0;
+	for (; *s && k + 1 < n; ++s) {
+		bool word = k && to[k - 1] != ' ';
+		if (!word && isalpha((unsigned char)*s) && s[1] == '-') { ++s; continue; }
+		if (isalpha((unsigned char)*s) || *s == '\'') to[k++] = (char)tolower((unsigned char)*s);
+		else if (word) to[k++] = ' ';
+	}
+	to[k && to[k - 1] == ' ' ? k - 1 : k] = 0;
+}
+
+static void check_breath(const char *what, const char *s);
+
+enum { PIECES = 5 };
+static void its_pieces(char piece[PIECES][48]) {
+	uint32_t seed = run.seed;
+	check_breath("what stands on a Glitch layer", glitch_meets_words());
+	CHECK(strstr(glitch_meets_words(), "...us..."), "the first time it does not say \"us\": \"%s\"", glitch_meets_words());
+	story_dev_noted = 1u << NOTE_THING;
+	for (run.seed = 0; run.seed < PIECES; ++run.seed)
+		CHECK(strstr(glitch_meets_words(), "of us..."), "they'll ask who \"us\" is, and it says: \"%s\"", glitch_meets_words());
+	story_dev_noted |= 1u << NOTE_US;
+	for (run.seed = 0; run.seed < PIECES; ++run.seed) {
+		const char *its = strstr(glitch_meets_words(), "@N ");
+		check_breath("what stands on a Glitch layer, met again", glitch_meets_words());
+		plain(piece[run.seed], sizeof piece[0], its ? its + 3 : "nothing");
+		for (uint32_t k = 0; k < run.seed; ++k) CHECK(strcmp(piece[k], piece[run.seed]), "two dives in a row it says \"%s\"", piece[k]);
+	}
+	story_dev_noted = 0;
+	run.seed = seed;
 }
 
 static void test_talk(void) {
@@ -2238,6 +2413,9 @@ static void test_talk(void) {
 			for (int b = a + 1; b < 4; ++b)
 				CHECK(npc_line(depth, 7 + a) != npc_line(depth, 7 + b), "npc_line repeats at depth %d", depth);
 	memset(&run, 0, sizeof run);
+	char piece[PIECES][48];
+	bool theirs[PIECES] = { false };
+	its_pieces(piece);
 	for (int navi = 1; navi < 32; ++navi) {
 		/* every history: a first meeting, a loss, wins up to respect */
 		for (int step = 0; step < 7; ++step) {
@@ -2247,11 +2425,15 @@ static void test_talk(void) {
 				for (int biome = 0; biome < BIOME_COUNT; ++biome) {
 					snprintf(what, sizeof what, "guardian_intro(%d, %d, %d) step %d", navi, version, biome, step);
 					check_talk(what, guardian_intro(navi, version, biome));
+					char said[800];
+					plain(said, sizeof said, guardian_intro(navi, version, biome));
+					for (int k = 0; k < PIECES; ++k) theirs[k] |= strstr(said, piece[k]) != NULL;
 				}
 		}
 		/* and what the last battle left him to say: a close call, a
 		 * Cross (his own among them), a beast, a long while away */
 		static const RivalEnd ends[] = { { 0, 3, 400 }, { 1, 300, 400 }, { 2, 300, 400 }, { 3, 300, 400 }, { 4, 300, 400 }, { 5, 300, 400 },
+			{ 6, 300, 400 }, { 7, 300, 400 }, { RIVAL_FORM_TENGU, 300, 400 }, { 9, 300, 400 }, { 10, 300, 400 },
 			{ BN6_FORM_BEAST, 300, 400 }, { BN6_FORM_CROSS_BEAST + 2, 300, 400 }, { 0, 300, 400 } };
 		profile.runs = 9;
 		for (unsigned e = 0; e < sizeof ends / sizeof *ends; ++e)
@@ -2264,11 +2446,16 @@ static void test_talk(void) {
 				if (!guardian_rumor(navi)) continue;   /* (his own lines: the guardians a run meets) */
 				static const char *const kept[][2] = { { "Too close", "barely made it" }, { "HeatCross saved", "HeatCross won't" },
 					{ "ElecCross saved", "ElecCross won't" }, { "SlashCross saved", "SlashCross won't" }, { "EraseCross saved", "EraseCross won't" },
-					{ "ChargeCross saved", "ChargeCross won't" }, { "your beast fell", "beast won't" }, { "your beast fell", "beast won't" },
-					{ "long time", "long time" } };
-				const char *want = e >= 1 && e <= 5 && (int)e == navi ? (won ? "my own power" : "wore my power") : kept[e][won];
+					{ "ChargeCross saved", "ChargeCross won't" }, { "SpoutCross saved", "SpoutCross won't" }, { "TomahawkCross saved", "TomahawkCross won't" },
+					{ "TenguCross saved", "TenguCross won't" }, { "GroundCross saved", "GroundCross won't" }, { "DustCross saved", "DustCross won't" },
+					{ "your beast fell", "beast won't" }, { "your beast fell", "beast won't" }, { "long time", "long time" } };
+				const char *want = e >= 1 && e <= 10 && (int)e == navi ? (won ? "my own power" : "wore my power") : kept[e][won];
 				CHECK(strstr(said, want) != NULL, "%s: \"%s\" not said", what, want);
 			}
+		/* (a Soul on TenguCross's form is no Cross: he names none) */
+		rival_met(navi);
+		rival_result(navi, RIVAL_MEGAMAN_WON, &(RivalEnd){ BN6_FORM_PROXY, 300, 400 }, 10);
+		CHECK(!strstr(guardian_intro(navi, 0, BIOME_CENTRAL), "TenguCross"), "guardian %d takes a Soul for TenguCross", navi);
 		profile.runs = 0;
 		snprintf(what, sizeof what, "guardian_defeat(%d)", navi);
 		check_talk(what, guardian_defeat(navi));
@@ -2301,6 +2488,7 @@ static void test_talk(void) {
 			run.cross = (uint8_t)cross;
 		}
 	}
+	for (int k = 0; k < PIECES; ++k) CHECK(theirs[k], "no guardian has ever said \"%s\"", piece[k]);
 	/* (ProtoMan's terms, whole: a longer one lost its last clause to
 	 * ta_pages' buffer in a capture) */
 	char terms[GUARDIAN_TERMS_MAX];
@@ -2410,6 +2598,19 @@ static void test_home_words(void) {
 				if (ways >= 2) check_talk(what, home_words("TomahawkMan", ways, false, true));
 			}
 		}
+	/* (the other MegaMan is promised a way home: asked about once, last of all that is said) */
+	run.mode = RUN_ENDLESS;
+	run.depth = CYCLE_LAYERS + 4;
+	promised_him = true;
+	const char *asks = home_words("TomahawkMan", 3, true, true);
+	check_talk("home after the promise", asks);
+	CHECK(strlen(asks) > 9 && !strcmp(asks + strlen(asks) - 9, "@M ...Me."), "MegaMan's question ends what is said at home: %s", asks);
+	home_words_said();
+	CHECK(!strstr(home_words("TomahawkMan", 3, true, true), "...Me."), "MegaMan asks once");
+	went_ahead = true;
+	check_talk("home after the last fight", home_words("TomahawkMan", 3, true, true));
+	CHECK(!strstr(home_words("TomahawkMan", 3, true, true), "TomahawkMan"), "nobody was beaten there: \"%s\"", home_words("TomahawkMan", 3, true, true));
+	went_ahead = false;
 	for (int b = 0; b < BIOME_COUNT; ++b) {
 		check_talk("a special route's portal", home_port_words(b, 0, b == BIOME_UNDERNET, false, true, 0));
 		check_talk("a special route's portal, a guardian known", home_port_words(b, 3, false, false, true, 0));
@@ -2417,6 +2618,170 @@ static void test_home_words(void) {
 	run.depth = 1;
 }
 
+
+/* The base camp's story (docs/game/base-camp.md): every line there, in the
+ * chat box's characters and pages, and none longer to say than BN6's own
+ * longest, twelve words (docs/voice/rules.md). */
+/* A box is a breath, twelve words at most (docs/voice/rules.md) */
+static void check_breath(const char *what, const char *s) {
+	check_talk(what, s);
+	int words = 0, most = 0;
+	char before = ' ';   /* (a box can begin without a mark: its first word is one) */
+	for (const char *p = s; *p; before = *p++) {
+		if (*p == '|' || *p == '@') words = 0;
+		else if (isalnum((unsigned char)*p) && !isalnum((unsigned char)before) && before != '\'' && before != '@' && ++words > most) most = words;
+		CHECK(*p != ',' || p[1] != ' ', "%s: BN6 has no space after a comma: \"%s\"", what, s);
+	}
+	CHECK(most <= 12, "%s: %d words in one breath: \"%s\"", what, most, s);
+}
+
+/* A flag of a layer's map is one thing there. Two branches have taken the
+ * same number more than once, each of them right on its own. (What means to
+ * share one is defined by the other's name.) */
+static void test_layer_flags(void) {
+	static const struct { int first, n; } of[] = {
+		{ LAYER_FLAG_BASE, LAYER_MAX_CHOICES }, { LAYER_BOSS_GONE_FLAG, 1 }, { LAYER_BOSS_APPEAR_FLAG, 1 }, { LAYER_REWARD_FLAG, 1 },
+		{ LAYER_REWARD_TAKEN_FLAG, 1 }, { LAYER_EXIT_OPEN_FLAG, 1 }, { LAYER_SUPER_SEAL_FLAG, 1 }, { LAYER_SUPER_POSE_FLAG, 1 },
+		{ LAYER_GIFT_FLAG, 1 }, { LAYER_TOLD_FLAG, 1 }, { LAYER_DEALER_TOLD_FLAG, 1 }, { LAYER_VENDOR_TOLD_FLAG, 1 }, { LAYER_HEAL_TOLD_FLAG, 1 },
+		{ LAYER_WORKSHOP_FLAG, 1 }, { LAYER_VAULT_FLAG, 1 }, { LAYER_OFFICIAL_FLAG, 1 }, { LAYER_CLEARED_FLAG, 1 }, { LAYER_DUEL_CALLED_FLAG, 1 },
+		{ LAYER_HP_FULL_FLAG, 1 }, { LAYER_HP_CAPPED_FLAG, 1 }, { LAYER_PCODE_FLAG, 1 }, { LAYER_NUMBER_SEALED_FLAG, 1 }, { LAYER_DARK_TAKEN_FLAG, 1 },
+		{ LAYER_SERVER_WON_FLAG, 1 }, { LAYER_SERVER_TAKEN_FLAG, 1 }, { LAYER_COPY_WON_FLAG, 1 }, { LAYER_COPY_TAKEN_FLAG, 1 }, { LAYER_VOICE_FACE_FLAG, 1 },
+		{ LAYER_TOLD_BASE, LAYER_MAX_CHOICES + 1 }, { LAYER_TOURNEY_IN_FLAG, 1 }, { LAYER_TOURNEY_WON_FLAG, 1 }, { LAYER_TOURNEY_LOST_FLAG, 1 },
+		{ LAYER_DUTY_FLAG, LAYER_DUTY_FLAGS }, { LAYER_RESCUE_WON_FLAG, 1 }, { LAYER_RESCUE_PAID_FLAG, 1 }, { LAYER_RELAY_IN_FLAG, 1 },
+		{ LAYER_RELAY_WON_FLAG, 1 }, { LAYER_RELAY_LOST_FLAG, 1 }, { LAYER_RELAY_TAKEN_FLAG, 1 }, { RELAY_RANK_FLAG, 2 },
+		{ TOURNEY_RANK_FLAG, 2 }, { TOURNEY_REMATCH_FLAG, 7 },
+	};
+	enum { FROM = 0x1400, FLAGS = 0x100 };
+	bool taken[FLAGS] = { false };
+	for (unsigned i = 0; i < sizeof of / sizeof *of; ++i) for (int k = 0; k < of[i].n; ++k) {
+		int at = of[i].first + k - FROM;
+		CHECK(at >= 0 && at < FLAGS && !taken[at], "flag 0x%X is two things on a layer", of[i].first + k);
+		if (at >= 0 && at < FLAGS) taken[at] = true;
+	}
+}
+
+/* The acts it has come up, a dive each: never past the first; and what
+ * the Net and the town say once it has been at the lab's door. */
+static void test_after_the_door(void) {
+	Profile before = profile;
+	profile.story_more = 0;
+	for (int mode = RUN_ENDLESS; ; mode = RUN_SHORT) {
+		run.mode = (uint8_t)mode;
+		profile.story_more = 1u << NOTE_SCARED;
+		int acts = mode == RUN_SHORT ? 2 : 3;
+		for (int k = 0; k < 5; ++k, story_comes_closer()) {
+			int act = acts - (k < STORY_ACTS_CLOSER ? k : STORY_ACTS_CLOSER);
+			CHECK(story_stands_on() == 3 * (act < 1 ? 1 : act), "%d dives on it stands on %d", k, story_stands_on());
+		}
+		CHECK(story_noted(NOTE_SCARED) && !story_noted(NOTE_SITTER) && story_closer() == STORY_ACTS_CLOSER, "another note of the story is gone");
+		if (mode == RUN_SHORT) break;
+	}
+	town_call = TOWN_CALL_CLOSER;
+	check_breath("Dad's call that it has come up", town_intro(NULL));
+	CHECK(strstr(town_intro(NULL), "layer 3."), "his call names another layer: \"%s\"", town_intro(NULL));
+	town_call = TOWN_CALL_WAVED;
+	check_breath("MegaMan on what that raised hand was", town_intro(NULL));
+	CHECK(strstr(town_intro(NULL), "@M Lan... Before"), "somebody else has seen what that hand was: \"%s\"", town_intro(NULL));
+	static const struct { int call; const char *first; } since[] = {
+		{ TOWN_CALL_FED, "@M You had FIVE eggs" }, { TOWN_CALL_GOING, "@E Unknown's way down there" }, { TOWN_CALL_BED, "@E Lan? Unknown won't" } };
+	for (size_t i = 0; i < sizeof since / sizeof *since; ++i) {
+		town_call = since[i].call;
+		check_breath("as a dive begins, the breakfast and after", town_intro(NULL));
+		CHECK(strstr(town_intro(NULL), since[i].first), "call %d is another's: \"%s\"", since[i].call, town_intro(NULL));
+	}
+	town_call = TOWN_CALL_NONE;
+	profile.nest_clears = 1, profile.short_wins = 1, profile.runs = 5, profile.seen_intro = true;
+	for (int told = 0; told < 2; ++told) {
+		story_dev_told = told << CAMP_DOOR;
+		story_dev_noted = told << NOTE_NAMED;
+		int up = 0;
+		for (int i = 0; i < 12; ++i) {
+			check_talk("a Navi on the first layers", npc_line(1, i));
+			up += strstr(npc_line(1, i), "SOMEBODY") != NULL;
+		}
+		CHECK((up > 0) == told, "%d Navis of 12 heard that somebody came up, %s it did", up, told ? "after" : "before");
+		check_breath("Dad's call after a Nest", town_intro(NULL));
+		CHECK((strstr(town_intro(NULL), "still awake") == NULL) == told, "what is still awake down there, %s the door: \"%s\"", told ? "after" : "before", town_intro(NULL));
+	}
+	for (int met = 0; met < 2; ++met) {
+		story_dev_noted = met << NOTE_THING;
+		int door = 0;
+		for (int i = 0; i < 12; ++i) door += strstr(npc_line(8, i), "a DOOR") != NULL;
+		CHECK((door > 0) == met, "%d Navis of 12 think of a door, %s MegaMan has been through it", door, met ? "after" : "before");
+	}
+	story_dev_told = story_dev_noted = 0;
+	profile = before;
+}
+
+static void test_camp_words(void) {
+	Run was = run;
+	uint8_t heard = profile.heard;
+	uint32_t runs = profile.runs;
+	for (int k = 0; k < 16; ++k) {
+		run.mode = k & 1 ? RUN_ENDLESS : RUN_SHORT;
+		profile.runs = k & 8 ? 5 : 0;   /* (the backup has been run before, or never) */
+		run.extras_off = (uint16_t)((k & 1 ? (unsigned)SEASON_DECEMBER : 0u) << RUN_SEASON_SHIFT);
+		profile.heard = k & 2 ? HEARD_CHAUD : 0;
+		scenes_told = k & 4;
+		for (int i = 0; i < CAMP_LINES; ++i) {
+			char what[40];
+			snprintf(what, sizeof what, "the base camp's line %d", i);
+			const char *s = camp_line(i);
+			CHECK(s || i == SAY_TOLD_BY || (i >= SAY_CAME_OFF && !camp_story_clean()), "%s is left out", what);
+			if (!s) continue;
+			CHECK(strcmp(s, "...") && s[0] == '@', "%s: no words, or nobody to say them", what);
+			check_breath(what, s);
+		}
+	}
+	for (int i = 0; i < CAMP_READS; ++i) CHECK(camp_word(i)[0], "the lab's screens: word %d is there", i);
+	for (int i = 0; i < CAMP_FILES; ++i) CHECK(camp_file(i)[0], "the closed files: name %d is there", i);
+	/* (a line of that page has room for 28 of the PET's letters: one ran out over its edge once) */
+	for (int i = READ_WATCH; i <= READ_THIRD; ++i) CHECK(strcspn(camp_word(i), "|") <= 28, "what he tells it: \"%s\" runs over the page", camp_word(i));
+	CHECK(camp_word(READ_THIRD)[strlen(camp_word(READ_THIRD)) - 1] == ',', "his last sentence has an end");
+	/* (that night told again is that night's words, and so is what it says) */
+	char again[160];
+	snprintf(again, sizeof again, "%s|%s", camp_line(SAY_PROMISED), camp_line(SAY_FIVE_MINUTES));
+	CHECK(!strcmp(again, camp_line(SAY_BREAKFAST)), "the night it began is told in other words the second time");
+	CHECK(strstr(camp_line(SAY_HES_OUT), camp_line(SAY_SCARE_ME) + 3), "nobody has said what it says at the lab");
+	CHECK(strstr(call_your_dad_words(false, false), camp_line(SAY_WAKE_UP) + 3), "nobody has said what it wakes Lan with");
+	CHECK(!strncmp(strstr(camp_line(SAY_IS_HE_THERE), "Hi,Dad!"), call_dinner_words() + 3, 36), "nobody has said what it says of dinner");
+	for (int k = 0; k < 4; ++k) check_breath("the call that is not his dad's", call_your_dad_words(k & 1, k & 2));
+	check_breath("the call about dinner", call_dinner_words());
+	for (int beast = 0; beast < 2; ++beast) check_breath("the page at the bottom", bottom_page_words(beast));
+	/* (the last fight: it says the first two boxes of the game, and gets the answer its first evening home had) */
+	CHECK(!strncmp(caller_tells_words(0, false) + 3, camp_line(SAY_PROMISED) + 3, strlen(camp_line(SAY_PROMISED)) - 3) &&
+		strstr(caller_tells_words(0, false), camp_line(SAY_FIVE_MINUTES) + 3), "nobody has said what it says in the arena: \"%s\"", caller_tells_words(0, false));
+	CHECK(!strcmp(strrchr(camp_line(SAY_YOUR_LAMP), '|') + 1, camp_line(SAY_LOOKED)), "nobody has said that nobody left the lamp on");
+	CHECK(!strcmp(camp_line(SAY_ITS_GOOD) + 3, camp_line(SAY_GOOD) + 4), "its last word is another than his dad's: \"%s\"", camp_line(SAY_ITS_GOOD));
+	for (int k = 0; k < 6; ++k) check_breath("what it says in the arena", caller_tells_words(k / 2, k & 1));
+	for (int met = 0; met < 2; ++met) check_breath("as it meets them", caller_meets_words("Mr.Match", met));
+	for (int depth = 3; depth <= 9; depth += 3) check_breath("the layer it stands on", caller_there_words(depth));
+	check_breath("a babysitter", call_sitter_words());
+	check_breath("its name", call_name_words());
+	check_breath("what was after him as he fell", call_caught_words());
+	check_breath("one of its words", call_us_words());
+	check_breath("the pad that flickers", call_not_that_words());
+	check_breath("Chaud on what is behind it", call_somewhere_words());
+	/* (the first words of the game, and it is the one who tells him now; and a good-bye it has from MegaMan) */
+	size_t hers = strlen(camp_line(SAY_PROMISED));
+	CHECK(!strncmp(camp_line(SAY_HER_LINE) + 3, camp_line(SAY_PROMISED) + 3, hers - 3) && camp_line(SAY_HER_LINE)[hers] == '|',
+		"nobody has said what it tells him at 4:12: \"%s\"", camp_line(SAY_HER_LINE));
+	CHECK(!strcmp(strrchr(camp_line(SAY_HER_LINE), '@'), camp_line(SAY_FIVE_MINUTES)), "he asks for something else the second time: \"%s\"", camp_line(SAY_HER_LINE));
+	for (int first = 0; first < 2; ++first) check_breath("at an act's last pad", call_tomorrow_words(first));
+	CHECK(strstr(call_tomorrow_words(true), "@M See you tomorrow,Unknown!") && strstr(call_tomorrow_words(true), "@V See you tomorrow!"),
+		"it says good-bye before MegaMan has: \"%s\"", call_tomorrow_words(true));
+	/* (what it draws of the first night, and the answer it gave the man at the door then) */
+	CHECK(!strcmp(camp_line(SAY_IT_IS_SIR) + 3, camp_line(SAY_I_AM) + 3), "nobody has said what it says to the man: \"%s\"", camp_line(SAY_IT_IS_SIR));
+	test_after_the_door();
+	/* (between two dives: Lan's call about the gift, and the Archiver, who sent none) */
+	for (int gift = 0; gift < 2; ++gift) check_breath("the call about the gift", call_thanks_words(gift));
+	check_breath("the Archiver, asked about it", home_filed_words);
+	check_breath("the Archiver, somebody been there", home_fetched_words);
+	run = was;
+	profile.heard = heard;
+	profile.runs = runs;
+	scenes_told = false;
+}
 
 /* Following the arrow gets MegaMan there: from the arrival and from each
  * room, walking the way it shows at a run's pace (a look every 5 frames, a
@@ -2645,13 +3010,11 @@ static bool arrow_goal(int *tx, int *ty) {
 static bool arrow_start(int r, int tx, int ty, int *x, int *y) {
 	if (r >= 0 && island_room(r)) return false;
 	int sx = r < 0 ? (int)layer.obj[0].x : layer.rooms[r].ax, sy = r < 0 ? (int)layer.obj[0].y : layer.rooms[r].ay;
-	for (int i = 1; i < layer.nobj; ++i) {
-		if (!layer.obj[i].solid || (int)layer.obj[i].x != sx || (int)layer.obj[i].y != sy) continue;
-		static const int d4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
-		for (int k = 0; k < 4; ++k)
-			if (layer.cell[sy + d4[k][1]][sx + d4[k][0]] == C_PATH) { sx += d4[k][0]; sy += d4[k][1]; break; }
-		break;
-	}
+	bool taken = layer.cell[sy][sx] == C_SOLID;   /* (a firestorm's cube, net_firestorm.c) */
+	for (int i = 1; i < layer.nobj; ++i) taken |= layer.obj[i].solid && (int)layer.obj[i].x == sx && (int)layer.obj[i].y == sy;
+	static const int d4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+	for (int k = 0; taken && k < 4; ++k)
+		if (layer.cell[sy + d4[k][1]][sx + d4[k][0]] == C_PATH) { sx += d4[k][0]; sy += d4[k][1]; break; }
 	*x = sx;
 	*y = sy;
 	return abs(sx - tx) + abs(sy - ty) > 1;
@@ -3297,7 +3660,7 @@ static void test_way_links(void) {
  * each of a tier its act has reached, none of the left-out ones; and
  * MegaMan's words for the bugs. */
 static void test_navicust(void) {
-	static const int left_out[] = { 16, 17, 18, 19, 20, 22, 23, 24, 32, 33, 34 };
+	static const int left_out[] = { 16, 32, 33, 34 };
 	int offered[47] = { 0 };
 	/* (NumbrOpn sets the hand to ten: Custom1 and Custom2 add nothing beside it, FldrPak1 its MegFldr1 still) */
 	const uint8_t numbropn[1] = { 15 * 4 };
@@ -3320,7 +3683,8 @@ static void test_navicust(void) {
 			/* the first act's guardian: small programs only; HP+300 and up
 			 * wait for the second cycle */
 			if (depth == 3) CHECK(p[k].program <= 2 || p[k].program == 4 || p[k].program == 7 || p[k].program == 8 ||
-				p[k].program == 13 || p[k].program == 25 || (p[k].program >= 35 && p[k].program <= 37) ||
+				p[k].program == 13 || (p[k].program >= 17 && p[k].program <= 20) || (p[k].program >= 22 && p[k].program <= 25) ||
+				(p[k].program >= 35 && p[k].program <= 37) ||
 				p[k].program == 41 || p[k].program == 42, "act 1's guardian offered program %d", p[k].program);
 			if (depth <= 18) CHECK(p[k].program < 44, "the first cycle offered HP+%d00", p[k].program - 41);
 			CHECK(p[k].program <= 46, "depth %d: program %d offered with no Soul held", depth, p[k].program);
@@ -3329,7 +3693,7 @@ static void test_navicust(void) {
 	}
 	int kinds = 0;
 	for (int i = 1; i <= 46; ++i) kinds += offered[i] > 0;
-	CHECK(kinds >= 25, "only %d programs ever offered", kinds);
+	CHECK(kinds >= 32, "only %d programs ever offered", kinds);
 	/* a program held whose effect is set, not added to, is not offered
 	 * again (a player took a second UnderSht); one that adds is, its
 	 * copies counted (variants: program * 4 + v) */
@@ -4115,7 +4479,32 @@ static void check_touch(const char *what, int sw, int sh, float dpi, int shape) 
 		"%s: nearer A, a thumb from B does not reach A", what);
 }
 
+/* No control on the capsule at rest (src/director/capsule.h) nor where a
+ * finger lands beside it, in either hand, small touch handhelds' screens
+ * too, where the controls stand over the picture */
+static void check_capsule_clear(int sw, int sh, float dpi, bool left) {
+	TouchScreen s;
+	touch_screen_for(sw, sh, dpi, &s);
+	TouchPrefs p;
+	touch_prefs_default(&p);
+	p.left_handed = left;
+	TouchLayout t;
+	touch_layout_for(&s, &p, &t);
+	float px = (float)s.pw / 240;
+	TouchBox capsule = { s.px + s.pw / 2.f, (float)s.py + 12 * px, 44 * px, 24 * px };
+	for (int c = 0; c < TOUCH_CONTROLS; ++c) {
+		CHECK(!boxes_meet(&t.box[c], &capsule), "%dx%d%s: touch control %d covers the capsule", sw, sh, left ? ", left-handed" : "", c);
+		if (c != TOUCH_MENU) CHECK(!boxes_meet(&t.box[c], &t.box[TOUCH_MENU]), "%dx%d%s: MENU overlaps touch control %d", sw, sh, left ? ", left-handed" : "", c);
+	}
+}
+
 static void test_touch(void) {
+	static const int screens[][3] = {
+		{ 640, 480, 230 }, { 720, 480, 230 }, { 960, 640, 330 }, { 720, 720, 290 }, { 960, 720, 320 }, { 1280, 960, 330 }, { 960, 540, 230 }, { 1000, 1000, 320 },
+		{ 1024, 768, 160 }, { 1620, 1080, 380 }, { 1280, 720, 300 }, { 1080, 2400, 420 }, { 2400, 1080, 420 }, { 1536, 2048, 320 },
+	};
+	for (size_t i = 0; i < sizeof screens / sizeof *screens; ++i)
+		for (int left = 0; left < 2; ++left) check_capsule_clear(screens[i][0], screens[i][1], (float)screens[i][2], left);
 	check_upright_fill("a phone upright (1080x2400)", 1080, 2400, 420, 0);
 	check_upright_fill("an iPhone upright (1179x2556)", 1179, 2556, 460, 0);
 	check_upright_fill("a phone upright (1344x2992)", 1344, 2992, 480, 0);
@@ -4404,6 +4793,46 @@ static void test_fast_forward(void) {
 	CHECK(fast_music(), "fast forward's music is not at its own pace by default");
 }
 
+/* A fight at the player's own pace (assist.h's ASSIST_SPEED): in the fight
+ * alone, as many frames as asked, never two updates without one, and no
+ * press lost */
+static void test_slow_fight(void) {
+	FastScene s = { .run = true, .toolkit = BN6_MODE_GAME, .sub = BN6_SUB_BATTLE, .phase = BN6_PHASE_FIGHT };
+	CHECK(fast_scene_fights(&s), "a fight is not one");
+	s.phase = BN6_PHASE_CUSTOM;
+	CHECK(!fast_scene_fights(&s), "the Custom screen is a fight");
+	s.phase = BN6_PHASE_RESULTS;
+	CHECK(!fast_scene_fights(&s), "a battle's results are a fight");
+	s.phase = BN6_PHASE_FIGHT;
+	s.apart = true;
+	CHECK(!fast_scene_fights(&s), "a fight online is slower");
+	s.apart = false;
+	s.mode = BN6_MODE_VIRUS_BATTLER;
+	CHECK(!fast_scene_fights(&s), "a Virus Battler's fight, which takes no input, is slower");
+	s.mode = 0;
+	s.sub = BN6_SUB_MAP;
+	CHECK(!fast_scene_fights(&s), "the map is a fight");
+	for (int percent = 60; percent <= 100; percent += 10) {
+		SlowFight f = { 0 };
+		int played = 0, stood = 0, presses = 0;
+		uint32_t had = 0;
+		CHECK(slow_fight_plays(&f, percent), "at %d%% a fight begins with an update without a frame", percent);
+		slow_fight_ends(&f);
+		for (int i = 0; i < 1000; ++i) {
+			bool plays = slow_fight_plays(&f, percent);
+			played += plays;
+			stood = plays ? 0 : stood + 1;
+			CHECK(stood <= 1, "at %d%% the game stands through two updates", percent);
+			/* (one short press at a time, an update long: each reaches a frame, and no other does) */
+			uint32_t keys = slow_fight_keys(&f, i % 4 == 0, plays);
+			presses += plays && (keys & ~had);
+			if (plays) had = keys;
+		}
+		CHECK(presses == 250, "at %d%%: %d presses of 250 reached the game", percent, presses);
+		CHECK(played == 10 * percent, "at %d%%: %d frames in 1000 updates", percent, played);
+	}
+}
+
 static void test_padmap(void) {
 	PadMap m, back;
 	padmap_default(&m);
@@ -4502,6 +4931,21 @@ static void test_padmap(void) {
 		padmap_bits(&back, PAD_FAMILY_XBOX, PAD_RIGHTTRIGGER) == BTN_R && padmap_bits(&back, PAD_FAMILY_XBOX, PAD_RIGHTSTICK) == BTN_FAST,
 		"an older pad.ini's right trigger went to fast forward");
 	CHECK(padmap_parse("[pad]\nFAST =\n", &back, said, sizeof said) == 0 && padmap_count(&back, PAD_FAMILY_XBOX, PAD_FAST) == 0, "FAST = with none not read");
+	/* the capsule: the top face button by its place, on every family; it may
+	 * have none, and an older pad.ini's Y or X stays the GBA button's */
+	padmap_default(&back);
+	CHECK(padmap_bits(&back, PAD_FAMILY_XBOX, PAD_Y) == BTN_CAPSULE && padmap_bits(&back, PAD_FAMILY_NINTENDO, PAD_X) == BTN_CAPSULE &&
+		padmap_bits(&back, PAD_FAMILY_RAW, 3) == BTN_CAPSULE, "the capsule's defaults are off");
+	CHECK(padmap_gba("capsule") == PAD_CAPSULE && !strcmp(padmap_gba_name(PAD_CAPSULE), "CAPSULE"), "the capsule is misnamed");
+	CHECK(padmap_parse("[pad]\nA = a, y\n[nintendo]\nSELECT = back, x\n", &back, said, sizeof said) == 0 &&
+		padmap_bits(&back, PAD_FAMILY_XBOX, PAD_Y) == BTN_A && padmap_count(&back, PAD_FAMILY_XBOX, PAD_CAPSULE) == 0 &&
+		padmap_bits(&back, PAD_FAMILY_NINTENDO, PAD_X) == BTN_SELECT && padmap_count(&back, PAD_FAMILY_NINTENDO, PAD_CAPSULE) == 0,
+		"an older pad.ini's Y or X went to the capsule");
+	CHECK(padmap_parse("[pad]\nCAPSULE =\n", &back, said, sizeof said) == 0 && padmap_count(&back, PAD_FAMILY_XBOX, PAD_CAPSULE) == 0 &&
+		padmap_bits(&back, PAD_FAMILY_XBOX, PAD_RIGHTTRIGGER) == BTN_FAST, "CAPSULE = with none not read");
+	padmap_default(&back);
+	CHECK(padmap_set_slot(&back, PAD_FAMILY_XBOX, PAD_CAPSULE, 0, PAD_RIGHTTRIGGER) == PAD_FAST && padmap_bits(&back, PAD_FAMILY_XBOX, PAD_RIGHTTRIGGER) == BTN_CAPSULE,
+		"the capsule did not take fast forward's trigger");
 	/* pad.ini: written, read back the same, nothing said */
 	static char text[8192], errors[1024];
 	padmap_bind(&m, PAD_FAMILY_XBOX, 6, PAD_AXIS(3, false));
@@ -4521,6 +4965,24 @@ static void test_padmap(void) {
 	CHECK(!strcmp(padmap_label(PAD_STYLE_PLAYSTATION, PAD_A), "Cross") && !strcmp(padmap_label(PAD_STYLE_NINTENDO, PAD_LEFTTRIGGER), "ZL") &&
 		!strcmp(padmap_label(PAD_STYLE_XBOX, PAD_LEFTSHOULDER), "LB") && !strcmp(padmap_label(PAD_STYLE_GENERIC, PAD_BACK), "Select") &&
 		!strcmp(padmap_label(PAD_STYLE_NINTENDO, PAD_AXIS(0, false)), "L stick left") && !strcmp(padmap_label(PAD_STYLE_XBOX, PAD_INPUTS), "?"), "a button's words are wrong");
+	/* (a PSP has no Options, nor a PS3's pad: START's prompts said so there) */
+	static const struct { int style; const char *start, *select, *left; } ages[] = {
+		{ PAD_STYLE_PLAYSTATION, "Options", "Share", "L1" }, { PAD_STYLE_PS3, "Start", "Select", "L1" },
+		{ PAD_STYLE_PS5, "Options", "Create", "L1" }, { PAD_STYLE_PSP, "Start", "Select", "L" },
+	};
+	for (size_t i = 0; i < sizeof ages / sizeof *ages; ++i)
+		CHECK(!strcmp(padmap_label(ages[i].style, PAD_START), ages[i].start) && !strcmp(padmap_label(ages[i].style, PAD_BACK), ages[i].select) &&
+			!strcmp(padmap_label(ages[i].style, PAD_LEFTSHOULDER), ages[i].left) && !strcmp(padmap_label(ages[i].style, PAD_A), "Cross") &&
+			padmap_marks(ages[i].style) == PAD_STYLE_PLAYSTATION, "a PlayStation's buttons, style %d: %s, %s, %s", ages[i].style,
+			padmap_label(ages[i].style, PAD_START), padmap_label(ages[i].style, PAD_BACK), padmap_label(ages[i].style, PAD_LEFTSHOULDER));
+	CHECK(padmap_marks(PAD_STYLE_NINTENDO) == PAD_STYLE_NINTENDO && padmap_marks(-1) == -1 && !strcmp(padmap_label(PAD_STYLES, PAD_A), "?"), "another pad has a PlayStation's marks");
+	/* (a style past the last name once ended the game as it opened the pad) */
+	for (int style = 0; style < PAD_STYLES; ++style) {
+		CHECK(padmap_style_name(style)[0] == 'a', "style %d has no name for the log", style);
+		/* (a trigger goes one way: its other has no word) */
+		for (int in = 0; in < PAD_INPUTS; ++in)
+			CHECK(!strcmp(padmap_label(style, in), "?") == (in == PAD_AXIS(4, false) || in == PAD_AXIS(5, false)), "style %d: input %d is called %s", style, in, padmap_label(style, in));
+	}
 	/* Android's Joy-Cons: a mapping each, alone or as a pair, of SDL's names */
 	char bad[64];
 	for (int pair = 0; pair < 2; ++pair)
@@ -4532,6 +4994,51 @@ static void test_padmap(void) {
 		"the left half lacks Minus, the D-pad or its stick as the left");
 	CHECK(strstr(padmap_joycon(0x2007, true), "a:b1,b:b0,x:b2,y:b3") && strstr(padmap_joycon(0x2007, true), "rightx:a0"), "the right half's labels or stick are wrong");
 	CHECK(strstr(padmap_joycon(0x2006, false), "leftx:a1") && strstr(padmap_joycon(0x2007, false), "lefty:a0") && !padmap_joycon(0x2009, true), "a lone Joy-Con is not held sideways");
+}
+
+/* The shortcuts from a button's side, as their screen sets them
+ * (src/core/shortcuts.c): a button left over takes one and gives it back, a
+ * GBA button's takes none, one shortcut four at most; and half of a map as
+ * it came leaves the other half, a button both would have the GBA's */
+static void test_padmap_shortcuts(void) {
+	const int f = PAD_FAMILY_XBOX;
+	PadMap m, back;
+	char said[256];
+	static char text[8192];
+	CHECK(BTN_FOLDER == 1u << PAD_FOLDER && BTN_TILT == 1u << PAD_TILT && PAD_TILT == PAD_ROWS - 1, "a shortcut's bit is not its row's");
+	padmap_default(&m);
+	for (int own = PAD_FOLDER; own < PAD_ROWS; ++own)
+		for (int k = 0; k < PAD_FAMILIES; ++k) CHECK(!padmap_count(&m, k, own), "%s is on a button as it comes", padmap_gba_name(own));
+	CHECK(padmap_shortcut(&m, f, PAD_X) == -1 && padmap_shortcut(&m, f, PAD_Y) == PAD_CAPSULE && padmap_shortcut(&m, f, PAD_A) == -1 &&
+		padmap_on_gba(&m, f, PAD_A) && !padmap_on_gba(&m, f, PAD_Y), "a button's shortcut told wrong");
+	CHECK(padmap_shortcut_set(&m, f, PAD_X, PAD_FOLDER) && padmap_bits(&m, f, PAD_X) == BTN_FOLDER, "x did not take the folder");
+	CHECK(padmap_shortcut_set(&m, f, PAD_X, PAD_TILT) && padmap_bits(&m, f, PAD_X) == BTN_TILT && !padmap_count(&m, f, PAD_FOLDER), "x kept the folder beside the tilt");
+	CHECK(!padmap_shortcut_set(&m, f, PAD_A, PAD_FOLDER) && padmap_bits(&m, f, PAD_A) == BTN_A && !padmap_count(&m, f, PAD_FOLDER), "a shortcut went on the GBA's A");
+	CHECK(!padmap_shortcut_set(&m, f, PAD_NONE, PAD_FOLDER) && !padmap_shortcut_set(&m, PAD_FAMILIES, PAD_X, PAD_FOLDER), "a shortcut on no button at all");
+	CHECK(padmap_shortcut_set(&m, f, PAD_LEFTSTICK, PAD_FAST) && padmap_shortcut_set(&m, f, PAD_MISC1, PAD_FAST) && !padmap_shortcut_set(&m, f, PAD_X, PAD_FAST) &&
+		padmap_bits(&m, f, PAD_X) == BTN_TILT, "a fifth button on one shortcut, or its own lost for it");
+	/* kept in pad.ini, and a shortcut on a GBA button there left to that one */
+	CHECK(padmap_format(&m, text, sizeof text) < (int)sizeof text - 1 && padmap_parse(text, &back, said, sizeof said) == 0 && padmap_same(&m, &back), "the shortcuts read back differ: %s", said);
+	CHECK(padmap_parse("[pad]\nFOLDER = a, x\n", &back, said, sizeof said) == 0 && padmap_bits(&back, f, PAD_A) == BTN_A && padmap_bits(&back, f, PAD_X) == BTN_FOLDER,
+		"pad.ini gave the folder the GBA's A");
+	/* one half as it came */
+	PadMap was = m;
+	padmap_set_slot(&m, f, 7, 0, PAD_X);
+	CHECK(!padmap_count(&m, f, PAD_TILT) || padmap_bits(&m, f, PAD_RIGHTSHOULDER) == BTN_TILT, "R took x and left the tilt on it");
+	padmap_default_half(&m, f, false);
+	CHECK(padmap_bits(&m, f, PAD_RIGHTSHOULDER) == BTN_R && !memcmp(m.in[f][PAD_FAST], was.in[f][PAD_FAST], PAD_PER), "the GBA's buttons as they came changed fast forward's, or left R's to a shortcut");
+	m = was;
+	padmap_set_slot(&m, f, 6, 0, PAD_Y);
+	padmap_default_half(&m, f, true);
+	CHECK(padmap_bits(&m, f, PAD_Y) == BTN_L && !padmap_count(&m, f, PAD_CAPSULE) && !padmap_bits(&m, f, PAD_X) && padmap_bits(&m, f, PAD_RIGHTTRIGGER) == BTN_FAST,
+		"the shortcuts as they came took L's button, or are not as they came");
+	padmap_default_half(&m, f, false);
+	padmap_default_half(&m, f, true);
+	padmap_default(&back);
+	CHECK(padmap_same(&m, &back), "both halves as they came are not the map as it came");
+	/* (the 3DS: Nintendo's marks, but its own Select and Start) */
+	CHECK(padmap_marks(PAD_STYLE_3DS) == PAD_STYLE_NINTENDO && !strcmp(padmap_label(PAD_STYLE_3DS, PAD_RIGHTTRIGGER), "ZR") &&
+		!strcmp(padmap_label(PAD_STYLE_3DS, PAD_START), "Start") && !strcmp(padmap_label(PAD_STYLE_3DS, PAD_BACK), "Select"), "the 3DS's buttons are misnamed");
 }
 
 /* Why BN6's board bugs (navicust_bug_cause), from its 7x7 grid: each
@@ -6512,8 +7019,8 @@ static void test_beast(void) {
  * playtester's Thunder S went in as BN5's Thunder *, which has B, L, P
  * and *); the folder's chips that sit out, each once, in its order. */
 static void test_xchips(void) {
-	static const char names6[6][XCHIP_NAME] = { "", "Cannon", "WhiCapsl", "Sword", "", "HiCannon" };
-	static const char namesx[6][XCHIP_NAME] = { "", "Sword", "Cannon", "DarkSwrd", "Cannon", "" };
+	/* (their names' numbers: Cannon 1, WhiCapsl 2, Sword 3, none, HiCannon 5; the other game's Sword, Cannon, DarkSwrd, Cannon) */
+	static const uint16_t names6[6] = { 0, 1, 2, 3, 0, 5 }, namesx[6] = { 0, 3, 1, 1003, 1, 0 };
 	uint16_t to_x[6], from_x[6];
 	int paired = xchips_pair(names6, 6, namesx, 6, to_x, from_x);
 	CHECK(paired == 2, "xchips: two of BN6's chips pair by name (%d)", paired);
@@ -6554,10 +7061,11 @@ static void test_xchips(void) {
 	uint8_t bn6[32];
 	rom_text_bytes(bn6, xrom_text_bn6(XROM_BN5_DS_US, mcannon5, sizeof mcannon5, bn6, sizeof bn6), names5[1], XCHIP_NAME);
 	rom_text_bytes(bn6, xrom_text_bn6(XROM_BN5_DS_US, rollds5, sizeof rollds5, bn6, sizeof bn6), names5[2], XCHIP_NAME);
-	static const char names6b[3][XCHIP_NAME] = { "", "M-Cannon", "Roll" };
-	uint16_t to5[3], from5[3];
-	CHECK(xchips_pair(names6b, 3, (const char (*)[XCHIP_NAME])names5, 3, to5, from5) == 1 && to5[1] == 1 && !to5[2] && !from5[2],
-		"xchips: BN5's M-Cannon pairs with BN6's, its Roll DS (%s) not with Roll", names5[2]);
+	CHECK(!strcmp(names5[1], "M-Cannon") && !strcmp(names5[2], "RollDS"), "xchips: BN5's M-Cannon and its Roll DS spelt as BN6's (%s %s)", names5[1], names5[2]);
+	/* (the names' numbers: one where the USA cartridges spell two alike, whichever cartridges are read) */
+	CHECK(xchips_name_no(6, 1) == 1 && xchips_name_no(5, 1) == 1 && xchips_name_no(4, 1) == 1 && !xchips_name_no(6, 0) && !xchips_name_no(5, 424) &&
+		!xchips_name_no(4, 389) && !xchips_name_no(6, 1024), "xchips: Cannon one name in the three games, none out of their ids");
+	CHECK(xchips_name_no(6, xreg_rows[5].bn6) == xchips_name_no(5, xreg_rows[5].bn5), "xchips: a registry row's name its own game's");
 	/* (BN4's names in BN6's codes: its dash 0x40, plus 0x46 and dot 0x4E,
 	 * each its own code, BN6's 0x98, 0x9E and 0xA6; docs/multirom/bn4-chips.md,
 	 * The census) */
@@ -6578,8 +7086,7 @@ static void test_xchips(void) {
 		xchips_v1_of(ver, navi, cls4, 8, 2), xchips_v1_of(ver, navi, cls4, 8, 3));
 	CHECK(!xchips_v1_of(ver, navi, cls4, 8, 1) && !xchips_v1_of(ver, navi, cls4, 8, 5) && !xchips_v1_of(ver, navi, cls4, 8, 6) &&
 		!xchips_v1_of(ver, navi, cls4, 8, 7) && !xchips_v1_of(ver, navi, cls4, 8, 0), "xchips: a V1, another Navi's, a standard chip, a DS after an SP: none");
-	CHECK(xchips_sp_named("ProtoMn\x04") && !xchips_sp_named("ProtoMan") && !xchips_sp_named("ProtoMn\x03") && !xchips_sp_named(""),
-		"xchips: BN6's SP by its mark, its EX and V1 not");
+	CHECK(xchips_sp(226) && !xchips_sp(224) && !xchips_sp(225) && !xchips_sp(223) && xchips_sp(277) && !xchips_sp(280), "xchips: BN6's SP every third from HeatMan's");
 	CHECK(!xchips_bn4_paid(205) && xchips_reward_bn4(205 | 18 << 9) == (0x4000 | XCHIPS_STAND_IN), "xchips: no BN4 chip paired without the ROMs, the stand-in");
 	/* (a dark chip of BN4's never a reward, though it plays: BN4's row 114 names ElemDark; FlmLine1, GutsMan and Cannon not kept out) */
 	const XChipReg4 *chain = xreg4_of(211);
@@ -6627,29 +7134,25 @@ static void test_xtext(void) {
 	/* (its room kept: the DS mark's two letters at its end, one of them) */
 	const uint8_t ds[] = { 0x0B, 0x9F };
 	CHECK(xrom_text_bn6(XROM_BN5_DS_US, ds, sizeof ds, out, 2) == 2 && out[1] == 0x0E, "xtext: the room for its text kept");
+	/* (Lan's name in kanji, 0x37 and 0x38 in the Japanese build, the only two among its kana: 0x3A on in the USA one) */
+	CHECK(rom_codes("\u71B1\u6597", out, sizeof out) == 2 && out[0] == 0x71 && out[1] == 0x72, "xtext: Lan's name in kanji (%02X %02X)", out[0], out[1]);
 	/* (BN6's own text, and another game's that spells as BN6's: as it is) */
 	CHECK(xrom_text_bn6(XROM_COUNT, kana, sizeof kana, out, sizeof out) == 5 && out[0] == 0x40, "xtext: text of no game BN6's numbers differ from");
 }
 
-/* A name of a registry's row in BN6's codes, as the install spells it (BN5's DS mark the letters D and S): the row's
- * comment, the name generated there from the ROMs; a version mark ([SP]) one glyph, any other sign one too */
-static size_t cells_codes(const char *name, uint8_t *out, size_t max) {
+/* A name of a registry's row as the install reads it (BN5's DS mark the letters D and S): the row's comment, the name
+ * generated there from the ROMs; a version mark ([SP]) its byte */
+static void cells_name(const char *name, char out[ROM_NAME]) {
 	static const char *const marks[5] = { "[RV]", "[BX]", "[EX]", "[SP]", "[FZ]" };
 	size_t n = 0;
-	for (const char *p = name; *p && n < max;) {
+	for (const char *p = name; *p && n + 1 < ROM_NAME;) {
 		int mark = -1;
 		for (int k = 0; k < 5; ++k)
 			if (!strncmp(p, marks[k], 4)) mark = k;
-		uint8_t c = 0xA0;   /* (a sign: BN6's empty box, one cell as any) */
-		if (mark >= 0) c = (uint8_t)(0x40 + mark);
-		else if (*p >= '0' && *p <= '9') c = (uint8_t)(1 + *p - '0');
-		else if (*p >= 'A' && *p <= 'Z') c = (uint8_t)(0x0B + *p - 'A');
-		else if (*p >= 'a' && *p <= 'z') c = (uint8_t)(0x26 + *p - 'a');
-		else if (*p == ' ') c = 0;
-		out[n++] = c;
+		out[n++] = mark >= 0 ? (char)(1 + mark) : *p;
 		p += mark >= 0 ? 4 : 1;
 	}
-	return n;
+	out[n] = 0;
 }
 
 /* every row of a registry's file (game 5 or 4): its name past eight cells has its listed cut, and fitted it keeps to
@@ -6665,18 +7168,18 @@ static int cells_rows(const char *path, int game, int *past) {
 		char *open = strstr(line, "/* "), *close = open ? strstr(open, " */") : NULL;
 		if (sscanf(line, " { %d, %d, XREG_", &index, &id) != 2 || !close) continue;
 		*close = 0;
-		uint8_t b[32];
-		size_t n = cells_codes(open + 3, b, sizeof b);
+		char name[ROM_NAME];
+		cells_name(open + 3, name);
 		++rows;
-		if (xchips_cells(b, n) <= BN6_CHIP_NAME_CELLS) continue;
+		if (text_count(name) <= BN6_CHIP_NAME_CELLS) continue;
 		++*past;
 		int cut = xchips_cells_cut(game, index);
 		/* (a cut the series' own or the smallest, looked up and listed: no name past eight left to the fallback) */
-		CHECK(cut > 0 && cut < (int)n && b[cut] >= 0x26 && b[cut] <= 0x3F && xchips_cells(b, n) == BN6_CHIP_NAME_CELLS + 1,
+		CHECK(cut > 0 && cut < (int)strlen(name) && name[cut] >= 'a' && name[cut] <= 'z' && text_count(name) == BN6_CHIP_NAME_CELLS + 1,
 			"names' cells: BN%d's %d (%s) is %d cells and has no listed cut of one small letter (xchips_cells.c)", game, index, open + 3,
-			xchips_cells(b, n));
-		n = xchips_cells_fit(game, index, b, n);
-		CHECK(xchips_cells(b, n) == BN6_CHIP_NAME_CELLS, "names' cells: BN%d's %d (%s) fitted to %d cells", game, index, open + 3, xchips_cells(b, n));
+			text_count(name));
+		xchips_cells_fit(game, index, name);
+		CHECK(text_count(name) == BN6_CHIP_NAME_CELLS, "names' cells: BN%d's %d (%s) fitted to %d cells", game, index, open + 3, text_count(name));
 	}
 	fclose(f);
 	return rows;
@@ -6691,28 +7194,21 @@ static void test_name_cells(void) {
 		xreg_count, xreg4_count);
 	/* (BN5's longer DS Navi chip names, DjangoDS eight as it is; none of BN4's) */
 	CHECK(past5 == 17 && past4 == 0, "names' cells: %d of BN5's names and %d of BN4's past eight cells, 17 and 0 known", past5, past4);
-	/* (the fallback: the last small vowel past the first letter, then the last small letter, then the end; commands kept) */
-	char ascii[32];
-	uint8_t b[32];
-	size_t n = cells_codes("AbcdefghiXY", b, sizeof b);
-	b[n++] = 0xE6;
-	n = xchips_cells_fit(5, 1, b, n);
-	rom_text_bytes(b, n, ascii, sizeof ascii);
-	CHECK(!strcmp(ascii, "AbcdfgXY") && n == 9 && b[8] == 0xE6, "names' cells: a name of eleven cut to %s (%d bytes)", ascii, (int)n);
-	/* (a listed cut: ColonelDS as ColonlDS; a name of eight as it is) */
-	n = xchips_cells_fit(5, 247, b, cells_codes("ColonelDS", b, sizeof b));
-	rom_text_bytes(b, n, ascii, sizeof ascii);
-	CHECK(!strcmp(ascii, "ColonlDS"), "names' cells: BN5's 247 fitted to %s", ascii);
-	n = cells_codes("Mettaur", b, sizeof b);
-	b[n++] = BN6_MARK_VP;
-	n = xchips_cells_fit(6, 1, b, n);
-	CHECK(n == BN6_CHIP_NAME_CELLS && b[7] == BN6_MARK_VP, "names' cells: Mettaur and the one-cell VP mark");
-	n = cells_codes("StarFish", b, sizeof b);
-	b[n++] = BN6_MARK_VP;
-	n = xchips_cells_fit(6, 16, b, n);
-	CHECK(n == BN6_CHIP_NAME_CELLS && b[7] == BN6_MARK_VP, "names' cells: only the long name can lose a letter");
-	n = xchips_cells_fit(5, 280, b, cells_codes("DjangoDS", b, sizeof b));
-	CHECK(n == 8, "names' cells: a name of eight cut (%d bytes)", (int)n);
+	/* (the fallback: the last small vowel past the first letter, then the last small letter, then the end; a Japanese
+	 * name's last long bar or small tsu, then its last kana. A listed cut: ColonelDS as ColonlDS. A name of eight as it
+	 * is, the VP mark one cell) */
+	static const struct { int game, index; const char *name, *fitted; } fits[] = {
+		{ 5, 1, "AbcdefghiXY", "AbcdfgXY" }, { 5, 247, "ColonelDS", "ColonlDS" }, { 5, 280, "DjangoDS", "DjangoDS" },
+		{ 6, 1, "Mettaur\6", "Mettaur\6" }, { 6, 16, "StarFish\6", "StarFsh\6" },
+		{ 5, 235, "マグネットマンDS", "マグネトマンDS" }, { 5, 253, "トマホークマンDS", "トマホクマンDS" }, { 5, 265, "ブリザードマンDS", "ブリザドマンDS" },
+		{ 5, 1, "アクアカガミンDS", "アクアカガミDS" }, { 5, 226, "ジャイロマンDS", "ジャイロマンDS" },
+	};
+	for (size_t i = 0; i < sizeof fits / sizeof *fits; ++i) {
+		char name[ROM_NAME];
+		snprintf(name, sizeof name, "%s", fits[i].name);
+		xchips_cells_fit(fits[i].game, fits[i].index, name);
+		CHECK(!strcmp(name, fits[i].fitted), "names' cells: %s fitted to %s, not %s", fits[i].name, name, fits[i].fitted);
+	}
 }
 
 /* BN5's chips' code (issue #82's C3; docs/multirom/chips-code.md):
@@ -7130,6 +7626,13 @@ static void test_chip_records(void) {
 	CHECK(get16(out + BN6_CHIP_ATTACK_POWER) == 1000 + XREG4_POWER_FIRST + 2 && (out[BN6_CHIP_EFFECT_FLAGS] & (BN6_CHIP_COMPUTED_POWER | BN6_CHIP_SHOWS_POWER)) ==
 		(BN6_CHIP_COMPUTED_POWER | BN6_CHIP_SHOWS_POWER), "records: a moved BN4 chip's computed power (GutsMnSP's 1002) at BN6's grown entry of BN4's (%d, %02x)",
 		get16(out + BN6_CHIP_ATTACK_POWER), out[BN6_CHIP_EFFECT_FLAGS]);
+	bool number4 = !(out[BN6_CHIP_EFFECT_FLAGS] & BN6_SORT_ODD_FLAG), odd4 = true;
+	for (int k = 0; k < 2; ++k) {
+		put16(rec4 + BN6_CHIP_ATTACK_POWER, k ? BN4_NUMBRBL_POWER_NO : BN4_DRKCANON_POWER_NO);
+		xrec_from_bn4(&in_sp, out);
+		odd4 = odd4 && (out[BN6_CHIP_EFFECT_FLAGS] & BN6_SORT_ODD_FLAG) && (out[BN6_CHIP_EFFECT_FLAGS] & BN6_CHIP_SHOWS_POWER);
+	}
+	CHECK(number4 && odd4, "records: BN4's powers by MegaMan's HP, NumbrBl's and DrkCanon's, show as BN6's own do, ???");
 	rec4[BN4_CHIP_KIND] = 14;
 	put16(rec4 + BN6_CHIP_ATTACK_POWER, 300);
 	xrec_from_bn4(&in4, out);
@@ -7252,13 +7755,21 @@ static void test_pet_card(void) {
 		"chips: Mettaur and Gunner share a heart icon");
 	CHECK(get32(chips_record(id) + BN6_CHIP_IMAGE_PTR) == get32(chips_record(1) + BN6_CHIP_IMAGE_PTR),
 		"chips: a call on an empty test drop table keeps the source picture");
+	const uint8_t *wind = chips_record(partner_chip(PET_WINDBOX, PET_V1));
+	CHECK(get16(chips_record(id) + BN6_CHIP_ATTACK_POWER) == partner_blow(1, PET_RARE2).power && (chips_record(id)[BN6_CHIP_EFFECT_FLAGS] & BN6_CHIP_SHOWS_POWER),
+		"chips: a call shows what it deals");
+	CHECK(!get16(wind + BN6_CHIP_ATTACK_POWER) && !(wind[BN6_CHIP_EFFECT_FLAGS] & BN6_CHIP_SHOWS_POWER), "chips: a WindBox's call shows no power");
 	CHECK(chips_call(id, 1, 150, 150) && chips_record(id)[BN6_CHIP_CODES] == 1, "chips: live call uses B");
 	char desc[64];
 	chips_desc_lines(id, desc, sizeof desc);
-	CHECK(!strcmp(desc, "Virus Pet\nRare2  4s\nHP150/150"), "chips: VP info fits three nine-cell rows (%s)", desc);
+	CHECK(!strcmp(desc, "Rare2 Pet\nHits row\nHP150/150"), "chips: VP info fits three nine-cell rows (%s)", desc);
 	chips_call(id, 1, 0, 150);
 	chips_desc_lines(id, desc, sizeof desc);
-	CHECK(!strcmp(desc, "Virus Pet\nResting\nHP0/150"), "chips: a deleted partner needs to rest (%s)", desc);
+	CHECK(!strcmp(desc, "Rare2 Pet\nResting\nHP0/150"), "chips: a deleted partner needs to rest (%s)", desc);
+	id = partner_chip(PET_WINDBOX, PET_SP);
+	chips_call(id, 1, 90, 190);
+	chips_desc_lines(id, desc, sizeof desc);
+	CHECK(!strcmp(desc, "SP Pet\nPulls 12s\nHP90/190"), "chips: a WindBox says how long and which way (%s)", desc);
 }
 
 /* The chips' image (src/core/chips.c) over a made-up BN6 ROM without BN5's:
@@ -7524,13 +8035,13 @@ static void test_darkchips(void) {
 	CHECK(!bad, "dark: %d of the twelve kinds off their chips (BN5's 187-198 by the registry)", bad);
 	CHECK(dark_chip_kind(0x47) < 0 && dark_chip_kind(0) < 0 && dark_chip_kind(213) < 0 && dark_chip_kind(221) < 0 && !dark_chip_id(DARK_TOTAL) && !dark_chip_id(-1),
 		"dark: other chips and kinds are none");
-	unsigned six = dark_kinds_offered(false, false), five = dark_kinds_offered(true, false);
+	unsigned six = dark_kinds_offered(false, false, false), five = dark_kinds_offered(true, false, false);
 	CHECK(six == (1u << 1 | 1u << 6 | 1u << 7 | 1u << 2), "dark: BN6's flame offers its four (%#x)", six);
-	CHECK(dark_kinds_offered(false, true) == six, "dark: BN6's flame never offers DarkPlus, BN5's code or not (the owner's call of 13 October 2026)");
+	CHECK(dark_kinds_offered(false, true, true) == six, "dark: BN6's flame never offers DarkPlus, BN5's code or not (the owner's call of 13 October 2026), nor BN5's late two");
 	CHECK(five == (0xFFFu & ~(1u << DARK_PLUS_KIND)), "dark: BN5's flame offers every kind but DarkPlus where BN5's code plays none (%#x)", five);
-	unsigned twelve = dark_kinds_offered(true, true);
+	unsigned twelve = dark_kinds_offered(true, true, false);
 	CHECK(twelve == 0xFFFu, "dark: BN5's flame offers all twelve where BN5's code plays DarkPlus (%#x)", twelve);
-	uint8_t held[DARK_KINDS] = { 0 };
+	unsigned held = 0;
 	int bn6_seen = 0, bn5_seen = 0;
 	bad = 0;
 	for (uint32_t seed = 1; seed < 400; ++seed)
@@ -7551,26 +8062,45 @@ static void test_darkchips(void) {
 	for (uint32_t seed = 1; seed <= 12; ++seed) small |= 1 << dark_flame_pick(seed, 2, true, held, six);
 	for (int k = 0; k < DARK_KINDS; ++k) kinds_small += small >> k & 1;
 	CHECK(kinds_small >= 3, "dark: seeds 1 to 12 on layer 2 offer %d of BN6's four kinds, three at least", kinds_small);
-	held[1] = held[6] = held[7] = 1;
+	held = 1u << 1 | 1u << 6 | 1u << 7;
 	bad = 0;
 	for (uint32_t seed = 1; seed < 200; ++seed) bad += dark_flame_pick(seed, 5, true, held, six) != 2;
 	CHECK(!bad, "dark: with three held, a BN6 flame offers the fourth, DarkInvs (%d seeds off)", bad);
-	held[2] = 1;
+	held |= 1u << 2;
 	CHECK(dark_flame_pick(7, 5, true, held, six) < 0, "dark: with the four held, no BN6 flame, BN5's kinds lacked or not");
-	CHECK(dark_flame_pick(7, 5, false, held, five) >= 0 && !held[dark_flame_pick(7, 5, false, held, five)], "dark: ... while BN5's offers a kind the run lacks");
+	CHECK(dark_flame_pick(7, 5, false, held, five) >= 0 && !(held >> dark_flame_pick(7, 5, false, held, five) & 1), "dark: ... while BN5's offers a kind the run lacks");
 	/* (all eleven held: BN5's flame none where DarkPlus is not offered,
 	 * DarkPlus where it is; BN5's pick as it was, DarkPlus in its place) */
-	for (int k = 0; k < DARK_KINDS; ++k) held[k] = k != DARK_PLUS_KIND;
+	held = 0xFFFu & ~(1u << DARK_PLUS_KIND);
 	CHECK(dark_flame_pick(7, 5, false, held, five) < 0, "dark: every kind but DarkPlus held, no BN5 flame (%d)", dark_flame_pick(7, 5, false, held, five));
 	CHECK(dark_flame_pick(7, 5, false, held, twelve) == DARK_PLUS_KIND, "dark: ... and DarkPlus where BN5's code plays it (%d)", dark_flame_pick(7, 5, false, held, twelve));
-	memset(held, 0, sizeof held);
 	bad = 0;
 	for (uint32_t seed = 1; seed < 400; ++seed) {
 		uint32_t h = seed ^ 5u * 2654435761u;
-		bad += dark_flame_pick(seed, 5, false, held, twelve) != (int)((h >> 8) % DARK_KINDS);
+		bad += dark_flame_pick(seed, 5, false, 0, twelve) != (int)((h >> 8) % DARK_KINDS);
 	}
 	CHECK(!bad, "dark: BN5's flame with DarkPlus offered picks as it was, DarkPlus where it fell (%d seeds off)", bad);
-	for (int k = 0; k < DARK_KINDS; ++k) held[k] = k != DARK_PLUS_KIND;
+	/* (BlakWing and DjangoDS, which do nothing before a dark power and no Navi leaves: BN5's flame's too once the run
+	 * holds a DarkChip or a dark chip of BN4's, each about as often as any other, in its own code) */
+	unsigned all = dark_kinds_offered(true, true, true);
+	CHECK(all == (0xFFFu | 1u << DARK_LATE_FIRST | 1u << (DARK_LATE_FIRST + 1)), "dark: BN5's flame offers the late two beside its twelve (%#x)", all);
+	CHECK(dark_chip_id(DARK_LATE_FIRST) == 293 && dark_chip_id(DARK_LATE_FIRST + 1) == 526, "dark: BlakWing and DjangoDS the late two (%d %d)",
+		dark_chip_id(DARK_LATE_FIRST), dark_chip_id(DARK_LATE_FIRST + 1));
+	CHECK(dark_flame_code(DARK_LATE_FIRST) == 'W' - 'A' && dark_flame_code(DARK_LATE_FIRST + 1) == 'D' - 'A' && dark_flame_code(0) == CHIP_CODE_STAR,
+		"dark: BlakWing in W, DjangoDS in D, a DarkChip in * (%d %d %d)", dark_flame_code(DARK_LATE_FIRST), dark_flame_code(DARK_LATE_FIRST + 1), dark_flame_code(0));
+	CHECK(dark_chip_kind(293) < 0 && !dark_chip_is(293) && !dark_chip_is(526) && !dark_ran_add(0, 293, 0xFF) && !dark_ran_add(0, 526, 0xFF),
+		"dark: neither a DarkChip nor a dark power's use, no price");
+	int seen[DARK_TOTAL] = { 0 };
+	for (uint32_t seed = 1; seed <= 7000; ++seed) ++seen[dark_flame_pick(seed * 7919u, 5, false, 0, all)];
+	CHECK(seen[DARK_LATE_FIRST] > 350 && seen[DARK_LATE_FIRST + 1] > 350 && seen[DARK_LATE_FIRST] + seen[DARK_LATE_FIRST + 1] < 1400,
+		"dark: the late two each about one flame in fourteen (%d %d of 7000)", seen[DARK_LATE_FIRST], seen[DARK_LATE_FIRST + 1]);
+	CHECK(dark_flame_pick(7, 5, false, 0xFFFu, all) >= DARK_LATE_FIRST && dark_flame_pick(7, 5, false, all, all) < 0, "dark: the late two last, then no flame");
+	dark_new_run(99);
+	CHECK(!dark_any(), "dark: a new run holds no dark power");
+	dark_give(DARK_LATE_FIRST);
+	CHECK(dark_count(DARK_LATE_FIRST) == 1 && !dark_any(), "dark: BlakWing alone is none");
+	dark_give(DARK_KINDS + 5);
+	CHECK(dark_any(), "dark: a dark chip of BN4's is one");
 	/* (the layer's flame kept: a CONTINUE on it after it was taken finds the
 	 * same, not the next kind lacked) */
 	dark_new_run(99);
@@ -7630,6 +8160,10 @@ static void test_darkchips(void) {
 	CHECK(!dark_bn4_is(558) && !dark_bn4_is(559) && !dark_bn4_is(533) && !dark_bn4_is(637) && !dark_bn4_is(602) && !dark_bn4_is(530) && !dark_bn4_is(220) &&
 		!dark_bn4_is(286) && !dark_bn4_is(0) && !dark_bn4_is(1023), "dark: Invis, PanlSht1, RollSP, ElemFlar, BlakWeap, the retired id and the other nets' DarkChips none of BN4's");
 	CHECK(!dark_chip_is(527) && dark_chip_kind(562) < 0 && dark_bn6_kind(601) < 0, "dark: a dark chip of BN4's no kind of the twelve");
+	/* (what opens BN5's dark gate, soulmood.c, is what the price counts) */
+	bad = 0;
+	for (int id = -1; id <= XREG_IDS; ++id) bad += xreg_dark_power(id) != (dark_chip_is(id) || dark_bn4_is(id));
+	CHECK(!bad, "dark: %d chips whose use the gate and the price see otherwise", bad);
 	CHECK(dark_ran_add(0, 527, 0xFF) == DARK_RAN_BN4 && dark_ran_add(0, 562, 0xFF) == DARK_RAN_BN4 && dark_ran_add(0, 562, 2) == DARK_RAN_BN4,
 		"dark: Hole and DrkStage run, a dark chip of BN4's whatever its DarkChipID (%#x)", dark_ran_add(0, 527, 0xFF));
 	CHECK(dark_ran_add(dark_ran_add(0, 527, 0xFF), 697, 0xFF) == DARK_RAN_BN4 && dark_ran_add(DARK_RAN_BN4, 0x47, 0xFF) == DARK_RAN_BN4 &&
@@ -7657,38 +8191,49 @@ static uint32_t qr_hash(const uint8_t *m, int n) {
  * every 1/60 s makes 48000 * adj / 59.7275 samples. The pitch moves less
  * than a cent from frame to frame (the fill itself took it 10 to 18 cents
  * a frame, a warble), runs 0.45% high on average as the game does at 60
- * frames a second, and the ring never runs dry. */
+ * frames a second, and the ring never runs dry. On a display a little off
+ * 60 Hz a frame lasts as long as its refresh (frame_pace.h) and makes as
+ * much more sound, or less, from the first frames on: after ten seconds by
+ * the clock too, as an online visit ends (a stretch two seconds in the
+ * making ran the ring dry at 59.1 Hz). */
 static void test_audio_pace(void) {
-	static const struct { int block, target, delay; } dev[] = {
-		{ 512, 1024, 0 }, { 1024, 1536, 0 }, { 1024, AUDIO_TARGET_3DS, 1 }
+	static const struct { int block, target, delay; double hz; } dev[] = {
+		{ 512, 1024, 0, 60.0 }, { 1024, 1536, 0, 60.0 }, { 1024, AUDIO_TARGET_3DS, 1, 60.0 },
+		{ 1024, 1536, 0, 59.94 }, { 512, 1024, 0, 59.1 }, { 512, 1024, 0, 60.9 }
 	};
 	for (size_t d = 0; d < sizeof dev / sizeof *dev; ++d) {
 		AudioPace pace = { 0 };
-		double adj = 1.0, made = 0.0, next_read = 0.0, last = 0.0, step = 0.0, sum = 0.0;
+		FramePace frame = { 0 };
+		double adj = 1.0, made = 0.0, now = 0.0, next_read = 0.0, last = 0.0, step = 0.0, sum = 0.0;
 		int fill = dev[d].target, dry = 0, frames = 0;
-		for (int f = 0; f < 60 * 60; ++f) {
+		for (int f = 0; f < 60 * 70; ++f) {
+			PaceHow how = { .stands = 1, .clock = f < 60 * 10 };
+			double len = 1.0 / (how.clock ? 60.0 : dev[d].hz);
 			/* The 3DS occasionally misses a refresh and catches up on the next.
 			 * An odd interval exercises different parts of the device block. */
 			int late = f % 121 == 60 ? dev[d].delay : 0;
-			for (; next_read <= (f + late) / 60.0; next_read += dev[d].block / 48000.0) {
+			for (; next_read <= now + late * len; next_read += dev[d].block / 48000.0) {
 				dry += fill < dev[d].block;
 				fill = fill < dev[d].block ? 0 : fill - dev[d].block;
 			}
-			made += 48000.0 * adj / 59.7275;
+			frame_pace(&frame, len, how);
+			double rate = adj * (1.0 + frame_pace_slow(&frame));
+			made += 48000.0 * rate / 59.7275;
 			fill += (int)made;
 			made -= (int)made;
-			adj = audio_pace(&pace, fill, dev[d].target);
-			if (f >= 60 * 20) {
-				if (fabs(adj - last) > step) step = fabs(adj - last);
+			if (f >= 60 * 30) {
+				if (fabs(rate - last) > step) step = fabs(rate - last);
 				sum += adj;
 				++frames;
 			}
-			last = adj;
+			last = rate;
+			adj = audio_pace(&pace, fill, dev[d].target);
+			now += len;
 		}
 		double cents = 1200.0 * log2(step + 1.0), mean = sum / frames;
-		CHECK(cents < 1.0, "the pitch moved %.2f cents in a frame (%d-sample reads)", cents, dev[d].block);
-		CHECK(fabs(mean - 59.7275 / 60.0) < 0.0005, "the rate averaged %.5f, not the GBA's 59.7275 to 60 (%d-sample reads)", mean, dev[d].block);
-		CHECK(dry == 0, "the ring ran dry %d times (%d-sample reads)", dry, dev[d].block);
+		CHECK(cents < 1.0, "the pitch moved %.2f cents in a frame (%d-sample reads, %.2f Hz)", cents, dev[d].block, dev[d].hz);
+		CHECK(fabs(mean - 59.7275 / 60.0) < 0.0005, "the rate averaged %.5f, not the GBA's 59.7275 to 60 (%d-sample reads, %.2f Hz)", mean, dev[d].block, dev[d].hz);
+		CHECK(dry == 0, "the ring ran dry %d times (%d-sample reads, %.2f Hz)", dry, dev[d].block, dev[d].hz);
 	}
 }
 
@@ -8180,30 +8725,50 @@ static void test_launcher(void) {
 	note_slot_ready(SLOT_BN6, said, sizeof said);
 	CHECK(!strstr(said, "Ready to play"), "launcher: Gregar alone never promises play (%s)", said);
 	note_added(1u << SLOT_BN6, 0, 1u << SLOT_BN6, said, sizeof said);
-	CHECK(strstr(said, "Double Team DS"), "launcher: BN5 must be the DS edition (%s)", said);
+	CHECK(strstr(said, "Double Team DS (USA)") && strstr(said, "Twin Leaders DS (Japan)"), "launcher: BN5 must be a DS edition (%s)", said);
 	note_added(1u << SLOT_BN5, 0, two, said, sizeof said);
 	CHECK(strstr(said, "Red Sun or Blue Moon"), "launcher: both choices for the last slot (%s)", said);
 	note_slot_ready(SLOT_BN4, said, sizeof said);
-	CHECK(strstr(said, "Red Sun (USA)") && strstr(said, "chips"), "launcher: what BN4 lends (%s)", said);
+	CHECK(strstr(said, "BN4 Red Sun") && strstr(said, "chips"), "launcher: what BN4 lends (%s)", said);
 	note_added(1u << SLOT_BN4, 0, 1u << SLOT_BN4, said, sizeof said);
-	CHECK(strstr(said, "BN4 ready") && strstr(said, "Gregar (USA)"), "launcher: bring BN4 first (%s)", said);
+	CHECK(strstr(said, "BN4 ready") && strstr(said, "Gregar (USA or Japan)"), "launcher: bring BN4 first (%s)", said);
 	note_added(three, 0, three, said, sizeof said);
 	CHECK(strstr(said, "BN6, BN5 and BN4") && strstr(said, "play"), "launcher: one folder (%s)", said);
 	note_refused("A long file name that would have pushed the correction out of sight.gba",
 		refuse_why("BR6E", -1), said, sizeof said);
 	CHECK(strstr(said, "Falzar") && strstr(said, "Gregar") && strstr(said, "Gregar") < strstr(said, "long"), "launcher: reason first (%s)", said);
-	CHECK(refuse_slot("B4BJ") == SLOT_BN4, "launcher: identify Japanese Blue Moon");
-	CHECK(xrom_of_code("A5TE") == XROM_BN5_DS_US && !xrom_edition("BRKE") && !xrom_edition("BRBE"), "only Double Team DS fills BN5");
-	CHECK(refuse_slot("BRKE") == SLOT_BN5 && strstr(refuse_why("BRKE", -1), "Double Team DS"), "guide GBA players to DS");
+	CHECK(refuse_slot("BR6J") == SLOT_BN6 && strstr(refuse_why("BR6J", -1), "Falzar"), "launcher: identify Japanese Falzar");
+	CHECK(!xrom_edition("BRKE") && !xrom_edition("BRBE") && !xrom_edition("BRKJ"), "only a DS cartridge fills BN5");
+	CHECK(refuse_slot("BRKE") == SLOT_BN5 && strstr(refuse_why("BRKE", -1), "Double Team DS") &&
+		strstr(refuse_why("BRKJ", -1), "Twin Leaders DS"), "guide GBA players to their region's DS cartridge");
+	uint8_t head[0xB0] = { 0 };
+	for (int i = 0; i < 6; ++i) {
+		memcpy(head + 0xAC, i & 1 ? "BRK" : "BRB", 3);
+		head[0xAF] = (uint8_t)"EEJJPP"[i];
+		CHECK(rom_bn5_gba(head, ROM_SIZE) && !rom_bn5_gba(head, 2 * ROM_SIZE), "BN5's GBA versions told by their code and size (%d)", i);
+	}
+	memcpy(head + 0xAC, "BR6E", 4);
+	CHECK(!rom_bn5_gba(head, ROM_SIZE), "... and Falzar is none of them");
 	CHECK(!strcmp(refuse_why("XXXX", -1), "not BN6 Gregar, BN5 Double Team DS or BN4 Red Sun or Blue Moon"), "launcher: another game refused, BN4 shown");
-	CHECK(refuse_slot("B4BE") < 0 && strstr(refuse_why("B4BE", SLOT_BN4), "Blue Moon"), "launcher: damaged Blue Moon named");
-	CHECK(xrom_of_code("B4BE") == XROM_BN4_RED_SUN_US && xrom_of_code("B4WE") == XROM_BN4_RED_SUN_US &&
-		!xrom_edition("B4BJ") && !xrom_edition("B4WJ"), "launcher: either US BN4 in one slot");
+	CHECK(refuse_slot("B4BE") < 0 && strstr(refuse_why("B4BE", SLOT_BN4), "Blue Moon (USA)"), "launcher: damaged Blue Moon named");
+	CHECK(rom_edition("BR5E") && rom_edition("BR5J") && !rom_edition("BR5P"), "Gregar's two regions, not Europe's");
+	static const struct { char code[5]; int slot; const char *tag; } taken[] = {
+		{ "BR5E", SLOT_BN6, "BN6 Cybeast Gregar (USA)" }, { "BR5J", SLOT_BN6, "BN6 Gregar (Japan)" },
+		{ "A5TE", SLOT_BN5, "BN5 Double Team DS (USA)" }, { "A5TJ", SLOT_BN5, "BN5 Twin Leaders DS (Japan)" },
+		{ "B4WE", SLOT_BN4, "BN4 Red Sun (USA)" }, { "B4BE", SLOT_BN4, "BN4 Blue Moon (USA)" },
+		{ "B4WJ", SLOT_BN4, "BN4 Red Sun (Japan)" }, { "B4BJ", SLOT_BN4, "BN4 Blue Moon (Japan)" },
+	};
+	for (size_t i = 0; i < sizeof taken / sizeof *taken; ++i) {
+		CHECK(taken[i].slot == SLOT_BN6 ? xrom_of_code(taken[i].code) < 0 : xrom_of_code(taken[i].code) == taken[i].slot - 1,
+			"launcher: %s fills its own slot", taken[i].code);
+		CHECK(refuse_slot(taken[i].code) < 0 && strstr(refuse_why(taken[i].code, taken[i].slot), taken[i].tag),
+			"launcher: a damaged %s is named as itself (%s)", taken[i].code, refuse_why(taken[i].code, taken[i].slot));
+	}
 	const XRomLayout *blue = xrom_edition("B4BE"), *red = xrom_edition("B4WE");
 	CHECK(blue && red && blue->areas == red->areas && blue->nareas == red->nareas && blue->sprite_lists != red->sprite_lists &&
 		!strcmp(blue->sha1, "5e017c803ddc768efb8010314b46bc17e9757f71") && strcmp(red->sha1, blue->sha1), "BN4: two layouts and identities");
-	CHECK(strstr(launcher_word(W_TITLE), "USA") && strstr(launcher_word(W_CHECK), "USA"),
-		"ROM selection and the read-only check keep the required region visible above all three slots");
+	CHECK(strstr(launcher_word(W_TITLE), "USA/JPN") && strstr(launcher_word(W_CHECK), "USA/JPN"),
+		"ROM selection and the read-only check keep the regions they take visible above all three slots");
 	CHECK(!strcmp(slot_check_line(SLOT_BN5, 2), ".nds") && !strcmp(slot_check_line(SLOT_BN6, 2), ".gba") &&
 		!strcmp(slot_check_line(SLOT_BN4, 2), ".gba"), "ROM check: DS file for BN5 and GBA files for BN6 and BN4");
 	XRom saved = XR[XROM_BN4_RED_SUN_US];
@@ -8212,8 +8777,14 @@ static void test_launcher(void) {
 	XR[XROM_BN4_RED_SUN_US] = (XRom){ &byte, blue, "" };
 	CHECK(!strcmp(slot_check_line(SLOT_BN4, 0), "BLUE") && !strcmp(slot_check_line(SLOT_BN4, 1), "MOON"), "ROM check: show the supplied BN4 edition");
 	XR[XROM_BN4_RED_SUN_US] = saved;
-	note_slot_empty(SLOT_BN4, 0, said, sizeof said);
-	CHECK(strstr(said, "Red Sun or Blue Moon (USA)"), "launcher: either BN4 (%s)", said);
+	note_slot_empty(SLOT_BN4, 0, false, said, sizeof said);
+	CHECK(strstr(said, "Red Sun or Blue Moon (USA or Japan)"), "launcher: either BN4 (%s)", said);
+	/* BN5's GBA version found and Double Team DS missing: what is needed first, then what that one is for */
+	for (int k = 0; k < 2; ++k) {
+		note_slot_empty(SLOT_BN5, k ? PICK_FILE | PICK_FOLDER : 0, true, said, sizeof said);
+		const char *ds = strstr(said, "Double Team DS (USA)"), *gba = strstr(said, "Your GBA version only adds music.");
+		CHECK(ds && gba && ds < gba, "launcher: BN5's GBA version a hint on its open spot (%s)", said);
+	}
 	/* a phone's saves' line: two lines, a long folder's name cut */
 	saves_line_phone("Mega Man Battle Network ROMs", true, false, said, sizeof said);
 	CHECK(!strcmp(said, "Saves: on this device\nA copy in Mega Man Bat..., for a reinstall"), "launcher: a long folder cut in the saves' line (%s)", said);
@@ -8721,95 +9292,6 @@ static void test_new_jobs(void) {
 	CHECK(j.state == JOB_DONE, "one Program Advance instead");
 }
 
-static void test_achievements(void) {
-	Profile keep = profile;
-	Profile old = { .best_depth = 15, .short_wins = 1, .spins = 63 };
-	memset(&profile, 0, sizeof profile);
-	memcpy(&profile, &old, 3568);
-	achievements_refresh(true);
-	CHECK(achievement_row(0, 2).earned && !achievement_row(0, 3).earned && achievement_row(4, 2).earned, "old records credited");
-	int page, at;
-	CHECK(!achievement_won_with(FOLDER_STANDARD) && !achievement_notice(&page, &at), "don't guess a starting folder or flood the map");
-	memset(&profile, 0, sizeof profile);
-	achievement_pin(1, 0);
-	CHECK(achievement_target() && achievement_row(1, 0).pinned, "pin a goal");
-	profile.personal = 1;
-	achievement_battle(1, 301, 11, 4);
-	CHECK(!achievement_target() && achievement_count(true) == 1, "an S on another slot clears the pin");
-	achievement_read(1, 0);
-	achievement_battle(1, 301, 11, 4);
-	CHECK(!achievement_count(true) && achievement_count(false) == 1, "replay doesn't grant or announce twice");
-	achievement_battle(0, 300, 10, 3);
-	CHECK(achievement_count(true) == 2, "one victory may meet several goals");
-	CHECK(achievement_notice(&page, &at) == 2 && achievement_row(page, at).id == AC_FLASH, "one notice, both emblems");
-	CHECK(!achievement_notice(&page, &at) && achievement_count(true) == 2, "no repeat or automatic read");
-	achievement_earn(AC_POT);
-	CHECK(achievement_notice(&page, &at) == 1 && achievement_row(page, at).id == AC_POT, "skip older unread emblems");
-	achievement_guardian(100, 100, 900);
-	CHECK(achievement_row(1, 6).earned && !achievement_row(1, 5).earned, "full HP and fifteen seconds together");
-	achievement_guardian(10, 100, 0);
-	CHECK(achievement_row(1, 5).earned, "ten percent is enough");
-	achievement_paid(JOB_BRING);
-	achievement_paid(JOB_BRING);
-	achievements_refresh(false);
-	CHECK(achievement_row(3, 7).value == 1 && achievement_row(3, 1).earned, "distinct jobs, not number of payments");
-	for (int k = 1; k < JOB_KINDS; ++k) achievement_paid(k);
-	achievements_refresh(false);
-	for (int i = 0; i < achievement_rows(3); ++i) CHECK(achievement_row(3, i).earned, "request emblem %d", i);
-	achievement_win(FOLDER_STANDARD, 0, 0);
-	achievement_win(FOLDER_STANDARD, 0, 0);
-	achievement_win(FOLDER_BLADE, 0, 0);
-	achievement_win(FOLDER_EMBER, 0, 0);
-	achievement_win(FOLDER_TIDE, 0, 0);
-	CHECK(achievement_row(6, 5).value == 4, "four different folders");
-	achievement_win(FOLDER_BREAKER, 0, 0);
-	achievements_refresh(false);
-	CHECK(achievement_won_with(FOLDER_BREAKER) && achievement_row(6, 5).earned, "five folders, including late starts");
-	Run saved_run = run;
-	run.depth = 4;
-	run.home_depth = 0;
-	jobs_dev(&run.job, 1, 4, false, JOB_LINK, 0);
-	meta_chip_used(320, false);
-	CHECK(!achievement_row(7, 0).earned && !run.job.got, "a practice Advance counts for neither goal");
-	run.home_depth = 4;
-	meta_chip_used(257, true);
-	CHECK(!run.job.got, "a trip back cannot advance Link Test");
-	run.home_depth = 0;
-	meta_chip_used(320, true);
-	CHECK(achievement_row(7, 0).earned && run.job.state == JOB_DONE, "one live Advance meets both goals");
-	run = saved_run;
-	int grades[4] = { 0 };
-	for (int p = 0; p < achievement_pages(); ++p)
-		for (int i = 0; i < achievement_rows(p); ++i) {
-			AchievementRow r = achievement_row(p, i);
-			CHECK(r.grade >= EMBLEM_STANDARD && r.grade <= EMBLEM_GIGA, "grade for %s", r.name);
-			if (r.grade >= 1 && r.grade <= 3) ++grades[r.grade];
-		}
-	CHECK(achievement_total() == 59 && grades[1] == 18 && grades[2] == 34 && grades[3] == 7, "grade distribution");
-	CHECK(achievement_row(7, 3).earned, "both dares filed");
-	achievement_battle(-1, 601, 11, -1);
-	CHECK(!achievement_row(7, 1).earned && !achievement_row(7, 2).earned, "no rush or known panels");
-	achievement_battle(-1, 600, 11, 3);
-	CHECK(achievement_row(7, 1).earned && achievement_row(7, 2).earned, "both feats in one fight");
-	achievement_win(FOLDER_BLADE, 1, 6);
-	achievement_win(FOLDER_STANDARD, 1, 5);
-	CHECK(!achievement_row(7, 4).earned && !achievement_row(7, 5).earned, "combine conditions within one win");
-	achievement_win(FOLDER_STANDARD, 2, 6);
-	CHECK(achievement_row(7, 4).earned && achievement_row(7, 5).earned, "two trips and Standard at threat six");
-	profile.best_depth = 39;
-	achievements_refresh(true);
-	CHECK(achievement_row(7, 6).earned, "two complete cycles on record");
-	test_weekly = true;
-	achievement_earn(AC_CUP);
-	test_weekly = false;
-	profile.seeded_on = 1;
-	profile.seeded_run = run.seed;
-	achievement_earn(AC_CUP);
-	CHECK(!achievement_row(2, 7).earned, "weekly and typed runs do not claim a personal win");
-	profile = keep;
-	achievements_refresh(true);
-}
-
 /* ---- the anonymous statistics (issue #104): the answer, the events'
  * payloads, the queue's cap and the tries, none of it sent ---- */
 
@@ -8865,6 +9347,12 @@ static void test_analytics(void) {
 		"statistics: a success between failures starts their count again");
 	CHECK(!analytics_tried(&t, false) && t.gave_up, "statistics: the third failure in a row gives up");
 	CHECK(!analytics_tried(&t, true), "statistics: given up, even a success sends nothing more");
+	/* the User-Agent: with the version in it, as up to 0.29.2, Umami counted
+	 * a player again after each update; without the parentheses it drops
+	 * the request as a tool's */
+	char agent[160];
+	analytics_agent(agent, sizeof agent, "X11; Linux x86_64");
+	CHECK(!strcmp(agent, "Mozilla/5.0 (X11; Linux x86_64) CyberworldEndless"), "statistics: the User-Agent is the system's, no version in it (%s)", agent);
 
 	char base[64], settings[128], line[128];
 	snprintf(base, sizeof base, "build/host/test-stats-%d", (int)getpid());
@@ -9041,7 +9529,7 @@ static bool stats_keys_only(const char *json, const char *const *keys, int n) {
 
 static void test_analytics_online(void) {
 	static const char *const allowed[] = { "system", "pass", "ended", "minutes", "official", "result", "side", "delay", "window",
-		"rollbacks", "deepest", "stalls", "worst_tick_ms", "seconds", "board", "layer", "act", "won",
+		"rollbacks", "deepest", "stalls", "worst_tick_ms", "lent", "udp", "seconds", "board", "layer", "act", "won",
 		"layers", "shared", "most", "crew", "parties", "party" };
 	const int nallowed = (int)(sizeof allowed / sizeof *allowed);
 	char base[64], settings[128];
@@ -9074,15 +9562,15 @@ static void test_analytics_online(void) {
 		!strcmp(ends[VISIT_END_REMOVED], "removed") && !strcmp(ends[VISIT_END_LOST], "lost"), "online statistics: the ends' words");
 	/* a NetBattle's end and its network's numbers */
 	stats_posts = 0;
-	AnalyticsBattle b = { ANALYTICS_BATTLE_WON, 1, 4, 3, 39, 2, 5, 7.6, 1731 };
+	AnalyticsBattle b = { ANALYTICS_BATTLE_WON, 1, 4, 3, 39, 2, 5, 7.6, 1731, 2, 97 };
 	analytics_netbattle(&b);
 	CHECK(stats_posts == 1 && strstr(stats_sent[0], "\"name\":\"netbattle\",\"data\":{\"system\":\"linux\",\"result\":\"won\",\"side\":1,"
-		"\"delay\":4,\"window\":3,\"rollbacks\":39,\"deepest\":2,\"stalls\":5,\"worst_tick_ms\":8,\"seconds\":29}"),
-		"online statistics: netbattle names the end, the delay, the window, the rollbacks, the worst tick and the stalls (%s)", stats_sent[0]);
+		"\"delay\":4,\"window\":3,\"rollbacks\":39,\"deepest\":2,\"stalls\":5,\"worst_tick_ms\":8,\"lent\":2,\"udp\":97,\"seconds\":29}"),
+		"online statistics: netbattle names the end, the delay, the window, the rollbacks, the worst tick, the stalls, the delay lent and the datagrams' share (%s)", stats_sent[0]);
 	static const char *const results[] = { "won", "lost", "over", "disconnected", "apart", "stopped", "left" };
 	for (int h = ANALYTICS_BATTLE_WON; h <= ANALYTICS_BATTLE_LEFT; ++h) {
 		char want[32];
-		b = (AnalyticsBattle){ h, 0, 2, 0, 0, 0, 0, 0, 0 };
+		b = (AnalyticsBattle){ h, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0 };
 		analytics_netbattle(&b);
 		snprintf(want, sizeof want, "\"result\":\"%s\"", results[h]);
 		CHECK(strstr(stats_sent[stats_posts - 1], want) && !strstr(stats_sent[stats_posts - 1], "\"seconds\""),
@@ -9104,7 +9592,7 @@ static void test_analytics_online(void) {
 		"online statistics: online-trade, online-watch and deepnet-post (%s %s %s)", stats_sent[0], stats_sent[1], stats_sent[3]);
 	/* nothing but the keys named, every payload within its size */
 	analytics_visit(VISIT_END_LEFT, 60, true);
-	b = (AnalyticsBattle){ ANALYTICS_BATTLE_APART, 0, 30, 16, 1 << 30, 1 << 30, 1 << 30, 1e9, 1 << 30 };
+	b = (AnalyticsBattle){ ANALYTICS_BATTLE_APART, 0, 30, 16, 1 << 30, 1 << 30, 1 << 30, 1e9, 1 << 30, 5, 100 };
 	analytics_netbattle(&b);
 	for (int i = 0; i < stats_posts; ++i) {
 		CHECK(stats_keys_only(stats_sent[i], allowed, nallowed), "online statistics: payload %d holds only the keys named (%s)", i, stats_sent[i]);
@@ -9307,6 +9795,40 @@ static void test_liberation_prize(void) {
 	run = before;
 }
 
+/* The panel lib_stand gives, as a number of its x and y, -1 none */
+static int stand_xy(const LibBoard *b, int x, int y, int ox, int oy, bool flier) {
+	return lib_stand(b, &x, &y, ox, oy, flier) ? x * 10 + y : -1;
+}
+
+/* The panel a Navi stands on (lib_stand): never a unit's nor a BonusPanel,
+ * lit or dark, however far their fence lets him in; BombLiberation none
+ * under a unit */
+static void lib_check_stand(void) {
+	static LibBoard b;
+	int xs[6], ys[6];
+	memset(&b, 0, sizeof b);
+	for (int gy = 4; gy <= 7; ++gy)
+		for (int gx = 4; gx <= 7; ++gx) b.kind[gy][gx] = gx < 6 ? LIB_DARK : LIB_CLEAN;
+	b.nunits = 1;
+	b.unit[0].x = b.unit[0].y = 5;
+	/* (the guardian at 5,5 on the dark, the clean column 6 to its right) */
+	CHECK(stand_xy(&b, 5, 5, 12, 0, false) == 65, "stand: 4 into a guardian's panel, his own still");
+	CHECK(stand_xy(&b, 5, 6, 12, 0, false) == 66, "stand: slid along the dark, the panel he came beside");
+	CHECK(stand_xy(&b, 5, 5, 0, -12, true) == 54, "stand: the flier over the dark above the guardian");
+	CHECK(stand_xy(&b, 5, 5, 0, 0, true) < 0 && stand_xy(&b, 5, 5, 0, -12, false) < 0, "stand: nowhere in a guardian's panel's middle, nor over the dark on foot");
+	CHECK(stand_xy(&b, 5, 6, 0, 0, true) == 56 && stand_xy(&b, 5, 6, 0, 0, false) < 0, "stand: the dark the flier's alone");
+	CHECK(!lib_command_panels(&b, LIB_DO_BOMB, 5, 5, 0, xs, ys) && lib_command_panels(&b, LIB_DO_BOMB, 5, 6, 0, xs, ys) == 1, "BombLiberation: none under a guardian");
+	b.kind[5][5] = LIB_CLEAN;
+	CHECK(!lib_stood(&b, 5, 5, false) && stand_xy(&b, 5, 5, 12, 0, false) == 65, "stand: a guardian on a lit panel is stood before");
+	b.unit[0].gone = true;
+	CHECK(stand_xy(&b, 5, 5, 12, 0, false) == 55, "stand: the lit panel, once it is gone");
+	b.kind[6][6] = LIB_BONUS;
+	CHECK(!lib_stood(&b, 6, 6, true) && stand_xy(&b, 6, 6, 0, 12, true) == 67, "stand: before a BonusPanel, not on it");
+	b.kind[5][6] = b.kind[6][7] = LIB_DARK;
+	CHECK(stand_xy(&b, 6, 6, -12, 12, false) == 67, "stand: at a corner the nearer side");
+	CHECK(stand_xy(&b, 0, 0, 12, 12, true) < 0, "stand: none off the board");
+}
+
 /* Boards made for a team of BN5's (docs/game/liberation/decision.md, The team): BN5's
  * own teams by act, their HP its table's (BN5_LIB_NAVI_HP: missions 1, 3,
  * 5, 7 and 9), every Navi on a clean panel by the start and none in a
@@ -9380,6 +9902,7 @@ static void test_liberation_team(void) {
 	a.kind[5][6] = LIB_ITEM; a.kind[5][7] = LIB_TRAP; a.kind[5][8] = LIB_CLEAN; a.kind[5][9] = LIB_ITEM;
 	CHECK(lib_command_panels(&a, LIB_DO_SEARCH, 5, 5, 0, xs, ys) == 2 && xs[0] == 6 && xs[1] == 7, "PanelSearch: the dark line's items and traps, to a clean panel");
 	CHECK(lib_command_panels(&a, LIB_DO_BOMB, 6, 5, 0, xs, ys) == 0, "BombLiberation: no item panel");
+	lib_check_stand();
 	CHECK(!lib_command_battles(LIB_DO_MAGNET) && !lib_command_battles(LIB_DO_BOMB) && lib_command_battles(LIB_DO_NAPALM) && lib_command_battles(LIB_DO_SEARCH),
 		"the Cross Navis' commands: battles or none");
 	/* (the Cross Navis on the board: a team of them, every held Navi's
@@ -9769,6 +10292,32 @@ static void test_area_views(void) {
 	}
 }
 
+/* What each family's call deals: a step up a form, its hits even shares of
+ * what the chip shows, a V1's about a Navi chip's V1, an SP's its SP. */
+static void test_partner_blows(void) {
+	const int expected[PARTNER_FORMS] = { 32, 33, 35, 36, 35, 36 };
+	for (int form = 0; form < PARTNER_FORMS; ++form) {
+		CHECK(partner_power(form, 30) == expected[form], "MachGun1 in form %d", form);
+		CHECK(partner_power(form, 0) == 0, "a support chip acquired damage");
+	}
+	CHECK(partner_power(-1, 100) == 100 && partner_power(PARTNER_FORMS, 100) == 100, "unknown partner form");
+	for (int ai = 0; ai <= PARTNER_FAMILIES + 1; ++ai) {
+		int power[PARTNER_FORMS];
+		for (int f = 0; f < PARTNER_FORMS; ++f) {
+			PartnerBlow b = partner_blow(ai, f);
+			power[f] = b.power;
+			if (partner_family(ai) && ai != PET_WINDBOX) CHECK(b.hits && !(b.power % b.hits), "family %d form %d: %d hits share %d", ai, f, b.hits, b.power);
+			else CHECK(!b.power && !b.hits, "family %d form %d deals %d", ai, f, b.power);
+		}
+		if (!partner_family(ai) || ai == PET_WINDBOX) continue;
+		CHECK(power[PET_V1] < power[PET_V2] && power[PET_V2] < power[PET_V3] && power[PET_V3] < power[PET_SP] && power[PET_RARE] < power[PET_RARE2],
+			"family %d: a later form deals no more", ai);
+		CHECK(power[PET_V1] >= 60 && power[PET_SP] <= 220 && power[PET_RARE2] <= 220, "family %d: %d to %d, past a Navi chip's", ai, power[PET_V1], power[PET_SP]);
+	}
+	CHECK(partner_wind(PET_V1) < partner_wind(PET_V2) && partner_wind(PET_V2) < partner_wind(PET_V3) && partner_wind(PET_V3) < partner_wind(PET_SP) &&
+	      partner_wind(PET_RARE) < partner_wind(PET_RARE2), "a later WindBox blows no longer");
+}
+
 /* The battle data on virus families (docs/game/battle-lab.md, The gauge):
  * a run's deletions wait in its tally and join the profile at its end, a
  * family complete at DATA_COMPLETE of any version, its versions those
@@ -9806,7 +10355,11 @@ static void test_partner_fork(void) {
 	partner_battle(partner_current(), 42, 1, 1, FEAT_WIN);
 	partner_battle(partner_current(), 42, 1, 1, FEAT_WIN);
 	CHECK(!partner_change(1, PET_RARE2), "separate finishes are not a double");
-	partner_battle(partner_current(), 40, 1, 2, FEAT_WIN);
+	partner_run()->notice = 0;
+	partner_battle(partner_current(), 0, 1, 2, FEAT_WIN);
+	CHECK(partner_run()->notice == (PET_HURT | PET_PROUD), "deleted in the battle of its double finish: the map hears both");
+	partner_rest();
+	CHECK(partner_run()->notice == PET_PROUD, "home takes the worry alone back");
 	CHECK(partner_change(1, PET_RARE2) && partner_current() == 773 && partner_best(1) == PET_RARE2, "a Rare double finish");
 	CHECK(partner_change(1, PET_V2) && partner_best(1) == PET_RARE2, "the Square keeps the highest form");
 	CHECK(partner_change(1, PET_SP) && partner_home_form(1) == PET_SP, "choosing a learned form persists");
@@ -9831,6 +10384,10 @@ static void test_virus_partner(void) {
 	int chip = partner_current();
 	CHECK(chip == 768 && partner_next(1, 1, false) == 23 && partner_next(23, 1, true) == 0,
 	      "only recorded families and none");
+	profile.btlr_card |= BTLR_CARD_LENT;
+	CHECK(!partner_card() && !partner_current() && !partner_open(23) && !partner_next(0, 1, false), "a card lent for a dive opens no partner");
+	profile.btlr_card = BTLR_CARD_HELD;
+	CHECK(partner_card() && partner_current() == chip, "the player's own card opens them");
 	partner_battle(chip, 40, 0, 0, FEAT_WIN);
 	partner_battle(chip, 40, 2, 0, FEAT_WIN);
 	PartnerTrip *t = &partner_run()->family[1];
@@ -9843,6 +10400,7 @@ static void test_virus_partner(void) {
 	      "returning home brings a resting partner back without a late warning");
 	CHECK(!partner_rest().ai, "no recovery cue when already well");
 	partner_battle(chip, 27, 1, 1, FEAT_WIN);
+	CHECK(partner_run()->notice == PET_PROUD, "its first KO in a win is told");
 	partner_care(1, CARE_PET);
 	partner_care(1, CARE_PET);
 	g->food = 4;
@@ -9866,6 +10424,7 @@ static void test_virus_partner(void) {
 	CHECK(partner_current() == 769 && t->hp == 60 && !t->calls && profile.den[1].runs == 1 &&
 	      profile.den[1].calls == 5 && profile.den[1].finishes == 2, "full strength in a new run, fresh tally");
 	test_partner_fork();
+	test_partner_blows();
 	profile.den[23].high = PET_RARE;
 	profile.den[23].forms = 19;
 	partner_choose(23, 2);
@@ -9874,6 +10433,42 @@ static void test_virus_partner(void) {
 	data_blob.n = offsetof(DataTally, partner);
 	battle_data_load(72);
 	CHECK(!partner_current(), "a pre-den checkpoint has no partner");
+	memset(&data_blob, 0, sizeof data_blob);
+	profile = keep;
+	run = run_keep;
+}
+
+/* The setup's Partner row (docs/game/virus-partner.md, Kept across runs):
+ * the first run that ends with the BtlrCard says so, NEW on the row, once;
+ * one given up for a NEW GAME marks the row alone; a card whose viruses
+ * have been brought twice already is no news. */
+static void test_partner_news(void) {
+	static const struct { bool card, over; uint32_t brought; bool said, fresh; } cases[] = {
+		{ false, true, 0, false, false }, { true, true, 0, true, true }, { true, false, 0, false, true }, { true, true, 2, false, false },
+	};
+	Profile keep = profile;
+	Run run_keep = run;
+	for (unsigned i = 0; i < sizeof cases / sizeof *cases; ++i) {
+		memset(&profile, 0, sizeof profile);
+		memset(&data_blob, 0, sizeof data_blob);
+		run.seed = 81 + i;
+		battle_data_begin(run.seed);
+		if (cases[i].card) profile.btlr_card = BTLR_CARD_HELD;
+		profile.btlr_data = 1u << 1 | 1u << 23;
+		profile.den[1].runs = cases[i].brought;
+		for (int pass = 0; pass < 2; ++pass) {
+			profile.setup_new = 0;
+			meta_run_quiet();
+			if (cases[i].over) meta_run_over(false);
+			else meta_unlocks_unsaid();
+			const char *what[6];
+			int n = meta_unlocked(what, 6);
+			bool said = false, fresh = (profile.setup_new & SETUP_NEW_PARTNER) != 0;
+			for (int k = 0; k < n; ++k) said |= !strcmp(what[k], "a virus partner");
+			CHECK(said == (!pass && cases[i].said) && fresh == (!pass && cases[i].fresh), "partner news: case %u, end %d: said %d, NEW %d", i, pass, said, fresh);
+		}
+		CHECK(!cases[i].card || (profile.btlr_card & BTLR_CARD_HELD), "partner news: the card gone with the run");
+	}
 	memset(&data_blob, 0, sizeof data_blob);
 	profile = keep;
 	run = run_keep;
@@ -10505,7 +11100,14 @@ int main(int argc, char **argv) {
 	if (argc == 2 && !strcmp(argv[1], "--requests")) {
 		test_jobs();
 		test_new_jobs();
-		test_achievements();
+		failures += test_emblems(&test_weekly);
+		printf("%d failed\n", failures);
+		return failures != 0;
+	}
+	if (argc == 2 && !strcmp(argv[1], "--input")) {
+		test_touch();
+		test_padmap();
+		test_padmap_shortcuts();
 		printf("%d failed\n", failures);
 		return failures != 0;
 	}
@@ -10527,8 +11129,10 @@ int main(int argc, char **argv) {
 	if (argc == 4 && !strcmp(argv[1], "--liberation-board")) return liberation_board_text((uint32_t)atoi(argv[2]), atoi(argv[3]));
 	test_sha1();
 	test_looks();
+	test_nebula_earned();
 	test_battle_data();
 	test_virus_partner();
+	test_partner_news();
 	test_lab_text();
 	test_heal_again();
 	test_shops_checked();
@@ -10540,10 +11144,12 @@ int main(int argc, char **argv) {
 	test_liberation_heal();
 	test_jobs();
 	test_new_jobs();
-	test_achievements();
+	failures += test_emblems(&test_weekly);
 	test_economy();
 	test_zenny();
 	test_home_words();
+	test_layer_flags();
+	test_camp_words();
 	test_lz77();
 	test_pad_art();
 	test_obstacle_crosses();
@@ -10591,7 +11197,9 @@ int main(int argc, char **argv) {
 	test_talk();
 	test_touch();
 	test_padmap();
+	test_padmap_shortcuts();
 	test_fast_forward();
+	test_slow_fight();
 	test_feel();
 	test_xsong();
 	test_audio_pace();
@@ -10625,14 +11233,31 @@ int main(int argc, char **argv) {
 	test_xvirus_shims();
 	test_enemy_moved();
 	test_qr();
+	failures += test_assist();
+	failures += test_colour_filter();
 	failures += test_backup();
+	failures += test_paint();
 	failures += test_voxel();
 	failures += test_stereo();
 	failures += test_update();
 	failures += test_den();
+	failures += test_duty_tab();
+	failures += test_programs();
+	failures += test_chip_power();
+	failures += test_chip_worth();
+	failures += test_cartridge();
+	failures += test_games(&kit, &test_weekly);
+	failures += test_train(&kit);
+	failures += test_ds_song();
 	failures += test_discord();
+	failures += test_keynote(check_talk);
+	failures += test_mom(check_talk);
+	failures += test_other(check_breath);
+	failures += test_dream(check_breath);
 	failures += test_transfer_code();
 	failures += test_rom_file();
+	failures += test_rom_spare();
+	failures += test_frame_pace();
 	test_launcher();
 	test_bug_cause();
 	test_xnavi();
@@ -10700,6 +11325,9 @@ int main(int argc, char **argv) {
 		chip_targets_name(0x1C3) == 0x1C3 && chip_targets_name(XV_IDS) == XV_IDS, "chip_targets: BN6's own ids, and one past the moved, as they are");
 	CHECK(CHIP_TARGETS_VIRUS <= 0xAE && CHIP_TARGETS_NAVI > 0xBA && CHIP_TARGETS_NAVI >= 0x100 && CHIP_TARGETS_NAVI <= 0x1C3,
 		"chip_targets: the stand-ins inside AquaNdl's and YoYo's ranges of their kind, outside the other's");
+	/* (last: it pairs BN5's chips with BN6's for the rest of the process, and test_xchips reads them unpaired) */
+	failures += test_dark_prizes();
+	failures += test_battle_field();
 	if (failures) { printf("%d check(s) failed\n", failures); return 1; }
 	printf("all core checks passed\n");
 	return 0;

@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdint.h>
 
+#include "rom_text.h"   /* ROM_NAME */
+
 typedef struct {
 	const char *name;
 	void (*enter)(void);
@@ -13,12 +15,12 @@ typedef struct {
 	void (*draw)(void);
 	void (*leave)(void);
 	/* a frame its update did not run, Options or the touch controls'
-	 * menu over it (main.c); NULL none */
+	 * menu over it (frame_loop.c); NULL none */
 	void (*held)(void);
 } Scene;
 
 void scene_set(const Scene *s);
-/* The scene the frames run (main.c), NULL before the first */
+/* The scene the frames run (frame_loop.c), NULL before the first */
 const Scene *scene_current(void);
 /* A part above the scenes watching each frame, after its update and
  * before its drawing (it reads the game, never changes it), and the
@@ -51,15 +53,24 @@ bool launcher_here(void);
 bool launcher_open(void);
 /* A drop on the title brings up the ROMs screen with the files already checked. */
 bool launcher_title_drop(void);
+/* Each frame of the game, whatever its scene: a desktop's ROMs shared with
+ * the devices of its network (launcher_share.h), the question of one that
+ * asks put over the picture (launcher_ask.h). Its end with the game's */
+void launcher_share_frame(void);
+void launcher_share_end(void);
 /* SAVES over the title (saves.h): export, import, cloud sync; false in a run */
 bool saves_open(void);
 /* The ROMs in a headless run's state: those read (`roms` bn6 bn5 bn4,
  * none), and where the ROMs screen is up the cartridges it shows
  * (`cartridges`), the piece under the cursor (`romfocus` bn6, bn5, bn4,
- * alt for the second button, play) and the note under it (`romnote` its
- * words, `romnotekind` info, good or bad). Reads only. */
+ * copy, alt for the second button, play) and the note under it (`romnote` its
+ * words, `romnotekind` info, good or bad). Where ROMs may be copied between
+ * devices, how that stands: `romcopy` offered, asking or coming, `romshare`
+ * off, on, asked or sending, and `shareask` while the question is up
+ * (launcher_ask.h). Reads only. */
 void launcher_describe(FILE *f);
 extern bool emu_resume_requested; /* scene_emu continues the saved run */
+extern bool emu_from_title;       /* ... or begins one, as a player does, at the title or in SAVES: not a test's start on a layer */
 /* A quit (or iOS's background) in the game: the run kept where MegaMan
  * stands, on a won battle's way back the game run on to him free first
  * (director_settles) */
@@ -73,6 +84,7 @@ const char *emu_title_where(void);
 void emu_to_title(void);
 extern bool emu_start_in_town;    /* scene_emu starts the run in the town (NEW GAME) */
 extern bool emu_start_at_home;    /* ... or at home before its first layer's act (--scene home) */
+extern bool emu_story;            /* the run was begun or continued on the title: the base camp's scenes are told in it (camp_story.c) */
 /* Read the checkpoint's location and the area that drew it. */
 const char *emu_saved_place(uint32_t seed, int depth, bool *home, int *area);
 /* Save the battle from its RESULT or, after GAME OVER, the summary. */
@@ -84,6 +96,12 @@ int battle_clip_draw(int x, int y, bool summary);
 void battle_clip_close(void);
 void battle_clip_describe(FILE *f);
 extern bool title_summary;          /* the title opens on the finished run's summary */
+/* ... or out of the short net's end (src/director/camp_scenes.c), which had
+ * that summary in it: out of its white, the light of it running round the
+ * endless mark, or out of the black START left. Where that win opened the
+ * endless net, its first key leads to the setup, not to the menu. */
+enum { TITLE_PLAIN, TITLE_FROM_WHITE, TITLE_FROM_BLACK };
+extern int title_arrival;
 extern bool title_setup;            /* ... or on the setup after NEW GAME (--scene setup, for a capture) */
 extern bool title_runs;             /* ... or the personal runs after an import */
 extern bool title_menu;             /* ... or on its menu (back from SAVES) */
@@ -93,9 +111,25 @@ extern bool title_unloaded;         /* ... on its menu, saying CONTINUE's checkp
  * continue, options), the saved run's layer, the profile's runs, best and
  * marks, and the setup's lines where it is up: scene_title.c */
 void title_describe(FILE *f);
-/* ... and while the finished run's summary shows (title_summary.c): its
- * screen, how the run ended and where, its rows, the battle data a loss
- * gave, what it opened */
+/* The finished run's summary (title_summary.c; docs/game/meta/), as BN6's
+ * battle's RESULT in two beats: the run (how it ended, how far, MegaMan's
+ * word, title_lines.h), then the records (the Library, the best, what it
+ * opened and the closest goal); a helped run's helpers on the band. Over the
+ * title, and in the base camp's ending over the game (camp.c). Opened on
+ * the run; a frame of it, true as the player closes it (A or START turns to
+ * the records, then closes them); whether it shows; its picture's top left
+ * at (x0, y0). `own_run`: a run of the player's own waits on the title,
+ * which a dive's end sends them back to. */
+void title_summary_open(bool own_run);
+bool title_summary_update(void);
+bool title_summary_shown(void);
+void title_summary_draw(int x0, int y0);
+/* ... closed there, its records drawn on: their best runs on from what it
+ * was, `past` layers of it, and is drawn again over all that goes dark */
+void title_summary_run_on(int past);
+void title_summary_best_draw(int x0, int y0);
+/* ... and in the state's words while it shows: its screen, how the run
+ * ended and where, its rows, the battle data a loss gave, what it opened */
 void title_summary_describe(FILE *f);
 /* Whether the title is showing a failed CONTINUE. */
 void title_unloaded_describe(FILE *f);
@@ -123,7 +157,7 @@ typedef struct {
 	int kind;                  /* END_* */
 	int navi;                  /* guardian/boss/duel navi index (guardians.h), 0 none */
 	int foe_id;                /* the battle name's ID, 0 if unknown */
-	char foe_name[24];         /* primary culprit's battle name ("Bass", "HeatManEX", "Piranha2") */
+	char foe_name[ROM_NAME];   /* primary culprit's battle name ("Bass", "HeatManEX", "Piranha2") */
 	char area[32];             /* clean area name ("Undernet", "Robot Control Comp") */
 	int foe_hp, foe_max_hp;    /* culprit's HP left and max HP at deletion, 0 unknown */
 	int foes_alive, foes_total;/* foes still standing and total in that battle */
@@ -137,8 +171,12 @@ extern TitleEnd title_end;
 
 void error_show(const char *msg);
 void error_roms(const char *folder);
-/* The read-only cartridge check on a system without a picker. */
-void launcher_draw_check(int tick, char note_lines[][96], int count);
+/* Where the error screen may keep ROMs copied from another device, and the
+ * way on once they are all in; before it is shown */
+void error_copy_to(const char *dir, void (*begin)(void));
+/* The read-only cartridge check on a system without a picker; `ended` why
+ * the last copy from another device stopped, "" for nothing to say. */
+void launcher_draw_check(int tick, char note_lines[][96], int count, const char *ended);
 
 /* Seeded PRNG (xorshift). The run seed makes a run reproducible. */
 uint32_t rng_next(void);

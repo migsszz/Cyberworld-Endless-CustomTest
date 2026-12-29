@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ROM-free regressions of RomLook's saves against document-provider doubles.
+"""ROM-free regressions of RomLook's saves and of how it tells a ROM, against
+document-provider doubles.
 
 Runs the production Java adapter on a JVM. The doubles model the small
 Android surface it uses, including null cursors, thrown provider errors,
@@ -172,10 +173,12 @@ public class ProviderTest {
             if (doc) return name;
             return index == 0 ? "id-" + name : index == 1 ? name : "application/octet-stream";
         }
-        public long getLong(int index) { return 0; }
+        public long getLong(int index) { return fileSize; }
         public int getInt(int index) { return 64; }
         public boolean isNull(int index) { return false; }
     }
+
+    private static long fileSize;   // what a listed or picked file says of its size
 
     private static class Provider extends ContentResolver {
         int queries, failAt, opens;
@@ -229,6 +232,12 @@ public class ProviderTest {
     }
 
     private static byte[] read(File f) throws IOException { return Files.readAllBytes(f.toPath()); }
+
+    private static byte[] header(String code, int at) {
+        byte[] head = new byte[0xB0];
+        System.arraycopy(code.getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, head, at, 4);
+        return head;
+    }
 
     /* savesGet's answer, and nothing at `to` (nor a .part) unless it is 1 */
     private static int get(RomLook adapter, File to) throws IOException {
@@ -326,6 +335,46 @@ public class ProviderTest {
             assert left != null && left.length == 0 : "look " + pick + " left " + Arrays.toString(left);
             ++checks;
         }
+
+        // a ROM is told by its header's game code, at a GBA cartridge's place or a DS one's: every edition by its name, another
+        // version by why it is refused, any other file by the games asked for
+        for (RomLook.Rom rom : RomLook.ROMS) {
+            provider.incoming = header(rom.code, rom.slot == RomLook.BN5 ? 0x0C : 0xAC);
+            provider.reset(null, 0);
+            RomLook.Look l = adapter.lookFiles(Collections.singletonList(TREE));
+            assert l.bits() == 0 && l.refused.get(0).endsWith(": " + rom.tag + ", but changed: patched, trimmed or a bad dump") : rom.code + " " + l.refused;
+            ++checks;
+        }
+        for (String[] other : new String[][] { { "BR5P", "the USA or Japanese version" }, { "BRKJ", "Use Twin Leaders DS (Japan)" }, { "ZZZZ", "Red Sun or Blue Moon" } }) {
+            provider.incoming = header(other[0], 0xAC);
+            provider.reset(null, 0);
+            RomLook.Look l = adapter.lookFiles(Collections.singletonList(TREE));
+            assert l.bits() == 0 && l.refused.get(0).endsWith(other[1]) : other[0] + " " + l.refused;
+            ++checks;
+        }
+
+        // BN5's GBA version: refused while BN5's DS ROM is not in, then kept whole for its music where it was picked, not where a
+        // folder's look finds it or it is cut short
+        File roms = RomLook.romDir(context), gba = new File(roms, "bn5c.gba");
+        provider.incoming = Arrays.copyOf(header("BRBE", 0xAC), (int)RomLook.ROM_SIZE);
+        fileSize = RomLook.ROM_SIZE;
+        RomLook.Look m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert !m.music && !gba.exists() && m.refused.get(0).endsWith("Use Double Team DS (USA)") : m.refused;
+        roms.mkdirs();
+        try (java.io.RandomAccessFile ds = new java.io.RandomAccessFile(new File(roms, "bn5ds.nds"), "rw")) { ds.setLength(RomLook.DS_SIZE); }
+        provider.children = new ArrayList<>(Collections.singletonList("bn5.gba"));
+        m = adapter.lookFolder(TREE, "ROMs", true);
+        assert m.roms == 1 && !m.music && !gba.exists() && m.refused.size() == 1 : m.refused;
+        provider.incoming = header("BRKE", 0xAC);
+        m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert !m.music && !gba.exists() && m.refused.get(0).contains("but changed") : m.refused;
+        provider.incoming = Arrays.copyOf(header("BRKE", 0xAC), (int)RomLook.ROM_SIZE);
+        m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert m.music && m.bits() == 0 && m.refused.isEmpty() && Arrays.equals(provider.incoming, read(gba)) : m.refused;
+        checks += 4;
+        fileSize = 0;
+        provider.children = new ArrayList<>(Collections.singletonList(RomLook.SAVES));
+        provider.incoming = INCOMING;
 
         // an export: written whole, or its created document deleted again
         File from = new File(files, "export.cwsave");

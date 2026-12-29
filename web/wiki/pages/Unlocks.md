@@ -31,6 +31,7 @@ From the second run, NEW GAME opens the JACK-IN SETUP in three pages, RUN, HELP 
 | [[BassCross_and_SolCross|BassCross Gold and Silver]] | Beat the real [[Bass]], then Bass SP behind the golden gate | Both available in Power in all three forms |
 | SolCross | Register Django, DjangoSP and DjangoDS in the [[Library]] | Available in the same slot in all three forms |
 | [[Threat]] rungs 1 to 10 | A win on the rung below | One more constraint each: a harder run, by choice |
+| A [[Virus_Den|partner]] | The BtlrCard, from the first [[Virus_Battler]] | The Partner row: one of your viruses fights beside MegaMan, for a Mega slot |
 | BeastOut from the first battle | The endless net's own [[Nest]] fallen | A fifth helper on the HELP page: [[Beast_Out|BeastOut]] on the Custom screen from layer 1 |
 
 A locked starting folder is shown too: what it plays like, and a hint at the kind of deed that opens it, never the deed. A bystander in the net may tell the rest, and when three runs have ended with nothing new heard, the Endless Net BBS in the PET's mail posts the next folder's deed ([[Starting_folders#Hearing_how_one_opens|Hearing how one opens]]). [[Starting_folders]] has the shelf.
@@ -44,7 +45,7 @@ These need no choice: once the profile has them, every later run does.
 | The [[Library]] | Every chip MegaMan holds, in any run | The collection on a page per game in every run's PET. A Chip Trader's prize is new to the Library first |
 | Programs found | A [[NaviCust]] program MegaMan has run with | A later run's program vendor lists two of them first, at the others' price ([[Shops]]) |
 | The Spins | One a run: a blue [[Mystery_Data]] on a layer from 4 to 8 holds a Spin of a colour the profile lacks | That colour's programs turn with L and R on the NaviCust's board, in every run after. Six in all |
-| Compression codes | A code entered once on the NaviCust | Its program comes compressed in every run; Dad's Compression mail lists the codes known |
+| Compression codes | A code entered once on the NaviCust, or by its vendor for BugFrags ([[Shops]]) | Its program comes compressed in every run; Dad's Compression mail lists the codes known |
 | TagChips | Chaud's first clearance ([[Rival]]) | BN6's TagChip system in later runs |
 | The BtlrCard’s viruses | The first [[Virus_Battler]] gives Mettaur and Gunner. Win against new Rare or Rare 2 families to add them. | Battler rounds, practice and [[Virus_Den|partners]] who fight beside MegaMan |
 | Archived chip kinds | A spare chip sent to Dad's lab in each of a kind's codes ([[Chip_archive]]) | From ten kinds, the first layer's gift offers a chip from the archive; a pack of two from 25, of three from 50 |
@@ -57,6 +58,7 @@ These need no choice: once the profile has them, every later run does.
 | Unlock | Opened by | Gives |
 | --- | --- | --- |
 | The [[Battle_Lab]] | Battle data complete on three virus families, eight deletions each | A Navi of Dad's lab in [[Lan's_HP]]: test battles that pay nothing and cannot delete MegaMan |
+| The NetCafe | Mayl's walk through town, once a guardian has been battled | [[Lan's_friends|Lan's friends]] off Lan's HP and at work on the layers. What they remember stays from run to run |
 | A collector's vault | A Library of 30 chips in act 2, 60 in act 3, 90 later | Three rare chips to pick one from, where a layer holds a vault |
 | The [[Title_marks|title's marks]] | Milestones: a short net won, the endless net's Nest, the Secret Area, the top threat rung, a class of the Library complete | BN6's own marks on the title. Trophies, never keys |
 | Palettes for MegaMan's [[Colours|colours]] (eleven beside Classic) | Six by milestones, three bought at AsterLand's counter for 6000 zenny each, two found in a blue Mystery Data | Colours for his plain body: a look and nothing else |
@@ -79,6 +81,8 @@ The HELP page's helpers are off unless switched on, chosen per run, and named on
 | All * | Every chip of the run in \*, the wildcard: any five go in a hand, and a Program Advance forms from its chips in order |
 | BeastOut | BeastOut from the first battle. The one helper a profile earns (above) |
 
+They are chosen with the run and stay with it. To make a run easier in the middle of it, turn a line of [[Accessibility|Options' Accessibility page]].
+
 ### Extras
 
 ![The EXTRAS page](shots/setup-extras.png)
@@ -94,6 +98,7 @@ The EXTRAS page holds what the run adds to BN6, each on unless switched off. A r
 | DarkChips | flame of darkness offering a [[DarkChips|DarkChip]] |
 | Older nets | areas, Navis and viruses of [[Battle_Network_5]] and [[Battle_Network_4]]; shown only where another game's ROM is read |
 | Seasonal | season: a run begun in December has snow on Central Town, icy battlefields, Dad's holiday mail and the Holiday [[Colours|colours]], and the town in a holiday mood |
+| Area games | [[Area_games|area games]], from the Undernet's lookouts to the EvilSpirits above a Nest, and no train of ChargeMan's |
 
 ## How a run tells you
 
@@ -124,3 +129,4 @@ The closest goal is said plainly ("Win a short net to open the endless net.") bu
 - {{v|0.26.0}}: the Seasonal switch and the Holiday palette.
 - {{v|0.27.0}}: RECORDS shows the setup when nothing unlocked. Meeting a Link Relay opens Real-Op in the Battle Lab.
 - {{v|0.29.0}}: Virus Pets keep their care, food, battle feats and evolved forms across runs.
+- {{v|0.30.0}}: the Area games switch.

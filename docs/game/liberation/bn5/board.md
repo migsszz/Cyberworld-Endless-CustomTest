@@ -3,7 +3,7 @@ type: Research
 title: "The board"
 description: "A BN5 Liberation board's panel kinds (`BN5_PANEL_*`: clean, dark, item, BonusPanel, DarkHole, the Darkloid's ring, BarrierPanels, start) and how BN5 places them, read off its nine boards."
 tags: [game, liberation, bn5]
-generated: { by: claude-code/unrecorded, at: 2026-10-25T00:18:16Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-22T06:25:50Z }
 ---
 
 # The board (ROM, play)
@@ -12,7 +12,9 @@ A board is a set of panels on a square lattice, following the map's floor:
 platforms and one-wide walkways, as the net is ([Level design](../../../world/level-design/overview.md)). Its
 kinds (`BN5_PANEL_*`):
 
-- **Clean** (0): the team walks it.
+- **Clean** (0): the team walks it, from side to side only: two that
+  meet at a corner between dark panels are no way
+  ([A corner alone](look-and-motion.md)).
 - **Dark** (1): liberated by a battle. Guardians walk dark panels.
 - **Item** (3): looks dark and holds an item or a trap.
 - **BonusPanel** (9, "?"): a roulette (below), at the ends of stubs;

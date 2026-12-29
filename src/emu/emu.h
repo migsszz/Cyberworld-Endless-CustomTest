@@ -8,6 +8,7 @@
 
 #include "free_space.h"   /* EMU_FREE and the plan of what goes past it */
 #include "hook.h"
+#include "picture_ink.h"
 
 #define EMU_W 240
 #define EMU_H 160
@@ -43,8 +44,10 @@ void emu_frame(uint32_t keys);
 /* ... a frame of fast forward's batch (fast_forward.h): its picture not
  * drawn, as none shows it, and its sound not heard, but for the first of
  * its batch, joined to the last heard by a short crossfade, so the music
- * keeps its pitch as it plays faster */
-enum { EMU_FRAME_UNSHOWN = 1, EMU_FRAME_UNHEARD = 2 };
+ * keeps its pitch as it plays faster. Covered: the engine's own picture
+ * stands over the whole of it, the core draws none, and where the loop shows
+ * the frame it counts as one all the same (emu_pictures) */
+enum { EMU_FRAME_UNSHOWN = 1, EMU_FRAME_UNHEARD = 2, EMU_FRAME_COVERED = 4 };
 void emu_frame_as(uint32_t keys, unsigned how);
 /* A step run before each frame of BN6's core, its game's memory read and
  * written as the frame's own (an install's: BN4's Navis' sound pool,
@@ -63,8 +66,11 @@ bool emu_video_layer_shown(unsigned id);
 /* A step after each frame the core ends, before the next begins (the
  * game's memory as the frame left it, the frame the drawing shows: on a
  * system whose core runs the next frame beside the drawing, the drawing's
- * own reads would wait for that one) */
-void emu_after_frame(void (*step)(void));
+ * own reads would wait for that one). One in each place, run in this
+ * order: what puts another picture in the core's place (custom_below.h),
+ * then what reads the shown one's depth (stereo_scene.h) */
+enum { EMU_STEP_PICTURE, EMU_STEP_DEPTH, EMU_STEPS };
+void emu_after_frame(int place, void (*step)(void));
 bool emu_threaded(void);
 /* Waits for a frame the core runs on its own thread: what its hooks left
  * is the main thread's to read after it. */
@@ -84,6 +90,19 @@ extern const char *emu_draw_part, *emu_draw_waited;
 void emu_quit(void);
 /* The last frame, 240x160 pixels, R in the low byte (SDL ABGR8888). */
 const uint32_t *emu_video(void);
+/* ... another picture in its place until the core draws its next one
+ * (emu_redraw.h, which knows the memory it is made from): `draw` fills the
+ * pixels when emu_video is first asked for them, so one nobody shows costs
+ * nothing, and one shown is drawn beside the core's next frame */
+void emu_video_instead(void (*draw)(uint32_t *out));
+/* ... whether one stands there now */
+bool emu_video_replaced(void);
+/* Whether the core drew the last frame's picture: one run unshown or
+ * covered (emu_frame_as) left the one before it */
+bool emu_video_drawn(void);
+/* ... in the picture's own pixels (picture_ink.h): the same ones on mGBA,
+ * and on a PSP the 16 bit ones its core drew */
+const PictureInk *emu_video_inks(void);
 /* The pictures the core has made so far (a frame unshown makes none):
  * one more where emu_video has a new one (lcd_frame.h blends each once) */
 uint32_t emu_pictures(void);
@@ -91,8 +110,31 @@ uint32_t emu_pictures(void);
  * town's hour, a liberation's panels and the GBA's screen on it
  * (emu_picture.c) */
 void emu_picture_draw(int x, int y);
-/* The layers drawn separately by the PET or the 3DS, before the frame. */
-void emu_picture_prepare(void);
+/* ... the black it went under last, 0 none to 255 (Options' Flashes on
+ * Soft, flash_soft.h) */
+int emu_picture_dark(void);
+/* ... while it is drawn, its pixels as emu_video's, to draw into; made when
+ * first asked for, so what has nothing to draw does not ask */
+uint32_t *emu_picture_pixels(void);
+/* ... for a drawing that paints every one of them over: the buffer as it is,
+ * the picture not put into it first */
+uint32_t *emu_picture_blank(void);
+/* ... the same picture in its own pixels (picture_ink.h: a PSP's are 16
+ * bits), for what lays whole colours on it. Each call may move the other
+ * one's: a pointer lasts until the other is asked for */
+PictureInk *emu_picture_inks(void);
+/* Its own pixels again over what the engine drew on it since, at the same
+ * (x, y): those `mask` names (240x160, non-zero) inside `box`, 64x64 at
+ * most. MegaMan in front of somebody of ours (patrol_floor.c) */
+struct SDL_Rect;
+void emu_picture_front(int x, int y, const struct SDL_Rect *box, const uint8_t *mask);
+/* The picture's steps round every frame, once the core is started: before
+ * it the layers the PET or the 3DS draws separately, after it the chip
+ * window taken off it where the second screen has it (custom_below.h) */
+void emu_picture_install(void);
+/* ... and how its next frame runs (EMU_FRAME_COVERED or 0): without the
+ * core's picture where that step makes it */
+unsigned emu_picture_how(void);
 /* The town's hour on `n` colours of the world (0x..BBGGRR), as the picture takes it (voxel mode's, voxel_scene.c) */
 void emu_picture_tint_world(uint32_t *px, int n);
 /* Another core's sound (a struct mCore: the differential's, guest.c) into the
@@ -130,6 +172,10 @@ uint32_t emu_read32(uint32_t addr);
 void emu_write8(uint32_t addr, uint8_t v);
 void emu_write32(uint32_t addr, uint32_t v);
 void emu_write(uint32_t addr, const void *data, size_t len);
+/* ... what the game reads there and never runs, an NPC's script moved every
+ * frame: on gpSP the translated code stands, which any other write into the
+ * ROM copy drops, and making it anew takes a PSP two frames' time */
+void emu_write_data(uint32_t addr, const void *data, size_t len);
 /* A local soundtrack may differ between editions. Record the shared row
  * for both link cores, or NULL for data only the local row points to. */
 void emu_write_audio(uint32_t addr, const void *data, const void *shared, size_t len);

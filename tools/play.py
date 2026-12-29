@@ -22,6 +22,10 @@ Commands, apart by ';':
   mash BTN N      press BTN every 10 frames for N frames
   shot            a picture now (one is always taken at the end)
   second          ... and of the second screen (the 3DS's bottom one)
+  stap X Y [N]    a tap on the second screen at its pixel (320 x 240, or the
+                  start's --second-size): a finger down N frames (6), let go there
+  sfinger X Y [N] ... a finger put down or slid there, N frames (0); sfinger
+                  off lifts it with no tap
 Dev steps: place X Y FACING (MegaMan there), flags FROM TO 1|0 (event
 flags set, then back as they were), battle (the layer's next random
 battle, as soon as MegaMan is free on its map; on an older net's area,
@@ -30,15 +34,18 @@ signature, the room it is remembered by: docs/world/level-design/identity.md,
 Identity), by NAME (MegaMan beside the layer's first NAME, facing it: a
 --talk's kind, green, blue or purple Mystery Data, block, teller, exit;
 docs/devtools/scenarios.md, What stands on a layer; "hold AHEAD 40" then
-holds the d-pad the way he faces), board KIND (on a dark layer's board, the Navi in play beside
+holds the d-pad the way he faces, "hold ASKED 1" the key the area's game
+asks for on that frame), board KIND (on a dark layer's board, the Navi in play beside
 the nearest panel of that kind his walk reaches, facing it: dark, pair,
 sneak, item, trap, bonus, darkhole, ring, guardian, darkloid, mate, an item's
 by what it holds: orderpoints, heart, key, zenny, chip, route, next
-(where the board's autopilot would stand him) or over (BombLiberation's
-flier over the nearest dark panel);
+(where the board's autopilot would stand him), over (BombLiberation's
+flier over the nearest dark panel) or corner (a clean panel that meets
+another at a corner alone, facing it);
 docs/devtools/scenarios.md), foes SPEC (a battle of these foes at once, in BN6's engine:
 200@52/01@43, each an enemy id in hex at a panel, column 1-6 then row 1-3,
-mm@CR MegaMan's; a family moved into the engine among them, issue #82),
+mm@CR MegaMan's, obj@KK:CR an object of the field's, its kind byte in hex,
+A0 a metal cube; a family moved into the engine among them, issue #82),
 swap FORMS (a battle of one Navi swapped mid-fight for the next: 101:300
 107:300 10D:300, each a Navi's enemy id in hex and its HP, 0 its own:
 src/emu/battle_swap.h),
@@ -54,7 +61,9 @@ F (the next Cross chosen on CROSSSELECT committed as form F, with --dev
 soulproxy form 8 HeatCross's copy: docs/devtools/proxy-form.md),
 stuck NAME (the run saved with BN6 holding MegaMan so: fade,
 chat, lock, script, conveyor, npc, pet, paused or all, apart by commas;
-its CONTINUE lets him go, issue #23), dump NAME (the video memory into
+its CONTINUE lets him go, issue #23), keynote SCENE (SciLab's keynote from
+one of its scenes on, start its first, or mail, its mail as after the
+title: docs/game/keynote.md), dump NAME (the video memory into
 NAME/NAMEv.bin, p, i and o.bin in the session's folder, for
 tools/romlab/labtrace.py), drop PATH (a file dropped on the game's
 window, as a player drops one: a ROM on the ROMs screen, a .cwsave on
@@ -62,7 +71,7 @@ the title or SAVES). NAME/bin.pin keeps the session's
 build across starts.
 BTN: A B L R START SELECT UP DOWN LEFT RIGHT, or several with + (UP+RIGHT);
 pad.NAME holds a virtual controller's input by SDL's name (pad.x, pad.-lefty;
-start with -- --pad xbox|playstation|nintendo|generic|raw; a raw joystick's
+start with -- --pad xbox|ps3|playstation|ps5|nintendo|generic|raw; a raw joystick's
 pad.b9, pad.h0.1, pad.-a1), key.NAME a key
 (key.J), both through SDL as a player's: the controls screen and pad.ini.
 The keyboard's layout is the handheld's buttons: A talks and confirms, B
@@ -73,6 +82,7 @@ Every command is kept in NAME/history.txt; with the seed and NAME/data0
 (the data folder as the session began) a session replays exactly.
 """
 import contextlib
+import errno
 import io
 import os
 import shutil
@@ -87,10 +97,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (CYBERWORLD_PLAY_BIN: another build, e.g. a session's own bin/ copy, to replay it exactly)
 BINARY = os.environ.get('CYBERWORLD_PLAY_BIN', os.path.join(ROOT, 'build', 'linux', 'cyberworld'))
 ROM_DIR = os.environ.get('CYBERWORLD_ROM_DIR', os.path.expanduser('~/.cache/mmbn-ref/roms'))
-BUTTONS = {'A', 'B', 'L', 'R', 'START', 'SELECT', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'FAST', 'AHEAD'}   # (FAST: fast forward's button, BTN_FAST; AHEAD: the d-pad the way MegaMan faces)
+BUTTONS = {'A', 'B', 'L', 'R', 'START', 'SELECT', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'FAST', 'CAPSULE', 'FOLDER', 'SUBCHIP', 'NAVICUST', 'OPTIONS', 'TILT', 'AHEAD', 'ASKED'}   # (FAST to TILT: the engine's own buttons, BTN_FAST to BTN_TILT; AHEAD: the d-pad the way MegaMan faces; ASKED: the key the area's game asks for)
 SCALE = 3
 DEV_STEPS = ('place', 'flags', 'battle', 'home', 'onehit', 'wipe', 'foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'sig', 'guardian', 'by', 'board', 'camera', 'dump', 'second',
-             'stuck', 'drop', 'emote', 'trade', 'reconnect', 'look')   # (steps of no frames)
+             'stuck', 'drop', 'emote', 'trade', 'reconnect', 'look', 'keynote', 'stap', 'sfinger')   # (steps of no frames)
 MAX_SHOTS = 24
 
 
@@ -128,6 +138,16 @@ def steps(commands):
                 out.append('shot')
             elif op == 'second':
                 out.append(('second',))
+            elif op in ('stap', 'sfinger'):
+                if op == 'sfinger' and args[0].lower() == 'off':
+                    out.append(('sfinger', 'off'))
+                    continue
+                at, frames = f'{int(args[0])} {int(args[1])}', int(args[2]) if len(args) > 2 else 6 * (op == 'stap')
+                out.append(('sfinger', at))
+                if frames:
+                    out.append((frames, ''))
+                if op == 'stap':   # (the tap is told before the finger is gone, as Android's is)
+                    out += [('stap', at), ('sfinger', 'off'), (6, '')]
             elif op == 'place':
                 # (a fourth word, `panel`: at the centre of the panel that holds X, Y)
                 out.append(('place', int(args[0]), int(args[1]), int(args[2]) if len(args) > 2 else -1, *args[3:4]))
@@ -149,9 +169,10 @@ def steps(commands):
                 out.append(('chip', ' '.join([args[0]] + [a.upper() for a in args[1:2]] + args[2:3])))
             elif op == 'cross':
                 out.append(('cross', str(int(args[0], 0))))
-            elif op in ('emote', 'trade', 'reconnect', 'look'):
+            elif op in ('emote', 'trade', 'reconnect', 'look', 'keynote'):
                 # (online play's dev steps, docs/devtools/net-square.md: an emote sent in the Square,
-                # Trade Central's screens in a run, a dropped link's wait drawn; MegaMan's look worn, issue #854)
+                # Trade Central's screens in a run, a dropped link's wait drawn; MegaMan's look worn, issue #854;
+                # SciLab's keynote from a scene of it, docs/game/keynote.md)
                 out.append((op, ' '.join(args)))
             elif op in ('sig', 'guardian'):
                 out.append((op,))
@@ -167,7 +188,7 @@ def steps(commands):
                 # (a file dropped on the game's window: a ROM on the ROMs screen, a .cwsave on the title)
                 out.append(('drop', args[0]))
             else:
-                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot; dev: place, flags, battle, home, onehit, wipe, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look)')
+                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot, second, stap, sfinger; dev: place, flags, battle, home, onehit, wipe, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look, keynote)')
         except (IndexError, ValueError):
             sys.exit(f'bad command {cmd.strip()!r}')
     return out
@@ -199,12 +220,29 @@ def split_every(seq, every):
 
 
 def talk(h, line, timeout=300):
-    """Sends one batch; waits for its answer."""
-    proc = os.path.join(h, 'pid')
-    with open(os.path.join(h, 'in'), 'w') as f:
+    """Sends one batch; waits for its answer. A game that crashed gives none
+    and reads no batch either: that ends the wait for both."""
+    start = time.time()
+
+    def wait():
+        if time.time() - start > timeout:
+            sys.exit('the game did not answer in time')
+        if gone(int(open(os.path.join(h, 'pid')).read())):
+            sys.exit('the game has stopped (see log.txt)')
+        time.sleep(0.005)
+    while True:
+        try:
+            fd = os.open(os.path.join(h, 'in'), os.O_WRONLY | os.O_NONBLOCK)
+            break
+        except OSError as e:   # (nobody holds its other end: the game does for as long as it runs)
+            if e.errno != errno.ENXIO:
+                raise
+            wait()
+    os.set_blocking(fd, True)
+    with os.fdopen(fd, 'w') as f:
         f.write(line + '\n')
     fd = os.open(os.path.join(h, 'out'), os.O_RDONLY | os.O_NONBLOCK)
-    got, start = b'', time.time()
+    got = b''
     try:
         while not got.endswith(b'\n'):
             try:
@@ -213,15 +251,8 @@ def talk(h, line, timeout=300):
                 c = b''
             if c:
                 got += c
-                continue
-            if time.time() - start > timeout:
-                sys.exit('the game did not answer in time')
-            pid = int(open(proc).read())
-            try:
-                os.kill(pid, 0)
-            except OSError:
-                sys.exit('the game has stopped (see log.txt)')
-            time.sleep(0.005)
+            else:
+                wait()
     finally:
         os.close(fd)
     return got.decode().strip()
@@ -414,7 +445,7 @@ def send(h, seq, record=None):
             items.append(s[0])
         elif s[0] == 'stuck':
             items.append(f'stuck {s[1]}')
-        elif s[0] in ('foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'by', 'board', 'camera', 'emote', 'trade', 'reconnect', 'look'):
+        elif s[0] in ('foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'by', 'board', 'camera', 'emote', 'trade', 'reconnect', 'look', 'keynote', 'stap', 'sfinger'):
             items.append(f'{s[0]} {s[1]}'.strip())
         elif s[0] == 'drop':
             items.append(f'drop {short(s[1]) if os.path.isabs(s[1]) else s[1]}')

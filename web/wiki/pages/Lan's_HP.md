@@ -87,6 +87,10 @@ Talked to, the keeper says where the gate leads and changes it: the official Squ
 
 The [[Virus_Battler]] gives MegaMan the BtlrCard. The last lower branch before the pink pad then grows into a landing with a blue ring beside Mettaur. Follow **To Virus Den** onto the ring, or talk to Mettaur. The matching ring on the grass and R both return MegaMan to that landing. In the [[Virus_Den]], choose a partner and raise its forms across runs.
 
+## The NetCafe
+
+Mayl's walk through town opens a second place down there. From the last lower branch a path goes off before the lawn, to a ring with a steaming cup beside it. Behind it Roll and the others sit between dives ([[Lan's_friends|Lan's friends]]).
+
 ## Others who stand there
 
 The stairs lead to the [[Battle_Lab]] once the profile has battle data on three virus families. Across the upper walk, the HeelNavi offers [[Virus_Battler#Practice|practice]] after MegaMan gets the card.
@@ -106,6 +110,7 @@ The stairs lead to the [[Battle_Lab]] once the profile has battle data on three 
 - {{v|0.21.0}}: the Battle Lab's Navi.
 - {{v|0.25.0}}: every way, on and back, is chosen at the pink pad on the ROUTE screen; no link is lit.
 - {{v|0.29.0}}: A boardwalk connects the two pads. Three crossings lead to the services, the Online Gate and the Virus Den. A bridge joins the two practice areas.
+- {{v|0.30.0}}: a last turn off the boardwalk leads to the NetCafe of [[Lan's_friends|Lan's friends]].
 
 ## Gallery
 

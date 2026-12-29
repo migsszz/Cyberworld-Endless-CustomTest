@@ -18,7 +18,7 @@ infobox:
 
 ## When a run is saved
 
-![The corner says "Run saved" at a guardian's door](shots/arena-save.png)
+![The Data Capsule says "Run saved" as MegaMan arrives on layer 3](shots/layer-saved.png)
 
 The run is saved:
 
@@ -28,9 +28,9 @@ The run is saved:
 - with **Save** in the [[PET]], where MegaMan stands;
 - at a quit, or Options' Return to title, while MegaMan is free to move on a layer.
 
-CONTINUE on the title brings the run back to where it was saved. "Run saved" shows in the corner each time. A quit in a battle, a talk or a guardian's scene saves nothing new, and the quit prompt says which it is: CONTINUE then begins at the checkpoint before. The same holds for the soft reset, A+B+Select+Start, which never saves ([[Controls#Soft_reset]]).
+CONTINUE on the title brings the run back to where it was saved. "Run saved" shows at the top of the screen each time, in the [[Data_Capsule]]. A quit in a battle, a talk or a guardian's scene saves nothing new, and the quit prompt says which it is: CONTINUE then begins at the checkpoint before. The same holds for the soft reset, A+B+Select+Start, which never saves ([[Controls#Soft_reset]]).
 
-When MegaMan is [[Deletion|deleted]] the run is over. The profile stays: the best depth, the records and everything a run opens ([[Profiles]], [[Unlocks]]).
+When MegaMan is [[Deletion|deleted]] the run is over, or goes on from its last save where the player set **After a defeat** so ([[Accessibility#In_a_run]]). The profile stays: the best depth, the records and everything a run opens ([[Profiles]], [[Unlocks]]).
 
 ## Where saves are kept
 
@@ -76,7 +76,7 @@ A save file holds the progress and nothing else:
 | Travels | Stays on each device |
 | --- | --- |
 | The profile: runs, records, unlocks and the [[Library]] | Controls, keys and the touch layout |
-| The [[Rival|rival]]'s and the guardians' records | Screen settings and the volumes |
+| The [[Rival|rival]]'s and the guardians' records, and what [[Lan's_friends|Lan's friends]] remember | Screen settings and the volumes |
 | The current run and its checkpoint | The answer to the statistics' question |
 | The week's [[DeepNet]] dive | SAVES' own settings: the copy's switch and folder |
 

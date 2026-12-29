@@ -3,7 +3,7 @@ type: Process
 title: "YouTube"
 description: "The trailers on YouTube: the channel (@Saschb2b), a video per trailer in one playlist, the 4K masters `tools/trailer_youtube.py` makes, the thumbnails `tools/trailer_thumbnail.py` draws, the narrator, what each video's fields hold, how an upload goes, and each release's step."
 tags: [project, youtube, trailers]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T02:07:43Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T22:35:10Z }
 ---
 
 # YouTube
@@ -76,10 +76,10 @@ up and where, are the youtube-publish skill's `thumbnail.md`.
 
 ## The narrator
 
-From 0.22.0 a trailer is told by Lan's father (the owner, 15 November
-2026): after the title card he says who he is, what Cyberworld Endless
-is, and hands over to the release's news; before the logo he thanks the
-players. BN has no voices, so he speaks as he does in the game, in BN6's
+A trailer on the blueprint (0.22.0 to 0.29.0) is told by Lan's father (the
+owner, 15 November 2026): after the title card he says who he is, what
+Cyberworld Endless is, and hands over to the release's news; before the logo
+he thanks the players. BN has no voices, so he speaks as he does in the game, in BN6's
 own chat box with his face: the game itself types his lines
 ([`--talk narrate`](../devtools/headless-shot.md), the boxes in
 `CYBERWORLD_NARRATE`), and the cut lays that box over footage that fits
@@ -87,7 +87,8 @@ what he says, since a chat stops the game under it (the owner: "having
 dad speak while megaman just sits there is boring"). His lines follow
 [the voice rules](../voice/rules.md)' Dad. The trailer skill's
 `blueprint.md` has the slots, the lines' rules and the rest of the
-series' blueprint.
+series' blueprint. A cinematic trailer (its `cinematic.md`) has nobody who
+presents it.
 
 ## Each video
 
@@ -166,6 +167,7 @@ video_only=true`; [Discord](discord.md), Releases there).
 | 0.25.0 | <https://youtu.be/tl8kvmpyqT0> | 2026-11-30 |
 | 0.27.0 | <https://youtu.be/5EWpWHgw_Qo> | 2026-12-11 |
 | 0.29.0 | <https://youtu.be/DQAx9Gz4MXg> | 2026-12-20 |
+| 0.30.0 | <https://youtu.be/8DLPCPlaQs8> | 2026-12-25 |
 
 0.22.0's master, thumbnails and words were made on 15 November 2026,
 ahead of its release (the owner: the video and the release need not go
@@ -206,3 +208,10 @@ The master came from that morning's cut in git. Studio received it in
 0.27.0, thumbnail A and a description based on the draft of the
 [0.29.0 notes](../releases/v0.29.0.md). Studio's copyright check found
 no issue.
+
+0.30.0's went up on 25 December 2026, half an hour after its release, public at
+once with thumbnail A. Its 4K master came from `docs/clips/trailer.mp4` in
+git, since the cut's lossless frames were gone, in 22 pieces joined and
+hash-checked in the page. The three takes its thumbnails show (`roll`,
+`hammer`, `train`) were filmed again for them. Studio's copyright check
+found no issue.

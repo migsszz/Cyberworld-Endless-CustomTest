@@ -811,6 +811,7 @@ static const XvPair spreads_words[] = {
 };
 static const XvImm spreads_imms[] = {
 	{ 0x0800CF5E, THUMB_MOVS, 0, 0, 0x1E, 0xD0 },   /* AquaSoul's power attack 0x23: the family it returns, BN4's 0x1e, BN6's grown 0xd0 */
+	{ 0x080CF46C, THUMB_MOVS, 1, 0, 0x0, 0x3D },   /* the region the spread shot flies as: BN4's 0, no bits; BN6's own twin's 0x3D (0x080C8202: BN6_COLL_MASKS' word 0x80), without which a floating object (BN6_OBJ_FLOATS: Bass) is never met */
 	{ 0x080CF492, THUMB_LDR, 0, 7, 0x54, 0x70 },   /* collision data +0x54 in BN4, +0x70 in BN6 */
 	{ 0x080CF546, THUMB_LDRB, 0, 7, 0x8, 0xA },   /* collision data +0x8 in BN4, +0xa in BN6 */
 	{ 0x080CF548, THUMB_LDRB, 1, 7, 0x9, 0xB },   /* collision data +0x9 in BN4, +0xb in BN6 */

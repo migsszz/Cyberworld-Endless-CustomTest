@@ -32,9 +32,9 @@ void pads_poll(void);
  * the last call (a tap shorter than a frame counts). */
 uint32_t pads_held(void);
 uint32_t pads_taken(void);
-/* The same, fixed, never the map's (the controls screen reads these, so a
- * map it edits cannot lock it): the D-pad and the left stick move, a or
- * start is A, b or back is B. */
+/* The same, fixed, never the map's (Options and its screens read these, so
+ * no map can lock them): the D-pad and the left stick move, a is A, b or
+ * back B, start START, x SELECT, the shoulders and triggers L and R. */
 uint32_t pads_menu_held(void);
 uint32_t pads_menu_taken(void);
 /* Back and start held on one pad: the way out no map takes away. */
@@ -47,6 +47,9 @@ bool pads_any_held(void);
 bool pads_last(int *family, int *style, const char **name);
 /* This frame's presses, at most `most`. */
 int pads_presses(PadPress *out, int most);
+/* Whether that pad has an input, by its mapping (a pad SDL knows) or its
+ * count of buttons and axes (one read raw); with no pad, an Xbox pad's. */
+bool pads_has(int input);
 /* The feel's way to the pad played on (the one used last, else the
  * first; feel_out.h): its rumble, each motor 0-65535 for `ms` at most;
  * the pad, an id (0 none), whether it is a DualSense and the GBA buttons
@@ -64,8 +67,8 @@ void pads_set_map(const PadMap *m);
 void pads_load(const char *path);
 bool pads_save(void);
 
-/* Tests (--pad KIND, main.c): a virtual controller of a kind (xbox,
- * playstation, ps5, nintendo, generic, raw), its inputs held as a step
+/* Tests (--pad KIND, main.c): a virtual controller of a kind (xbox, ps3,
+ * playstation, ps5, nintendo, generic, raw, keyboard), its inputs held as a step
  * says (bit n input n), what it is sent told (rumble, a DualSense's
  * effects). False where SDL (before 2.24) has none. */
 bool pads_virtual(const char *kind);

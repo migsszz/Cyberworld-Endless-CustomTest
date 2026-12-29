@@ -1,15 +1,15 @@
 ---
 title: ロックマンエグゼ5
-summary: 北米版エグゼ5『Double Team DS』のROMをエグゼ6のROMの横に置くと、ランに加わるもの。ネットのエリア6つ、ウイルス25種類、チップとダークチップとプログラムアドバンス、ガーディアンになるナビ14人、ソウル12種類。バトルはすべてエグゼ6のエンジンで戦います。
+summary: エグゼ5 DS『ツインリーダーズ』（北米版『Double Team DS』）のROMをエグゼ6のROMの横に置くと、ランに加わるもの。ネットのエリア6つ、ウイルス25種類、チップとダークチップとプログラムアドバンス、ガーディアンになるナビ14人、ソウル12種類。バトルはすべてエグゼ6のエンジンで戦います。
 categories: Project, Other_games
-sources: docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/multirom/overview.md, docs/multirom/status.md, docs/multirom/how-it-is-built.md, docs/multirom/one-net.md, docs/multirom/families.md, docs/multirom/chip-registry.md, docs/multirom/navis.md, docs/multirom/souls.md, docs/multirom/music.md, docs/multirom/gaps.md, src/core/rom.c, src/core/run.c, src/core/xchips_registry.c, src/core/xchips_pas.c, src/emu/xvirus_bn5.c, src/director/darkchips.h, src/layer/xguardian.c, src/jukebox/jukebox_text.c, src/scenes/scene_title.c
+sources: docs/releases/v0.29.0.md, docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/multirom/overview.md, docs/multirom/status.md, docs/multirom/how-it-is-built.md, docs/multirom/one-net.md, docs/multirom/families.md, docs/multirom/chip-registry.md, docs/game/meta/library.md, docs/multirom/navis.md, docs/multirom/souls.md, docs/multirom/music.md, docs/multirom/gaps.md, src/core/rom.c, src/core/run.c, src/core/xchips_registry.c, src/core/xchips_pas.c, src/emu/xvirus_bn5.c, src/director/darkchips.h, src/layer/xguardian.c, src/jukebox/jukebox_text.c, src/scenes/scene_title.c
 redirects: BN5, Team_Colonel
 hatnote: 機種ごとに必要なファイルは[[ROMs]]へ。
 image: shots/bn5-oran.png
 caption: ランに現れたオラン島エリア。タイルはエグゼ5のもの
 infobox:
-  ゲーム: 北米版『Mega Man Battle Network 5: Double Team DS』
-  ゲームコード: A5TE
+  ゲーム: 『ロックマンエグゼ5 DS ツインリーダーズ』（日本版）または『Double Team DS』（北米版）
+  ゲームコード: A5TJ（日本版）または A5TE（北米版）
   SHA-1: [[ROMs|対応ROM]]
   必要か: 必要
   エリア: 6
@@ -19,13 +19,13 @@ infobox:
   ジュークボックスの曲: 35曲
   追加: {{v|0.6.0}}
 ---
-**ロックマンエグゼ5**は、北米版『Mega Man Battle Network 5: Double Team DS』のROMをエグゼ6のROMの横に置くと、ランに加わります。エグゼ5のネットのエリア、ウイルス、チップ、ナビ、ソウルが、そのタイルと音楽のままエンドレスネットに現れ、バトルはすべてエグゼ6のエンジンで戦います。ランのチップも[[Crosses|クロス]]も、そこでそのまま使えます。
+**ロックマンエグゼ5**は、『ロックマンエグゼ5 DS ツインリーダーズ』（北米版『Double Team DS』）のROMをエグゼ6のROMの横に置くと、ランに加わります。エグゼ5のネットのエリア、ウイルス、チップ、ナビ、ソウルが、そのタイルと音楽のままエンドレスネットに現れ、バトルはすべてエグゼ6のエンジンで戦います。ランのチップも[[Crosses|クロス]]も、そこでそのまま使えます。
 
-日本版の『チーム オブ カーネル』『チーム オブ ブルース』には対応していません。ゲーム内の文章は北米版の英語のままなので、このページのウイルスやチップの名前も、ゲームに出るとおりの英語で書きます。
+GBAの『チーム オブ カーネル』『チーム オブ ブルース』は、DS版の代わりにはなりません。このページのウイルスやチップの名前は、北米版のROMでゲームに出る英語で書いています。
 
 ## ROM
 
-北米版のDouble Team DS（`.nds`）を使います。GBA版の2本は使えません。[[ROMs|対応ROM]]の表でSHA-1を確認できます。両チームのナビとチップが加わります。DS版は最大8トラックで音楽を再生し、効果音にはエグゼ6のものを使います。
+日本版の『ロックマンエグゼ5 DS ツインリーダーズ』か、北米版の『Double Team DS』（`.nds`）を使います。GBAの2本は代わりになりませんが、DS版の横に置けば[[Sound#BN5's_music_from_the_GBA|音楽だけをGBA版に]]できます。[[ROMs|対応ROM]]の表でSHA-1を確認できます。両チームのナビとチップが加わります。音楽も、エグゼ5から来た攻撃の効果音も、DSと同じ鳴らし方で再生します。
 
 | 機種 | ROMの置き場所 |
 | --- | --- |
@@ -62,7 +62,7 @@ infobox:
 
 ## チップ
 
-エグゼ6のチップと共通の121種類とエグゼ5独自の153種類に加え、ダークチップ、プログラムアドバンス、メディソウルのカプセルがあります。
+[[Library|ライブラリ]]のエグゼ5のページには271種類が並びます。同じ名前のチップがエグゼ6にあるのは110種類、エグゼ4にあるのは3種類で、158種類がエグゼ5だけのものです。ほかにダークチップ、プログラムアドバンス、メディソウルのカプセルがあります。
 
 エグゼ5のエリアのレイヤーで手に入るチップ（ミステリーデータとショップ）の半分はエグゼ5のもので、ウラインターネットとグレイブヤードの幕では、半分がほかのゲームのものになります。[[Library|ライブラリ]]では、エグゼ5のページに並びます。どこで何が手に入るかは[[Chips|バトルチップ]]へ。
 
@@ -119,6 +119,8 @@ infobox:
 - {{v|0.20.0}}：[[Battle_Network_4|エグゼ4]]が横に加わる。
 - {{v|0.25.0}}：SOUL BN5がラン全体のフォームに。
 - {{v|0.26.0}}：闇のレイヤーにダークロックマンが登場。王冠の道にフォルテとネビュラグレイが登場。
+- {{v|0.29.0}}：エグゼ5のチップがもう5種類ランに出る：Otenko、GunDelEX、LeaderR、OmegaRkt、ChaosL。
+- {{v|0.30.0}}：日本版の『ツインリーダーズ』に対応。曲と効果音がDSと同じように鳴る。
 
 ## ギャラリー
 

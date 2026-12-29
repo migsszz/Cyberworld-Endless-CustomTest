@@ -1,5 +1,6 @@
-/* Addresses in BN6 Cybeast Gregar (USA), the supported ROM (checked by
- * SHA-1 in rom.c). Names follow the bn6f disassembly; see docs/rom/. */
+/* Addresses in BN6 Cybeast Gregar (USA), checked by SHA-1 in rom.c. The
+ * Japanese cartridge is laid out at the same ones in memory (rom_jp.h). Names
+ * follow the bn6f disassembly; see docs/rom/. */
 #ifndef CW_BN6_H
 #define CW_BN6_H
 
@@ -236,8 +237,7 @@
 #define BN6_NAVI_SPEED        (BN6_NAVI_STATS + 0x02) /* ... makes them (bn6f applyNavicustPrograms_813C684: Attack+1 to ChargMAX, BustPack, ... */
 #define BN6_NAVI_CHARGE       (BN6_NAVI_STATS + 0x03) /* ... each capped at 4); a battle reads its copy's (a shot's damage Attack + 1, sub_801265A) */
 #define BN6_NAVICUST_BUGS     0x0200431Cu /* the NaviCust's bug counts, one byte per type 0-15 (docs/game/navicust.md) */
-#define BN6_NAVICUST_PLACED   0x02004190u /* the programs on the NaviCust's board, 8 bytes each: +0 u16 program * 4 + colour variant, +3 column, +4 row, +5 turns; 0 ends */
-#define BN6_NAVICUST_PLACED_MAX 25        /* the most programs the board holds */
+#define BN6_NAVICUST_PLACED   0x02004190u /* the programs on the NaviCust's board, 8 bytes each: +0 u16 program * 4 + colour variant, +3 column, +4 row, +5 turns; 0 an empty slot, others after it (bn6f sub_813BA48) */
 #define BN6_NAVICUST_SLOTS    49          /* the list's room, as the game's compile walks it (holes where a program was taken off) */
 #define BN6_NAVICUST_GRID     0x0200414Cu /* the board as a 7x7 grid, a byte a cell: its placed program's index + 1, 0 none (bn6f sub_813B9B4; docs/game/navicust.md) */
 #define BN6_PROGRAM_ITEMS     0x90        /* key item 0x90 + program * 4 + variant: how many of it MegaMan has, on the board or not */
@@ -285,13 +285,11 @@
 #define BN6_OBJ_SPAWNERS      0x0803483Cu /* InternetSpawnMapObjectJumptable: per-group spawn routines */
 #define BN6_SONG_NAVI_CUSTOMIZER 0x1E      /* the NaviCust screen's theme (bn6f's SONG_NAVI_CUSTOMIZER, played at 0x08137590): the Net Square's music */
 #define BN6_MAP_MUSIC         0x080360E4u /* per chapter (GameState+7): (group, per-map song bytes) entries of 8 bytes, ending 0xFF */
-#define BN6_MAP_MUSIC_LISTS   3           /* its lists, one a chapter */
+#define BN6_MAP_MUSIC_LISTS   3           /* its first lists, chapters 0x00-0x02 (it goes on to 0x62): the ones the engine points at its own */
 #define BN6_MYSTERY_DATA      0x080A484Cu /* InternetMysteryDataMapGroupEntries: (group, per-map lists), ends with 1 */
 #define BN6_MYSTERY_PICKS     0x02004348u /* per flag 0x1400+n: chosen placement and content */
 
 /* Shops */
-#define BN6_CHAT_FONT         0x086AACACu /* the chat box's font: 16x12 4bpp glyphs, 0x60 bytes per character code */
-#define BN6_CHAT_FONT_WIDTHS  0x08043C74u /* ... its widths in pixels, a byte per code */
 #define BN6_TALK_PROBES       0x0809F164u /* the player's 8 facing probes (bn6f byte_809DC2C): s32 x, y, z offsets (16.16), u8 radius, u8 z reach, flags; 24 bytes each; facing 1 is +x (8, 0), 3 +y, 5 -x, 7 -y, the even ones between (read from Gregar, issue #176) */
 #define BN6_TALK_PROBE_SIZE   24          /* a probe's size */
 #define BN6_TALK_PROBE_Y      4           /* its y offset (s32, 16.16) */
@@ -316,6 +314,8 @@
 
 /* ROM code */
 #define BN6_AWAIT_FRAME_LOOP  0x080003A6u /* bn6f main_awaitFrame (0x080003A0): its loop polling DISPSTAT for VBlank, ldrh r1,[r0] */
+#define BN6_MAIN_LOOP         0x080002CCu /* the main loop's top (Thumb): the wait for the blank's end, main_awaitFrame, a frame's work, and back from 0x08000340 */
+#define BN6_STACK_TOPS        0x080001ECu /* where its three stacks begin, a word each: the interrupts' (0x03007F60), the BIOS's calls' (0x03007FE0), the loop's own (0x03007E00) */
 #define BN6_ENTER_MAP_ON_WARP 0x08005C05u /* map_triggerEnterMapOnWarp (Thumb) */
 /* Map, flag and key item events, by hook (src/director/events.c; Gregar's as Falzar's where not said) */
 #define BN6_ENTER_MAP         0x08005152u /* bn6f EnterMap (game state 0x00, 0x08005148) past its wait for the fade: once a map is entered, the map flags 0x1640-0x16FF cleared just after */
@@ -373,8 +373,7 @@
 #define BN6_MODE_GAME         0x04   /* BN6_TOOLKIT: the game */
 #define BN6_MODE_GAME_OVER    0x14   /* BN6_TOOLKIT: its GAME OVER */
 #define BN6_MODE_SUBMENU      0x28   /* BN6_TOOLKIT: a PET screen (bn6f SubMenuControl), which BN6_SUBMENU's first byte names */
-#define BN6_MODE_SHOP         0x2C   /* BN6_TOOLKIT: a shop (bn6f ShopControl) */
-/* (a shop's screen, its state and list: bn6_shop.h) */
+#define BN6_MODE_SHOP         0x2C   /* BN6_TOOLKIT: a shop (bn6f ShopControl); its screen, state and list: bn6_shop.h */
 #define BN6_MODE_TRADER       0x34   /* BN6_TOOLKIT: the Chip Trader (bn6f ChipTraderControl) */
 #define BN6_MODE_MAIL         0x48   /* BN6_TOOLKIT: E-Mail on its own (bn6f HandleEmailMenu81279F8) */
 #define BN6_SUB_ENTER         0x00   /* BN6_GAMESTATE: a map being entered (bn6f EnterMap, which waits out a fade first) */
@@ -391,6 +390,7 @@
 #include "bn6_ai.h"   /* the battle's AI data: its pool of eight (issue #182) */
 #include "bn6_link.h"   /* the link battle's keys into a player, the Practice NetBattle's list (epic #167) */
 #include "bn6_forms.h"   /* MegaMan's forms: the tables by form, the code that reads it, a Cross chosen (issue #82) */
+#include "bn6_letters.h"   /* the fonts of its menus and its chat box */
 #include "bn6_look.h"   /* MegaMan's colours: his palettes and their ramps, the OBJ palette slots (issue #854) */
 #include "bn6_navis.h"   /* the battle engine's Navis: their tables by AI index, the routines they name, their arm points (issue #82) */
 #include "bn6_pet.h"   /* the PET: its menu, its screens' state, KeyItem's and E-Mail's words */

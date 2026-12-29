@@ -35,13 +35,14 @@ image).
 
 - Wayland or X11, PulseAudio (PipeWire), and the input devices for
   controllers.
-- Downloads, read and written: the game looks there for the ROM by its
+- Downloads, read and written: the game looks there for the ROMs by their
   contents, and SAVES exports `cyberworld-endless.cwsave` there and
   imports it from there.
-- Read only, where the game also looks for the ROM: EmuDeck's
-  `~/Emulation/roms/gba`, RetroDECK's `~/retrodeck/roms/gba`, `~/ROMs`,
-  `~/roms`, and `/run/media` for the same folders on an SD card. A ROM
-  found there is copied into the game's own folder.
+- Read only, where the game also looks for the ROMs: the `gba` and `nds`
+  folders of EmuDeck's `~/Emulation/roms` and RetroDECK's
+  `~/retrodeck/roms`, `~/ROMs`, `~/roms`, and `/run/media` for the same
+  folders on an SD card. A ROM found there is copied into the game's own
+  folder.
 
 ## Steam
 
@@ -92,8 +93,10 @@ request to `flathub/flathub` (docs.flathub.org, "Submission"). Before that:
    (A local build's "screenshots not mirrored" errors are Flathub's own
    build's job.)
 
-5. **The network** (`--share=network`) carries the anonymous play
-   statistics alone, which the game asks for at its first start and sends
+5. **The network** (`--share=network`) carries the Net Square, the look
+   for updates, the ROMs copied between the player's own devices on the
+   local network (docs/engine/rom-sharing.md) and the anonymous play
+   statistics, which the game asks for at its first start and sends
    only after a yes (README.md, Anonymous statistics): say so in the
    submission. Taken away (`flatpak override --unshare=network`), the
    game sees `/.flatpak-info` without it and never asks.

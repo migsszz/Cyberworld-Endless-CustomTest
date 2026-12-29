@@ -15,21 +15,34 @@
 #include "rom.h"
 #include "xchips_registry.h"
 
-static bool same(const char *a, const char *b) { return a[0] && a[0] == b[0] && !strncmp(a, b, XCHIP_NAME); }
+#include "xchips_names.inc"
 
-int xchips_pair(const char (*names6)[XCHIP_NAME], int n6, const char (*namesx)[XCHIP_NAME], int nx, uint16_t *to_x, uint16_t *from_x) {
+_Static_assert(sizeof name_no6 / sizeof *name_no6 == CHIPS_BN6_RECORDS && sizeof name_no5 / sizeof *name_no5 == BN5_CHIPS &&
+	sizeof name_no4 / sizeof *name_no4 == BN4_CHIP_COUNT, "tools/chip_namesakes.py writes a number for each chip");
+
+int xchips_name_no(int game, int id) {
+	if (game == 5) return id > 0 && id < BN5_CHIPS ? name_no5[id] : 0;
+	if (game == 4) return id > 0 && id < BN4_CHIP_COUNT ? name_no4[id] : 0;
+	const XChipReg *r = xreg_at(id);
+	if (r) return name_no5[r->bn5];
+	const XChipReg4 *r4 = xreg4_at(id);
+	if (r4) return name_no4[r4->bn4];
+	return id > 0 && id < CHIPS_BN6_RECORDS ? name_no6[id] : 0;
+}
+
+int xchips_pair(const uint16_t *names6, int n6, const uint16_t *namesx, int nx, uint16_t *to_x, uint16_t *from_x) {
 	int paired = 0;
 	for (int i = 0; i < n6; ++i) {
 		to_x[i] = 0;
-		for (int j = 1; i > 0 && j < nx && !to_x[i]; ++j)
-			if (same(names6[i], namesx[j])) to_x[i] = (uint16_t)j;
+		for (int j = 1; i > 0 && names6[i] && j < nx && !to_x[i]; ++j)
+			if (names6[i] == namesx[j]) to_x[i] = (uint16_t)j;
 		paired += to_x[i] != 0;
 	}
 	/* (and back: each of the other game's chips of a name BN6 has) */
 	for (int j = 0; j < nx; ++j) {
 		from_x[j] = 0;
-		for (int i = 1; j > 0 && i < n6 && !from_x[j]; ++i)
-			if (same(namesx[j], names6[i])) from_x[j] = (uint16_t)i;
+		for (int i = 1; j > 0 && namesx[j] && i < n6 && !from_x[j]; ++i)
+			if (namesx[j] == names6[i]) from_x[j] = (uint16_t)i;
 	}
 	return paired;
 }
@@ -74,27 +87,11 @@ int xchips_fit(const uint8_t other[4], const uint8_t bn6[4], const uint8_t folde
 static uint16_t to_bn5[XREG_IDS], from_bn5[BN5_CHIPS];
 static int paired;   /* BN6's chips paired by name (on the main thread: the director's words read them) */
 
-/* Only Gregar's own names participate in the first pairing pass. */
-static char names6[XCHIPS_BN6][XCHIP_NAME];
-
-static void bn6_names(void) {
-	for (int id = 1; id < XCHIPS_BN6; ++id) {
-		ChipInfo ci;
-		chip_info(id, &ci);
-		snprintf(names6[id], sizeof names6[id], "%s", xreg_at(id) ? "" : ci.name);
-	}
-}
-
-/* Convert the DS names once so punctuation and version marks compare
- * in Gregar's encoding. Explicit registry rows take precedence. */
-static char names5[BN5_CHIPS][XCHIP_NAME];   /* (BN5's names in BN6's codes, once pair() has read them) */
-
+/* Only Gregar's own names participate in the first pairing pass, and
+ * explicit registry rows take precedence. */
 static void pair(void) {
 	if (paired || !XR[XROM_BN5_DS_US].data || !R.data) return;
-	for (int i = 1; i < BN5_CHIPS; ++i)
-		xrom_text(XROM_BN5_DS_US, i < 256 ? BN5_CHIP_NAMES_LOW : BN5_CHIP_NAMES_HIGH, i < 256 ? i : i - 256, names5[i], sizeof names5[i]);
-	bn6_names();
-	paired = xchips_pair((const char (*)[XCHIP_NAME])names6, XCHIPS_BN6, (const char (*)[XCHIP_NAME])names5, BN5_CHIPS, to_bn5, from_bn5);
+	paired = xchips_pair(name_no6, XCHIPS_BN6, name_no5, BN5_CHIPS, to_bn5, from_bn5);
 	for (int i = 0; i < xreg_count; ++i)
 		if (xreg_own(&xreg_rows[i]) || xreg4_at(xreg_rows[i].bn6)) to_bn5[xreg_rows[i].bn6] = xreg_rows[i].bn5;
 }
@@ -136,6 +133,13 @@ int xchips_darkloid_chip(int ai, int version) {
 	return 0;
 }
 
+bool xchips_for_dark(int id) {
+	enum { WHILE_NOT_DARK = 1 };   /* (0 at any time, any other only while dark) */
+	const XChipReg *r = xreg_at(id);
+	const uint8_t *d = XR[XROM_BN5_DS_US].data;
+	return r && xreg_own(r) && d && d[BN5_CHIP_RECORDS + BN6_CHIP_RECORD_SIZE * (uint32_t)r->bn5 + BN5_CHIP_DARK_GATE] > WHILE_NOT_DARK;
+}
+
 /* BN6's chip `id`'s four codes as its record holds them (0-25 A-Z, 26 *,
  * 0xFF none: the All * helper's aside, which the battle's results apply
  * as they lean, encounter.c) */
@@ -144,11 +148,12 @@ static void codes_of(int id, uint8_t out[4]) {
 	for (uint32_t i = 0; i < 4; ++i) out[i] = rec ? rec[BN6_CHIP_CODES + i] : 0xFF;
 }
 
+bool xchips_kept_out(int id) { return !id || xreg4_dark(id) || xchips_for_dark(id) || id == XREG_BUGCHAIN || xreg4_operator(id); }
+
 /* A chip entry as BN6's chip `id` in its code (the stand-in's zenny where
- * there is none, where it is kept out (a dark chip of BN4's, xchips_kept_out),
- * where it sits out of BN6's battles, or where the pack has no entry to count
- * it in: a Program Advance's id, 603-634) */
-bool xchips_kept_out(int id) { return !id || xreg4_dark(id) || id == XREG_BUGCHAIN || xreg4_operator(id); }
+ * there is none, where it is kept out (xchips_kept_out), where it sits out
+ * of BN6's battles, or where the pack has no entry to count it in: a
+ * Program Advance's id, 603-634) */
 
 static uint16_t reward_as(int id, uint16_t v) {
 	if (xchips_kept_out(id) || chips_sits_out(id) || !bn6_pack_holds((unsigned)id)) return (uint16_t)(1u << 14 | XCHIPS_STAND_IN);
@@ -157,13 +162,23 @@ static uint16_t reward_as(int id, uint16_t v) {
 	return reward_chip((unsigned)id, (unsigned)xchips_code(codes, (int)(chip9_code(v) & 0x1F)));
 }
 
+/* BN5's chip `x` as its reward rows pay it: a Navi's DS chip, which only a
+ * dark win pays (xchips_kept_out), as his first, two before it. His V3's row
+ * holds four of the DS among sixteen of the first, his SP's four of twenty */
+static int row_chip(int x) {
+	int id = xchips_run_chip(x);
+	const uint8_t *d = XR[XROM_BN5_DS_US].data;
+	bool ds = xchips_for_dark(id) && d[BN5_CHIP_RECORDS + BN6_CHIP_RECORD_SIZE * (uint32_t)x + BN6_CHIP_PARAMS] == XCHIPS_VERSION_DS;
+	return ds ? xchips_run_chip(x - 2) : id;
+}
+
 uint16_t xchips_reward_bn6(uint16_t v) {
 	if (v == 0xFFFF || v >> 14) return v;
 	/* (the registry's id where it registers the chip, BN6's of its name
 	 * otherwise; none, or one that sits out of BN6's battles, the
 	 * stand-in's zenny: docs/multirom/one-net.md, BN5's viruses' own
 	 * rewards) */
-	return reward_as(xchips_run_chip((int)chip9_id(v)), v);
+	return reward_as(row_chip((int)chip9_id(v)), v);
 }
 
 /* ---- BN4 Red Sun's chips as a run's (docs/multirom/bn4.md, Its viruses'
@@ -180,20 +195,17 @@ int xchips_v1_of(const uint8_t *version, const uint16_t *navi, const uint8_t *cl
 	return v > 0 && cls[v] == 1 && !version[v] && navi[v] == navi[x] ? v : 0;
 }
 
-bool xchips_sp_named(const char *name) {
-	size_t n = strlen(name);
-	return n && name[n - 1] == XCHIPS_SP_MARK;
-}
+bool xchips_sp(int id) { return id >= XCHIPS_SP_FIRST && id <= XCHIPS_SP_LAST && (id - XCHIPS_SP_FIRST) % 3 == 0; }
 
 static const uint8_t *bn4_record(const uint8_t *d4, int x) { return d4 + (BN4_CHIP_RECORDS - BUS) + BN6_CHIP_RECORD_SIZE * (uint32_t)x; }
 
-/* the registry's own id for BN5's chip named `name` (BN5's ROM read), 0
- * none or a Program Advance (no reward names one) */
-static int registry_named(int bn4, const char *name) {
+/* the registry's own id for BN5's chip of BN4's chip `bn4`'s name (BN5's
+ * ROM read), 0 none or a Program Advance (no reward names one) */
+static int registry_named(int bn4) {
 	/* SearchMan has a separate BN4 attack. Keep its three reserved records. */
-	if (!paired || xreg4_of(bn4)) return 0;
+	if (!paired || !name_no4[bn4] || xreg4_of(bn4)) return 0;
 	for (int j = 1; j < BN5_CHIPS; ++j) {
-		const XChipReg *r = same(name, names5[j]) ? xreg_of_bn5(j) : NULL;
+		const XChipReg *r = name_no4[bn4] == name_no5[j] ? xreg_of_bn5(j) : NULL;
 		if (r && xreg_own(r) && r->how != XREG_PA && r->how != XREG_CAPSULE) return r->bn6;
 	}
 	return 0;
@@ -202,8 +214,8 @@ static int registry_named(int bn4, const char *name) {
 /* The run's chip of V1 `y`'s Navi in BN4's version `version`: the
  * registry's row of BN5's id as many after the V1's, its record of that
  * version (BN5 orders them V1, SP, DS as BN4 does); else BN6's own chip of
- * the V1's family and subfamily whose name carries the SP mark (BN6's
- * Navi chips are V1, EX and SP: none is a DS); 0 none */
+ * the V1's family and subfamily that is an SP (BN6's Navi chips are V1,
+ * EX and SP: none is a DS); 0 none */
 static int run_version(int y, int version) {
 	const XChipReg *v1 = xreg_at(y);
 	/* Gregar has ProtoMan and his SP, the DS cartridge has his DS grade. */
@@ -217,7 +229,7 @@ static int run_version(int y, int version) {
 	if (version != XCHIPS_VERSION_SP || !ry) return 0;
 	for (int i = 1; i < XCHIPS_BN6; ++i) {
 		const uint8_t *ri = chips_record(i);
-		if (ri && ri[BN6_CHIP_FAMILY] == ry[BN6_CHIP_FAMILY] && ri[BN6_CHIP_SUBFAMILY] == ry[BN6_CHIP_SUBFAMILY] && xchips_sp_named(names6[i])) return i;
+		if (ri && ri[BN6_CHIP_FAMILY] == ry[BN6_CHIP_FAMILY] && ri[BN6_CHIP_SUBFAMILY] == ry[BN6_CHIP_SUBFAMILY] && xchips_sp(i)) return i;
 	}
 	return 0;
 }
@@ -238,25 +250,22 @@ static void pair_bn4(void) {
 	const uint8_t *d4 = XR[XROM_BN4_RED_SUN_US].data;
 	if (bn4_paired || !d4 || !R.data) return;
 	pair();
-	static char names4[BN4_CHIP_COUNT][XCHIP_NAME];
 	static uint16_t to_bn4[XCHIPS_BN6], navi[BN4_CHIP_COUNT];
 	static uint8_t cls[BN4_CHIP_COUNT], version[BN4_CHIP_COUNT];
 	for (int i = 1; i < BN4_CHIP_COUNT; ++i) {
-		xrom_text(XROM_BN4_RED_SUN_US, (i < 256 ? BN4_CHIP_NAMES : BN4_CHIP_NAMES_HI) - BUS, i & 0xFF, names4[i], sizeof names4[i]);
 		const uint8_t *rec = bn4_record(d4, i);
 		cls[i] = rec[BN4_CHIP_CLASS];
 		version[i] = rec[BN6_CHIP_PARAMS];
 		navi[i] = (uint16_t)(rec[BN6_CHIP_FAMILY] << 8 | rec[BN6_CHIP_SUBFAMILY]);
 	}
-	bn6_names();
-	xchips_pair((const char (*)[XCHIP_NAME])names6, XCHIPS_BN6, (const char (*)[XCHIP_NAME])names4, BN4_CHIP_COUNT, to_bn4, from_bn4);
+	xchips_pair(name_no6, XCHIPS_BN6, name_no4, BN4_CHIP_COUNT, to_bn4, from_bn4);
 	/* (one chip under two spellings, xreg4_alias: BN6's) */
 	for (int k = 0; k < xreg4_alias_count; ++k) from_bn4[xreg4_alias[k][0]] = xreg4_alias[k][1];
 	/* (each one's run id by its name alone first, whatever its class: xchips_bn4_named) */
-	for (int x = 1; x < BN4_CHIP_COUNT; ++x) named_bn4[x] = from_bn4[x] ? from_bn4[x] : (uint16_t)registry_named(x, names4[x]);
+	for (int x = 1; x < BN4_CHIP_COUNT; ++x) named_bn4[x] = from_bn4[x] ? from_bn4[x] : (uint16_t)registry_named(x);
 	for (int x = 1; x < BN4_CHIP_COUNT; ++x)
 		if (cls[x] > XCHIPS_GIGA) from_bn4[x] = 0;
-		else if (!from_bn4[x]) from_bn4[x] = (uint16_t)registry_named(x, names4[x]);
+		else if (!from_bn4[x]) from_bn4[x] = (uint16_t)registry_named(x);
 	for (int x = 1; x < BN4_CHIP_COUNT; ++x) {
 		int v = from_bn4[x] ? 0 : xchips_v1_of(version, navi, cls, BN4_CHIP_COUNT, x);
 		if (v && from_bn4[v]) from_bn4[x] = (uint16_t)run_version(from_bn4[v], version[x]);

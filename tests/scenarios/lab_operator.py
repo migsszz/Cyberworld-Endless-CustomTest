@@ -34,6 +34,16 @@ def mode(chip, damage):
 
 
 MANY = {
+    'big-noise-once': dict(
+        GUARDS="Real-Op deals the same three parts twice. BigNoise (365) uses a bit in the second word, "
+               "so the second hand must stay three separate chips.",
+        START=START, NEEDS=('bn4', 'bn5'),
+        STEPS=ARRIVE + [('do', 'chip 416 S 30; chip 506 S 5; wait 2')] + FIELD + BATTLE + [
+            ('expect', 'ophand=416 416 506'), ('expect', 'opadvance=365'),
+            ('do', 'press A'), ('expect', 'opchip=365'), ('expect', 'oppower=400'),
+            ('do', 'wait 3'), ('expect', 'ophand=506 416 416'), ('expect', 'opadvance=0'),
+        ],
+    ),
     'sp-power': dict(
         GUARDS="CosmoMan SP uses its attack power when Real-Op deals it straight to the field.",
         START=START, NEEDS=('bn4', 'bn5'),

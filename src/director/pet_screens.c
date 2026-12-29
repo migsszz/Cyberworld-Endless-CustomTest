@@ -2,20 +2,29 @@
  * screen: the second screen keeps what it shows under the PET. */
 #include "pet_screens.h"
 
+#include "bn5_gba.h"
 #include "bn6.h"
 #include "director_folder.h"
+#include "effects_ds.h"
 #include "emu.h"
 #include "flags.h"
 #include "jukebox.h"
+#include "keynote_mail.h"
 #include "library.h"
 #include "looks_screen.h"
+#include "music_ds.h"
 #include "pet.h"
 #include "pet_forms.h"
 #include "pet_menu.h"
 #include "pet_options.h"
+#include "shortcut_run.h"
+#include "run_music.h"
 #include "shop.h"
 
-void pet_screens_update(void) { pet_forms_update(); }
+const char *pet_screens_update(bool visiting) {
+	pet_forms_update();
+	return keynote_mail_frame(visiting);
+}
 
 bool pet_screens_holds(void) {
 	bool forms = pet_forms_holds(), looks = looks_screen_update();
@@ -47,7 +56,12 @@ void pet_describe(FILE *f) {
 	}
 	fprintf(f, "mail %d unread %d\n", mails, unread);
 	jukebox_describe(f);
+	run_music_describe(f);
+	music_ds_describe(f);
+	bn5_gba_describe(f);
+	effects_ds_describe(f);
 	library_describe(f);
+	shortcut_run_describe(f);
 	pet_menu_describe(f);
 	pet_options_describe(f);
 	pet_forms_describe(f);

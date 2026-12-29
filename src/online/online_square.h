@@ -17,6 +17,9 @@
 /* The Square for seed `seed` installed in place of the run's maps and
  * MegaMan warped to its arrival, as player `player_id`. */
 bool online_square_build(uint32_t seed, uint32_t player_id);
+/* The visit over. While it lasts the Accessibility page's lines that change
+ * play rest (assist.h): everyone there plays the same. */
+void online_square_leave(void);
 bool online_square_arrived(void);
 /* The plan's and the drawn tiles' hash (two clients' Squares compared). */
 uint32_t online_square_hash(void);
@@ -40,7 +43,7 @@ bool online_square_keeper_say(const uint8_t *archive, int n);
 bool online_square_trade_say(const uint8_t *archive, int n);
 /* Room for the Square's chats: a text archive of TALK_ROOM bytes. */
 uint32_t online_square_talk_room(void);
-#define SQUARE_TALK_ROOM 2048
+#define SQUARE_TALK_ROOM 3072
 /* Whether world (x, y) stands on the pad home as drawn (pad_art.h, as
  * every pad). */
 bool online_square_on_exit(int x, int y);

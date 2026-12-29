@@ -22,7 +22,7 @@
 #define BACKUP_FORMAT 2
 /* Every progress file of a save slot in savedata/, by its name: the
  * normal slot's, and the week's net's each after "weekly-" (weekly.h) */
-#define SAVE_PROGRESS_NAMES 17
+#define SAVE_PROGRESS_NAMES 18
 extern const char *const save_progress_names[SAVE_PROGRESS_NAMES];
 
 typedef enum {
@@ -37,6 +37,7 @@ typedef struct {
 	int runs, best;      /* the profile's runs and deepest layer (0, 0: none in it) */
 	int run_depth;       /* the deepest personal checkpoint, 0 for none */
 	int checkpoints, run_slot, depths[PERSONAL_RUNS];   /* derived from the files, never trusted to the manifest */
+	int dive_depth;      /* ... as is the layer of the week's dive, 0 without an unfinished one */
 	uint32_t hash;       /* its files' (names and bytes): two with the same hold the same saves */
 	int format, run_area, run_act;
 	bool needs_bn5, has_profile, has_run, has_state;
@@ -50,6 +51,8 @@ typedef struct {
  * there are none (no profile yet). Unchanged progress keeps its manifest;
  * changed progress writes a new one (savedata/transfer.manifest). */
 uint8_t *backup_pack(const char *data_dir, uint64_t stamp, size_t *n);
+/* ... on a work's own thread, the saves held still for it (save_work.h) */
+uint8_t *backup_pack_still(const char *data_dir, uint64_t stamp, size_t *n);
 /* What a .cwsave holds; false for bytes that are none, or damaged */
 bool backup_info(const uint8_t *bytes, size_t n, BackupInfo *info);
 /* Preflight after backup_info: a refused file never reaches the local saves. */

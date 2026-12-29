@@ -42,7 +42,7 @@ bool battler_names(int k, int round, char *out, size_t n) {
 	uint32_t rec = at - 0x08000000u;
 	if (R.data[rec + 3] != BN6_MODE_VIRUS_BATTLER) return false;
 	uint32_t list = rom_u32(rec + 12) - 0x08000000u;
-	char names[2][24] = { "", "" };
+	char names[2][ROM_NAME] = { "", "" };
 	int found = 0;
 	for (int e = 0; e < 8 && list + 4 * (uint32_t)e + 4 <= ROM_SIZE && found < 2; ++e) {
 		uint32_t p = list + 4 * (uint32_t)e;
@@ -85,7 +85,8 @@ void battler_prize(int k, BattlerPrize *out) {
 int battler_offer(TextArchive *t, int flag, int k) {
 	char pair[48];
 	if (!battler_pair(k, 0, pair, sizeof pair)) snprintf(pair, sizeof pair, "MY VIRUSES");
-	BattlerOffer b = { flag, battler_stake(k), battler_rounds(k), pair, (profile.btlr_card & BTLR_CARD_HELD) != 0, battler_sprite(k) };
+	BattlerOffer b = { flag, battler_stake(k), battler_rounds(k), pair, (profile.btlr_card & BTLR_CARD_HELD) != 0, battler_sprite(k), save_slot_weekly(),
+		(profile.btlr_card & BTLR_CARD_HOME) != 0 };
 	flag_clear(BATTLER_ON_FLAG);
 	flag_clear(BATTLER_DONE_FLAG);
 	flag_clear(BATTLER_TOLD_FLAG);

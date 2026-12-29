@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "Free space: zones, headroom and placing a region"
 description: "The free space's one plan (`src/emu/free_space.plan`): its zones by kind and their headroom, `tools/free_space.py`'s header, tables and report, how a new region is placed, how an overrun is told, and the move that sized the layers' regions by their largest and freed `code-low`."
 tags: [engine, emulation, free-space]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T22:15:00Z }
 sources:
   - id: plan
     resource: "src/emu/free_space.plan"
@@ -56,12 +56,12 @@ what must travel with every state and is reached a byte at a time,
 | Zone | Span | Holds | Regions | Headroom | Largest gap |
 | --- | --- | --- | --- | --- | --- |
 | `engine` | `+0x000000`-`+0x002F00` (11.8 KB) | the engine's own records, hooks and stubs, and BN6's small tables grown | 11 | 2.3 KB (19%) | 1.8 KB |
-| `layers` | `+0x002F00`-`+0x080000` (500.2 KB) | layers and the town: their maps, rewritten as a layer or the town is entered; home's other places | 13 | 0 B (0%) | 0 B |
+| `layers` | `+0x002F00`-`+0x080000` (500.2 KB) | layers and the town: their maps, rewritten as a layer or the town is entered; home's other places | 16 | 0 B (0%) | 0 B |
 | `code-low` | `+0x080000`-`+0x150000` (832.0 KB) | other games' code, art and per-battle rooms that the code zone has no room for: fixed places, the same at every boot with the same ROMs | 15 | 0 B (0%) | 0 B |
-| `words` | `+0x150000`-`+0x170000` (128.0 KB) | the director's and the PET's words: text archives, labels, lists | 15 | 10.2 KB (8%) | 7.5 KB |
+| `words` | `+0x150000`-`+0x170000` (128.0 KB) | the director's and the PET's words: text archives, labels, lists | 16 | 6.2 KB (4%) | 3.5 KB |
 | `world` | `+0x170000`-`+0x330000` (1792.0 KB) | other games' world, copied as their areas are entered: tiles, songs, overworld art, backgrounds | 16 | 0 B (0%) | 0 B |
-| `code` | `+0x330000`-`+0x7A0000` (4544.0 KB) | other games' code homes and their per-battle rooms (issue #82): fixed places, the same at every boot with the same ROMs | 39 | 11.7 KB (0%) | 4.0 KB |
-| `art` | `+0x7A0000`-`+0x800000` (384.0 KB) | art copied whole, a place each | 2 | 0 B (0%) | 0 B |
+| `code` | `+0x330000`-`+0x7A0000` (4544.0 KB) | other games' code homes and their per-battle rooms (issue #82): fixed places, the same at every boot with the same ROMs | 40 | 11.7 KB (0%) | 4.0 KB |
+| `art` | `+0x7A0000`-`+0x800000` (384.0 KB) | art copied whole, a place each | 3 | 0 B (0%) | 0 B |
 | `persistent` | `0x02010CE0`-`0x02011800` (2.8 KB) | persistent: only the power-on clear writes 0x02010CDC-0x020117FF (the battle sprite pool from its end) | 6 | 0 B (0%) | 0 B |
 | `mode` | `0x02029A00`-`0x0202DA00` (16.0 KB) | a main mode's own while the map waits (BN6's shop, mode 0x2C, unpacks into 0x02029A00, 0x0202BA00 and 0x0202DA00 as it runs, and the map goes on after it): a moved screen's, run as a mode of its own from the map | 1 | 0 B (0%) | 0 B |
 | `battle` | `0x0203FB50`-`0x02040000` (1.2 KB) | per battle: the battle's setup clears 0x0203CDA8-0x0203FFFF, and nothing else of BN6's reads or writes 0x0203FB50 on | 12 | 0 B (0%) | 0 B |
@@ -116,6 +116,12 @@ chips' records, the Souls) and not its Navis' or chips' code; a call
 further goes through a veneer (`src/emu/thumb_reloc.h`), as calls into
 BN6's own code already do from every zone.
 
+What stands for a moment outside every battle may borrow a room that is
+filled per battle, as parts of it (`in=`). [SciLab's hall](../../game/keynote.md#the-run-meanwhile)
+stands in the BN4 Navis' art so. It is a visit: `src/emu/rom_undo.c` keeps
+each 256 bytes of the ROM copy before their first write, the visit's
+writes into BN6's own tables among them, and puts them back at its end.
+
 Where no zone of its kind has room, the region does not go into another
 kind's gap: the plan moves first (Moving regions, below), with the
 release that bumps `LAYER_MAKE`.
@@ -135,8 +141,11 @@ The claims keep every range they are given, the list grown as a start
 needs (a start with BN6's, BN5's and BN4's ROMs keeps 2,580 ranges of
 7,348 claims, 39 writers); until December 2026 it held 2,048 and
 looked at nothing past them, so that a write over a range kept after
-that went untold. Two kinds of claim stand on another installer's bytes
-on purpose, and are claimed as that installer's, whose bytes they are:
+that went untold. A PSP keeps none (`LEAN_NO_CLAIMS`, [Small
+handhelds](small-handhelds.md)): every other build runs the same
+installers over the same ROMs and keeps theirs. Two kinds of claim
+stand on another installer's bytes on purpose, and are claimed as that
+installer's, whose bytes they are:
 
 - **An entry in a table another installer grew.** Its owner wrote the
   whole table, its entries past the original's a fill, and claimed it;

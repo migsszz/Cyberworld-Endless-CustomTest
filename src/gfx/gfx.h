@@ -53,6 +53,9 @@ void anim_play(Anim *a, Sprite *s, int anim);
 void anim_update(Anim *a);
 /* Draws with the sprite origin at (x, y). pal selects a palette bank. */
 void anim_draw(const Anim *a, int x, int y, bool flip, int pal, int fx);
+/* Whether the animation it plays has a pixel to show, in any of its frames
+ * (another game's, read from a view of its ROM, may lack its data) */
+bool anim_shows(const Anim *a);
 /* The form's complete set of palette banks, including accessories. */
 int virus_palette(int ai, int form);
 /* Animation sharing the body's pivot, or -1 for a single sprite. */
@@ -80,12 +83,18 @@ void sprite_draw_scaled(const Anim *a, int x, int y, int scale, bool flip, int a
 extern int gfx_obj_mosaic;
 extern int gfx_obj_alpha;
 void sprite_draw_frame(Sprite *s, int anim, int frame, int x, int y, bool flip, int pal, int fx);
+/* ... its shape alone, without its shadow: 1 for each pixel it puts, `most`
+ * by `most` at the most, a row after a row in `out`. Its box about the
+ * origin; w 0 where it has none, or one too large. */
+SDL_Rect sprite_shape(Sprite *s, int anim, int frame, bool flip, int fx, int most, uint8_t *out);
 /* ... in a palette of the caller's, 16 colours as the GBA's (MegaMan's
  * look on its screen: his colours as the core's ROM copy holds them) */
 void sprite_draw_palette(Sprite *s, int anim, int frame, int x, int y, bool flip, const uint8_t pal[32]);
 /* ... drawn into memory (gfx_draw_into's), `scale` times as large, its
  * origin at (x, y): a face on the second screen */
 void sprite_draw_into(Sprite *s, int anim, int frame, int x, int y, int pal, int scale);
+/* ... as large as it is, in a palette of the caller's (sprite_draw_palette's), built anew at each call */
+void sprite_draw_into_as(Sprite *s, int anim, int frame, int x, int y, const uint8_t pal[32]);
 
 /* A tile reference for LZ77 block `lz` (add the offset into its data,
  * which starts with the game's 4-byte size word) for rom_tiles. */
@@ -98,9 +107,6 @@ void rom_tiles(uint32_t first, uint32_t pal, int x, int y, int w, int h, int fli
 void rom_tiles_scaled(uint32_t first, uint32_t pal, int x, int y, int w, int h, int scale);
 /* ROM tiles dropped because the tile texture cache was full (0 when it resets before filling) */
 int gfx_tile_drops(void);
-/* The game's character code for a byte of text (1-6 the version marks),
- * -1 where it has none; the battle and chat fonts share the codes. */
-int text_code(unsigned char ch);
 /* Text in the game's bold battle font. Height 12 on screen. */
 enum { TEXT_LEFT = 0, TEXT_CENTER = 1, TEXT_RIGHT = 2 };
 int text_width(const char *s);
@@ -124,9 +130,33 @@ void fill_rects(const SDL_Rect *r, int n, SDL_Color c);
  * and reading its pixels back took more than a frame there, issue #9.) */
 bool gfx_in_memory(void);
 void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
+/* ... each colour from here on through Options' Colour correction and
+ * Colour filter, as what is drawn on the canvas is (lcd_canvas.h), until that
+ * memory is let go: the second screen's panels, where they take them
+ * (lcd_second.h). */
+void gfx_memory_lcd(void);
+/* ... and the look of such a picture as one number: its colours'
+ * (lcd_second_colours) << 1, and 1 where LCD 3x is to lie over it */
+unsigned gfx_memory_look(void);
+/* ... `n` RGBA8888 colours as they would be drawn there, for what makes the
+ * pixels it fills there (gfx_memory) */
+void gfx_memory_colours(uint32_t *rgba, int n);
+/* ... each pixel of what is drawn there from here `n` x `n` of them, about
+ * (x, y), which stays where it is; 1: as it is again. A mark, an icon or a
+ * cell drawn for the 3DS's bottom screen, larger on a larger one. */
+void gfx_magnify(int n, int x, int y);
+/* ... what is drawn there from here kept inside `r`, whose corner is (0, 0)
+ * until it is NULL: a page that slides. Nothing where `r` is not all in it */
+void gfx_draw_within(const SDL_Rect *r);
+/* ... that memory itself from `r`'s corner on, `stride` pixels a row, for
+ * what makes the pixels it fills there: NULL unless all of `r` is in it */
+uint32_t *gfx_memory(const SDL_Rect *r, int *stride);
 /* Sprites drawn from here kept inside `r` (the canvas's, or the memory's
  * while drawing into it), NULL for none again: an icon's cell */
 void gfx_clip(const SDL_Rect *r);
+/* ... inside `r` and what stands already, which `was` keeps for gfx_clip
+ * (w 0 nothing did); false: none of it shows, and nothing has changed */
+bool gfx_clip_within(const SDL_Rect *r, SDL_Rect *was);
 
 static inline SDL_Color rgba(int r, int g, int b, int a) { SDL_Color c = { (Uint8)r, (Uint8)g, (Uint8)b, (Uint8)a }; return c; }
 #define WHITE rgba(255, 255, 255, 255)

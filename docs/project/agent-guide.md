@@ -3,7 +3,7 @@ type: Process
 title: "Agent instructions by task"
 description: "Project rules, commands and verification steps selected by topic with `tools/guide.py`."
 tags: [project, testing, agents]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T04:00:00Z }
 sources:
   - { resource: "AGENTS.md at 50257fabc", title: "Owner's instructions and verification table" }
   - { resource: "tools/guide.py" }
@@ -20,9 +20,14 @@ explains which files belong to the branch.
 ## project
 
 Cyberworld Endless is a roguelike that runs Mega Man Battle Network 6:
-Cybeast Gregar (USA) from the player's own ROM on an embedded mGBA core and
+Cybeast Gregar from the player's own ROM (USA, or the Japanese cartridge
+laid out at the same addresses) on an embedded mGBA core and
 directs it: generated layers in the game's map formats, the run's structure,
-loot and saves. It is written in C11 with SDL2 and ships as a PortMaster port
+loot and saves. The player's Battle Network 5: Double Team DS and Battle
+Network 4 are required beside it on every system
+([Other games' ROMs](../multirom/overview.md)). New areas, rooms, figures,
+effects, songs and scenes may use what any of the three holds. Look in all
+three before deciding that something does not exist. The game is written in C11 with SDL2 and ships as a PortMaster port
 for ROCKNIX, the primary target, as a Linux desktop build, as a Windows
 build, as a macOS app, as a browser build on GitHub Pages and as a
 homebrew build for the New 3DS (a CIA for the HOME Menu and a .3dsx), the
@@ -146,7 +151,7 @@ part of the tree; a new file gets its line there.
 | `src/net/`, `src/map/` | [docs/code/net-and-map.md](../code/net-and-map.md): layer generation, layers as game maps |
 | `src/layer/` | [docs/code/layer.md](../code/layer.md): what stands on a layer |
 | `src/world/` | [docs/code/world.md](../code/world.md): the real world |
-| `src/gfx/`, `src/audio/`, `src/jukebox/` | [docs/code/gfx-and-audio.md](../code/gfx-and-audio.md): graphics, the engine's MP2K, the Jukebox |
+| `src/gfx/`, `src/audio/`, `src/jukebox/` | [docs/code/gfx-and-audio.md](../code/gfx-and-audio.md): graphics, the engine's MP2K and DS sound driver, the Jukebox |
 | `src/launcher/`, `src/library/`, `src/forms/`, `src/saves/`, `src/scenes/`, `src/second/` | [docs/code/screens.md](../code/screens.md): the ROMs screen, the Library, the forms screen, SAVES, the start and title, the second screen |
 | `src/analytics/` | [docs/code/analytics.md](../code/analytics.md): the anonymous statistics |
 | `src/update/` | [docs/code/update.md](../code/update.md): the game's own updates |
@@ -185,6 +190,10 @@ part of the tree; a new file gets its line there.
   edited by hand.
 - A new ROM offset needs a row in `docs/rom/` saying how it was
   located and how to verify it.
+- An address of BN6 the engine newly names has to mean the same in the
+  Japanese cartridge's layout: `tools/rom_jp_audit.py JAPANESE.gba USA.gba`
+  says whether it does (docs/rom/japan.md, Checks). Without that file, the
+  PR says it was not run.
 
 Use `.claude/skills/reverse-engineering/SKILL.md` before investigating a
 new ROM behavior, offset, hook, transplant, save format or emulated link.
@@ -264,6 +273,12 @@ its dashboard) are `dev`'s workflow's to write, not a branch's
   page in step with `docs/itch/` (docs/project/itch.md, Keeping it in step). A
   baseline only shrinks: after fixing one, `build.py lint --update`.
 
+- No handheld is dropped for being old or small (the owner's call,
+  23 December 2026). The whole game stays on it, and its room and time come
+  from fluff: effects, ornaments, copies kept to save a wait. What a PSP or
+  a New 3DS leaves out is a gate in `src/core/lean.h`, asked for by its name
+  and never by the machine's, and no other system changes for it
+  (docs/engine/emulation/small-handhelds.md, What a new feature is held to).
 - One thing per file, named for it. Past 1000 lines (a header 400) a file
   holds more than one thing, and is split by what each part does. A module
   of several files shares its state through a header of its own
@@ -393,15 +408,18 @@ back to him. His design calls on each feature are in its concept (an
 A release whose news changes how the game looks or plays (a minor
 version, 0.N.0, as a rule) gets a trailer of its own (the trailer skill,
 `.claude/skills/trailer/`), which replaces the last one everywhere: the project's face changes with the game rather than
-piling up. From 0.22.0 the trailers are one series, made on a blueprint
-(the skill's `blueprint.md`): the slots, the frame, the band and the
-narrator (Dad, in BN6's own chat box, his hello and his thanks) are the
-series' and fixed in `tools/trailers/house.py` and `house_music.py`;
-the name, the accent, the motif, the tune, the segments and their shots
-are the release's, never the last one's again. A cut is `tools/trailers/vX_Y_Z.py` (its footage, from
-scripted runs, and the release's half of the look) with `vX_Y_Z_music.py` (an
-original tune on the house band, in the manner of a Battle Network song, written from its
-habits, never its notes) and `CURRENT` in `tools/trailers/__init__.py`.
+piling up. There are two kinds. A release with a name gets a cinematic one,
+the default since 24 December 2026 (the skill's `cinematic.md`): one title,
+the story and its people without a spoiler, the rest in a breath, few words
+and one hit. A release that is a list of features gets one on the blueprint
+(`blueprint.md`), the series of 0.22.0 to 0.29.0: its slots, frame, band and
+narrator are fixed in `tools/trailers/house.py`, `pet.py` and
+`house_music.py`, the rest is the release's. Either way nothing of the last
+one is used again. A cut is `tools/trailers/vX_Y_Z.py` (its footage, from
+scripted runs) with `vX_Y_Z_music.py` (an original piece in the manner of a
+Battle Network song, written from its habits, never its notes) and
+`CURRENT` in `tools/trailers/__init__.py`. It stands in `PREVIEWS` until the
+owner has seen it.
 `python3 tools/trailer.py` writes `docs/clips/trailer.*`, which the
 project page's hero, every page's preview picture, the README, the
 AltStore source and the 3DS banner's sound (the piece's `BANNER`) follow
@@ -558,6 +576,7 @@ python3 tools/xproxy.py [--mutations] [--souls]   # the Souls' proxy form (form 
 python3 tools/old_checkpoint.py [--from REF] [--new REF]   # the last two releases' runs continued and played by this build, FAIL where the game stands still (docs/devtools/old-checkpoint.md; the ROMs, Docker)
 python3 tools/heap3ds.py [--seeds 1-12]   # the New 3DS's heap modelled on the host build: long runs' peaks and refused allocations, BN6 alone, with BN5, with BN4 and with both (the ROMs)
 python3 tools/mp2k_verify.py [SONG...]   # the engine's MP2K against BN6's own in romlab, frame by frame (the ROM)
+python3 tools/ds_verify.py [13|fx0C0|songs|effects|rules|all]   # the engine's DS sound driver against Double Team DS's own in an emulated DS, tick by tick and sample by sample (the DS ROM, Docker)
 python3 tools/bn5_songs.py [SONG...]   # where BN5 starts each of its songs: its code, map lists, battle records, scripts and text (BN5's ROM; docs/rom/)
 python3 build.py economy [RUNS]  # what a run hands out by act, today's plan and the proposal's, against their bands (docs/game/economy/; the ROM)
 python3 build.py tiles [SEEDS]  # the tile test: every area's layers drawn, wrong-floor tiles and seams per area
@@ -604,12 +623,15 @@ The desktop and browser builds' differences are
 CI runs without a ROM (docs/code/platforms.md, CI on a pull request).
 Ready PRs get script lint, `build.py lint` and `build.py test` with
 sanitizers. A push to `dev` runs the unit tests for the nightly. A push
-to `main` runs full checks and all game builds before deploying Pages.
-Server changes on `main` also test packaging and deployment. For a
-rehearsal, `gh workflow run CI --ref BRANCH` checks all game platforms
-with `-Werror`. Pushing a `vX.Y.Z` tag at the tip of `main` starts
+to `main` runs full checks and all game builds but the Macs' before
+deploying Pages. Server changes on `main` also test packaging and
+deployment. For a rehearsal, `gh workflow run CI --ref BRANCH` checks those
+platforms with `-Werror`, and `gh workflow run macs.yml --ref BRANCH` the
+macOS and iOS apps. Pushing a `vX.Y.Z` tag at the tip of `main` starts
 Release automatically. It checks that commit and builds the game, server
-and Flatpak before publishing the tested files.
+and Flatpak before publishing the tested files. What only a Mac builds joins
+the release later by itself: GitHub is often out of Macs, and nothing waits
+for one (docs/code/platforms.md, The Macs).
 Everything that needs the game (captures, autopilot, atlas, pacing)
 stays local.
 
@@ -658,26 +680,26 @@ Apply the push policy above to every row. Each key prints that row alone.
 | `lines` | Lines (a words file: `*_words.c`, `*_lines.c`, `*_text.c`) | docs/voice/rules.md's checks; `python3 tools/voice_catalog.py` (the flags of the lines touched read over, then `python3 tools/generated.py restore`: the catalog is `dev`'s workflow's to commit, docs/project/merging.md), `build.py lint`, `build.py test`; a capture of the talk (`--talk`); the dashboard republished with the new catalog, and the reviews and directions acted on marked applied (docs/voice/README.md, A voice pass) |
 | `difficulty` | Difficulty, encounters, guardians, rewards | `build.py test`, `build.py pacing` (0 past their band, BN5's guardians among them), an autopilot run; where BN5's content changes, over `--net-biome x0`-`x5` and with `--guardian 24`-`29` too, fresh data folders, the run logs looked over |
 | `economy` | Drops, prices, Mystery Data, dealers' stock, the economy's curves (`loot.c`'s rolls, `net_gen.c`'s data, `shop.c`, `economy.c`) | The game-design skill first; `build.py economy` (0 of the plan in play outside its bands; a number moved on purpose sets its band's centre in `economy.c`, the report's before and after in the commit), `build.py test` (`test_economy`, `LAYER_MAKE_HASH`), `build.py pacing` where a battle's reward changes |
-| `audio` | Audio | `--render-song ID:SECONDS:PATH` (`x0/ID:...` BN5's song) and a listen on a device; where the engine's MP2K changes (`src/audio/mp2k*.c`, `gba_sound.c`), `python3 tools/mp2k_verify.py` (every song PASS against the game in romlab) |
-| `launcher` | The ROMs screen | `build.py test`, headless captures with `--scene launcher` from 240x160 to a phone's screen (`--size`, `--dpi`) with no ROM, BN6 alone and both, and on Android and iOS the pickers in an emulator or the Simulator (the packaging rows) |
+| `audio` | Audio | `--render-song ID:SECONDS:PATH` (`x0/ID:...` BN5's song) and a listen on a device; where the engine's MP2K changes (`src/audio/mp2k*.c`, `gba_sound.c`), `python3 tools/mp2k_verify.py` (every song PASS against the game in romlab); where its DS sound driver changes (`src/audio/ds_*.c`, `rom_ds_songs.c`), `python3 tools/ds_verify.py all` (every song, effect and rule PASS) and the `xrom-ds-music` and `xrom-ds-effects` scenarios |
+| `launcher` | The ROMs screen | `build.py test`, headless captures with `--scene launcher` from 240x160 to a phone's screen (`--size`, `--dpi`) with no ROM, one of the three missing and all three, and on Android and iOS the pickers in an emulator or the Simulator (the packaging rows) |
 | `saves` | SAVES | `build.py test`; headless captures of home, compare and result (`--scene saves`) at 240x160, 640x480 and 1080x1920; an export from one data folder imported into a fresh one, CONTINUE on the same layer; UNDO IMPORT puts back the files byte for byte |
 | `statistics` | The anonymous statistics | `build.py test` (the answer, the payloads, the queue's cap, the tries); headless captures of the question (`--dev statistics=ask` and a fresh `--data-dir`) and of Options' Statistics line (`--dev statistics=on`, SELECT on the title); runs against a local stand-in for Umami (`--dev statistics=on,statsurl=http://127.0.0.1:PORT/api/send`; Wine's in a container on the host's network), never Umami itself, but for `--dev statscheck`, one `game-dev-check` event to check a system's way there (docs/devtools/statistics.md) |
-| `browser` | Browser page or platform code | `build.py serve` and a run in a browser: ROM choice (BN6 and BN5, and a wrong file refused), a new game, a battle in a BN5 area, CONTINUE after a reload |
+| `browser` | Browser page or platform code | `build.py serve` and a run in a browser: ROM choice (all three, and a wrong file refused), a new game, a battle in a BN5 area, CONTINUE after a reload |
 | `site` | The site | `build.py test` (`tests/test_site.py`); `build.py serve` at desktop and phone widths (agent-browser), the English pages and their Japanese ones; `build.py screenshots` and `build.py clips` again when what they show changed |
 | `wiki` | The wiki (`web/wiki/`, `web/ja/wiki/`, `tools/site_wiki.py`) | docs/project/wiki.md's manual of style; `python3 tools/site_wiki.py --check` (the sources whole: each article with its Japanese one in step, no red link outside `planned.txt`, every section linked there), `build.py test` (`tests/test_wiki.py`); where the frame or its look changes, the pages by eye at desktop and phone widths (agent-browser), the English ones and their Japanese ones: an article with infobox, contents, table and navbox, and the Main Page |
 | `windows` | Windows packaging | `build.py windows`; the .exe under Wine (a Debian image with `wine`, `wine32:i386` and `xvfb`): a headless `--scene emu` capture with the ROM, a start in a window, the installer's silent install (`/S`), a start and `uninstall.exe /S` |
-| `android` | Android packaging | `build.py android`; the APK in an emulator (KVM, the emulator and an image in `.build/android-sdk`; ROM copies pushed with `adb push`): a fresh install opens the ROMs screen, whose BN6 slot asks for the ROM folder; a folder with BN6 and BN5 takes both (logcat `-s Cyberworld SDL/APP`: "BN5 found"), one with only a wrong `.gba` refuses it with its reason, BN5 put in the folder after the first start comes in at the next, and ROMs right in Download go through **FILES INSTEAD** (both picked at once) and the icon's **ROMs** shortcut; the saves' copy (`cyberworld-endless.cwsave`) in the folder after the game saved, an uninstall, and a reinstall whose folder chosen again opens SAVES' comparison of that copy, BRING BACK and CONTINUE on the same layer (the files' hashes as before); a new game by touch, the D-pad walking, a turn to landscape, Back twice and the game opened again |
-| `macos` | macOS packaging | CI's macOS job (`lipo`, `otool -L`, `codesign --verify`, a ROM-less headless start on the ROMs screen); on a Mac, `build.py macos` and a run with the ROM: the ROMs screen's open panel, a new game, CONTINUE |
-| `ios` | iOS packaging | CI's ios job (arm64, iOS 14, only iOS's frameworks, `codesign --verify`, the Simulator's app reaching its ROMs screen: look at the artifact's screenshot); on a Mac, the Simulator with the ROMs: BN6's slot on a folder with BN6 and BN5 (both taken, the title's "BN5 found"), on one with only a wrong `.gba` (refused with its reason), BN5 put in the folder after the first start (taken at the next), FILES INSTEAD with both, the folder's saves' copy opening SAVES' comparison after the app was deleted and installed again, a new game, a turn to landscape, CONTINUE after the app was sent to the background; on an iPhone, AltStore's install from the release's source |
+| `android` | Android packaging | `build.py android`; the APK in an emulator (KVM, the emulator and an image in `.build/android-sdk`; ROM copies pushed with `adb push`): a fresh install opens the ROMs screen, whose BN6 slot asks for the ROM folder; a folder with all three takes them (logcat `-s Cyberworld SDL/APP`: "BN5 found"), one with only a wrong `.gba` refuses it with its reason, one put in the folder after the first start comes in at the next, and ROMs right in Download go through **FILES INSTEAD** (all picked at once) and the icon's **ROMs** shortcut; the saves' copy (`cyberworld-endless.cwsave`) in the folder after the game saved, an uninstall, and a reinstall whose folder chosen again opens SAVES' comparison of that copy, BRING BACK and CONTINUE on the same layer (the files' hashes as before); a new game by touch, the D-pad walking, a turn to landscape, Back twice and the game opened again |
+| `macos` | macOS packaging | `gh workflow run macs.yml --ref BRANCH`, its macOS job (`lipo`, `otool -L`, `codesign --verify`, a ROM-less headless start on the ROMs screen); on a Mac, `build.py macos` and a run with the ROM: the ROMs screen's open panel, a new game, CONTINUE |
+| `ios` | iOS packaging | `gh workflow run macs.yml --ref BRANCH`, its iOS job (arm64, iOS 14, only iOS's frameworks, `codesign --verify`, the Simulator's app reaching its ROMs screen: look at the artifact's screenshot); on a Mac, the Simulator with the ROMs: BN6's slot on a folder with all three (each taken, the title's "BN5 found"), on one with only a wrong `.gba` (refused with its reason), one put in the folder after the first start (taken at the next), FILES INSTEAD with all three, the folder's saves' copy opening SAVES' comparison after the app was deleted and installed again, a new game, a turn to landscape, CONTINUE after the app was sent to the background; on an iPhone, AltStore's install from the release's source |
 | `3ds` | 3DS build | `build.py 3ds`; `python3 tools/heap3ds.py` where a change allocates more (the 3DS's heap modelled here); on a New 3DS (3ds/README.md): the CIA installed with FBI (its QR code, or from the SD card) and started from the HOME Menu, the .3dsx over ftpd and a start from the Homebrew Launcher, NEW GAME to the first layer and its map on the bottom screen, `log.txt`'s frame lines (`frame_log = on`, the heap's high-water mark among them); with BN5's ROM beside BN6's, 3ds/README.md's BN5 checks (`log.txt`'s BN5 and heap lines, a layer of BN5's areas over 3dslink's `--net-biome x0`-`x5`); the other targets still build, as the 3DS's changes are mostly shared code |
 | `switch` | Switch build | `build.py switch`; on a Switch with Atmosphère (switch/README.md, Testing on a Switch): the `.nro` over nxlink or ftpd and a start from the Homebrew Menu, `log.txt`'s `switch:` line, NEW GAME to the first layer, A on the button marked A, docked and handheld, HOME's close and CONTINUE, the gate to the Net Square and a NetBattle (`--dev rollbench`); the other targets still build, the 3DS's above all, whose libcurl stream the Switch shares |
 | `vita` | PS Vita build | `build.py vita`; on a Vita with HENkaku or h-encore (vita/README.md, Testing on a Vita): the VPK over VitaShell's FTP and installed, `log.txt`'s `vita:` and `emu:` lines, NEW GAME to the first layer at full speed (`frame_log = on`), Cross as A, the touch controls, a close from the LiveArea and CONTINUE, the gate to the Net Square and a NetBattle's frame times; the other targets still build, the consoles' above all, whose start (`start_console.h`) and curl stream the Vita shares |
-| `psp` | PSP build | `build.py psp`; in PPSSPP (psp/README.md, Testing on a PSP and in PPSSPP): the title, NEW GAME to the first layer, and the autopilot (`env.txt`, `args.txt`'s `--scene emu`) to a guardian at 60 frames a second with `frame_log`'s heap under its room; where the core's side changes (`src/emu/emu_gpsp.c`, `hook_gpsp.c`, `docker/gpsp-cyberworld.patch`), the host built on gpSP too (`make TARGET=host CORE=gpsp GPSP=...`, its library from `docker/gpsp.sh host`) and its autopilot run; on a PSP-2000 or later with custom firmware, `log.txt`'s frames at 333 MHz; the other targets still build, as the PSP's changes are mostly shared code |
+| `psp` | PSP build | `build.py psp`, then `tools/psp_play.py`, which plays it in PPSSPP with a PSP's 51 MB and judges its frames, heap and textures: the sessions a change touches while working, all of them once before the merge, each sheet looked at (docs/devtools/psp-play.md, docs/engine/emulation/small-handhelds.md); where the core's side changes (`src/emu/emu_gpsp.c`, `hook_gpsp.c`, `docker/gpsp-cyberworld.patch`), the host built on gpSP too (`CYBERWORLD_CORE=gpsp build.py host`), its autopilot run and the scenarios on it (docs/devtools/psp-play.md, Its core on a computer); on a PSP-2000 or later with custom firmware, `log.txt`'s frames at 333 MHz; the other targets still build, as the PSP's changes are mostly shared code |
 | `ps4` | PS4 build | `build.py ps4` (its PKG validated by `PkgTool.Core pkg_validate`); on a PS4 with GoldHEN, and a PS5 with etaHEN (ps4/README.md, Testing on a PS4): the PKG installed, `log.txt`'s `ps4:` and `emu:` lines over FTP, NEW GAME to the first layer at full speed, Cross as A, a close and CONTINUE, the gate to the Net Square and a NetBattle; the other targets still build, as the PS4's changes are mostly shared code |
 | `ps5` | PS5 build | `build.py ps5` (its zip's folder, `param.json` and signed `eboot.bin` checked as CI does; `sce_sys/param.json`'s contentVersion raised with each release, `build.py lint` holding it to the CHANGELOG's version); on a jailbroken PS5 with ShadowMountPlus (ps5/README.md, Testing on a PS5): the folder in `/data/homebrew/`, `log.txt`'s `ps5:` and `emu:` lines, NEW GAME to the first layer, Cross as A, the gate to the Net Square and a NetBattle, the statistics' question, an update over the folder keeping the saves; the title ID stays `CWEN00001` |
 | `portmaster` | PortMaster port | `build.py package`; `build/port/cyberworld` copied into a PortMaster-New checkout's `ports/` passes its `tools/build_release.py --do-check` and `tools/build_gameinfo.py`; the binary asks for glibc 2.30 at most (CI checks); a device run; a new PortMaster-New pull request needs the testing its template lists (ArkOS, AmberELEC, ROCKNIX, muOS, Knulli; 640x480 and larger) |
 | `linux` | Linux packaging | `build.py linux`; the AppImage and the `.deb` in a clean distribution container (first start without a ROM, the menu entry, a start with one); `--add-to-steam` with `HOME` at a made-up Steam folder |
-| `release` | Release | A new trailer where the release earns one (Trailers), made before the tag; `sce_sys/param.json`'s contentVersion set to the new version's (ps5/README.md, lint fails until it is); `python3 tools/old_checkpoint.py` (the last two releases' runs continued by this build go on: a battle won, the next layer reached; docs/devtools/old-checkpoint.md); `build.py release`, the Linux AppImage, `.deb` and archive each started fresh; push the annotated `vX.Y.Z` tag at the tip of `main` to start Release automatically; after the release is published, the PS5 zip's update to Prospero Store's catalog (ps5/README.md, Submitting to Prospero Store), the itch.io page in step (docs/project/itch.md, Each release): its files (`python3 tools/itch.py push`), its devlog post (`tools/itch.py devlog`, posted on itch, `tools/itch.py record --post`), and `tools/itch.py check` in step; `build.py lint` fails the next release's work while a release lacks its post; runs on real devices are the owner's, after the release, and no blocker |
+| `release` | Release | A new trailer where the release earns one (Trailers), made before the tag; `sce_sys/param.json`'s contentVersion set to the new version's (ps5/README.md, lint fails until it is); `python3 tools/old_checkpoint.py` (the last two releases' runs continued by this build go on: a battle won, the next layer reached; docs/devtools/old-checkpoint.md); `build.py release`, the Linux AppImage, `.deb` and archive each started fresh; push the annotated `vX.Y.Z` tag at the tip of `main` to start Release automatically; after the release is published, the PS5 zip's update to Prospero Store's catalog (ps5/README.md, Submitting to Prospero Store), the itch.io page in step (docs/project/itch.md, Each release): its files (`python3 tools/itch.py push`, and once more when the Mac files have joined the release, which no step waits for), its devlog post (`tools/itch.py devlog`, posted on itch, `tools/itch.py record --post`), and `tools/itch.py check` in step; `build.py lint` fails the next release's work while a release lacks its post; runs on real devices are the owner's, after the release, and no blocker |
 
 ## batch
 

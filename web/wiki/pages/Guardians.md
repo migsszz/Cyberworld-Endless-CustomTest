@@ -49,7 +49,7 @@ The guardian leaves a crystal in the arena. Take the Guardian Data and finish th
 | What | Notes |
 | --- | --- |
 | Five HPMemory | +100 max [[HP]]; four on the ninth [[Threat|threat]] rung |
-| His Navi chip | At the version beaten, in `*` where BN6 has it in one and the folder does not use its letter |
+| His Navi chip | At the version beaten, in `*` where BN6 has it in one and the folder does not use its letter. A Navi of BN5's or BN4's beaten with [[DarkChips#Dark_victories|dark power]] leaves his DS chip |
 | His power | A Cross or a Soul, by the run's [[Forms|form]]: his own where his game is the form's, else the one of his kind, else one the run lacks; kept for the rest of the run |
 | Full recovery | Back in [[Lan's_HP]], after the greeting |
 | A draft of three [[NaviCust]] programs | One from each of three builds, or BugFrags for taking none. The second and fourth acts' guardians also grow the board |
@@ -71,6 +71,8 @@ Every area has a pool of its own Navis (the tables below). When a run is made, e
 | The short net's Nest | 1000 to 1300 | As act 4 |
 | The Secret Area, every later cycle | Any | SP |
 
+SlashMan, TenguMan and JudgeMan fit the first Net's act 2 as well: there they come with 700 HP in place of V1's 800.
+
 From the second act on, the area's own Navis that fit are twice as likely as the other Navis that do; in the first act all that fit are alike. No guardian comes twice in a run where another fits, and one MegaMan has never met is preferred.
 
 Two things push the numbers up. Each trip back to an area already won moves the Net's clock, and every guardian after it has a tenth more HP. And the threat rungs bring EX guardians from act 2, and a second guardian below the short net's [[Nest]].
@@ -88,10 +90,10 @@ The seventeen, with the areas whose pool holds each. The earliest act is where h
 | [[SpoutMan]] | Keeper of Tides | Seaside Area, Aquarium Comp | 600 | 1 | SpoutCross |
 | [[HeatMan]] | Flame of the Expo | Seaside Area, Undernet, Robot Control Comp, ACDC HP | 700 | 2 | HeatCross |
 | [[CircusMan]] | Ringmaster of Fear | A home computer, Aquarium HP, CopyBot's Comp | 700 | 2 | None |
-| [[SlashMan]] | The Swift Claw | Graveyard, Undernet, Judge Tree Comp, Green HP, the Nest | 800 | 3 | SlashCross |
+| [[SlashMan]] | The Swift Claw | Graveyard, Undernet, Judge Tree Comp, Green HP, the Nest | 800 | 2 | SlashCross |
 | [[EraseMan]] | The Deleter | Graveyard, Mr. Weather Comp, Sky HP, the Nest | 800 | 3 | EraseCross |
-| [[TenguMan]] | Lord of the Gale | Sky Area, Mr. Weather Comp | 800 | 3 | TenguCross |
-| [[JudgeMan]] | Voice of Verdict | Sky Area, a home computer, Judge Tree Comp | 800 | 3 | None |
+| [[TenguMan]] | Lord of the Gale | Sky Area, Mr. Weather Comp | 800 | 2 | TenguCross |
+| [[JudgeMan]] | Voice of Verdict | Sky Area, a home computer, Judge Tree Comp | 800 | 2 | None |
 | [[ElecMan]] | Master of Current | Central Area, Seaside Area, Sky Area, Aquarium Comp | 900 | 3 | ElecCross |
 | [[DustMan]] | The Scrap Heap | Graveyard, Sky HP | 900 | 3 | DustCross |
 | [[ElementMan]] | Lord of Elements | Sky Area, Aquarium HP, Mr. Weather Comp, Sky HP | 900 | 3 | None |
@@ -115,33 +117,33 @@ With BN5's ROM, on an act one of BN5's areas dresses, a Navi of BN5's guards it 
 | [[ShadowMan]] | Blade of the Shadows | Oran Area (for Green Area) | 2 | ShadowSoul: Invisible | His own |
 | [[TomahawkMan_(BN5)|TomahawkMan]] | Spirit of the Totem | SciLab (for Sky Area) | 3 | TomahawkSoul: Wood | His own |
 | [[Colonel_(BN5)|Colonel]] | Commander of the Old Net | BN5's Undernet | 5 | ColonelSoul: Obstacle | His own |
-| [[MagnetMan]], [[SearchMan_(BN5)|SearchMan]], [[Meddy]], [[GyroMan]], [[NapalmMan]], [[DarkProto]] | | Their partners' areas, from act 2 | 2 | Their own: see [[Team_ProtoMan]] | A chip of the Soul's kind |
+| [[MagnetMan]], [[SearchMan_(BN5)|SearchMan]], [[Meddy]], [[GyroMan]], [[NapalmMan]], [[DarkProto]] | | Their partners' areas, from act 2 | 2 | Their own: see [[Team_ProtoMan]] | Their own |
 | [[LarkMan]] | Talon of Nebula | Acts 5 and 6 alone | 5 | None | His own |
 | [[GridMan]] | Bulldozer of Nebula | Acts 5 and 6 alone | 5 | None | His own |
 
-His Navi chip is BN5's V1 of him in the first three acts and his SP from the fourth. BN5's Colonel and TomahawkMan are other Navis' copies than BN6's and keep records of their own. A Navi of BN5's gives his Soul in a SOUL BN5 run; in a CROSS run he gives the Cross of his kind.
+His Navi chip is BN5's V1 of him in the first three acts and his SP from the fourth, or his DS after a win with dark power ([[DarkChips#Dark_victories]]). BN5's Colonel and TomahawkMan are other Navis' copies than BN6's and keep records of their own. A Navi of BN5's gives his Soul in a SOUL BN5 run; in a CROSS run he gives the Cross of his kind.
 
 ## Battle Network 4
 
 With BN4's ROM, on an act one of BN4's areas dresses, a Navi of BN4's guards it in half the runs, by a coin where the area has two.
 
-| Guardian | His card | Guards | Acts | Navi chip |
-| --- | --- | --- | --- | --- |
-| [[GutsMan]] | The Pounding Fist | ACDC Area (for Central Area) | 1, 2 | His own |
-| [[AquaMan]] | The Rushing Tide | ACDC Area | 1, 2 | SpoutMan's |
-| [[FireMan]] | The Blazing Furnace | Town Area (for Seaside Area) | 1, 2 | HeatMan's |
-| [[Roll]] | The Summoning Petal | Town Area | 1, 2 | CircusMan's |
-| [[WoodMan]] | The Towering Timber | Park Area (for Green Area) | 2, 3 | TomahawkMan's |
-| [[ThunderMan]] | The Thundering Cloud | The far countries' net (for Sky Area) | 3, 4 | ElecMan's |
-| [[WindMan]] | Master of the Wind | The far countries' net | 3, 4 | TenguMan's |
-| [[SearchMan_(BN4)|SearchMan]] | The Unseen Marksman | BN4's Undernet, in acts 5 and 6's pool | 5, 6 | EraseMan's |
-| [[JunkMan]] | The Scrapheap Storm | BN4's Undernet, in acts 5 and 6's pool | 5, 6 | DustMan's |
-| LaserMan | The Piercing Beam | BN4’s Undernet | 5, 6 | His own |
-| ColdMan | The Biting Frost | The deep acts in December | 5, 6 | His own |
+| Guardian | His card | Guards | Acts |
+| --- | --- | --- | --- |
+| [[GutsMan]] | The Pounding Fist | ACDC Area (for Central Area) | 1, 2 |
+| [[AquaMan]] | The Rushing Tide | ACDC Area | 1, 2 |
+| [[FireMan]] | The Blazing Furnace | Town Area (for Seaside Area) | 1, 2 |
+| [[Roll]] | The Summoning Petal | Town Area | 1, 2 |
+| [[WoodMan]] | The Towering Timber | Park Area (for Green Area) | 2, 3 |
+| [[ThunderMan]] | The Thundering Cloud | The far countries' net (for Sky Area) | 3, 4 |
+| [[WindMan]] | Master of the Wind | The far countries' net | 3, 4 |
+| [[SearchMan_(BN4)|SearchMan]] | The Unseen Marksman | BN4's Undernet, in acts 5 and 6's pool | 5, 6 |
+| [[JunkMan]] | The Scrapheap Storm | BN4's Undernet, in acts 5 and 6's pool | 5, 6 |
+| LaserMan | The Piercing Beam | BN4’s Undernet | 5, 6 |
+| ColdMan | The Biting Frost | The deep acts in December | 5, 6 |
 
-GutsMan, LaserMan and ColdMan leave their own Navi chips. The other eight leave the chip of a BN6 Navi of their kind. The run’s [[Forms|form]] determines the other power in Guardian Data.
+Each leaves a Navi chip of their own: V1 in the first three acts, SP from the fourth, or the DS chip after a win with dark power. The run’s [[Forms|form]] determines the other power in Guardian Data. BN4's comps, homepages and Black Earth keep the guardians of the BN6 area they stand in for ([[Areas#Battle_Network_4]]).
 
-BurnerMan, SparkMan and TopMan fight in the [[Tournament|tournament]]'s rounds and guard no area.
+BurnerMan, SparkMan, TopMan, MetalMan, KendoMan and VideoMan fight in the [[Tournament|tournament]]'s rounds and guard no area.
 
 ## History
 
@@ -153,7 +155,8 @@ BurnerMan, SparkMan and TopMan fight in the [[Tournament|tournament]]'s rounds a
 - {{v|0.25.0}}: every guardian pays in the run's form, a Cross or a Soul; the tournament no longer stands in a guardian's place.
 - {{v|0.26.0}}: LaserMan can guard BN4’s Undernet and ColdMan can guard a deep act in December. A crowned route offers a legend in place of the usual guardian.
 - {{v|0.28.0}}: a first meeting adds that version to the Battle Lab, even if MegaMan loses. The arena warning always plays.
-- {{v|0.29.0}}: A purple barrier seals the exit. Taking Guardian Data opens it. The full heal now comes on returning home.
+- {{v|0.29.0}}: A purple barrier seals the exit. Taking Guardian Data opens it. The full heal now comes on returning home. Every guardian of Battle Network 4's leaves a Navi chip of their own.
+- {{v|0.30.0}}: SlashMan, TenguMan and JudgeMan guard act 2, too. Busting Levels go by BN6's times for bosses, so an S is within reach.
 
 ## Gallery
 

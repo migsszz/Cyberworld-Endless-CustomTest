@@ -3,7 +3,7 @@ type: Design
 title: "The structure"
 description: "The progression structure: depth decides difficulty, the short and endless nets, per-act HP and damage targets, how battles, BN5's records, areas and guardians are chosen, the battle floor, growth, risk the player chooses, the Cybeast, later cycles."
 tags: [game, progression]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T18:21:39Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T19:03:07Z }
 ---
 
 # The structure
@@ -39,7 +39,7 @@ personal Endless run, [later cycles](#later-cycles) change its battles.
 | Layer | Battles | Services |
 | --- | --- | --- |
 | First | The easier half of the act's band (the run's first layer: its first two battles) | Mystery Data; a Net Dealer from act 2 on (a shop at 50% on the run's first layer) |
-| Second | The full band; a marked Server challenge may appear | Net Dealer and Recovery Mr. Prog, always |
+| Second | The full band; a marked Server challenge may appear | Net Dealer and Recovery Mr. Prog, always (in Green [his vegetables](../field-games.md#greens-kitchen) in place of his patch) |
 | Third | The full band | Heal and Net Dealer before the arena, then the guardian |
 
 The guardian leaves its reward (see [Growth](#growth)). A trip to
@@ -136,9 +136,16 @@ battle:
 - The few layers it misses hold their exit pad shut, and stepping onto it
   starts the battle the layer owes, the same roll; the pad opens after it.
   Over seeds 1-12 that was 1 layer of 92.
+- Not for a player with Options' Random battles on None
+  ([Accessibility](../accessibility.md)): each exit is open from the start.
 - Not on a guardian's layer (his battle is its own), a dark layer's board
   (its battles are the board's), a trip back (the player's errand home),
-  or where BN6's random battles are off.
+  or where BN6's random battles are off: the Undernet's and Sky's, whose
+  HeelNavis start the battles there ([the lookouts](../field-games.md#the-undernets-lookouts),
+  [the patrols](../field-games.md#lights-out), 23 December 2026). Those
+  layers can be crossed without one. A layer haunted by
+  [EvilSpirits](../field-games.md#five-strikes) owes its battle until
+  they're all gone, and has none after that.
 
 The battles are the roll's as ever, so the first act keeps its gentler
 openings (the run's first two battles and the first layer after each
@@ -244,7 +251,10 @@ when none does, from all Navis in the band; only then the pool's nearest.
 Acts 1-3 fight V1, acts 4-6 EX where it fits and V1 otherwise. Act 1 meets
 BlastMan, DiveMan or SpoutMan, alike, and a new run from the title draws
 the next seed's run where its act 1 guardian is the last run's (the
-profile keeps it). A later act draws again where it met an earlier act's
+profile keeps it). Act 2 meets HeatMan, SpoutMan and CircusMan at their own
+HP, and SlashMan, TenguMan and JudgeMan, 800 at V1, at its band's top, 700
+(`pacing_guardian_hp`; on later cycles and in every other act a guardian of
+BN6's has his own HP). A later act draws again where it met an earlier act's
 guardian and another fits (SpoutMan lies in both of the first two bands).
 Colonel appears from act 4 on. Over 500
 drawn runs every guardian lies in its act's band (`build.py pacing`).
@@ -396,10 +406,12 @@ prize's code as BN6 does, three in four one the pack lacks.
 - The Server challenge never appears on layer 1 and fights the next act's
   band one version up, at the layer's own depth (not three layers deeper).
   A win pays a pick of one chip from three on top of the game's own
-  reward, on the collector's vault's screen: each the hardest hitting of
-  four rolled two layers deeper, the ones the layer's Net Dealer doesn't
-  sell first, in the folder's codes or their *, all three named in the
-  offer. B leaves them at the Server, whose talk opens the pick again
+  reward, on the collector's vault's screen: one that attacks, one that
+  helps and one of either kind, each [worth the most](chip-worth.md) of four
+  rolled two layers deeper: the ones the layer's Net Dealer doesn't sell
+  first, and one in the folder's codes or \* counts three times its worth.
+  All three are named in the offer. Beside them stands a NaviCust program, one of the four to take
+  ([The NaviCust](../navicust.md), 2). B leaves them at the Server, whose talk opens the pick again
   until one is taken. From act 4 it may hold the area's SP Navi, who keeps his own
   HP: never Bass BX, MegaMan's beast or the place of the Navi the US
   version cut, whose records the Graveyard's and the Nest's tables hold
@@ -413,9 +425,9 @@ prize's code as BN6 does, three in four one the pack lacks.
   to fill, so the cost of a pick is the two left behind, and a skip that
   paid (BugFrags, as the NaviCust draft's does, where programs fight for
   the board's cells) would be a second faucet without a budget behind
-  it. The tier stays the old prize's (two layers deeper, the same twelve
-  rolls, four a chip): `build.py economy` finds a good chip among the
-  three at 96 to 100% of Servers by act.
+  it. The tier stays the old prize's (two layers deeper, four rolls of
+  its kind a chip): `build.py economy` finds a good chip among the
+  three at 99 to 100% of Servers by act.
 - **A run from its battle leaves the Server standing** (the game-design
   skill, 15 November 2026): its talk asks again, the same viruses, one
   box naming its three chips and the question. kai11 ran from one, and
@@ -477,6 +489,13 @@ Net can choose. Each virus keeps the HP and damage of its own version.
 
 ## The last command
 
+[Dr. Hikari's night crew](../base-camp.md) sees him first, at the end of
+the short net and between the endless net's acts: a second signal of
+MegaMan's name that isn't running away. It's one MegaMan in all of this,
+who remembers from run to run until [he's brought home](../both-of-them.md).
+From then on it's [somebody else](../both-of-them.md#the-voice) in his
+words, and the scenes below have a second set of lines for that.
+
 When the Net rebuilds, one of the things it copies is Lan's last few
 commands. The other MegaMan remembers walking the path. He can still
 call Lan. Can Lan get a new command through to him?
@@ -513,14 +532,16 @@ and can never block the walk.
   own battles.
 - **Layer 22.** The delay falls to six frames. The other MegaMan asks if
   he can come home too. He turns to hear Lan's promise, even if the data
-  broke or the player got here without a virus fight. A first ordinary
-  fight here takes the family's pincer where one fits. The guardian
-  keeps its own battle.
+  broke or the player got here without a virus fight. The profile keeps
+  the promise, and [at home MegaMan asks about it](../base-camp.md#what-is-heard-at-home).
+  A first ordinary fight here takes the family's pincer where one fits.
+  The guardian keeps its own battle.
 - **The second Nest.** Dad picks up a signal from the core. Lan asks
   again. This time both MegaMen answer and Lan calls them both home.
   On the way out the two walk in step until the copy stops and looks
-  back. The next Net plays their last words back. A third voice wants
-  to know which two Lan meant.
+  back. Once the lab has seen him wait he [comes along](../both-of-them.md#two-at-the-gate).
+  The next Net plays their last words back. A third voice wants to know
+  which two Lan meant.
 
 The two conversations share their lines with the places the Net copied.
 The game's chat script marks the pages on the other line and clears the
@@ -555,7 +576,9 @@ let two personal Endless runs touch at the exact depth of the last loss.
 Without a loss, the first rebuild introduces the other MegaMan. An early
 loss can send a distress call before then. If the depths coincide, the
 two finish their first exchange before the distress call. A dark layer
-waits until its mission ends.
+waits until its mission ends. GutsMan, a cornered Navi or another
+[friend at work](../last-one-back.md#where-they-stand) on that layer
+appears once the line is quiet again.
 
 - The signal breaks up in the other MegaMan's last pose. Where the
   record has them, he names the foe from the defeat screen and calls
@@ -568,7 +591,8 @@ waits until its mission ends.
   opens on No. Below 4 HP it waits for a recovery on this layer. Decline
   and the line breaks. Accept and a pulse travels from MegaMan to the
   other side. The copy survives. At the first rebuild he can recognize
-  the voice of the one who saved him.
+  the voice of the one who saved him. Once the lab has seen him wait he
+  stands at this act's exit and [comes along](../both-of-them.md#two-at-the-gate).
 - On the next main layer he takes the step he never got to take. Only
   then can he help. After a later ordinary victory that leaves MegaMan
   down HP from the start of that fight, the pulse can travel back once.
@@ -592,5 +616,6 @@ The owner chose [the empty arena](../bosses/sequence.md#the-empty-arena)
 for his return. Leave a layer clear, then take the place of the first
 ordinary guardian. His question to Lan is word for word the last thing
 he said before he fell. When MegaMan wins, the line clears and Lan can
-finally answer. This ends the ambush. A later rebuild can make a new
-recording, but the core never sends this one twice.
+finally answer. This ends the ambush, and he [comes along](../both-of-them.md#two-at-the-gate)
+from the act's exit. A later rebuild can make a new recording, but the core
+never sends this one twice.

@@ -10,7 +10,7 @@ infobox:
   Kind: Handheld
   File: `cyberworld-endless.cia` (HOME Menu) or `cyberworld-endless.3dsx` (Homebrew Launcher)
   Needs: A New 3DS, New 3DS XL or New 2DS XL with Luma3DS; FBI for the CIA
-  ROMs: `sdmc:/3ds/cyberworld-endless/rom/`, or `sdmc:/roms/gba/`, `sdmc:/roms/`, `sdmc:/gba/`
+  ROMs: `sdmc:/3ds/cyberworld-endless/rom/`, or `sdmc:/roms/gba/`, `sdmc:/roms/nds/`, `sdmc:/roms/`, `sdmc:/gba/`, `sdmc:/nds/`
   Saves: `sdmc:/3ds/cyberworld-endless/`
   Online: All but [[NetBattles]]
   Updates: The `.3dsx` installs them itself; the CIA shows a QR code
@@ -31,13 +31,13 @@ For the Homebrew Launcher, copy `cyberworld-endless.3dsx` to `sdmc:/3ds/` and st
 
 ## ROMs and saves
 
-Put the ROM in `sdmc:/3ds/cyberworld-endless/rom/`, or leave it where 3DS players keep GBA games: `sdmc:/roms/gba/`, `sdmc:/roms/` or `sdmc:/gba/`. Any file name works. [[Battle_Network_5|BN5 Double Team DS]]'s and [[Battle_Network_4|BN4]]'s (Red Sun or Blue Moon) go beside it, or in any of those folders; the start then takes a few seconds more, as the game reads and checks them.
+Put the ROMs in `sdmc:/3ds/cyberworld-endless/rom/`, or leave them where 3DS players keep GBA and DS games: `sdmc:/roms/gba/`, `sdmc:/roms/nds/`, `sdmc:/roms/`, `sdmc:/gba/` or `sdmc:/nds/`. Any file name works. [[Battle_Network_5|BN5 Double Team DS]]'s and [[Battle_Network_4|BN4]]'s (Red Sun or Blue Moon) can be in another of those folders than BN6's. The start takes a few seconds, as the game reads and checks all three.
 
 The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/cyberworld-endless/`.
 
 ## Differences
 
-**The two screens.** The bottom screen is the PET beside the game, framed like BN6's own PET screens, with HP, Zenny and BugFrags. On the net it shows the layer's map, always open; in the folder editor the whole folder; in a battle the chip under the Custom screen's cursor and the fight; in the NaviCustomizer the program under the cursor and what RUN would bring. [[Second_screen]] lists every panel.
+**The two screens.** The bottom screen is the PET beside the game, framed like BN6's own PET screens, with HP, Zenny and BugFrags. On the net it shows the layer's map, always open; in the folder editor the whole folder above the Pack, whose chips the stylus moves ([[Second_screen#The_folder_by_touch]]); in a battle the chip under the Custom screen's cursor and the fight; in the NaviCustomizer the program under the cursor and what RUN would bring. [[Second_screen]] lists every panel. With [[Options]]' **Chip select** on **2nd screen**, BN6's own chip window stands there in a battle, to pick the chips with the stylus or the buttons ([[Second_screen#The_chip_window]]). **2nd screen filter** gives the bottom screen Colour correction's colours.
 
 **The picture.** It fills the top screen's height at 1.5x, its pixels mixed at their edges. Options' [[Display]] page sets **Scale**: **Integer** shows it sharp at 1x in the middle, **Stretch** over the top screen's whole width.
 
@@ -45,7 +45,7 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 
 **Speed.** The game runs at full speed, 60 frames a second. The first NEW GAME boots BN6 once, about 15 seconds of black screen, and a new run's first layer takes about 20 seconds to make ("Building the net..."), as does CONTINUE's.
 
-**Controls.** The 3DS's buttons are the GBA's, with the D-Pad or the Circle Pad. HOME pauses as for any game.
+**Controls.** The 3DS's buttons are the GBA's, with the D-Pad or the Circle Pad. ZR, Y and X take a [[Shortcuts|shortcut]] each: ZR comes with fast forward, Y with the [[Data_Capsule]], X with none. HOME pauses as for any game.
 
 **Online.** The [[Net_Square]], trades and the week's [[DeepNet]] work as everywhere. Fighting and watching NetBattles are unavailable: running a NetBattle's two GBAs takes about 26 ms a frame there, half again what a frame has. The referee still calls the channel's battles to it.
 
@@ -66,10 +66,13 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 - {{v|0.24.1}}: BN5's and BN4's ROMs are read together.
 - {{v|0.27.0}}: battles gained perspective, the lower screen gained the isometric map, and layers load faster.
 - {{v|0.28.0}}: fixed the depth of enemies and their HP in 3D battles, and pauses on Glitch layers.
+- {{v|0.30.3}}: Chip select puts BN6's chip window on the bottom screen.
+- {{v|0.30.4}}: the stylus moves the folder's chips; 2nd screen filter gives the bottom screen the game's colours.
 
 ## Gallery
 
 ![A battle: the Custom screen above, the chip under its cursor below](shots/second-battle.png)
+![Chip select on 2nd screen: the field above, BN6's chip window below](shots/second-chips.png)
 ![The folder editor above, the whole folder below](shots/second-folder.png)
 ![The NaviCustomizer above, the program under the cursor below](shots/second-navicust.png)
 ![The title with BN5's and BN4's ROMs found](shots/3ds-both-roms.png)

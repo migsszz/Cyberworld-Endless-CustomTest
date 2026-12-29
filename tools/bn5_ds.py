@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check the engine adapter and direct data reuse between US Double Team DS and US Team Colonel.
+Given Rockman EXE 5 DS: Twin Leaders (Japan), check the view the engine prepares from that one.
 
 Usage: python3 tools/bn5_ds.py DOUBLE.nds [COLONEL.gba]
 Read only. Requires a C compiler and both cartridges. docs/rom/bn5-ds.md.
 """
 import argparse
 import hashlib
+import math
 import os
 from pathlib import Path
 import re
@@ -17,12 +19,35 @@ from rom_pair import load_ds
 ROOT = Path(__file__).resolve().parents[1]
 EMU = ROOT / 'src/emu'
 DS = '251ac54ed93e680a64b2fc51f2b806d6b768acfc'
+TWIN_LEADERS = '91c0e8cbab2b1887e73f9f0275514965f51f29b8'
 COLONEL = '5f472f78d8de2df01d5039e045c043cb40969a39'
 BUS = 0x08000000
 # BN5's XRomLayout (src/core/rom.c), group 0x90's 15 maps.
 MAPS, COORDS = 0x0331CC, 0x033FC4
 STAGES = (2, 2, 3, 3, 5)
 RECIPES = ('xvirus_bn5', 'xnavi_bn5', 'xchips_bn5', 'soulcode_bn5')
+# What the engine reads of the Liberation boards by a name of bn5_liberation.h, and how much of it: each piece whole,
+# the digits no playthrough has shown among it. The view reads as zeros wherever no span reaches.
+PIECES = dict(
+    NAVI_HP=6 * 20, ITEM_KINDS=6 * 8, MISSION_ANIMS=9 * 4, BONUS_ICONS=5 * 4,
+    HUD_MASKS=8 * 8 + 4, HUD_DIGITS=10 * 32, HUD_FRAME=11 * 32, HUD_PAL=32,
+    HP_BOX=64, HP_BOX_DIGITS=10 * 64, HP_BOX_BLANK=64, DIGITS=10 * 64, DIGITS_PAL=32, HARM_PAL=32,
+    LVIEW_ARROWS=16 * 32, LVIEW_CROSS=4 * 32, PHASE_ZERO=10 * 32, PHASE_WORDS_PAL=2 * 32,
+    WINDOW_TILES=9 * 32, WINDOW_BG_PAL=32, CURSOR_TILES=4 * 32, CURSOR_PAL=32)
+# ... and what is held apart: the missions (boards), the text (pieces), and the letters of lib_piece_cheer, which no
+# board shows since its battles end on BN6's own banner. No view has those.
+APART = {'MISSIONS', 'TEXT', 'LETTERS', 'LETTER_SPACE', 'LETTER_BANG', 'LETTER_CAPS', 'BIG_DIGITS', 'BANNER_PAL'}
+# The sprites the boards draw by a name there, as their list and how many follow one another in it. An item's icon and
+# the BonusPanel's are picked by the cartridge's own tables (sprites).
+SPRITES = dict(OUTLINE=(7, 1), WARP_SPRITE=(7, 1), FLAME_SPRITE=(7, 1), BLOW_SPRITE=(7, 1), HEAL_SPRITE=(7, 1), GUARD_SPRITE=(6, 3))
+
+# The real world's maps, a table a group (area_src.c), and the rooms of SciLab's that the engine takes pieces of.
+ROOMS = 0x0331B4
+LAB = (1, (0, 3, 4))
+# The opening's cels in cel.c's order: the files of their tiles and colours, and of the map that lays them out.
+CELS = dict(BOARD=('op300a', 'op300b'), BURSTS_IN=('op410a',) * 2, ARM_PAST=('op411a',) * 2, AIMS=('op412a',) * 2, FIRES=('op413a',) * 2)
+# Dr. Hikari in the field, and the portraits with a mood in xpeople.c's order.
+PEOPLE = ('man05', 'face05', 'face44', 'face43', 'face45', 'face34')
 
 
 def constants(header, prefix):
@@ -36,7 +61,7 @@ def checked(path, size, sha1):
         raise SystemExit(f'{path.name}: expected {size} bytes')
     data = path.read_bytes()
     if hashlib.sha1(data).hexdigest() != sha1:
-        raise SystemExit(f'{path.name}: wrong SHA-1 for this US edition')
+        raise SystemExit(f'{path.name}: wrong SHA-1 for its edition')
     return data
 
 
@@ -135,6 +160,103 @@ def boards(gba, ds, view, h):
         check(view[tile:tile+32] == gba[tile:tile+32], f'Order Points digit {op}')
         check(word(view, mask) == word(gba, mask), f'Order Points mask {op}')
     print(f'Liberation gauge: digits and bar masks match for 0 through {lib["OP_MAX"]} Order Points')
+
+
+def liberation():
+    """The boards' names in the engine's headers, and those its code uses."""
+    lib = {**constants('bn5_liberation.h', 'BN5_LIB_'), **constants('bn5_liberation_rules.h', 'BN5_LIB_')}
+    code = ''.join(re.sub(r'/\*.*?\*/', '', p.read_text(), flags=re.S) for p in (ROOT / 'src').rglob('*.c'))
+    return lib, {n for n in re.findall(r'\bBN5_LIB_(\w+)', code) if n in lib}
+
+
+def pieces(gba, ds, view, files, h):
+    """The boards' tables, digits, frames and words, in either cartridge's view."""
+    lib, used = liberation()
+    read = {n for n in used if lib[n] >= BUS}
+    check(read <= PIECES.keys() | APART, 'Liberation pieces not listed here: ' + ' '.join(sorted(read - PIECES.keys() - APART)))
+    wrong = [n for n, size in PIECES.items() if view[lib[n] - BUS:lib[n] - BUS + size] != gba[lib[n] - BUS:lib[n] - BUS + size]]
+    check(not wrong, 'Liberation pieces missing in the view: ' + ' '.join(wrong))
+
+    def file(name):
+        return next(r for n, r in files.items() if n.endswith('/' + name))
+
+    lo, hi = file('liberate.msg')
+    check(archive(view, lib['TEXT'] - BUS) == archive(ds[lo:hi]), 'Liberation text')
+    # The L view's words are the cartridge's own but for the way back: "L or R" there, our boards' L alone (rom_ds.c,
+    # lview_keys), its key Team Colonel's from the second row on.
+    lo, hi = file('libe_cockpit00.bin')
+    at = h['VIEW_LVIEW']
+    sprites = [s[4:] for s in (view[at:at + hi - lo], ds[lo:hi], gba[lib['LVIEW_SPRITE'] - BUS:])]
+    phases = [objects(s, word(s, 0), lib['LVIEW_PHASES'], 'L view') for s in sprites[:2]]
+    check(phases[0] == phases[1], 'L view phases')
+    ours, own, colonel = (objects(s, word(s, 0), lib['LVIEW_KEYS'], 'L view') for s in sprites)
+    key, there, reference = (parts.pop(h['LVIEW_BACK']) for _, parts in (ours, own, colonel))
+    check(ours[0] == own[0] == colonel[0] and ours[1] == own[1][:-1], 'L view keys')
+    check(key[:4] == there[:4] and key[4][32:] == there[4][32:] and key[4][4:32] == reference[4][4:32], 'L view way back')
+    print(f'Liberation pieces: {len(PIECES)} whole, every one the engine names, the text and the L view\'s words')
+
+
+def sprites(gba, ds, view, files, h):
+    """The files of the sprites the boards draw, whole in either cartridge's view: Team Colonel's, the frames no
+    playthrough has shown among them. (A file ends its last list of objects with five FF and fills up to a word. Two
+    FF end it for whoever reads it, and the view may hold no more.)"""
+    lib, used = liberation()
+    named = {n for n in used if (n == 'OUTLINE' or n.endswith('_SPRITE')) and lib[n] < BUS}
+    check(named == SPRITES.keys(), 'Liberation sprites not listed here: ' + ' '.join(sorted(named ^ SPRITES.keys())))
+    kinds, slots = lib['ITEM_KINDS'] - BUS + lib['ICON_OF'], lib['BONUS_ICONS'] - BUS
+    drawn = {(group, lib[n] + i) for n, (group, count) in SPRITES.items() for i in range(count)}
+    drawn |= {(lib['SPRITE_LIST'], gba[kinds + 8 * k]) for k in range(lib['ITEM_KIND_COUNT'])}
+    drawn |= {(lib['BONUS_ICON_LIST'], gba[slots + 4 * k]) for k in range(lib['BONUS_SLOTS'])}
+    missing = []
+    for group, index in sorted(drawn):
+        at, ours = (word(data, word(data, h['VIEW_LISTS'] + 4 * group) - BUS + 4 * index) - BUS for data in (gba, view))
+        whole = [ds[lo:hi] for lo, hi in files.values() if hi - lo > 64 and ds[lo:hi] == gba[at:at + hi - lo]]
+        check(whole, f'Liberation sprite {group}:{index} in no file')
+        size = whole[0].rindex(b'\xff' * 5) + 2
+        if ours != at or view[at:at + size] != gba[at:at + size]:
+            missing.append(f'{group}:{index}')
+    check(not missing, 'Liberation sprites missing in the view: ' + ' '.join(missing))
+    # The BonusPanel's words, the one packed sprite of theirs, are the cartridge's own but for the size their unpacked
+    # form begins with (+5), which the US view has from Team Colonel.
+    packed = word(view, word(view, h['VIEW_LISTS'] + 4 * lib['BONUS_ICON_LIST']) - BUS + 4 * lib['BONUS_WORDS'])
+    lo, hi = next(r for n, r in files.items() if n.endswith('/libe_telop00_bin_lz.bin'))
+    at = (packed & 0x7FFFFFFF) - BUS
+    check(packed >> 31 and view[at:at + 5] == ds[lo:lo + 5] and view[at + 7:at + hi - lo] == ds[lo + 7:hi], 'BonusPanel words')
+    print(f'Liberation sprites: {len(drawn)} whole, every one the boards draw, and the BonusPanel\'s words')
+
+
+def story(gba, ds, view, files, h):
+    """What Dr. Hikari's lab is made of (sci_lab.c), he and the moods of its people (xpeople.c), and the opening's five
+    cels (cel.c), whole in either view."""
+    at = ROOMS + 4 * LAB[0]
+    check(word(view, at) == word(gba, at), 'SciLab room table')
+    for room in LAB[1]:
+        record = word(gba, at) - BUS + 12 * room
+        for part, ptr in zip(('pib', 'clb', 'srb'), struct.unpack_from('<III', gba, record)):
+            lo, hi = files[f'data/rom/a/st{LAB[0]:02}{room:02}.{part}']
+            start = ptr - BUS
+            check(ds[lo:hi] == gba[start:start + hi - lo] == view[start:start + hi - lo], f'SciLab room {room}, {part}')
+        check(view[record:record + 12] == gba[record:record + 12], f'SciLab room {room}, its record')
+    for i, (key, (name, drawn)) in enumerate(CELS.items()):
+        small = h['CEL_SMALL'] + i * h['CEL_STEP']
+        for file, start in ((name + '_ch', h['CEL_' + key]), (name + '_pl', small), (drawn + '_sc', small + h['CEL_MAP'])):
+            lo, hi = files[f'data/rom/db/{file}.bin']
+            check(view[start:start + hi - lo] == ds[lo:hi], f'cel {file}')
+    for i, name in enumerate(PEOPLE):
+        lo, hi = files[f'data/rom/a/{name}.bin']
+        start = h['MOODS'] + (i - 1) * h['MOOD_STEP'] if i else h['HIKARI']
+        check(view[start:start + hi - lo] == ds[lo:hi] and hi - lo <= (h['MOOD_STEP'] if i else h['HIKARI_SIZE']), name)
+    print(f'The story: {len(LAB[1])} rooms of SciLab, {len(PEOPLE)} of its people\'s sprites and {len(CELS)} cels of the opening, whole')
+
+
+def title(ds, view, files, h):
+    """The title's picture, printed on the card the ROMs screen draws (launcher_label.c), whole in either view, and the
+    header's checksum that tells any DS game (rom.c)."""
+    for name, key in (('title.bin', 'TITLE'), ('title00.srn', 'TITLE_MAP'), ('title00.clt', 'TITLE_PAL')):
+        lo, hi = next(files[f] for f in (f'data/rom_usa/a/{name}', f'data/rom/a/{name}') if f in files)
+        check(view[h[key]:h[key] + hi - lo] == ds[lo:hi], f'title: {name}')
+    check(struct.unpack_from('<H', ds, h['LOGO_SUM'])[0] == 0xCF56, "the header's logo checksum")
+    print('The title: its tiles, map and colours, whole')
 
 
 def chips(gba, ds, files, header):
@@ -315,21 +437,23 @@ def sounds(gba, ds, view, h):
     print('Double Team DS: five alternate Virus Busting themes')
 
 
+def objects(sprite, frame, index, name):
+    """A sprite's palette and one list of its frame's objects, each with its tiles."""
+    tiles, pal, _, table = struct.unpack_from('<4I', sprite, frame)
+    pos = table + word(sprite, table + index * 4)
+    parts = []
+    while sprite[pos:pos + 2] != b'\xff\xff':
+        tile, x, y, size, shape = sprite[pos:pos + 5]
+        count = ((1, 4, 16, 64), (2, 4, 8, 32), (2, 4, 8, 32))[shape & 3][size & 3]
+        check(tile + count <= word(sprite, tiles) // 32, name + ' tiles')
+        start = tiles + 4 + 32 * tile
+        parts.append((x, y, size, shape, sprite[start:start + count * 32]))
+        pos += 5
+    return sprite[pal + 4:pal + 36], parts
+
+
 def portrait(src, dst, name):
     """Compare every visible object in all three sequences, including its palette, timing and tile bytes."""
-    def objects(sprite, frame, index):
-        tiles, pal, _, table = struct.unpack_from('<4I', sprite, frame)
-        pos = table + word(sprite, table + index * 4)
-        parts = []
-        while sprite[pos:pos + 2] != b'\xff\xff':
-            tile, x, y, size, shape = sprite[pos:pos + 5]
-            count = ((1, 4, 16, 64), (2, 4, 8, 32), (2, 4, 8, 32))[shape & 3][size & 3]
-            check(tile + count <= word(sprite, tiles) // 32, name + ' tiles')
-            start = tiles + 4 + 32 * tile
-            parts.append((x, y, size, shape, sprite[start:start + count * 32]))
-            pos += 5
-        return sprite[pal + 4:pal + 36], parts
-
     src, dst = src[4:], dst[4:]
     sub = word(dst, 12)
     check(word(src, 0) == 12 and word(dst, 0) == 4 and word(dst, sub) == 12, name + ' animation tables')
@@ -340,7 +464,7 @@ def portrait(src, dst, name):
         while True:
             index, delay, flags = dst[step:step + 3]
             check((delay, flags) == (src[frame + 16], src[frame + 18]), name + ' timing')
-            check(objects(src, frame, 0) == objects(dst, 4, index), name + ' frame')
+            check(objects(src, frame, 0, name) == objects(dst, 4, index, name), name + ' frame')
             count += 1
             step += 3
             if flags & 0x80:
@@ -348,6 +472,26 @@ def portrait(src, dst, name):
                 break
             frame += 20
     return count
+
+
+def navis(ds, view, files, h):
+    """The DS's own bodies of lists 6 and 8's Navis, and all their portraits."""
+    bodies = word(view, h['VIEW_LISTS'] + 6 * 4) - BUS
+    faces = word(view, h['VIEW_LISTS'] + 8 * 4) - BUS
+    slots = (60, 62, *range(64, 79))
+    frames = 0
+    for i in slots:
+        folder = 'b' if 64 <= i <= 68 else 'k' if i in (70, 72, 73, 74) else 'a'
+        if folder == 'b' or i == 62:
+            name = f'data/rom/{folder}/man{i + 0x50:x}.bin'
+            lo, hi = files[name]
+            dest = word(view, bodies + i * 4) - BUS
+            check(view[dest:dest + hi - lo] == ds[lo:hi], name)
+        name = f'data/rom/{folder}/face{i + 0x50:x}.bin'
+        lo, hi = files[name]
+        dest = word(view, faces + i * 4) - BUS
+        frames += portrait(ds[lo:hi], view[dest:dest + hi - lo], name)
+    print(f'Portraits: {frames} frames across {len(slots)} DS portraits, including blink and speech')
 
 
 def teams(gba, ds, view, files, h):
@@ -360,21 +504,7 @@ def teams(gba, ds, view, files, h):
     check(sorted(rows) == list(range(1, 13)), 'Liberation roster')
     for n in range(1, 7):
         check(rows[n] == rows[n + 6], f'Liberation HP pair {n}')
-    bodies = word(view, h['VIEW_LISTS'] + 6 * 4) - BUS
-    faces = word(view, h['VIEW_LISTS'] + 8 * 4) - BUS
-    frames = 0
-    for i in (60, 62, *range(64, 78)):
-        folder = 'b' if 64 <= i <= 68 else 'k' if i in (70, 72, 73, 74) else 'a'
-        if folder == 'b' or i == 62:
-            name = f'data/rom/{folder}/man{i + 0x50:x}.bin'
-            lo, hi = files[name]
-            dest = word(view, bodies + i * 4) - BUS
-            check(view[dest:dest + hi - lo] == ds[lo:hi], name)
-        name = f'data/rom/{folder}/face{i + 0x50:x}.bin'
-        lo, hi = files[name]
-        dest = word(view, faces + i * 4) - BUS
-        frames += portrait(ds[lo:hi], view[dest:dest + hi - lo], name)
-    print(f'Portraits: {frames} frames across 16 DS portraits, including blink and speech')
+    navis(ds, view, files, h)
     for field, stride in (('FACES', 256), ('PALS', 32)):
         src, dest = h['SOUL_' + field], h['VIEW_' + field]
         check(ds[src:src + 12 * stride] == view[dest:dest + 12 * stride], field)
@@ -397,6 +527,60 @@ def crosses(gba, ds, view, files, h):
     print('DS Crosses: three sprite files and Gold, Silver and Sol charge rows')
 
 
+def driver(ds, h):
+    """The DS's sound driver's tables, and its game's for a song's volume, by the formulas the engine takes them from."""
+    def levels(per):
+        return [round(per * math.log10(v / 127)) for v in range(1, 128)]
+    check(struct.unpack_from('<128h', ds, h['DRIVER_LEVELS']) == (-723, -722, *levels(400)[1:]), 'driver: levels')
+    check(struct.unpack_from('<128h', ds, h['SONG_LEVELS']) == (-723, *levels(200)), "driver: a song's own levels")
+    for name, table in (('SINE', [round(127 * math.sin(i * math.pi / 64)) for i in range(33)]), ('SHIFTS', [0, 1, 2, 4]),
+                        ('ORDER', [4, 5, 6, 7, 2, 0, 3, 1, 8, 9, 10, 11, 14, 12, 15, 13]),
+                        ('ATTACKS', [0, 1, 5, 14, 26, 38, 51, 63, 73, 84, 92, 100, 109, 116, 123, 127, 132, 137, 143])):
+        at = h['DRIVER_' + name]
+        check(ds[at:at + len(table)] == bytes(table), 'driver: ' + name.lower())
+    print("DS sound driver: six tables, each by its formula or as the engine has it")
+
+
+def archive(data, at=0):
+    """A text archive's strings: a table of halfword offsets, each string from its own to its E6."""
+    first = struct.unpack_from('<H', data, at)[0]
+    offsets = struct.unpack_from(f'<{first // 2}H', data, at)
+    return [data[at + a:data.index(b'\xe6', at + a)] for a in offsets]
+
+
+def japan(nds, reference, gba, ds, files, h):
+    """Rockman EXE 5 DS: every range the recipes check and the chips' numbers
+    are Team Colonel's, every archive and portrait the file's of its name."""
+    view = load_ds(nds, reference, check, b'A5TJ')
+    print('Engine loader: DS alone, GBA editions, duplicate and bad digest refused')
+    maps(view, ds, files)
+    pieces(gba, ds, view, files, h)
+    sprites(gba, ds, view, files, h)
+    story(gba, ds, view, files, h)
+    title(ds, view, files, h)
+    navis(ds, view, files, h)
+    recipes(gba, ds, view)
+    b = constants('bn5.h', 'BN5_')
+    fields = constants('bn6_chips.h', 'BN6_CHIP_')
+    for i in range(b['CHIPS']):
+        p = b['CHIP_RECORDS'] + fields['RECORD_SIZE'] * i
+        abc = p + fields['ALPHA_SORT']
+        check(view[p:abc] + view[abc + 2:p + 32] == gba[p:abc] + gba[abc + 2:p + 32], f'chip {i} parameters')
+    print(f"Chip parameters: {b['CHIPS']} records but for their place in the alphabet")
+    for name, at, count in (('chipname0', b['CHIP_NAMES_LOW'], 256), ('chipname1', h['UPPER_NAMES'], 168),
+                            ('chipinf0', b['CHIP_DESCS_LOW'], 256), ('chipinf1', b['CHIP_DESCS_HIGH'], 168),
+                            ('emname0', b['ENEMY_NAMES'] - BUS, 235), ('emname1', b['NAVI_NAMES'] - BUS, 145),
+                            ('prgmname', constants('bn5_navicust.h', 'BN5_')['NCP_NAMES'] - BUS, 49)):
+        lo, hi = files[f'data/rom/a/{name}.msg']
+        check(archive(view, at) == archive(ds[lo:hi])[:count], name)
+    print('Text: seven archives, string for string')
+    for song in range(1, h['SFX_LAST'] + 1):
+        addr = word(view, h['SONGS'] + 8 * song)
+        check(not addr or h['SONGS'] < addr - BUS < h['SEQ_END'], f'song {song}')
+        check(addr or not 1 <= song <= h['LAST_MUSIC'], f'song {song} missing')
+    print(f"Sound: {h['LAST_MUSIC']} songs and the effects inside their region")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('nds', type=Path)
@@ -404,11 +588,16 @@ def main():
     parser.add_argument('gba', type=Path, nargs='?', default=folder / 'bn5c.gba')
     args = parser.parse_args()
     h = constants('bn5_ds.h', 'BN5_DS_')
-    ds = checked(args.nds, h['SIZE'], DS)
     gba = checked(args.gba, 8 << 20, COLONEL)
+    with args.nds.open('rb') as f:
+        japanese = f.read(16)[12:] == b'A5TJ'
+    ds = checked(args.nds, h['SIZE'], TWIN_LEADERS if japanese else DS)
     files = catalog(ds, h)
     p = h['CODE']
     print(f'{ds[p:p + 4].decode()}: {len(files)} named files, {word(ds, h["FAT_SIZE"]) // h["RECORD_SIZE"]} allocation entries')
+    if japanese:
+        japan(args.nds, args.gba, gba, ds, files, h)
+        return
     print('Exact Team Colonel image embedded:', gba in ds)
     lo, hi = files['data/rom/ds/sound_data.sdat']
     print(f'Audio: {hi - lo} bytes, SDAT signature:', ds[lo:lo + 4] == b'SDAT')
@@ -418,9 +607,14 @@ def main():
     print('Engine loader: DS alone, GBA editions, duplicate and bad digest refused')
     maps(view, ds, files)
     boards(gba, ds, view, h)
+    pieces(gba, ds, view, files, h)
+    sprites(gba, ds, view, files, h)
+    story(gba, ds, view, files, h)
+    title(ds, view, files, h)
     recipes(gba, ds, view)
     prepared(gba, ds, view, files, h)
     sounds(gba, ds, view, h)
+    driver(ds, h)
     teams(gba, ds, view, files, h)
     crosses(gba, ds, view, files, h)
 

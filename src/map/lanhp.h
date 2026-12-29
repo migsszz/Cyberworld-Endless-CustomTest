@@ -10,7 +10,8 @@
 
 #define LANHP_GROUP  0x88   /* bn6f HOMEPAGES */
 #define LANHP_NUMBER 0x00   /* ... LAN_HP */
-/* A spare homepage, chosen after the next layer is installed. */
+/* A spare homepage, chosen after the next layer is installed. -1 without
+ * a den, or once a layer has taken its map. */
 int lanhp_den_number(void);
 /* Step the Endless Net link's lights under the field sprites. */
 void lanhp_link_frame(void);
@@ -59,6 +60,10 @@ bool lanhp_spar_say(const uint8_t *archive, int n);
  * lanhp_archive_say */
 #define LANHP_ARCHIVE_GONE_FLAG 0x14E3
 bool lanhp_archive_say(const uint8_t *archive, int n);
+/* The other MegaMan of a visit with a `guest` in it (docs/game/both-of-them.md),
+ * set down at world (x, y) in animation `anim`, off the map until then;
+ * nobody bumps into him. */
+void lanhp_guest(int x, int y, int anim);
 /* The gate's core flickering while a call is under way (each frame), else
  * lit. */
 void lanhp_gate_calling(bool on);
@@ -67,7 +72,8 @@ bool lanhp_on_gate(int x, int y);
 /* Where BN6's jack-in to Lan's HP sets MegaMan down (world units): on its
  * blue pad, the arrival. */
 void lanhp_arrival(int *x, int *y);
-/* Set a route destination, with MegaMan facing `facing` on arrival.
+/* Set a route destination, a layer's map, with MegaMan facing `facing` on
+ * arrival. A room of home's that had borrowed the map gives it up.
  * Slot 0 is the pink pad. The other four retain the old link indices. */
 void lanhp_portal(int k, int group, int number, int x, int y, int facing);
 /* The portal a warp entry (BN6_WARP_INDEX) is; -1 the arrival or none. */

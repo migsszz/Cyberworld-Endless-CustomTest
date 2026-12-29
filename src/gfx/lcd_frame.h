@@ -5,7 +5,8 @@
  * the frames before it, then each colour through the correction's table,
  * and shown as a GPU shows a 565 frame; or, in the correction's place,
  * through one of libretro's handheld colour shaders as RetroArch runs it
- * over that frame (glsl-shaders, handheld/shaders/color). What the engine
+ * over that frame (glsl-shaders, handheld/shaders/color). Options' Colour
+ * filter is the last step of the same table (colour_filter.h). What the engine
  * draws over the picture takes the same colours from lcd_canvas.h.
  * docs/engine/lcd.md */
 #ifndef CW_LCD_FRAME_H
@@ -28,9 +29,15 @@ typedef enum { LCD_BLEND_OFF, LCD_BLEND_SIMPLE, LCD_BLEND_SMART, LCD_BLEND_LCD, 
 
 LcdColour lcd_colour(void);
 LcdBlend lcd_blend(void);
-/* Set (a colour's table made as it is chosen: Off where it cannot be); a
- * blending turned on starts from the next picture, which stands for the
- * frames before it (mGBA's start from white: no flash here) */
+/* The colours everything is shown in now as one number, 0 for the game's
+ * own: the correction and Options' Colour filter over it. What is kept in
+ * them is made again at another number. */
+unsigned lcd_colours(void);
+#define LCD_COLOURS(colour, filter) ((unsigned)(colour) + LCD_COLOUR_COUNT * (filter))
+bool lcd_frame_on(void);   /* any of the three */
+/* Set (the colours' table is made as it is next asked for: Off where it
+ * cannot be); a blending turned on starts from the next picture, which
+ * stands for the frames before it (mGBA's start from white: no flash here) */
 void lcd_set_colour(LcdColour c);
 void lcd_set_blend(LcdBlend b);
 
@@ -38,7 +45,7 @@ void lcd_set_blend(LcdBlend b);
  * emu_video's) through them, in place: where `fresh` (a picture the core
  * made since the last), blended into the frames before it; else the frame
  * made from the last again (the game paused under Options), as a frontend
- * shows its last while the core runs no frame. Nothing where both are off. */
+ * shows its last while the core runs no frame. Nothing where all are off. */
 void lcd_frame(uint32_t *px, int n, bool fresh);
 /* ... through a history of its own, for a picture other than the game's
  * (Options' scene, showcase.h): blended apart from it, by the same
@@ -56,8 +63,8 @@ uint16_t lcd_correct565(uint16_t c);
 uint32_t lcd_shown565(LcdColour c, uint16_t px);
 
 /* An ARGB8888 colour (R at bit 16), and `n` pixels of them in place,
- * through the chosen colour as lcd_frame shows the picture's (its alpha
- * kept); as they are where it is off. What the engine draws over the picture
+ * through those colours as lcd_frame shows the picture's (its alpha kept);
+ * as they are where lcd_colours is 0. What the engine draws over the picture
  * takes them through lcd_canvas.h. */
 uint32_t lcd_correct_argb(uint32_t c);
 void lcd_correct_pixels(uint32_t *px, int n);

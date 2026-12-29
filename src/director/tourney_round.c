@@ -24,8 +24,7 @@
 int tourney_round_fight(const RunBracket *b, int round) {
 	int navi = b->navi[round], version = b->version[round];
 	bool moved = guardian_moved(navi);
-	Encounter e = moved ? xguardian_encounter(navi, version) : make_boss(run.depth, run.biome, navi);
-	if (!moved) e.foes[0].version = version;
+	Encounter e = moved ? xguardian_encounter(navi, version) : make_boss_at(run.depth, run.biome, navi, version);
 	int own = moved ? xguardian_hp(navi, version) : navi_hp(e.foes[0].family, e.foes[0].version);
 	int fought = pacing_clock_hp(moved ? b->hp[round] : own, run.clock);
 	emu_encounters_hold(false);
@@ -48,7 +47,7 @@ int tourney_prize_chips(int rank) { return rank >= 2 ? 3 : rank == 1 ? 2 : 1; }
 
 bool tourney_prize_talk(const RunBracket *b) {
 	static TextArchive t;
-	static char names[3][24];
+	static char names[3][ROM_NAME];
 	const char *name[3];
 	int chip[3], code[3], n = 0;
 	for (int r = 3 - tourney_prize_chips(b->rank); r < 3; ++r) {

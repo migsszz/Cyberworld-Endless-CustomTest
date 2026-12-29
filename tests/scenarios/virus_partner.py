@@ -14,6 +14,11 @@ TEAM = [
     ('expect', 'partner~1 chip 768 A hp 40 form V1'),
     ('do', 'press B; wait 20'),
 ]
+MENU = ('repeat', 'press START; wait 40', 'title=menu')
+RESUME = [MENU, ('expect', 'cursor=continue'), ('repeat', 'press A; wait 40', 'scene=emu')]
+# A layer of act 2 with a Virus Battler on it, no card given by hand.
+BATTLER = '--scene emu --seed 3 --run-depth 4 --dev quiet,battler=1'
+HELLO = [('do', 'wait 150; mash A 300; wait 20'), ('repeat', 'mash A 60; wait 30', 'chat=closed')]
 BACK = [('do', 'press R; wait 150'), ('expect', "place=Lan's HP")]
 LAYER = [
     ('do', 'place 267 0 1; wait 10; hold UP+RIGHT 25; wait 60'),
@@ -21,13 +26,15 @@ LAYER = [
 ]
 
 
-def call(chip, after):
-    # Force the deal only. The first call's own wave lands the finish.
+def call(chip, after, told):
+    """The chip dealt and used on a Mettaur, which its own wave deletes. `told`: a new feat, which MegaMan and Lan speak of on the map."""
     return [
         ('do', f'chip {chip} A 30; foes 01@52'), ('until', f'drawn~{chip}A', 900),
         ('repeat', 'press A; wait 10', 'handpicks=1'), ('do', 'press START; wait 10; press A'),
         ('until', 'hand=1', 600), ('expect', f'nextchip={chip}'), ('until', 'custom>=20', 900),
-        ('do', 'mash A 30; wait 292; mash A 118; mash A 250; wait 100'),
+        ('repeat', 'press A; wait 30', 'called~finishes 1'),
+        ('repeat', 'press A; wait 30', 'screen=map', 40), ('do', 'wait 60'),
+        ('expect', 'talk=' + ('director' if told else 'none')), ('repeat', 'press A; wait 30', 'talk=none'),
         ('expect', 'partner~' + after),
     ]
 
@@ -44,7 +51,31 @@ FIND = ('do', 'wait 150; mash A 300; wait 20; press A; wait 60; press A; wait 60
               'by green; wait 10; press A; wait 40; mash A 90; wait 20')
 
 
+def gunner(chip, code, count, power):
+    """Team up with Gunner. Fill up to its slot, or send the call to the Pack."""
+    first_hit = [
+        ('do', 'status paralysis 600'), ('until', 'custom>=20', 900),
+        ('expect', 'enemyhp=180'), ('do', 'press A; wait 13'),
+        ('expect', f'enemyhp={180 - power}'), ('do', 'wait 90'),
+        ('expect', f'enemyhp={180 - 4 * power}'),
+    ] if chip == 43 else []
+    return dict(START=HOME.replace('onehit', 'quiet,hp=2000'), STEPS=ENTER + [
+        ('do', 'press L; wait 30; press RIGHT; wait 10'), ('expect', 'den~23 action 1'),
+        ('do', 'press A; wait 12; press A; wait 70; press B; wait 20'),
+        ('expect', 'partner~23 chip 900 A hp 60 form V1'),
+    ] + BACK + LAYER + [
+        ('do', f'chip {chip} {code} {count}; foes 06@52'), ('until', f'drawn~{chip}{code}', 900),
+        ('repeat', 'press A; wait 10', 'handpicks=1'), ('do', 'press START; wait 10; press A'),
+        ('until', 'hand=1', 600), ('expect', f'nextchip={chip}'), ('expect', f'nextpower={power}'),
+    ] + first_hit)
+
+
 MANY = {
+    'gunner-machgun': gunner(43, 'A', 29, 32),
+    'gunner-machgun2': dict(gunner(44, 'E', 29, 53), NEEDS=('bn4', 'bn5')),
+    'gunner-machgun3': gunner(45, 'B', 29, 74),
+    'gunner-pack': gunner(43, 'A', 30, 30),
+    'gunner-other': gunner(131, 'A', 29, 60),
     'quiet-lawn': dict(
         GUARDS="Walking beside the pond in the Virus Den is safe. Random encounters resume on the next layer.",
         NEEDS=('bn5', 'bn4'), START=HOME,
@@ -313,11 +344,11 @@ MANY = {
         ] + BACK,
     ),
     'setup': dict(
-        GUARDS="The BtlrCard adds the partner choice. A letter picked there makes it into the run.",
+        GUARDS="The BtlrCard adds the partner choice, and the setup starts on it while it is news. A letter picked there makes it into the run.",
         START='--scene setup --seed 3 --dev viruses=1',
         STEPS=[
-            ('do', 'wait 60; press UP; wait 6; press UP; wait 6; press UP; wait 6; press RIGHT; wait 20'),
-            ('expect', 'row=partner'), ('expect', 'startpartner=1 A'),
+            ('do', 'wait 60'), ('expect', 'row=partner'),
+            ('do', 'press RIGHT; wait 20'), ('expect', 'startpartner=1 A'),
             ('do', 'press A; wait 8; press RIGHT; wait 10'), ('expect', 'startpartner=1 B'),
             ('do', 'press B; wait 10'), ('expect', 'startpartner=1 A'),
             ('do', 'press A; wait 6; press RIGHT; wait 6; press A; wait 10; press START; wait 550'),
@@ -363,6 +394,7 @@ MANY = {
             ('until', 'hand=1', 600), ('until', 'custom>=1', 900),
             ('do', 'mash A 30; wait 340; mash B 175; mash A 520; wait 45'),
             ('expect', 'partner~1 chip 768 A hp 0 form V1 battles 1 calls 1'), ('expect', 'talk=none'),
+            ('expect', 'emblems~[Backup]'), ('expect', 'emblems!~[Growing up]'),
             ('keep', 'hp'), ('do', 'home; wait 160'), ('expect', "place=Lan's HP"), ('expect', 'talk=director'),
             ('expect', 'partner~1 chip 768 A hp 40'), ('expect', 'healing=1 tick 0'),
             ('repeat', 'press A; wait 10', 'talk=none'), ('do', 'wait 26'), ('expect', 'healing~1 tick'),
@@ -374,12 +406,12 @@ MANY = {
         ],
     ),
     'growth': dict(
-        GUARDS="Two finishes alone change nothing. Pet and play fetch, give two favorite chips, then evolve "
+        GUARDS="The first finish is a feat MegaMan and Lan speak of, the second none, and both alone change nothing. Pet and play fetch, give two favorite chips, then evolve "
                "at home. CONTINUE keeps the new call, and a fresh run starts with it at full strength.",
         START=HOME,
         STEPS=ENTER + TEAM + BACK + LAYER
-        + call(768, 'form V1 battles 1 calls 1 finishes 1')
-        + call(768, 'form V1 battles 2 calls 2 finishes 2')
+        + call(768, 'form V1 battles 1 calls 1 finishes 1', True)
+        + call(768, 'form V1 battles 2 calls 2 finishes 2', False)
         + [('restart', HOME.replace('seed 3', 'seed 5'))] + ENTER + [
             ('do', 'press A; wait 18; press A; wait 130'),
             ('do', 'chip 131 A 1; chip 131 A 1; wait 5; press L; wait 25'),
@@ -395,13 +427,47 @@ MANY = {
             ('do', 'press A; wait 110'), ('expect', 'growth~page 4 goal V2'),
             ('expect', 'partner~1 chip 769 A hp 80 form V2'), ('do', 'wait 180'),
             ('expect', 'growth~scene 245'), ('do', 'press A; wait 16'),
-            ('expect', 'growth~1 care 0 food 0'), ('expect', 'den~1 action 2'),
+            ('expect', 'growth~1 care 0 food 0'), ('expect', 'den~1 action 2'), ('expect', 'emblems~[Growing up]'),
+            ('do', 'press DOWN; wait 8; press A; wait 12'), ('expect', 'growth~goal V3 row 0'),
+            ('do', 'press UP; wait 8; press RIGHT; wait 8'), ('expect', 'growth~goal Rare row 3'),    # (the row stays, to weigh the two)
             ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'),
             ('expect', 'cursor=continue'), ('repeat', 'press A; wait 40', 'scene=emu'),
             ('until', 'place=Virus Den', 1200), ('do', 'wait 120'), ('expect', 'partner~1 chip 769 A hp 80 form V2'),
             ('restart', '--scene setup --seed 13 --dev viruses=1'),
             ('do', 'wait 60; press START; wait 150; mash A 480; wait 30'),
             ('expect', 'partner~1 chip 769 A hp 80 form V2'),
+        ],
+    ),
+    'kept-across-runs': dict(
+        GUARDS="The BtlrCard won in a run, the Rare that joined it and the care given at home are there in the next run, after a "
+               "deletion. RECORDS names the partner it opened and the setup starts on that row, marked NEW, once.",
+        START=BATTLER,
+        STEPS=HELLO + [
+            ('expect', 'btlrcard=none'),
+            ('do', 'by battler; wait 10'), ('repeat', 'press A; wait 30', 'btlrcard=held', 60),
+            ('repeat', 'press B; wait 30', 'chat=closed', 60), ('do', 'wait 30'), ('expect', 'virusdata=2'),
+            ('do', 'foes B@52'), ('until', 'turn>=1', 1200),        # a Rare Piranha, deleted by the dev menu's "Win this battle"
+            ('do', 'wait 90; press START; wait 10; press A'), ('until', 'custom>0', 600),
+            ('do', 'hold SELECT 4; hold SELECT+R 4; wait 6; ' + 'press DOWN; ' * 4 + 'press A; wait 60'),
+            ('repeat', 'press A; wait 10', 'doing=map', 60), ('expect', 'virusdata=3'),
+            ('do', 'home; wait 200; mash A 500; wait 140; place 176 118 3; wait 30'), ('expect', "place=Lan's HP"),
+            ('do', 'press A; wait 175'), ('expect', 'place=Virus Den'),
+            ('do', 'press A; wait 18; press A; wait 130; press L; wait 25'), ('expect', 'growth~1 care 3 food 0'),   # petted, and fetch
+            ('do', 'press B; wait 20'),
+            *BACK, *LAYER, ('expect', 'btlrcard=held'),
+            ('restart', '--scene title --dev fragile'), *RESUME, ('until', 'where=layer', 1200), ('until', 'screen=map', 2400), ('do', 'wait 60'),
+            ('repeat', 'mash A 60; wait 30', 'chat=closed'),
+            ('do', 'foes 01@52 01@41 01@63'), ('until', 'phase=custom', 1200),
+            ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+            ('until', 'doing=gameover|scene=title', 3000), ('repeat', 'press A; wait 60', 'title=summary', 30),
+            ('expect', 'ended=deleted'), ('expect', 'opened~a virus partner'),
+            ('repeat', 'press A; wait 30', 'page=records', 6), ('repeat', 'press A; wait 30', 'title=start', 6),
+            MENU, ('expect', 'cursor=new'), ('repeat', 'press A; wait 40', 'title=setup', 3),
+            ('expect', 'row=partner'), ('do', 'press RIGHT; wait 12'), ('expect', 'startpartner=1 A'),
+            ('do', 'press START; wait 60'), ('repeat', 'wait 30', 'scene=emu'), ('expect', 'partner~1 chip 768 A hp 40 form V1'),
+            ('restart', HOME.replace(',viruses=1', '')), *ENTER,       # another run of the same player, at home: no card given by hand
+            ('do', 'press L; wait 25'), ('expect', 'growth~1 care 3 food 0'), ('expect', 'den~1 '),
+            ('restart', '--scene setup'), ('do', 'wait 60'), ('expect', 'title=setup'), ('expect', 'row=foot'),
         ],
     ),
     'spare': dict(

@@ -1,26 +1,20 @@
-/* The game's start and its frame loop: the command line, the platform
- * and the ROMs set up, the first scene, and each frame's scenes, input,
- * update, sound and drawing, at the GBA's pace. */
+/* The game's start: the command line, the platform and the ROMs set up,
+ * and the first scene, which the frame loop (frame_loop.c) goes on from. */
 #include "game.h"
 
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#endif
 
 #include "audio.h"
+#include "bn5_gba.h"
 #include "capture.h"
 #include "desktop.h"
 #include "devtools.h"
 #include "director.h"
-#include "emu.h"
+#include "frame_loop.h"
 #include "gfx.h"
 #include "meta.h"
-#include "online_visit.h"
-#include "options.h"
 #include "platform.h"
 #include "rom.h"
 #include "save.h"
@@ -30,17 +24,9 @@
 #include "tools.h"
 #include "touch.h"
 #include "tour.h"
+#include "weekly.h"
 
 char g_data_dir[512] = ".";
-
-static const Scene *current, *pending;
-
-const Scene *scene_current(void) { return current; }
-
-void (*frame_watch)(void);
-void (*quit_watch)(void);
-
-void scene_set(const Scene *s) { pending = s; }
 
 static const Scene *scene_by_name(const char *n) {
 	/* (the launcher is a start's own: --scene launcher opens it, then the title) */
@@ -64,176 +50,6 @@ static const Scene *first_scene(const Scene *s, bool headless) {
 	return s == &scene_title && !scene_given && !headless ? &scene_intro : s;
 }
 
-/* ---- the frame loop ---- */
-
-static struct {
-	bool headless;
-	uint64_t max_frames;
-	uint64_t last;
-	double acc;
-} loop;
-
-/* After one Escape: a strip over the picture until the second quits. */
-static void quit_prompt_draw(void) {
-	if (P.quit_prompt <= 0 || !R.data) return;
-	/* (a run is saved from its first layer on: where MegaMan stands when he
-	 * is free to move, or after a won battle's RESULT once he is, else at
-	 * the last checkpoint) */
-	bool saved = director_on_layer();
-	int y = P.core_y + CORE_H - 30;
-	fill_rect(0, y, P.w, saved ? 26 : 14, rgba(0, 0, 0, 200));
-#ifdef __ANDROID__
-	const char *again = P.quit_pad ? "Hold SELECT+START again to quit" : "Press Back again to quit";
-#else
-	const char *again = P.quit_pad ? "Hold SELECT+START again to quit" : "Press Esc again to quit";
-#endif
-	text_draw(P.w / 2, y + 2, again, WHITE, TEXT_CENTER);
-	if (saved) text_draw(P.w / 2, y + 14, director_quit_where(), rgba(170, 200, 255, 255), TEXT_CENTER);
-}
-
-/* One game frame: scenes, input, update, sound, drawing. False once the
- * frame budget of a headless run is spent. */
-static bool game_frame(void) {
-	if (pending) {
-		if (current && current->leave) current->leave();
-		current = pending;
-		pending = NULL;
-		if (current->enter) current->enter();
-	}
-	uint64_t t0 = SDL_GetPerformanceCounter();
-	capture_input();
-	platform_poll();
-	capture_taps();
-	/* (the touch controls' menu and the controls screen pause the game
-	 * under them) */
-	bool over = options_shown() || touch_paused();
-	if (options_shown()) options_update();
-	else if (current && current->update && !touch_paused()) current->update();
-	if (over && current && current->held) current->held();
-	audio_frame();
-	if (frame_watch) frame_watch();
-	uint64_t t1 = SDL_GetPerformanceCounter();
-	platform_begin_frame();
-	if (current && current->draw) current->draw();
-	uint64_t part = frame_part_begin();
-	platform_apply_effects();
-	frame_part_end("effects", part);
-	part = frame_part_begin();
-	options_draw();
-	frame_part_end("options", part);
-	quit_prompt_draw();
-	if (devtools_shot[0]) { platform_save_canvas(devtools_shot); devtools_shot[0] = 0; }
-	capture_shots();
-	platform_frame_parts(t1 - t0, SDL_GetPerformanceCounter() - t1);
-	platform_end_frame();
-	return !(loop.max_frames && P.frame >= loop.max_frames);
-}
-
-/* Seconds since the last call, from the performance counter. */
-static double elapsed(void) {
-	uint64_t now = SDL_GetPerformanceCounter();
-	double dt = (double)(now - loop.last) / (double)SDL_GetPerformanceFrequency();
-	loop.last = now;
-	return dt;
-}
-
-/* Smooth motion (settings.ini): at each refresh of the display, the game
- * frames due (two at most), not shown, then the last two mixed by how far
- * the next one is due. */
-static bool blend_frames(void) {
-	if (loop.acc > 0.1) loop.acc = 1.0 / 60.0;
-	for (int n = 0; n < 2 && loop.acc >= 1.0 / 60.0; ++n) {
-		loop.acc -= 1.0 / 60.0;
-		P.skip_present = true;
-		bool go = game_frame();
-		P.skip_present = false;
-		if (!go || P.quit) return false;
-	}
-	platform_present_blend(loop.acc * 60.0);
-	return true;
-}
-
-#ifndef __EMSCRIPTEN__
-/* The native loop: 60 game frames a second (as fast as it can headless). */
-static bool step(void) {
-#ifdef CW_IOS
-	/* (sent to the background: the run kept where MegaMan stands, as a
-	 * quit keeps it, for iOS may end the app there unasked; and nothing
-	 * drawn, which iOS refuses an app it cannot see, till it comes back) */
-	if (P.background) {
-		static bool kept;
-		if (!kept && current == &scene_emu) emu_keep_run();
-		kept = true;
-		SDL_Delay(50);
-		platform_poll();
-		if (!P.background) { kept = false; loop.last = SDL_GetPerformanceCounter(); loop.acc = 0; }
-		return true;
-	}
-#endif
-	if (!loop.headless && P.blend) {
-		loop.acc += elapsed();
-		uint64_t t0 = SDL_GetPerformanceCounter();
-		if (!blend_frames()) return false;
-		/* (a display that does not hold a present to its refresh: a
-		 * millisecond at least between them) */
-		if ((SDL_GetPerformanceCounter() - t0) * 1000 < SDL_GetPerformanceFrequency()) SDL_Delay(1);
-		return true;
-	}
-	/* (a Net Square visit at the clock's pace: headless clients meet there;
-	 * and a dive's party's field, which runs at the clock's pace, so that a
-	 * batch of frames lasts as long headless as on a screen) */
-	if (!loop.headless || online_visit_active() || online_visit_held() || (getenv("CYBERWORLD_AUDIO_DUMP") && !audio_offline())) {
-		loop.acc += elapsed();
-		if (loop.acc < 1.0 / 60.0 - 0.002) { SDL_Delay(1); return true; }
-		loop.acc -= 1.0 / 60.0;
-		if (loop.acc > 0.1) loop.acc = 0;
-		/* a frame behind (a phone slower than a frame, a display's refresh
-		 * missed, a 50 Hz display): one more game frame first, not shown,
-		 * so the game keeps the GBA's pace, as the browser's loop does (a
-		 * player's phone felt slow; each missed refresh had cost a frame) */
-		/* (the GBA core on a thread of its own sets the pace: a frame
-		 * played unshown would cost it a whole frame, drawn aside) */
-		if (loop.acc >= 1.0 / 60.0 - 0.002 && !emu_threaded()) {
-			loop.acc -= 1.0 / 60.0;
-			P.skip_present = true;
-			bool go = game_frame();
-			P.skip_present = false;
-			if (!go) return false;
-		}
-	}
-	return game_frame();
-}
-#else
-/* The browser's frame (60, 120 or 144 a second): as many game frames as
- * 1/60 s steps have passed, at most two, so the game keeps the GBA's pace. */
-static void web_frame(void) {
-	loop.acc += elapsed();
-	/* (the page's menu open: nothing runs, and the time it held is not caught up) */
-	if (P.paused) { loop.acc = 0; return; }
-	if (P.blend) {
-		if (!blend_frames() || P.quit) { emscripten_cancel_main_loop(); platform_shutdown(); }
-		return;
-	}
-	if (loop.acc > 0.1) loop.acc = 1.0 / 60.0;
-	for (int n = 0; n < 2 && loop.acc >= 1.0 / 60.0 - 0.002; ++n) {
-		loop.acc -= 1.0 / 60.0;
-		if (!game_frame() || P.quit) { emscripten_cancel_main_loop(); platform_shutdown(); return; }
-	}
-}
-#endif
-
-#ifndef __EMSCRIPTEN__
-/* The game's end: BN6's core's thread (emu.c) */
-static void cores_quit(void) { battle_clip_close(); emu_quit(); }
-
-/* SIGTERM or SIGINT (a launcher closing the port, a terminal's Ctrl+C):
- * the loop ends at a frame's end and the run is kept */
-static volatile sig_atomic_t quit_signal;
-#ifndef CW_CONSOLE
-static void on_quit_signal(int sig) { (void)sig; quit_signal = 1; }
-#endif
-#endif
-
 /* What the command line asks for (main) */
 #define XROM_FILES 4
 typedef struct {
@@ -247,7 +63,7 @@ typedef struct {
 	const char *start_scene;
 	int run_depth, guardian_navi;
 	int smooth_arg;   /* --smooth-motion on|off, over settings.ini */
-	SoundArgs sound;  /* --sound gba|soft|mgba, --low-pass 5-95, --output speakers|headphones|mono, --music and --effects 0-10|on|off, over settings.ini */
+	SoundArgs sound;  /* --sound gba|soft|mgba, --low-pass 5-95, --output speakers|headphones|mono, --music and --effects 0-10|on|off, --bn5-music ds|gba, over settings.ini */
 	const char *screen_arg;   /* --screen auto|whole|fill|stretch, over settings.ini */
 	/* --setup NET,FOLDER,THREAT,HELPERS[,CROSS[,OFF]] (short or endless,
 	 * then numbers; CROSS the navi whose Cross the run brings, 1-5; OFF the
@@ -422,7 +238,8 @@ static void start_run(const Options *o, bool home, int net, int folder, int thre
 }
 
 /* The first scene, and the run it starts on: --scene's ("town" a new run
- * from the town as NEW GAME starts one, "setup" the title's setup,
+ * from the town as NEW GAME starts one, "setup" the title's setup, "dive"
+ * the week's dive as the portal starts one, in its own save slot,
  * "summary" a made-up run's), --setup's run, --run-depth, --guardian */
 static void start_scene(const Options *o) {
 	audio_init();
@@ -434,7 +251,10 @@ static void start_scene(const Options *o) {
 	/* "home": a run at home before the act at --run-depth (4), as an act's
 	 * exit takes it (docs/world/home/) */
 	bool home = !strcmp(o->start_scene, "home");
-	const Scene *s = town || home ? &scene_emu : scene_by_name(o->start_scene);
+	/* "dive": a week's dive without its server, --seed's net and its week,
+	 * on its first layer or --run-depth's */
+	bool dive = !strcmp(o->start_scene, "dive");
+	const Scene *s = town || home || dive ? &scene_emu : scene_by_name(o->start_scene);
 	int net = town ? RUN_SHORT : RUN_ENDLESS, folder = 0, threat = 0, helpers = 0, cross = 0, off = 0;
 	if (o->setup_spec) {
 		net = !strncmp(o->setup_spec, "short", 5) ? RUN_SHORT : RUN_ENDLESS;
@@ -477,7 +297,12 @@ static void start_scene(const Options *o) {
 		title_summary = true;
 		s = &scene_title;
 	}
-	if (s == &scene_emu) {
+	if (dive) {
+		uint32_t seed = o->seed ? o->seed : 1;
+		profile_save();   /* (the player's own, written by the time they reach a portal) */
+		weekly_dive((uint16_t)seed, seed);
+		if (o->run_depth > 0) run.depth = o->run_depth;
+	} else if (s == &scene_emu) {
 		start_run(o, home, net, folder, threat, helpers, cross);
 		run_setup_extras(off);
 		run_take_season();
@@ -487,6 +312,7 @@ static void start_scene(const Options *o) {
 	if (town) emu_start_in_town = true;
 	if (home) emu_start_at_home = true;
 	scene_set(first_scene(s, o->headless));
+	frame_loop_game_on();
 }
 
 /* The game from the ROM read: its font, the saves, the dev tools' veteran
@@ -498,9 +324,9 @@ static bool game_ready(const Options *o) {
 	const char *fixture = o->headless && devtools_built() ? getenv("CYBERWORLD_TEST_ROMS") : NULL;
 	if (missing && !(fixture && !strcmp(fixture, "partial") && R.data)) {
 		char why[256];
-		snprintf(why, sizeof why, "Add the missing USA ROMs to your ROM folder and restart.\n%s%s%s",
+		snprintf(why, sizeof why, "Add the missing ROMs (USA or Japan) to your ROM folder and restart.\n%s%s%s",
 			missing & ROM_BN6_BIT ? "BN6 Cybeast Gregar (.gba)\n" : "",
-			missing & ROM_X_BIT(XROM_BN5_DS_US) ? "BN5 Double Team DS (.nds)\n" : "",
+			missing & ROM_X_BIT(XROM_BN5_DS_US) ? "BN5 Double Team DS or Twin Leaders DS (.nds)\n" : "",
 			missing & ROM_X_BIT(XROM_BN4_RED_SUN_US) ? "BN4 Red Sun or Blue Moon (.gba)" : "");
 		fprintf(stderr, "%s\n", why);
 		const char *problem = rom_problem();
@@ -513,16 +339,17 @@ static bool game_ready(const Options *o) {
 		return false;
 	}
 	say_roms();
+	if (o->sound.bn5_gba >= 0) bn5_gba_want(o->sound.bn5_gba);
+	bn5_gba_start();
 	save_init();
-	/* A release cannot opt in, including via --dev fixture switches. */
-	const char *preview = devtools_built() ? getenv("CYBERWORLD_FRIENDS") : NULL;
-	director_friends_open(preview && !strcmp(preview, "1"));
+	director_friends_open();
 	devtools_veteran();
 	if (o->marks_spec >= 0) profile.marks = (uint16_t)o->marks_spec;
 	return true;
 }
 
-/* PLAY on the launcher at the start: the game, as a start with its ROM
+/* PLAY on the launcher at the start, or the last ROM copied from another
+ * device to one without a launcher: the game, as a start with its ROM
  * goes on (no dev tool: the launcher shows at a plain start alone) */
 static void game_begin(void) {
 	if (game_ready(&opts)) start_scene(&opts);
@@ -535,6 +362,7 @@ static int game_start(const Options *o, bool rom_ok, const char *msg) {
 	opts = *o;
 	bool defaults = DESKTOP && !o->rom_dir && !o->rom_file && (!o->headless || o->launcher == LAUNCHER_OPEN);
 	if (launcher_start(o->launcher, o->rom_dir, defaults, game_begin)) return -1;
+	if (!o->rom_file) error_copy_to(o->rom_dir, game_begin);
 	if (!rom_ok && !R.data) {
 		fprintf(stderr, "%s\n", msg);
 		/* Preserve a specific read or edition error. An empty folder
@@ -549,43 +377,6 @@ static int game_start(const Options *o, bool rom_ok, const char *msg) {
 	}
 	start_scene(o);
 	return -1;
-}
-
-/* The frame loop, to its end: quit signals heard, remote play's pipes
- * opened, and the run kept where MegaMan stands; the exit code */
-static int frame_loop(const Options *o) {
-#if defined(_WIN32)
-	signal(SIGTERM, on_quit_signal);
-	signal(SIGINT, on_quit_signal);
-#elif !defined(__EMSCRIPTEN__) && !defined(CW_CONSOLE)
-	/* (no SA_RESTART: a remote game waiting in read() wakes up to quit) */
-	struct sigaction sa;
-	memset(&sa, 0, sizeof sa);
-	sa.sa_handler = on_quit_signal;
-	sigaction(SIGTERM, &sa, NULL);
-	sigaction(SIGINT, &sa, NULL);
-#endif
-	if (!capture_start()) return 1;
-	loop.headless = o->headless;
-	loop.max_frames = o->max_frames;
-	loop.last = SDL_GetPerformanceCounter();
-#ifdef __EMSCRIPTEN__
-	/* the browser calls in once per display frame */
-	emscripten_set_main_loop(web_frame, 0, 1);
-#else
-	while (!P.quit && !quit_signal && step()) {}
-	/* a run on a layer is kept where MegaMan stands (a Net Square visit's
-	 * connection closed first: its gate's checkpoint stays) */
-	online_visit_shutdown();
-	if (current == &scene_emu) emu_keep_run();
-	if (quit_watch) quit_watch();
-	/* (the game's song carried under a screen let go before its core: the
-	 * sound's thread reads that core's ROM, audio.h) */
-	music_carry_drop();
-	cores_quit();
-#endif
-	platform_shutdown();
-	return 0;
 }
 
 /* The launcher at a start where none was asked for: a desktop's and an
@@ -621,7 +412,7 @@ static int game_main(int argc, char **argv) {
 	player_files(o.headless, o.smooth_arg, &o.sound, o.screen_arg, !o.dev);
 	rng_seed(o.seed ? o.seed : (uint32_t)SDL_GetPerformanceCounter());
 	code = game_start(&o, rom_ok, msg);
-	return code >= 0 ? code : frame_loop(&o);
+	return code >= 0 ? code : frame_loop(o.headless, o.max_frames);
 }
 
 int main(int argc, char **argv) {

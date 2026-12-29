@@ -3,10 +3,12 @@
  * The next hit keeps the charge alive until MegaMan fires it. */
 #include "converter.h"
 
+#include "achievements.h"
 #include "audio.h"
 #include "cafe_game.h"
 #include "emu.h"
 
+enum { LONG_CHAIN = 10 };   /* the Navi Log's */
 static Converter game;
 
 const Converter *converter_view(void) { return &game; }
@@ -123,7 +125,7 @@ static void clear(int c, int low, int kind) {
 	game.glow[c] = CONV_CLEAR;
 	game.height[c] = low;
 	if (!game.charge) game.chain = 0;
-	++game.chain;
+	if (++game.chain == LONG_CHAIN) achievement_earn(AC_CHAIN);
 	game.pieces += n;
 	/* A taller column takes longer to dissolve. The timer on the
 	 * chain meter renews even if the previous shot is still visible. */
@@ -149,25 +151,26 @@ static void land(int c, int kind) {
 }
 
 /* Equal spacing in the stream above the playfield. A turn in a
- * tall column does not pull the next piece forward. */
+ * tall column does not pull the next piece forward. One lands before it
+ * starts over: from the third knockout on they come six down at a time,
+ * and most are past an empty column's floor without having been on it. */
 static void stream(void) {
 	int speed = 5 + (game.smash >= 9 ? 3 : (int)game.smash / 3);
 	for (int i = 0; i < CONV_DROPS; ++i) {
 		ConverterDrop *d = &game.fall[i];
 		d->y -= speed;
-		if (d->y < 0) {
-			d->y += 3 * CONV_DROPS * CONV_UNIT;
-			/* The next orange can take the one we just traded
-			 * away, if we can bring it across in time. */
-			d->col = game.follow ? 0 : (int)pick(CONV_W);
-			d->kind = game.follow ? game.follow : 1 + (int)pick(CONV_BLOCK);
-			game.follow = 0;
-		}
 		if (d->kind && d->y <= game.height[d->col] * CONV_UNIT) {
 			land(d->col, d->kind);
 			if (game.over) return;
 			d->kind = 0;
 		}
+		if (d->y >= 0) continue;
+		d->y += 3 * CONV_DROPS * CONV_UNIT;
+		/* The next orange can take the one we just traded
+		 * away, if we can bring it across in time. */
+		d->col = game.follow ? 0 : (int)pick(CONV_W);
+		d->kind = game.follow ? game.follow : 1 + (int)pick(CONV_BLOCK);
+		game.follow = 0;
 	}
 }
 

@@ -33,11 +33,14 @@ static int kept_page, kept_at[PAGE_COUNT];
 
 int options_lines(int kinds[LINES_MAX]) {
 	int n = 0;
+	if (O.page == PAGE_ACCESS) return options_assist_lines(kinds);
 	if (O.page == PAGE_AUDIO) {
 		kinds[n++] = LINE_MUSIC;
 		kinds[n++] = LINE_EFFECTS;
 		kinds[n++] = LINE_OUTPUT;
 		kinds[n++] = LINE_SOUND;
+		/* (nobody without the file reads of it) */
+		if (options_bn5_here()) kinds[n++] = LINE_BN5_MUSIC;
 		if (feel_here()) kinds[n++] = LINE_VIBRATION;
 		if (feel_dualsense()) kinds[n++] = LINE_TRIGGERS;
 	} else if (O.page == PAGE_DISPLAY) {
@@ -47,12 +50,17 @@ int options_lines(int kinds[LINES_MAX]) {
 		kinds[n++] = LINE_COLOUR;
 		kinds[n++] = LINE_BLEND;
 		if (display_has_lcd3x()) kinds[n++] = LINE_LCD3X;
+		if (display_has_second()) kinds[n++] = LINE_SECOND;
 		if (display_has_voxel() || display_has_stereo()) kinds[n++] = LINE_VOXEL;
+		if (display_has_tilt()) kinds[n++] = LINE_TILT;
+		if (display_has_chips_below()) kinds[n++] = LINE_CHIPS;
+		kinds[n++] = LINE_JACK;
 	} else {
 		if (update_line_shown()) kinds[n++] = LINE_UPDATE;
 #ifndef __3DS__
 		kinds[n++] = LINE_CONTROLS;
 #endif
+		kinds[n++] = LINE_SHORTCUTS;
 		if (touch_here()) kinds[n++] = LINE_TOUCH;
 		kinds[n++] = LINE_FAST;
 		kinds[n++] = LINE_RUN;
@@ -130,13 +138,23 @@ void options_first_start(void) { analytics_ask_offer(); }
 /* (a question over the title or Options: the statistics' or the update box) */
 static bool question_shown(void) { return analytics_ask_shown() || news_box_shown(); }
 
-bool options_shown(void) { return O.open || navi_log_shown() || controls_shown() || question_shown(); }
+/* (Options, a screen over it or one of its questions) */
+static bool own_shown(void) { return O.open || navi_log_shown() || controls_shown() || shortcuts_shown() || question_shown(); }
+
+static const OptionsQuestion *upper;   /* a question of a part above */
+void options_question_set(const OptionsQuestion *q) { upper = q; }
+static bool upper_shown(void) { return upper && upper->shown(); }
+bool options_question_only(void) { return upper_shown() && !own_shown(); }
+
+bool options_shown(void) { return upper_shown() || own_shown(); }
 
 /* The screen shown, in a word, for a headless run's state (screen_name.c): NULL where none */
 const char *options_screen(void) {
-	static const char *const pages[PAGE_COUNT] = { "options-display", "options-audio", "options-game" };
+	static const char *const pages[PAGE_COUNT] = { "options-display", "options-audio", "options-access", "options-game" };
+	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
+	if (shortcuts_shown()) return "shortcuts";
 	if (navi_log_shown()) return "navi-log";
 	if (O.open) return pages[O.page];
 	return analytics_ask_shown() ? "statistics-question" : NULL;
@@ -145,7 +163,7 @@ const char *options_screen(void) {
 /* (all but the controls screen, whose fingers move the buttons themselves:
  * Options' pages took every finger as a tap on a line, and a phone's player
  * pressing the D-pad saw nothing move, issue #1013) */
-bool options_takes_buttons(void) { return !controls_shown(); }
+bool options_takes_buttons(void) { return upper_shown() || !controls_shown(); }
 
 /* ---- the sound ---- */
 
@@ -295,17 +313,23 @@ static bool turn_game(int kind, int dir) {
 
 /* A line's value turned (`dir`: +1 Right, TURN_PRESS A or a tap, -1 Left) and kept */
 static void turn(int kind, int dir) {
-	if (!turn_game(kind, dir)) switch (kind) {
+	if (kind >= LINE_ASSIST) options_assist_turn(kind, dir);
+	else if (!turn_game(kind, dir)) switch (kind) {
 	case LINE_FULLSCREEN: display_fullscreen_keep(!P.fullscreen); break;
 	case LINE_SCALE: display_scale_keep(display_scale_next(dir)); break;
 	case LINE_SMOOTH: display_smooth_keep(!P.blend, true); break;
 	case LINE_COLOUR: display_colour_keep(display_colour_next(dir)); break;
 	case LINE_BLEND: display_blend_keep(display_blend_next(dir)); break;
 	case LINE_LCD3X: display_lcd3x_keep(!lcd_grid()); break;
+	case LINE_SECOND: display_second_keep(!display_second_filter()); break;
 	case LINE_VOXEL: display_voxel_keep(!display_voxel() && !display_stereo()); break;
+	case LINE_TILT: display_tilt_keep(!display_tilt()); break;
+	case LINE_CHIPS: display_chips_below_keep(!display_chips_below()); break;
+	case LINE_JACK: display_jack_keep((JackStyle)((display_jack() + (dir < 0 ? JACK_COUNT - 1 : 1)) % JACK_COUNT)); break;
 	case LINE_MUSIC:
 	case LINE_EFFECTS: heard_keep(kind, level_next(kind == LINE_MUSIC ? sound_heard_music() : sound_heard_effects(), dir)); break;
 	case LINE_OUTPUT: output_keep((SoundOutput)((sound_output() + SOUND_OUTPUT_COUNT + (dir < 0 ? -1 : 1)) % SOUND_OUTPUT_COUNT)); break;
+	case LINE_BN5_MUSIC: options_bn5_keep(!options_bn5_gba()); break;
 	case LINE_VIBRATION: feel_keep(kind, feel_level_next(feel_level(), dir)); break;
 	case LINE_TRIGGERS: feel_keep(kind, !feel_triggers()); break;
 	default: options_sound_keep((SoundFilter)((sound_filter() + SOUND_FILTER_COUNT + (dir < 0 ? -1 : 1)) % SOUND_FILTER_COUNT), true); break;
@@ -313,22 +337,32 @@ static void turn(int kind, int dir) {
 	audio_sfx(SFX_CURSOR);
 }
 
+/* the Display page's lines as they came */
+static void display_defaults(void) {
+	if (display_has_scale()) display_scale_keep(display_scale_default());
+	if (display_has_smooth() && P.blend) display_smooth_keep(false, true);
+	display_colour_keep(LCD_COLOUR_OFF);
+	display_blend_keep(LCD_BLEND_OFF);
+	if (display_has_lcd3x() && lcd_grid()) display_lcd3x_keep(false);
+	if (display_has_second() && display_second_filter()) display_second_keep(false);
+	if ((display_voxel() || display_stereo()) != display_depth_default()) display_voxel_keep(display_depth_default());
+	if (display_tilt()) display_tilt_keep(false);
+	if (display_chips_below()) display_chips_below_keep(false);
+	if (display_jack() != JACK_ENDLESS) display_jack_keep(JACK_ENDLESS);
+}
+
 /* START's Yes: the page's lines as they came, each kept (Fullscreen, the
  * window's, and the Game page's own screens left as they are, as Lyra's
  * reset leaves what it marks: docs/engine/settings-screens.md) */
 static void defaults(void) {
-	if (O.page == PAGE_DISPLAY) {
-		if (display_has_scale()) display_scale_keep(display_scale_default());
-		if (display_has_smooth() && P.blend) display_smooth_keep(false, true);
-		display_colour_keep(LCD_COLOUR_OFF);
-		display_blend_keep(LCD_BLEND_OFF);
-		if (display_has_lcd3x() && lcd_grid()) display_lcd3x_keep(false);
-		if ((display_voxel() || display_stereo()) != display_depth_default()) display_voxel_keep(display_depth_default());
-	} else if (O.page == PAGE_AUDIO) {
+	if (O.page == PAGE_DISPLAY) display_defaults();
+	else if (O.page == PAGE_ACCESS) options_assist_defaults();
+	else if (O.page == PAGE_AUDIO) {
 		if (sound_heard_music() != SOUND_LEVELS) heard_keep(LINE_MUSIC, SOUND_LEVELS);
 		if (sound_heard_effects() != SOUND_LEVELS) heard_keep(LINE_EFFECTS, SOUND_LEVELS);
 		if (sound_output() != OUTPUT_SPEAKERS) output_keep(OUTPUT_SPEAKERS);
 		if (sound_filter() != SOUND_GBA) options_sound_keep(SOUND_GBA, true);
+		if (options_bn5_gba()) options_bn5_keep(false);
 		if (feel_here() && feel_level() != FEEL_DEFAULT) feel_keep(LINE_VIBRATION, FEEL_DEFAULT);
 		if (feel_dualsense() && !feel_triggers()) feel_keep(LINE_TRIGGERS, 1);
 	} else {
@@ -383,6 +417,7 @@ static void choose(void) {
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;
+	case LINE_SHORTCUTS: shortcuts_open(); break;
 	/* (the statistics' question over the page, its cursor on the answer as
 	 * it stands: what is sent is read before a yes) */
 	case LINE_STATS: if (analytics_ask_open()) audio_sfx(SFX_SELECT); break;
@@ -413,20 +448,15 @@ static void answer(bool yes) {
 	else defaults();
 }
 
-static void ask_update(uint32_t pr) {
-	if (pr & BTN_B) answer(false);
-	else if (pr & (BTN_A | BTN_START)) answer(O.yes);
-	else if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) {
-		O.yes = !O.yes;
-		audio_sfx(SFX_CURSOR);
-	}
-}
-
 static void nav_update(void) {
 	uint32_t pr = P.menu_pressed, rep = P.menu_repeat;
-	if (O.asking) { ask_update(pr); return; }
+	if (O.asking) {
+		BoxTap given = setting_box_answer(&O.yes);
+		if (given != BOX_NONE) answer(given == BOX_YES);
+		return;
+	}
 	int kinds[LINES_MAX], n = options_lines(kinds), *at = &O.at[O.page];
-	if (pr & BTN_B) { leave(); return; }
+	if ((pr & BTN_B) || btn_pressed(BTN_OPTIONS)) { leave(); return; }
 	if (pr & (BTN_L | BTN_R)) { turn_page(pr & BTN_L ? -1 : 1); return; }
 	if ((pr & BTN_START) && options_page_resets()) { ask(false); return; }
 	int was = *at;
@@ -446,9 +476,11 @@ static void nav_update(void) {
 void options_update(void) {
 	/* (the updater's frame, the title's own stopped under Options: update.h) */
 	update_tick();
+	if (upper_shown()) { upper->update(); return; }
 	if (analytics_ask_shown()) { analytics_ask_update(); return; }
 	if (news_box_shown()) { news_box_update(); return; }
 	if (controls_shown()) { controls_update(); return; }
+	if (shortcuts_shown()) { shortcuts_update(); return; }
 	if (navi_log_shown()) { navi_log_update(); return; }
 	if (O.open) {
 		++O.t;
@@ -457,10 +489,17 @@ void options_update(void) {
 	options_scene_update();
 }
 
+void options_draw(void) {
+	options_own_draw();
+	if (upper_shown()) upper->draw();
+}
+
 bool options_back(void) {
+	if (upper_shown()) { upper->back(); return true; }
 	if (analytics_ask_shown()) return analytics_ask_back();
 	if (news_box_shown()) return news_box_back();
 	if (controls_shown()) return controls_back();
+	if (shortcuts_shown()) { shortcuts_back(); return true; }
 	if (navi_log_shown()) { navi_log_close(); return true; }
 	if (!O.open) return false;
 	if (O.asking) answer(false);
@@ -487,9 +526,9 @@ static void tapped(int at) {
 }
 
 void options_finger(uint32_t type, SDL_FingerID id, int x, int y) {
-	bool ask = question_shown();
+	bool over = upper_shown(), ask = over || question_shown();
 	if (!ask && controls_shown()) { controls_finger(type, id, x, y); return; }
-	if (!ask && !O.open && !navi_log_shown()) return;
+	if (!ask && !O.open && !navi_log_shown() && !shortcuts_shown()) return;
 	if (type == SDL_FINGERDOWN) {
 		O.finger = id;
 		O.finger_down = true;
@@ -497,8 +536,10 @@ void options_finger(uint32_t type, SDL_FingerID id, int x, int y) {
 	}
 	if (type != SDL_FINGERUP || !O.finger_down || id != O.finger) return;
 	O.finger_down = false;
+	if (over) { upper->tap(x - P.core_x, y - P.core_y); return; }
 	if (news_box_shown()) { news_box_tap(x - P.core_x, y - P.core_y); return; }
 	if (ask) { analytics_ask_tap(x - P.core_x, y - P.core_y); return; }
 	if (navi_log_shown()) { navi_log_tap(x - P.core_x, y - P.core_y); return; }
+	if (shortcuts_shown()) { shortcuts_tap(x - P.core_x, y - P.core_y); return; }
 	tapped(options_tap(x - P.core_x, y - P.core_y));
 }

@@ -8,7 +8,8 @@ ten for one, a ScrtData, and the golden gate that three of them open."""
 # (--dev last: a scenario adds its own switch to it, ",veteran")
 RUN = 'CYBERWORLD_STATE_POS=1 --scene emu'
 GATE = f'{RUN} --seed 13 --run-depth 7 --dev quiet'       # SpoutMan's gate; a veteran's record has deleted him twice
-VAULT = f'{RUN} --seed 8 --run-depth 4 --dev quiet'       # a collector's vault; library=1 fills the Library
+# (a firestorm's cube stands beside the vault: that layer without its game)
+VAULT = f'{RUN} --seed 8 --run-depth 4 --dev quiet,game=-1'   # a collector's vault; library=1 fills the Library
 OFFICIAL = f'{RUN} --seed 3 --run-depth 2 --dev quiet'    # ProtoMan and his official gate
 SERVER = f'{RUN} --seed 1 --run-depth 3 --dev quiet'      # a Server's strong virus signal
 TRADER = f'{RUN} --seed 5 --run-depth 4 --dev quiet'      # a Chip Trader; pack=6 puts six spare chips in the Pack
@@ -49,9 +50,10 @@ def sealed(start, what, kind):
     ])
 
 
-def asked(start, what, answer):
+def asked(start, what, answer, by='virus'):
     """`what`'s question, its cursor on No as it comes up; No: the map, and
-    nothing changed; Yes: its battle."""
+    nothing changed; Yes: its battle, its busting level by a virus battle's
+    times or a boss's."""
     steps = ARRIVE + [
         ('do', f'by {what}; wait 10'),
         ('repeat', 'press A; wait 30', 'choice=2/2', 30),       # on No: an A pressed through the words takes nothing
@@ -63,6 +65,8 @@ def asked(start, what, answer):
         ('expect', 'choice=1/2'),
         ('do', 'press A; wait 30'),
         ('until', 'screen=battle', 1800),
+        ('until', 'phase=custom', 600),
+        ('expect', f'bustingby={by}'),
     ])
 
 
@@ -71,7 +75,7 @@ MANY = {
     'navi-gate-sealed': words_only(GATE, 'navigate', ('expect', 'gate~sealed')),
     # ... earned (he was deleted twice): it asks for his SP
     'navi-gate-declined': asked(f'{GATE},veteran', 'navigate', 'no'),
-    'navi-gate-opens': asked(f'{GATE},veteran', 'navigate', 'yes'),
+    'navi-gate-opens': asked(f'{GATE},veteran', 'navigate', 'yes', 'boss'),
     # a collector's vault and a small Library: shut
     'vault-shut': sealed(VAULT, 'vault', 'vault'),
     # ... a Library that opens it: one of its three chips taken, and the vault is empty after

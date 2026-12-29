@@ -38,15 +38,17 @@ unsigned group_nets(void);
  * number drawn, so a checkpoint's layer rolls the same), on the panels
  * (group_place); its field one of the area's own battles' on which every
  * panel the group stands on is plain or cracked, else the plain field
- * (the owner's call 2). `only` a template (groups.h's GROUP_*), or -1
- * any. False, `e` as it was, where the pool fills none. */
+ * (the owner's call 2), MegaMan where the area's battles there have him
+ * (Encounter.player), never on a panel that hurts or moves him, nor on ice
+ * beside a virus that lays traps on his side (footing.h). `only` a template
+ * (groups.h's GROUP_*), or -1 any. False, `e` as it was, where the pool
+ * fills none. */
 bool group_battle(int depth, int biome, uint32_t layer_seed, int index, int only, Encounter *e);
 /* December's snowed-in fields (docs/game/seasons/december.md): in a
- * December run, one random battle in three of plain viruses (no record of
- * another game's, no objects, no other sides or place for MegaMan) on one
- * of BN6's battlefields with Ice panels on both sides alike that its foes
- * all stand plain on, by a draw of its own from the layer's seed and the
- * battle's index; else its field as it was. */
+ * December run, one group's battle in three without a Mystery Data on one
+ * of BN6's battlefields with Ice panels on both sides alike that is fair
+ * to it as group_battle's is, by a draw of its own from the layer's seed
+ * and the battle's index; else its field as it was. */
 void group_snowed_in(Encounter *e, uint32_t layer_seed, int index);
 
 /* The arc of the act `depth` lies in, in area `biome`, of the run of seed
@@ -60,8 +62,10 @@ bool group_arc_at(uint32_t run_seed, int depth, int biome, GroupArc *out);
  * `depth` (its first layer the signature alone, its second the pair, its
  * third the constellation; the Nest's one layer its constellation), or
  * where `challenge` the Server's; Encounter.arc_beat and .signature say
- * which. False, `e` as it was, where the act has no arc (or no
- * challenge). */
+ * which. A program's lure (loot.h's loot_lure) has the beat hold one of
+ * its element beside the signature, where the beat has none and one fits
+ * its limits (group_arc_lured); never the challenge. False, `e` as it was,
+ * where the act has no arc (or no challenge). */
 bool group_arc_battle(uint32_t run_seed, int depth, int biome, bool challenge, Encounter *e);
 /* Put the chosen beat on a legal field, keeping its rear family as the
  * paying enemy. Use a clear field for the breakable transmission. */
@@ -71,7 +75,7 @@ void group_rebuild_battle(const Rebuild *plan, bool swap, int beat, Encounter *e
  * starts. A promised pair must appear at the named versions. */
 typedef struct {
 	GroupFill fill;
-	int index, signature, escort, rare;
+	int index, signature, escort, rare, lure;
 	FamilyMask last, before;
 } EndlessRoll;
 void group_endless_battle(int index, const GroupFill *promised, EndlessRoll *roll, Encounter *e);

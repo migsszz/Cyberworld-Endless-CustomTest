@@ -10,7 +10,7 @@ infobox:
   種類: 据え置き機
   ファイル: `cyberworld-endless-ps5.zip`、またはProspero Storeから
   必要なもの: ジェイルブレイクしたPS5とShadowMountPlus
-  ROM: `/data/cyberworld-endless/rom/`、またはUSBドライブ（`roms/gba/`、`gba/`、いちばん上）
+  ROM: `/data/cyberworld-endless/rom/`、またはUSBドライブ（`roms/gba/`、`roms/nds/`、`gba/`、`nds/`、いちばん上）
   セーブ: `/data/cyberworld-endless/`
   オンライン: すべて
   アップデート: 新しいバージョンが載るProspero Storeを案内
@@ -26,12 +26,12 @@ PS5の自作ソフトのストア、Prospero Storeからなら、そこで**Cybe
 
 1. [ダウンロードページ](site:download/)の`cyberworld-endless-ps5.zip`を展開します。
 2. 中の`CWEN00001/`フォルダを、FTPで`/data/homebrew/`にコピーします。ShadowMountPlusがタイトルとして登録します。
-3. ROMを`/data/cyberworld-endless/rom/`に置きます。
+3. 3本のROMを`/data/cyberworld-endless/rom/`に置きます。
 4. タイルから起動します。
 
 ## ROMとセーブ
 
-ROMの場所はPS4と同じです：`/data/cyberworld-endless/rom/`か、USBドライブの`roms/gba/`、`gba/`、いちばん上。ファイル名は何でもかまいません。北米版の[[Battle_Network_5|エグゼ5（Double Team DS）]]と[[Battle_Network_4|エグゼ4（Red Sun または Blue Moon）]]のROMは、その横か、同じどれかのフォルダへ。
+ROMの場所はPS4と同じです：`/data/cyberworld-endless/rom/`か、USBドライブの`roms/gba/`と`roms/nds/`、`gba/`と`nds/`、いちばん上。ファイル名は何でもかまいません。[[Battle_Network_5|エグゼ5 DS]]と[[Battle_Network_4|エグゼ4]]のROMは、エグゼ6と別のフォルダにあってもかまいません。
 
 [[Saves|セーブ]]、`settings.ini`、`keys.ini`、`log.txt`は`/data/cyberworld-endless/`にあります。アプリのフォルダの外なので、アップデートしても残ります。PS4版のセーブも同じ場所です。
 
@@ -50,3 +50,4 @@ ROMの場所はPS4と同じです：`/data/cyberworld-endless/rom/`か、USBド�
 
 - {{v|0.18.0}}：最初のPS5版。
 - {{v|0.18.1}}：0.18.0では起動を断られていたアプリが起動し、オンラインにもつながるように。
+- {{v|0.30.0}}：LCD 3xとDepth lightingでも速度が落ちない。

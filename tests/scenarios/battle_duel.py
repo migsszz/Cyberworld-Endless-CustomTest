@@ -170,15 +170,15 @@ MANY = {
         ('expect', 'duel=fought'),            # once a layer
         ('expect', 'duelnext=No-hit race'),
         ('until', 'emblemnotice=Quick draw', 90),
-        ('do', 'hold START 24; wait 15'),
+        ('do', 'press CAPSULE; wait 20'),
         ('expect', 'screen=navi-log'),
         ('expect', 'award=Quick draw'),
         ('restart', '--scene title'),
         ('repeat', 'press START; wait 40', 'title=menu'),
         ('repeat', 'press DOWN; wait 6', 'cursor=navi-log', 8),
         ('do', 'press A; wait 20'),
-        ('repeat', 'press R; wait 6', 'category=Side trips', 10),
-        ('repeat', 'press RIGHT; wait 6', 'award=Quick draw', 5),
+        ('repeat', 'press R; wait 6', 'category=Rivals', 10),
+        ('expect', 'award=Quick draw'),
         ('do', 'press A; wait 20'),
         ('expect', 'duellog=1-0 No-hit race'),
         ('expect', 'duelchat~We beat his time!'),
@@ -237,7 +237,8 @@ MANY = {
     'netbattle': dict(START='CYBERWORLD_STATE_POS=1 ' + start('onehit,god,hp=900', 2, 1, 8), STEPS=[
         ('expect', 'clearance=1'),
         *TAKE,
-        ('expect', 'rung=2'),                 # no race: ProtoMan himself
+        ('expect', 'rung=2'),                 # no race: ProtoMan himself,
+        ('expect', 'bustingby=boss'),         # judged by a boss's times
         *OK,
         ('do', 'wait 320'),                   # no Blink in the batch
         ('repeat', SHOOT, 'phase=results', 30),
@@ -251,7 +252,7 @@ MANY = {
         ('expect', 'emblemnotice=off'),
         ('repeat', 'press A; wait 30', 'chat=closed', 20),
         ('until', 'emblemnotice=Clearance', 90),
-        ('do', 'hold START 24; wait 15'),
+        ('do', 'press CAPSULE; wait 20'),
         ('expect', 'award=Clearance'),
         ('do', 'press A; wait 10'),
         ('expect', 'duelchat~We beat the real'),

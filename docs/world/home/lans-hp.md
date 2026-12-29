@@ -3,13 +3,13 @@ type: Feature
 title: "Lan's HP after an act, the warp zone"
 description: "Lan's HP at jack-in and after each act, with a boardwalk between the pads, the courier, archive and Online Gate below and a garden shared by the two practice rooms above."
 tags: [world, home]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T03:05:00Z }
 ---
 
 # Lan's HP after an act, the warp zone
 
 The first jack-in and each return after a Guardian lead to the same blue
-pad. The link to the Endless Net is straight up the boardwalk. The three turns between
+pad, and [the fall to it](jack-in.md) goes past the areas the run has won. The link to the Endless Net is straight up the boardwalk. The three turns between
 them lead to places to take care of a request, set a chip aside, meet
 other players or practise before leaving. The field name changes on the
 approach. The PET and the save still name the whole place Lan's HP.
@@ -22,7 +22,9 @@ greeting closes, BN6's green numbers climb to his new maximum and the
 checkpoint records full HP. He shares one recovery sound with any
 [partner who rested](../../game/virus-partner.md#returning-home).
 A trip back to an old layer, another save or CONTINUE grants MegaMan
-no extra heal.
+no extra heal. One of these returns he doesn't make alone:
+[the other MegaMan](../../game/both-of-them.md#two-at-the-gate) beams down
+on the blue pad behind him, and the greeting is theirs.
 R asks to jack out, as does walking back onto the blue pad. Lan can
 visit [Central Town](central-town.md) or go straight back through his
 PC. The short net ends at the Nest as before, with its second guardian
@@ -49,6 +51,8 @@ panels square to three. From the boardwalk, walk straight through the
 blue ring to visit the den. Mettaur now waits to one side of the ring.
 Talking to it still takes MegaMan in. The two entrances share the same
 ring, shown against green on the landing and grass in the clearing.
+On a weekly dive both stay lookouts, since [the den stays
+home](../../game/virus-partner.md#closed-on-a-weekly-dive).
 The bridge, stairs and turns stay put whichever opens first. A flower
 opens along the walk for each act won this cycle. The planters beside
 the archive show the size of the pack the profile has earned, refreshed
@@ -107,6 +111,18 @@ BN6 has unpacked one room before we build the other. The warps and
 people of both rooms stay installed. R in the washroom returns to
 the café. A checkpoint keeps
 the visit and moves a landing away from the pad or a new guest.
+
+The slots are given out beside the layer of the first way, which is
+made before MegaMan comes home. [Another way's layer](../../game/ways-on.md)
+or a [trip back's](going-back.md) is made as he leaves and can stand on
+one of them: ACDC HP on slot 1, the homepage on 3, Green HP on 5 and Sky
+HP on 6. The map is the layer's from then on, and home has no such room
+until it is set up again (`lanhp_portal`).
+Home knows its rooms by their map alone, so before this the layer opened
+as the Virus Den, with its song and residents, and nothing led out of it
+(issue #1439). The layer also takes back the homepage's own backdrop,
+which a room had changed, on a later visit's first way too
+(`xbackdrop_layer`).
 
 The two main pads and their trigger cells move three panels outward at
 each end, leaving open sky between the landing and the nearest court.

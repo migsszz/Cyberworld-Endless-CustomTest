@@ -149,6 +149,9 @@ enum { BN6_GREGAR_LIFT = 14, BN6_GREGAR_HOWL = 11 };
                                              battle's first frame, it spawns his torpedoes (0x37) until the battle's end, where its update
                                              sets its own CurState to BN6_STATE_DESTROYED (Falzar's t3_0x36_80CAB68); the swap ends it with
                                              him (battle_swap.c, issue #733; docs/rom/navis.md, A form's own objects) */
+#define BN6_T4_GHOST_CALLER   0x88        /* the fourth kind's type of EraseMan's ghosts' caller (0x080EACD4): bound to him the same way from the
+                                             battle's first frame, it sends three ghosts (the third kind's 0x65, bound to it) every 120 to 180
+                                             frames until the battle's end */
 #define BN6_T1_PHASE          0x0A        /* CurPhase, u8: a state's phase (the dying's 0, then 4) */
 #define BN6_T1_PHASE_INIT     0x0B        /* PhaseInitialized, u8: not 0 once its phase began */
 #define BN6_T1_TIMER          0x20        /* Timer, u16 */
@@ -233,5 +236,9 @@ enum { BN6_GREGAR_LIFT = 14, BN6_GREGAR_HOWL = 11 };
 #define BN6_SPOUTMAN_BACK     0x080F8B50u /* SpoutMan's (AI 6) panels in his foe's area, x then y, two by his side (bn6f byte_80F7828,
                                              read by sub_80F77E8): an enemy's (2,2) then (1,2), MegaMan's back middle row, which
                                              his attack 0xC (sub_80F7EA6) lights 35 frames and lands on (BN6's own, docs/rom/battle.md) */
+#define BN6_BLASTMAN_WIND_SIDE   0x080FE69Fu /* the side BlastMan's (AI 12) hot wind comes from, in r0 (bn6f sub_80FD376): 0 his own, always so at
+                                             V1; his later versions by RNG & 15 in the 16 of his side at 0x080FE6CC (BN6's own, docs/rom/battle.md) */
+#define BN6_BLASTMAN_WIND_FLAMES 0x080FEF53u /* its flames (bn6f sub_80FDC2A), one a row from the right (0) or the left (1), one a column from below
+                                             (2) or above (3): they cross every panel, and a metal cube (BN6_T3_METAL_CUBE) alone stops one */
 
 #endif

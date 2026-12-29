@@ -277,6 +277,17 @@ void lib_mate_world(int k, int *wx, int *wy) {
 	*wy = LB.mate[k].wy;
 }
 
+void lib_mate_track(int k) {
+	int wx, wy, x, y, cx, cy;
+	lib_mate_world(k, &wx, &wy);
+	if (!netmap_panel(wx, wy, &x, &y)) return;
+	netmap_world(x, y, &cx, &cy);
+	/* (grid x is world y, grid y world -x) */
+	if (!lib_stand(&LB.b, &x, &y, wy - cy, cx - wx, lib_mate_command(k) == LIB_DO_BOMB)) return;
+	LB.b.mate[k].x = (uint8_t)x;
+	LB.b.mate[k].y = (uint8_t)y;
+}
+
 int lib_mate_nearest(int x, int y) {
 	int best = -1, bd = 1 << 30;
 	for (int k = 0; k < LB.b.team.n; ++k) {
@@ -348,6 +359,8 @@ bool lib_team_switch_frame(int k) {
 
 void lib_team_resume(void) {
 	player_body(LB.in_play ? LB.mate[LB.in_play].sprite : -1);
+	for (int k = 0; k < LB.b.team.n; ++k)
+		if (k != LB.in_play && !LB.b.mate[k].out) lib_mate_track(k);
 	LB.mx = LB.b.mate[LB.in_play].x;
 	LB.my = LB.b.mate[LB.in_play].y;
 	LB.switch_t = 0;
@@ -374,7 +387,7 @@ bool lib_team_fight_end(void) {
 	/* (his HP as the battle left it: BN6's return to the map works
 	 * MegaMan's NaviStats afresh, his max among them) */
 	bool down = lib_battle_down();
-	int hp = lib_battle_hp() ? lib_battle_hp() : emu_read16(BN6_NAVI_HP);
+	int hp = lib_battle_hp(LB.mate[k].max);
 	uint16_t v[2] = { (uint16_t)saved_hp, (uint16_t)saved_max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
 	powers_crosses_hide(false);

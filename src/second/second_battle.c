@@ -4,29 +4,37 @@
  * large, as the DS games' chip pictures are, with its text from the
  * Library, and the chips picked under it; CROSSSELECT's Cross and the
  * Beast Out emblem get cards of their own (what BN6's tutorials told of
- * them), UNITE in the emblem's place and ColonelSoul's button theirs
- * (BN5's Souls, issue #82), and OK the picks in order. While MegaMan
+ * them), UNITE in the emblem's place (BN5's Souls, issue #82) and
+ * the button in the hand's last two places theirs, and OK the picks in order. While MegaMan
  * fights: the chips he holds in their order (the top screen names the next
  * alone), his Cross or Soul, Beast Out and Full Synchro, what he knows of a guardian, and each enemy
  * by name with its HP. Nothing BN6 keeps from the player: not the
  * folder's draw, not an enemy's next move. */
 #include "second_battle.h"
 
+#include "bn6_custom.h"
+#include "bn6_faces.h"
 #include "chip_entry.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "chip_power.h"
 #include "data.h"
+#include "guardians.h"
 #include "powers.h"
 #include "second_art.h"
 #include "second_card.h"
 #include "second_frame.h"
+#include "second_home.h"
 #include "second_state.h"
 #include "second_text.h"
 
 #define ROW_H     18                     /* a chip's line */
 #define FOE_H     16                     /* an enemy's line */
+#define CODE_W    140                    /* the least width a chip's line has its code in, */
+#define CODE_X    96                     /* ... past the longest name */
+#define TEXT_LINES 5                     /* the text beside BN6's window: the picks under it stand still from chip to chip */
 
 /* A card of words alone: its name twice as large, its lines under it */
 static void card_words(const char *name, const char *lines, int x, int y, int w) {
@@ -50,26 +58,22 @@ static void chip_row(uint16_t chip, char code, const char *power, SDL_Rect r, SD
 	fill_rect(r.x, r.y, 18, 18, PET_SLOT_EDGE);
 	second_chip_icon(chip, r.x + 1, r.y + 1);
 	text_draw(r.x + 24, r.y + 3, ci.name, c, TEXT_LEFT);
-	if (code) {
+	if (code && r.w >= CODE_W) {
 		char s[2] = { code, 0 };
-		text_draw(r.x + r.w - 64, r.y + 3, s, c, TEXT_LEFT);
+		text_draw(r.x + SDL_max(r.w - 64, CODE_X), r.y + 3, s, c, TEXT_LEFT);
 	}
 	text_draw(r.x + r.w, r.y + 3, power, c, TEXT_RIGHT);
 }
 
-static char code_of(uint16_t e) { return chip_entry_code(e) >= 26 ? '*' : (char)('A' + chip_entry_code(e)); }
-
-/* On OK: the chips picked, a line each in their order */
+/* The chips picked, a line each in their order */
 static void card_picks(int x, int y, int w) {
 	if (!S2.npicks) return;
 	text_draw(x, y, "Picked", PET_GOLD, TEXT_LEFT);
 	for (int k = 0; k < S2.npicks; ++k) {
 		uint16_t e = S2.hand[S2.picks[k]];
-		ChipInfo ci;
 		char power[16];
-		chip_info((int)chip_entry_id(e), &ci);
-		power_text(power, sizeof power, ci.power, 0);
-		chip_row((int)chip_entry_id(e), code_of(e), power, (SDL_Rect){ x, y + 16 + k * ROW_H, w, ROW_H }, PET_WHITE);
+		chip_power_words((int)chip_entry_id(e), power, sizeof power);
+		chip_row((int)chip_entry_id(e), second_code(e), power, (SDL_Rect){ x, y + 16 + k * ROW_H, w, ROW_H }, PET_WHITE);
 	}
 }
 
@@ -86,9 +90,9 @@ static void picks_row(int x, int y) {
 
 /* The Custom screen: its card, and the picks under it */
 static void custom(int x, int y, int w) {
-	char lines[200];
+	char name[16], lines[200];
 	switch (S2.card) {
-	case CARD_CHIP: second_chip_card(S2.hand[S2.cursor], x, y, w); break;
+	case CARD_CHIP: second_chip_card(S2.under, x, y, w); break;
 	case CARD_CROSS:
 		second_cross_lines(S2.cross_under, lines, sizeof lines);
 		card_words(powers_cross_name(S2.cross_under), lines, x, y, w);
@@ -97,15 +101,10 @@ static void custom(int x, int y, int w) {
 		second_beast_lines(S2.beast_turns, lines, sizeof lines);
 		card_words("Beast Out", lines, x, y, w);
 		break;
-	case CARD_UNITE: {
-		char name[16];
-		second_unite_lines(&S2, name, sizeof name, lines, sizeof lines);
-		card_words(name, lines, x, y, w);
-		break;
-	}
+	case CARD_UNITE:
 	case CARD_BUTTON:
-		second_button_lines(&S2, lines, sizeof lines);
-		card_words("Chip button", lines, x, y, w);
+		(S2.card == CARD_UNITE ? second_unite_lines : second_button_lines)(&S2, name, sizeof name, lines, sizeof lines);
+		card_words(name, lines, x, y, w);
 		break;
 	case CARD_PICKS: card_picks(x, y, w); return;
 	}
@@ -140,9 +139,9 @@ static int megaman(int x, int y) {
 }
 
 /* What MegaMan knows of the guardian, from `y` down to `bottom`: his
- * boxes, those whole ones that fit */
-static void tip(int x, int y, int w, int bottom) {
-	if (!S2.tip || y + 2 * SECOND_LINE_H > bottom) return;
+ * boxes, those whole ones that fit; the y under them */
+static int tip(int x, int y, int w, int bottom) {
+	if (!S2.tip || y + 2 * SECOND_LINE_H > bottom) return y;
 	text_draw(x, y, "MegaMan knows", PET_GOLD, TEXT_LEFT);
 	y += SECOND_LINE_H + 2;
 	char box[SECOND_WRAP * 3], lines[6][SECOND_WRAP];
@@ -155,41 +154,169 @@ static void tip(int x, int y, int w, int bottom) {
 		if (y + n * SECOND_LINE_H > bottom) break;
 		for (int i = 0; i < n; ++i, y += SECOND_LINE_H) text_draw(x, y, lines[i], PET_WHITE, TEXT_LEFT);
 	}
+	return y;
 }
 
-/* The enemies, two to a line, each in a slot: its name and HP (a Navi's
- * element before his name, as the guardian's card told it): the y they
- * start at */
-static int foes(SDL_Rect b) {
-	if (!S2.nfoes) return b.y + b.h;
-	int rows = (S2.nfoes + 1) / 2, col = (b.w - 8) / 2, y0 = b.y + b.h - 4 - rows * (FOE_H + 2);
-	for (int i = 0; i < S2.nfoes; ++i) {
-		int x = b.x + 4 + (i % 2) * col, y = y0 + (i / 2) * (FOE_H + 2);
-		second_slot(x, y, col - 2, FOE_H);
-		char name[24], hp[16];
-		enemy_name(S2.foe[i].name, name, sizeof name);
-		snprintf(hp, sizeof hp, "%d", S2.foe[i].hp);
-		text_draw(x + col - 6, y + 2, hp, S2.foe[i].hp * 4 <= S2.foe[i].max_hp ? PET_GOLD : PET_WHITE, TEXT_RIGHT);
-		/* (BN6's elements 1-4, Heat to Wood: its icons' 0-3) */
-		int el = S2.foe[i].element;
-		if (S2.foe[i].name > 0xFF && el >= 1 && el <= 4) {
-			second_element_icon(el - 1, x + 2, y);
-			x += 18;
-		}
-		text_draw(x + 4, y + 2, name, PET_WHITE, TEXT_LEFT);
+/* one enemy's slot, `w` wide and `h` tall from (x, y): its name and HP (a
+ * Navi's element before his name, as the guardian's card told it), and
+ * under them how much of it is left */
+static void foe(int i, int x, int y, int w, int h) {
+	int most = S2.foe[i].max_hp, left = S2.foe[i].hp, el = S2.foe[i].element, bar = h > FOE_H + 2 ? 3 : 1;
+	bool low = left * 4 <= most, tall = h >= 2 * TEXT_H + 6;
+	second_slot(x, y, w, h);
+	if (most > 0) fill_rect(x + 1, y + h - 1 - bar, (w - 2) * SDL_min(left, most) / most, bar, low ? PET_GOLD : PET_LINE);
+	char name[ROM_NAME], hp[16];
+	enemy_name(S2.foe[i].name, name, sizeof name);
+	snprintf(hp, sizeof hp, "%d", left);
+	text_draw_scaled(x + w - 4, y + (tall ? 2 : (h - bar - FOE_H + 1) / 2 + 2), hp, low ? PET_GOLD : PET_WHITE, TEXT_RIGHT, tall ? 2 : 1);
+	y += (h - bar - FOE_H + 1) / 2;
+	/* (BN6's elements 1-4, Heat to Wood: its icons' 0-3) */
+	if (S2.foe[i].name > 0xFF && el >= 1 && el <= 4) {
+		second_element_icon(el - 1, x + 2, y);
+		x += 18;
 	}
+	text_draw(x + 4, y + 2, name, PET_WHITE, TEXT_LEFT);
+}
+
+int second_battle_foes(SDL_Rect b, int across) {
+	int rows = (S2.nfoes + across - 1) / across, col = b.w / across, y0 = b.y + b.h - rows * (FOE_H + 2);
+	for (int i = 0; i < S2.nfoes; ++i) foe(i, b.x + (i % across) * col, y0 + (i / across) * (FOE_H + 2), col - (across > 1 ? 2 : 0), FOE_H);
 	return y0;
+}
+
+/* What BN6's cursor is on, in words: `name` empty for a chip, whose window has it */
+static void under_cursor(char *name, size_t nn, char *lines, size_t n) {
+	*name = *lines = 0;
+	switch (S2.card) {
+	case CARD_CHIP: chip_desc((int)chip_entry_id(S2.under), lines, n); break;
+	case CARD_CROSS:
+		snprintf(name, nn, "%s", powers_cross_name(S2.cross_under));
+		second_cross_lines(S2.cross_under, lines, n);
+		break;
+	case CARD_BEAST:
+		snprintf(name, nn, "Beast Out");
+		second_beast_lines(S2.beast_turns, lines, n);
+		break;
+	case CARD_UNITE: second_unite_lines(&S2, name, nn, lines, n); break;
+	case CARD_BUTTON: second_button_lines(&S2, name, nn, lines, n); break;
+	case CARD_PICKS: break;
+	}
+}
+
+void second_battle_side(SDL_Rect b) {
+	char name[ROM_NAME], lines[200];
+	int y = b.y, bottom = b.y + b.h, rows = 16 + BN6_CUSTOM_PICKS_MOST * ROW_H;
+	under_cursor(name, sizeof name, lines, sizeof lines);
+	if (*name) text_draw(b.x, y, name, PET_GOLD, TEXT_LEFT);
+	second_wrapped(lines, b.x, y + (*name ? SECOND_LINE_H + 1 : 0), b.w, TEXT_LINES - (*name != 0), PET_WHITE);
+	y += TEXT_LINES * SECOND_LINE_H + 6;
+	if (y + rows <= bottom) {
+		card_picks(b.x, y, b.w);
+		y += rows + 6;
+	} else {
+		picks_row(b.x, y);
+		y += ROW_H + 6;
+	}
+	if (y + 2 * SECOND_LINE_H <= bottom) y = megaman(b.x, y);
+	tip(b.x, y + 4, b.w, bottom);
+}
+
+/* whose face stands for what the cursor is on: the Cross's Navi, MegaMan
+ * as the Cybeast; else his own (a Soul's Navi has none past his layer:
+ * the older nets' guardians share a face's place) */
+static int face_under(void) {
+	int face = FACE_NONE;
+	if (S2.custom && S2.card == CARD_CROSS) face = guardian_face(S2.cross_under);
+	else if (S2.custom ? S2.card == CARD_BEAST : S2.form == BN6_FORM_BEAST || (S2.form > BN6_FORM_CROSS_BEAST && S2.form <= BN6_FORM_BEAST_OVER)) face = FACE_BEAST;
+	return face == FACE_NONE ? FACE_MEGAMAN : face;
+}
+
+/* The large card: the chip under the Custom screen's cursor, the first of
+ * the picks on OK, the next in hand as he fights; else a Cross, the emblem,
+ * the button; else MegaMan and his buster. The y under its words. */
+static int large_card(int x, int y, int w) {
+	char power[16], name[ROM_NAME] = "", lines[200] = "";
+	bool ok = S2.card == CARD_PICKS && S2.npicks;
+	if (S2.custom && (S2.card == CARD_CHIP || ok)) {
+		uint16_t e = ok ? S2.hand[S2.picks[0]] : S2.under;
+		char code[2] = { second_code(e), 0 };
+		chip_power_words((int)chip_entry_id(e), power, sizeof power);
+		return second_chip_card_large((int)chip_entry_id(e), code, power, x, y, w);
+	}
+	if (!S2.custom && S2.queue_at < S2.nqueue) {
+		power_text(power, sizeof power, S2.queue_power[S2.queue_at], S2.queue_bonus[S2.queue_at]);
+		return second_chip_card_large((int)chip_entry_id(S2.queue[S2.queue_at]), "", power, x, y, w);
+	}
+	if (S2.custom) under_cursor(name, sizeof name, lines, sizeof lines);
+	return second_face_card_large(face_under(), *name ? name : "MegaMan", *name ? lines : S2.fight ? second_no_chip(S2.nqueue) : "", x, y, w);
+}
+
+/* His buster's levels at the foot of the column, side by side, or one
+ * under another where it is too narrow for that; none where the words
+ * above, to `top`, leave them no room */
+static void buster(int x, int w, int top, int bottom) {
+	SecondRow r[3];
+	int n = second_buster(r, 3, &S2), across = w >= 190 ? 3 : 1, rows = (n + across - 1) / across, col = (w + 2) / across;
+	if (top + rows * SECOND_ROW_H > bottom) return;
+	for (int i = 0; i < n; ++i)
+		second_row(x + i % across * col, bottom + 2 - (rows - i / across) * SECOND_ROW_H, col - 2, r[i].name, r[i].value);
+}
+
+/* The enemies one to a line in `b`, as tall as their number lets them be;
+ * under them a guardian's face, where he has one, with his title */
+static void foes_column(SDL_Rect b) {
+	int step = S2.nfoes ? SDL_min(FOE_H + 18, b.h / S2.nfoes) : 0, y = b.y + S2.nfoes * step + 4, room = b.y + b.h - y;
+	for (int i = 0; i < S2.nfoes; ++i) foe(i, b.x, b.y + i * step, b.w, step - 2);
+	int face = S2.guardian && S2.nfoes ? guardian_face(S2.guardian) : FACE_NONE, z = room >= SECOND_FACE_H ? 2 : 1;
+	if (face == FACE_NONE || room < 54) return;
+	second_slot(b.x, y, 40 * z + 6, 48 * z + 6);
+	second_mugshot_at(face, b.x + 20 * z + 3, y + 24 * z + 3, z);
+	second_wrapped(guardian(S2.guardian)->epithet, b.x + 40 * z + 14, y + 2, b.w - 40 * z - 14, 4, PET_CYAN_HI);
+}
+
+/* The picks' places not taken yet */
+static void open_places(int x, int y) {
+	text_draw(x, y, "Picked", PET_GOLD, TEXT_LEFT);
+	for (int k = S2.npicks; k < BN6_CUSTOM_PICKS_MOST; ++k) {
+		fill_rect(x, y + 16 + k * ROW_H, 18, 17, PET_SLOT_EDGE);
+		fill_rect(x + 1, y + 17 + k * ROW_H, 16, 15, PET_SLOT);
+	}
+}
+
+/* A display with the room (second_large): the card's picture, the enemies
+ * under it; beside it the card's words, the picks or his hand under them,
+ * then MegaMan's state, what he knows of a guardian or the request held,
+ * as far down as they fit, and at the foot his buster where they leave it
+ * the room */
+static void large(SDL_Rect b) {
+	int x = b.x + 6, y = b.y + 6, tx = x + SECOND_LARGE_W + 10, w = b.w - 12, tw = x + w - tx, bottom = b.y + b.h - 4;
+	int under = y + SECOND_LARGE_H + 6, at = large_card(x, y, w) + 4;
+	foes_column((SDL_Rect){ x, under, SECOND_LARGE_W, bottom - under });
+	if (S2.custom) {
+		if (!S2.sent) open_places(tx, at);
+		card_picks(tx, at, tw);
+		at += 16 + BN6_CUSTOM_PICKS_MOST * ROW_H;
+	} else at = hand(tx, at, tw);
+	at += 6;
+	if (at + 2 * SECOND_LINE_H <= bottom) at = megaman(tx, at);
+	at = S2.tip ? tip(tx, at, tw, bottom) : second_request(tx, at, tw, bottom);
+	buster(tx, tw, at, bottom);
 }
 
 void second_battle_draw(SDL_Rect b) {
 	fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
-	int x = b.x + 6, w = b.w - 12, top = foes(b);
+	if (second_large(b)) {
+		large(b);
+		return;
+	}
+	int x = b.x + 6, w = b.w - 12, top = second_battle_foes((SDL_Rect){ b.x + 4, b.y, b.w - 8, b.h - 4 }, 2);
 	if (S2.custom) {
 		custom(x, b.y + 6, w);
 		return;
 	}
 	int half = w / 2;
 	int y = hand(x, b.y + 6, half - 8);
+	if (S2.fight && !S2.nqueue) text_draw(x, y, second_no_chip(0), PET_WHITE, TEXT_LEFT);
 	int y2 = megaman(x + half + 4, b.y + 6);
 	tip(x, (y > y2 ? y : y2) + 4, w, top - 4);
 }

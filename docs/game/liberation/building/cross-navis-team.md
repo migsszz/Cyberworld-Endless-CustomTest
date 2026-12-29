@@ -3,7 +3,7 @@ type: Feature
 title: "The Cross Navis and the team picked, as built"
 description: "BN6's Cross Navis on a dark board with Team ProtoMan's commands traced in BN5's ROM, each fought as MegaMan in that Cross, the team picked on arrival (`liberation_team.c`, `liberation_pick.c`), and the real ProtoMan with his own WideSwrd where ProtoSoul is held; the owner's decisions 9 and 10."
 tags: [game, liberation, bn5]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-16T23:18:54Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T23:55:11Z }
 ---
 
 # The Cross Navis and the team picked, as built (25 October 2026)
@@ -61,8 +61,10 @@ shows every item, so its search has nothing to find), and BombLiberation
 from the flier's own panel. ChargeMan flies: while he is in play the
 board's fence lets him onto its dark, item and trap panels (our walls,
 not BN6's walk: he walks as BN6 walks its player), and A over a plain
-dark panel opens his window; BN5's lets GyroMan onto BonusPanels too,
-ours not (a BonusPanel here is taken from beside it).
+dark panel opens his window, one with no unit on it (in BN5 a unit's
+panel is of another kind than the one its bomb takes); BN5's lets GyroMan
+onto BonusPanels too, ours not (a BonusPanel here is taken from beside
+it).
 
 **His battle** is MegaMan in that Navi's Cross from the first turn, with
 the Navi's HP: at the first Custom screen's OK the Cross is committed as

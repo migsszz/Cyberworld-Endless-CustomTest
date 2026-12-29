@@ -1,23 +1,23 @@
 ---
 title: オプション
-summary: OptionsはCyberworld Endlessのすべての設定を、Display、Audio、Gameの3ページにまとめた画面。タイトルのメニューからも、ラン中のPETのメニューからも開けます。このページは、各行と選択肢、くわしい説明のあるページの一覧です。
+summary: OptionsはCyberworld Endlessのすべての設定を、Display、Audio、Access、Gameの4ページにまとめた画面。タイトルのメニューからも、ラン中のPETのメニューからも開けます。このページは、各行と選択肢、くわしい説明のあるページの一覧です。
 categories: Setup, Options
-sources: docs/releases/v0.27.0.md, docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/code/core.md, docs/engine/settings-screens.md, src/core/options.c, src/core/options_text.c, src/core/display.c
+sources: docs/releases/v0.27.0.md, docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/code/core.md, docs/engine/settings-screens.md, docs/game/accessibility.md, docs/game/shortcuts.md, src/core/options.c, src/core/options_text.c, src/core/display.c
 redirects: Settings
 image: shots/options.png
 caption: タイトルの上に開いたOptions
 infobox:
   開き方: タイトルのメニューのOPTIONS（Selectでも）、[[PET]]のメニューのOptions、タッチ操作のメニューのOPTIONS
-  ページ: Display、Audio、Game
+  ページ: Display、Audio、Access、Game
   表示する項目: 機種とプレイ状況によって変わる
   保存先: データフォルダの`settings.ini`
   登場: {{v|0.14.1}}
 ---
-**オプション**（画面の表記は**Options**）は、ゲームの設定をまとめた画面です。どこにいてもボタンひとつで開けます。**Display**（画面）、**Audio**（サウンド）、**Game**（ゲーム）の3ページに、機種とプレイ状況に応じた項目が並びます。なお、ゲーム内の文章は北米版の英語のままなので、行や選択肢の名前も英語です。
+**オプション**（画面の表記は**Options**）は、ゲームの設定をまとめた画面です。どこにいてもボタンひとつで開けます。**Display**（画面）、**Audio**（サウンド）、**Access**（アクセシビリティ）、**Game**（ゲーム）の4ページに、機種とプレイ状況に応じた項目が並びます。なお、行や選択肢の名前は英語です。
 
 ## 開き方
 
-タイトルのメニューには、NEW GAMEとCONTINUEの下に**OPTIONS**の行があります。タイトルでSelectを押しても開きます。[[Run|ラン]]の中では、PETのメニュー（マップでStart）に**Options**があります。エグゼ6ではCommがある位置で、ランでは使われていなかった場所です。開いているあいだゲームは止まって待ち、BでPETの元の位置に戻ります。スマートフォンやタブレットでは、タッチ操作のメニューにも**OPTIONS**があります。
+タイトルのメニューには、NEW GAMEとCONTINUEの下に**OPTIONS**の行があります。タイトルでSelectを押しても開きます。[[Run|ラン]]の中では、PETのメニュー（マップでStart）に**Options**があります。エグゼ6ではCommがある位置で、ランでは使われていなかった場所です。開いているあいだゲームは止まって待ち、BでPETの元の位置に戻ります。[[Shortcuts|ショートカット]]に割り当てれば、ランのどこからでも、バトル中でも開けます。スマートフォンやタブレットでは、タッチ操作のメニューにも**OPTIONS**があります。
 
 ## 使い方
 
@@ -25,7 +25,7 @@ infobox:
 
 ページはリストの上に並ぶタブで、開いているページのタブが緑に光ります。**L**と**R**でとなりのページへ（ライブラリのページ送りと同じです）。タブをタップしても開きます。左右で行の値が変わり、その場で保存されます。Aでも値が変わるか、その行の画面が開きます。Bで閉じ、次に開くと前に閉じたページと行から始まります。リストの下の枠には、カーソルの下の行がいまの設定で何をするかが出ます。
 
-**START**（またはSTART:DEFAULTをタップ）は、Yesと答えたあと、そのページの行を最初の状態に戻します。Fullscreen、Controls、Touch controls、Statistics、Updates、Discordは設定したままです。Gameページで戻るのはFast forward、Run、A's reach、Real-Op HUDです。
+**START**（またはSTART:DEFAULTをタップ）は、Yesと答えたあと、そのページの行を最初の状態に戻します。Fullscreen、Controls、Shortcuts、Touch controls、Statistics、Updates、Discordは設定したままです。Gameページで戻るのはFast forward、Run、A's reach、Real-Op HUDです。
 
 Displayページでは、説明の横でエグゼ6のバトルが流れます。そのバトルにはDisplayの設定がすべてそのままかかっていて、行を変えるとすぐに変わります（[[Display#The_scene_beside_the_lines|行の横のバトル]]）。
 
@@ -41,12 +41,16 @@ Displayページでは、説明の横でエグゼ6のバトルが流れます。
 | **Colour correction** | Off、GBA、VBA、DS、PSP | Off | すべて |
 | **Frame blending** | Off、Simple、Smart、LCD、LCD fast | Off | すべて |
 | **LCD 3x** | On、Off | Off | New 3DS以外のすべて |
+| **2nd screen filter** | On、Off | Off | [[Second_screen|2画面目]]があるとき |
 | **Depth lighting** | On、Off | Off | New 3DS、[[PS_Vita]]、[[PSP]]以外のすべて |
 | **3D depth** | On、Off | On | New 3DS。Depth lightingの位置に出る |
+| **Battle tilt** | On、Off | Off | New 3DSとPSP以外のすべて |
+| **Chip select** | Main screen、2nd screen | Main screen | 2画面目があるとき |
+| **Jack-in** | Endless、BN6、BN5 DS、BN4 | Endless | すべて |
 
 ## Audio
 
-聞こえるものと、コントローラーが手に伝えるものです。最初の4行は[[Sound|サウンド]]、最後の2行は[[Controls#Rumble_and_triggers|振動とトリガー]]で説明しています。
+聞こえるものと、コントローラーが手に伝えるものです。最初の5行は[[Sound|サウンド]]、最後の2行は[[Controls#Rumble_and_triggers|振動とトリガー]]で説明しています。
 
 | 行 | 選択肢 | 最初の状態 | 表示される機種 |
 | --- | --- | --- | --- |
@@ -54,8 +58,27 @@ Displayページでは、説明の横でエグゼ6のバトルが流れます。
 | **Effects** | 10から1まで、Off | 10 | すべて |
 | **Output** | Speakers、Headphones、Mono | Speakers | すべて |
 | **Sound** | GBA、Soft、mGBA | GBA | すべて |
+| **BN5 music** | DS、GBA | DS | 3本のROMの横に[[Sound#BN5's_music_from_the_GBA|GBA版のエグゼ5]]があるとき |
 | **Vibration** | Strong、Medium、Weak、Off | Medium | コントローラーが振動できるところ |
 | **Trigger effects** | On、Off | On | DualSenseを使っているあいだ |
+
+## Access
+
+自分のランの難しさと速さ、そして目にやさしい映像の設定です。それぞれの行は[[Accessibility|アクセシビリティ]]で説明しています。最初の7行はオンラインではお休みで、灰色で表示されます。
+
+| 行 | 選択肢 | 最初の状態 |
+| --- | --- | --- |
+| **Damage taken** | 100%、75%、50%、25%、None | 100% |
+| **Damage dealt** | 100%、150%、200%、300% | 100% |
+| **HP after battle** | As it is、Full | As it is |
+| **After a defeat** | Run ends、Last save | Run ends |
+| **Healing prices** | Rising、Flat | Rising |
+| **Random battles** | All、Half、None | All |
+| **Battle speed** | 100%から60%まで、10%ずつ | 100% |
+| **Colour filter** | Off、Protan、Deutan、Tritan | Off |
+| **Filter strength** | 100%、75%、50%、25% | 100%。フィルターを使っているときだけ表示 |
+| **Flashes** | Full、Soft | Full |
+| **Shaking** | Full、Off | Full |
 
 ## Game
 
@@ -65,6 +88,7 @@ Displayページでは、説明の横でエグゼ6のバトルが流れます。
 | --- | --- | --- | --- | --- |
 | **Update to**とバージョン | Aでアップデートの枠が開く | | タイトルで、新しいバージョンが見つかったあと | [[Updates]] |
 | **Controls** | Aで操作設定の画面が開く | | New 3DS以外のすべて | [[Controls]] |
+| **Shortcuts** | AでShortcutsの画面が開く | | すべて | [[Shortcuts]] |
 | **Touch controls** | Auto、Off | Auto | タッチ画面があるところ | [[Controls#Touch_controls|タッチ操作]] |
 | **Fast forward** | 2x、3x、4x、Off | 3x | すべて | [[Fast_forward]] |
 | **Run** | Hold B、Always | Hold B | すべて | [[Controls#Running|走る]] |
@@ -107,11 +131,17 @@ Displayページでは、説明の横でエグゼ6のバトルが流れます。
 - {{v|0.25.0}}：Run。ボタンを押さずにフィールドを走れるように。
 - {{v|0.26.0}}：Aの届く距離をBN6とWideから選べるように。
 - {{v|0.27.0}}：Real-Op HUDと、タイトルから開くGameページにSavesとROMsを追加。
+- {{v|0.30.0}}：BN5 music。GBA版のエグゼ5があるときだけ。
+- {{v|0.30.2}}：Battle tiltとJack-in。
+- {{v|0.30.3}}：Chip select。2画面目があるときだけ。
+- {{v|0.30.4}}：2nd screen filter。2画面目があるときだけ。
+- {{v|0.31.0}}：Accessのページと、Shortcuts。
 
 ## ギャラリー
 
 ![Displayページ](shots/options-display.png)
 ![Audioページ](shots/options-audio.png)
+![Accessページ](shots/ui-access.png)
 ![タイトルから開いたGameページのSavesとROMs](shots/options-saves-roms.png)
 ![RunをAlwaysにしたところ](shots/options-run.png)
 ![PETのメニューのOptions](shots/pet-options.png)

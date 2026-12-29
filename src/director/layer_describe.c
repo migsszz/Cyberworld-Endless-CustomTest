@@ -16,10 +16,13 @@
 #include "layer_objs.h"
 #include "mapslot.h"
 #include "meta.h"
+#include "navicust.h"
 #include "net_shapes.h"
 #include "netmap.h"
 #include "rivals.h"
+#include "screen_maps.h"
 #include "scripts.h"
+#include "xbackdrop.h"
 
 /* whether panel (px, py) is one of the `len` panels that lead from (x, y) along `dir` */
 static bool on_run(int px, int py, int x, int y, int dir, int len) {
@@ -43,6 +46,19 @@ static void hp_cap_describe(FILE *f) {
 		return;
 	}
 	fprintf(f, "richdata none\n");
+}
+
+/* The NaviCust program a Mystery Data of the layer holds (layer_programs.c):
+ * its number and colour, and whether it is taken; none where none does */
+static void program_describe(FILE *f) {
+	for (int k = 0; k < D.objs.nmd && k < 16; ++k)
+		if (D.objs.md_find[k] >> 16 == MD_KIND_PROGRAM) {
+			uint32_t at = mapslot_md_content(k);
+			fprintf(f, "dataprogram %u %s %s\n", ((D.objs.md_find[k] & 0xFFFFu) - BN6_PROGRAM_ITEMS) / 4, at ? navicust_color_name(emu_read8(at + 3)) : "?",
+				flag_get(MAPSLOT_MD_FLAG + k) ? "taken" : "there");
+			return;
+		}
+	fprintf(f, "dataprogram none\n");
 }
 
 static const char *standing_on(void) {
@@ -80,5 +96,11 @@ void layer_describe(FILE *f) {
 	if (D.objs.gate_navi)
 		fprintf(f, "gate %s %s\n", guardian(D.objs.gate_navi)->name, rival(D.objs.gate_navi)->megaman_won >= GATE_CODE ? "earned" : "sealed");
 	fprintf(f, "on %s\n", standing_on());
+	/* (the floor's picture against its tile map, screen_maps.h) */
+	if (on_map()) fprintf(f, "staletiles %d\n", screen_maps_stale());
+	/* (the backdrop its area's own map has, or another's: the matching
+	 * map's a seed may bring, or a room of home's left behind, issue #1439) */
+	fprintf(f, "backdrop %s\n", xbackdrop_map_record(D.group, D.number) == xbackdrop_area_record(D.layer_tiles) ? "own" : "other");
 	hp_cap_describe(f);
+	program_describe(f);
 }

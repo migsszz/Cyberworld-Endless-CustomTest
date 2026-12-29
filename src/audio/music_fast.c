@@ -6,7 +6,6 @@
 #include "bn6.h"
 #include "emu.h"
 #include "emu_sound.h"
-#include "fast_forward.h"
 #include "mp2k.h"
 #include "mp2k_carry.h"
 #include "music_game.h"
@@ -26,9 +25,9 @@ static volatile int ending;                /* (samples still to hear of ENDING) 
 static uint8_t seen[MP2K_PLAYER_BYTES];    /* the game's music player at the last look */
 
 /* (the core's sound heard, a frame of the game's: the engine's added) */
-static void mix(int16_t *frames, int n) {
+static void mix(int16_t *frames, int n, int gba) {
 	if (state == OFF) return;
-	audio_engine_add(frames, n);
+	audio_engine_add(frames, n, gba);
 	if (state == ENDING && (ending -= n) <= 0) {
 		audio_engine_in_ring(false);
 		emu_sound_mixer(NULL);
@@ -100,16 +99,16 @@ static void give(void) {
 	state = ENDING;
 }
 
-void music_fast_update(bool fast) {
-	bool wanted = fast_music();
-	if (state == OFF && !(fast && wanted)) return;
+void music_fast_update(bool apart_now) {
+	if (state == OFF && !apart_now) return;
 	/* (the frame before ended, its sound heard: the core's thread idle) */
 	emu_sync();
-	if (!can()) {
+	/* (one of Double Team DS's keeps its own pace: music_ds_frame) */
+	if (!can() || music_ds_song()) {
 		music_fast_drop();
 		return;
 	}
-	if (fast && wanted) {
+	if (apart_now) {
 		if (state == ON) follow();
 		else take();
 	} else if (state == ON) give();

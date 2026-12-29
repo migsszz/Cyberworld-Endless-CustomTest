@@ -211,8 +211,8 @@
                                        * 0x0093F400) sets 15; BN6_SOUND_INFO +0x07 */
 #define BN4_DRUM_KIT      0x08153CD4u /* the music's one drum kit: keys 37-73 played, 0-35 a run of other pointers (xsong.c copies the
                                        * keys a song plays, as in the other cartridge) */
-#define BN4_MAP_MUSIC     0x0802AFD0u /* four lists by the game state's +7, 8 bytes an entry (the group, a pointer to a song per map), 0xFF
-                                       * ending them, as BN5's (0x080361C8); read at 0x0802BCCC */
+#define BN4_MAP_MUSIC     0x0802AFD0u /* a list a chapter by the game state's +7 (up to 0x7A, 0 for none), 8 bytes an entry (the group, a
+                                       * pointer to a song per map), 0xFF ending it, as BN5's (0x080361C8); read at 0x0802BCCC */
 #define BN4_MODE_SONGS    0x08007510u /* the songs of battle modes 0x46 on (BN4_RECORD_MODE - 0x46): 14 14 15 15 17 17 17 */
 #define BN4_SONG_TITLE    0x00        /* the title's */
 #define BN4_SONG_NET      0x12        /* the net areas' theme (BN4_MAP_MUSIC: ACDC, Town, Park Area and the countries') */
@@ -389,7 +389,6 @@
 #define BN4_GROUP_PARK    0x92        /* ... Park Area 1-3, */
 #define BN4_GROUP_COUNTRIES 0x93      /* ... the four countries' areas, a look each, */
 #define BN4_GROUP_UNDERNET 0x94       /* maps 0-5 Undernet, 6-7 Black Earth */
-#define BN4_MUGSHOT_FACE  0x61        /* sprite list 8's (XRomLayout.sprite_lists 0x0802793C) Duo: BN4's face on the ROMs screen's cartridge */
 #define BN4_MAP_ENTERS    0x08026634u /* net groups' EnterMapGroup routines, LoadBGAnim the fifth call */
 #define BN4_MAP_ANIMS     0x08026688u /* ... their LoadGFXAnims routines, called before EnterMapGroup */
 #include "bn4_navis.h"   /* BN4's Navis: their types, routines and the engine's they share (docs/rom/bn4.md) */

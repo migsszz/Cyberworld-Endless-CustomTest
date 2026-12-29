@@ -6,29 +6,26 @@
 #include "launcher_roms.h"
 
 #include <dirent.h>
-#include <errno.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-#ifdef CW_DESKTOP
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
+#include "bn5_gba.h"
+#include "compat.h"
 #include "desktop.h"
 #include "game.h"
 #include "launcher_text.h"
+#include "options.h"
 #include "platform.h"
 #include "rom.h"
 #include "bn5_ds.h"
 #include "rom_file.h"
 #include "startup.h"
 
-#define HEAD 0xB0         /* a GBA ROM's header, its game code at 0xAC */
-#define BN6_CODE "BR5E"   /* (rom.c's layout's) */
+#define HEAD 0xB0   /* a ROM's header as far as rom_code reads it */
 
 _Static_assert(SLOTS == 1 + XROM_COUNT && SLOT_BN5 == 1 + XROM_BN5_DS_US && SLOT_BN4 == 1 + XROM_BN4_RED_SUN_US,
 	"a cartridge an extra ROM, in XRomId's order");
@@ -41,57 +38,85 @@ static const char *base_name(const char *path) {
 	return a ? a + 1 : path;
 }
 
-static const uint8_t *bytes(int slot) { return slot == SLOT_BN6 ? R.data : XR[slot - 1].data; }
+size_t roms_file_size(int slot) { return slot == SLOT_BN5 ? BN5_DS_SIZE : ROM_SIZE; }
 
-#ifdef CW_DESKTOP
+#if defined(CW_DESKTOP) || CW_SHARE
 /* Write the bytes we checked, even if a removable drive has gone away.
  * Two players' dumps are often both called game.gba. Never replace a
- * file (even a bad copy), or reuse a name without checking what is in it. */
-static bool write_copy(int slot, const char *dir, const uint8_t *data, size_t size) {
-	const char *name = slot == SLOT_BN6 ? "bn6g.gba" : XR[slot - 1].layout->file;
-	char to[1200];
-	for (int i = 0; i < 100; ++i) {
+ * file (even a bad copy), or reuse a name without checking what is in it.
+ * It takes its name once it is whole, so a look at the folder meanwhile
+ * finds no half of one. */
+static bool write_copy(const char *name, const char *dir, const uint8_t *data, size_t size) {
+	char to[1200], part[1210];
+	struct stat st;
+	int i = 0;
+	for (; i < 100; ++i) {
 		if (i) snprintf(to, sizeof to, "%s/%d-%s", dir, i, name);
 		else snprintf(to, sizeof to, "%s/%s", dir, name);
-		int flags = O_CREAT | O_EXCL | O_WRONLY;
-#ifdef _WIN32
-		flags |= O_BINARY;
-#endif
-		int fd = open(to, flags, 0600);
-		if (fd < 0) {
-			if (errno == EEXIST) continue;
-			return false;
-		}
-		FILE *out = fdopen(fd, "wb");
-		if (!out) { close(fd); remove(to); return false; }
-		bool ok = fwrite(data, 1, size, out) == size;
-		ok = fclose(out) == 0 && ok;
-		if (!ok) remove(to);
-		return ok;
+		if (stat(to, &st)) break;
 	}
-	return false;
+	if (i == 100) return false;
+	snprintf(part, sizeof part, "%s.part", to);
+	FILE *out = fopen(part, "wb");
+	if (!out) return false;
+	bool ok = fwrite(data, 1, size, out) == size && cw_fsync_file(out);
+	ok = fclose(out) == 0 && ok;
+	ok = ok && cw_rename(part, to);
+	if (!ok) remove(part);
+	return ok;
 }
 #endif
 
 /* A second valid edition fills the same slot. Compare with the identity
- * on disk, never with the rebased contents of Blue Moon's buffer. */
-static bool verified_extra(const uint8_t *data, size_t size, int slot) {
-	const char *code = (const char *)data + (size == BN5_DS_SIZE ? BN5_DS_CODE : 0xAC);
-	if (xrom_of_code(code) != slot - 1) return false;
+ * on disk, never with a buffer laid out anew (rebased). */
+static bool verified(const uint8_t *data, size_t size, int slot) {
+	const char *code = rom_code(data), *sha1 = NULL;
+	if (slot != SLOT_BN6) sha1 = xrom_of_code(code) == slot - 1 ? xrom_edition(code)->sha1 : NULL;
+	else if (rom_edition(code)) sha1 = rom_edition(code)->sha1;
 	char hex[41];
+	if (!sha1) return false;
 	sha1_hex(data, size, hex);
-	return !strcmp(hex, xrom_edition(code)->sha1);
+	return !strcmp(hex, sha1);
 }
 
+#if defined(CW_DESKTOP) || CW_SHARE
+/* `file`, a verified cartridge's */
+static bool write_edition(int slot, const char *dir, const uint8_t *file) {
+	const char *name = slot == SLOT_BN6 ? "bn6g.gba" : xrom_edition(rom_code(file))->file;
+	return write_copy(name, dir, file, roms_file_size(slot));
+}
+#endif
+
+#if CW_SHARE
+ShareKept roms_keep_sent(int slot, const uint8_t *data, size_t n, const char *dir) {
+	if (n != roms_file_size(slot) || !verified(data, n, slot)) return SHARE_WRONG;
+	cw_mkdir(dir);
+	return write_edition(slot, dir, data) ? SHARE_KEPT : SHARE_UNWRITTEN;
+}
+#else
+ShareKept roms_keep_sent(int slot, const uint8_t *data, size_t n, const char *dir) {
+	(void)slot;
+	(void)data;
+	(void)n;
+	(void)dir;
+	return SHARE_UNWRITTEN;
+}
+#endif
+
 #ifdef CW_DESKTOP
+/* Its buffer no longer holds the file's own bytes: the DS cartridge's, Blue
+ * Moon's and a Japanese one's are laid out for the readers (docs/rom/). */
+static bool rebased(int slot) {
+	if (slot == SLOT_BN6) return R.layout->jp != NULL;
+	return slot == SLOT_BN5 || XR[slot - 1].layout->jp || xrom_blue_moon();
+}
+
 static bool keep_copy(int slot, const char *dir) {
-	bool ds = slot == SLOT_BN5;
-	if (!ds && (slot != SLOT_BN4 || !xrom_blue_moon())) return write_copy(slot, dir, bytes(slot), ROM_SIZE);
-	const XRom *x = &XR[slot - 1];
-	size_t size = ds ? BN5_DS_SIZE : ROM_SIZE;
+	if (!rebased(slot)) return write_edition(slot, dir, slot == SLOT_BN6 ? R.data : XR[slot - 1].data);
+	size_t size = roms_file_size(slot);
 	uint8_t *raw = malloc(size);
-	bool ok = raw && rom_file_read(x->path, raw, size) && !memcmp(raw + (ds ? BN5_DS_CODE : 0xAC), x->layout->code, 4) &&
-		verified_extra(raw, size, slot) && write_copy(slot, dir, raw, size);
+	bool ok = raw && rom_file_read(slot == SLOT_BN6 ? R.path : XR[slot - 1].path, raw, size) &&
+		verified(raw, size, slot) && write_edition(slot, dir, raw);
 	free(raw);
 	return ok;
 }
@@ -99,8 +124,7 @@ static bool keep_copy(int slot, const char *dir) {
 
 static bool same_rom(const char *path, int slot, size_t size) {
 	uint8_t *data = malloc(size);
-	bool same = data && rom_file_read(path, data, size) &&
-		(slot == SLOT_BN6 ? !memcmp(data, bytes(slot), ROM_SIZE) : verified_extra(data, size, slot));
+	bool same = data && rom_file_read(path, data, size) && verified(data, size, slot);
 	free(data);
 	return same;
 }
@@ -125,18 +149,20 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 		refused(scan, -1, file, launcher_word(why), picked);
 		return -1;
 	}
-	const char *code = (const char *)head + (size == BN5_DS_SIZE ? BN5_DS_CODE : 0xAC);
+	const char *code = rom_code(head);
 	int x = xrom_of_code(code);
-	int slot = !memcmp(code, BN6_CODE, 4) ? SLOT_BN6 : x >= 0 ? 1 + x : -1;
+	int slot = rom_edition(code) ? SLOT_BN6 : x >= 0 ? 1 + x : -1;
 	if (slot < 0) {
+		/* (taken or refused once the whole drop is in: gba_in) */
+		if (picked && rom_bn5_gba(head, size)) { snprintf(scan->gba, sizeof scan->gba, "%s", path); return -1; }
 		int other = refuse_slot(code);
-		if (picked || other >= 0) refused(scan, other, file, refuse_why(code, -1), picked);
+		if (picked || other >= 0) refused(scan, other == SLOT_BN5 ? NEAR_GBA : other, file, refuse_why(code, -1), picked);
 		return -1;
 	}
 	bool have = roms_have(slot);
 	if (have && !picked) return slot;
 	char msg[512];
-	bool ok = (size_t)size == (slot == SLOT_BN5 ? BN5_DS_SIZE : ROM_SIZE) && (have ? same_rom(path, slot, (size_t)size) :
+	bool ok = (size_t)size == roms_file_size(slot) && (have ? same_rom(path, slot, (size_t)size) :
 		slot == SLOT_BN6 ? rom_load_file(path, msg, sizeof msg) : xrom_load(path));
 	if (!ok) {
 		refused(scan, slot, file, refuse_why(code, slot), picked);
@@ -212,6 +238,49 @@ void roms_reload(const char *rom_dir, bool defaults, RomScan *scan) {
 #endif
 }
 
+/* ---- BN5's GBA version, for its music alone (bn5_gba.h) ---- */
+
+/* its copy, as Android's and iOS's looks and the browser's page name it too */
+#define GBA_COPY "bn5c.gba"
+
+bool roms_picked_gba(RomScan *scan) {
+	if (bn5_gba_there()) return false;
+	bn5_gba_look();
+	if (!bn5_gba_there()) return false;
+	scan->music = options_bn5_keep(true);
+	if (!scan->music) refused(scan, SLOT_BN5, GBA_COPY, launcher_word(W_GBA_SILENT), true);
+	return true;
+}
+
+#ifdef CW_DESKTOP
+static bool keep_gba(const char *path, const char *dir) {
+	if (bn5_gba_in(dir)) return true;
+	uint8_t *raw = malloc(ROM_SIZE);
+	bool ok = raw && rom_file_read(path, raw, ROM_SIZE) && write_copy(GBA_COPY, dir, raw, ROM_SIZE);
+	free(raw);
+	return ok;
+}
+#endif
+
+/* The one handed over: BN5's songs play from it, and a copy is kept beside
+ * the others'. Without the DS ROM it is told as it always was, a game that
+ * fills no slot */
+static void gba_in(RomScan *scan, const char *rom_dir) {
+	uint8_t head[HEAD];
+	const char *file = base_name(scan->gba);
+	if (!scan->gba[0]) return;
+	if (!roms_have(SLOT_BN5)) {
+		if (rom_file_head(scan->gba, head, sizeof head) >= HEAD) refused(scan, SLOT_BN5, file, refuse_why(rom_code(head), -1), true);
+	} else if (!bn5_gba_take(scan->gba)) refused(scan, SLOT_BN5, file, launcher_word(W_GBA_SILENT), true);
+	else scan->music = options_bn5_keep(true);
+#ifdef CW_DESKTOP
+	if (scan->music && !keep_gba(scan->gba, rom_dir) && !scan->problem[0])
+		snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
+#else
+	(void)rom_dir;
+#endif
+}
+
 /* The set changed only after every file in the drop has had its turn.
  * One bad pick cannot hide the good ones, or vice versa. */
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
@@ -220,18 +289,21 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 	for (int i = 0; i < SLOTS; ++i)
 		if ((added & ~scan->local) & (1u << i))
 			if (!keep_copy(i, rom_dir)) lost |= 1u << i;
-#else
-	(void)rom_dir;
 #endif
+	gba_in(scan, rom_dir);
 	const char *why = scan->problem;
 	for (int s = 0; !*why && s < SLOTS; ++s)
 		if (!roms_have(s) && scan->near_miss[s][0]) why = scan->near_miss[s];
+	/* (BN5's GBA version beside a ROM that came in is no fault of that one's) */
+	if (!*why && !added && !scan->already && !roms_have(SLOT_BN5)) why = scan->near_miss[NEAR_GBA];
 	scan->copy_failed = lost != 0;
-	if (lost) note_not_kept(lost, out, n);
-	else if (*why) note_problem(why, scan->rejected, added, out, n);
-	else if (added || scan->already) note_added(added, scan->already, in, out, n);
-	else out[0] = 0;
-	return lost || *why ? NOTE_BAD : added ? NOTE_GOOD : NOTE_INFO;
+	char games[600] = "";
+	if (lost) note_not_kept(lost, games, sizeof games);
+	else if (*why) note_problem(why, scan->rejected, added, games, sizeof games);
+	else if (added || scan->already) note_added(added, scan->already, in, games, sizeof games);
+	if (scan->music && games[0]) snprintf(out, n, "%s %s", launcher_word(W_GBA_TOO), games);
+	else snprintf(out, n, "%s", scan->music ? launcher_word(W_GBA_ON) : games);
+	return lost || *why ? NOTE_BAD : added || scan->music ? NOTE_GOOD : NOTE_INFO;
 }
 
 /* ---- first visit ---- */

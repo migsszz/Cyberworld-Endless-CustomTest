@@ -3,7 +3,7 @@ type: Feature
 title: "Emotes"
 description: "Emotes in the Square (issue #176, protocol v14): twelve emotes in BN6's own poses and sounds (`square_emote.c`), favourites on L and a direction, the SELECT strip and the palette (issue #178), aimed waves, the beat."
 tags: [online]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 ---
 
 # Emotes
@@ -136,7 +136,9 @@ as a PET button, one tap each (`emote_palette.c`, drawn in
 `src/second/second_palette.c`): the emotes with their poses and names,
 the phrases on plates, the favourites marked with their way of L, the
 tapped one lit (dim where the burst was spent), "AT ALPHA" for the aimed
-ones. The 3DS
+ones. Where a button has the room, on a display
+[larger than the 3DS's](../../engine/second-screen.md#a-larger-display),
+MegaMan strikes his pose at twice his size. The 3DS
 reads its touch panel (a stylus let go is a tap where it last was,
 `platform_second_poll`); Android's `SecondScreen` hands a finger let go on
 its picture to the game (`nativeTap`); `stap X Y` taps it in a test

@@ -10,6 +10,7 @@
 #define CW_FAST_FORWARD_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /* settings.ini's `fast_forward` (Options): 1 off, else the game's frames
  * to one shown at most */
@@ -44,6 +45,27 @@ typedef struct {
 	int mode;                 /* in a battle, its BattleSettings' mode (BN6_MODE_VIRUS_BATTLER: a Virus Battler's) */
 } FastScene;
 bool fast_scene_allows(const FastScene *s);
+/* ... and whether that is a fight against the clock, which the player may
+ * have slower instead (assist.h's ASSIST_SPEED) */
+bool fast_scene_fights(const FastScene *s);
+/* Such a fight at `percent` of the GBA's pace (50 to 100), an update at a
+ * time, from none (all 0): whether this one plays a frame, or the game
+ * stands through it, never through two in a row */
+typedef struct {
+	bool on;                  /* one runs (slow_fight_plays), until slow_fight_ends */
+	int due;                  /* what the game is due, in hundredths of a frame */
+	uint32_t had, pressed;    /* the keys its last frame had, and those pressed as it stood */
+} SlowFight;
+bool slow_fight_plays(SlowFight *f, int percent);
+void slow_fight_ends(SlowFight *f);
+/* The keys an update's frame is played with, `keys` as they are and any
+ * pressed while the game stood before it, so that a press as short as that
+ * counts; where it stands (`plays` false) they are kept for the next */
+uint32_t slow_fight_keys(SlowFight *f, uint32_t keys, bool plays);
+
+/* SciLab's keynote shows it off (docs/game/keynote.md): it runs as if turned on, its mark with it */
+void fast_show(bool on);
+bool fast_shown(void);
 
 /* Whether a batch that has played `played` frames, `spent` of the update's
  * time on them (any unit, `budget` the most), plays another: up to the

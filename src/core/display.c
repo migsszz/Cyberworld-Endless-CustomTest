@@ -6,13 +6,13 @@
 
 #include <ctype.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
 
 #include "game.h"
+#include "lean.h"
 #include "options_text.h"
 #include "platform.h"
 #include "settings_line.h"
@@ -76,39 +76,41 @@ static LcdColour colour_read(const char *word) {
 
 /* The GBA's screen's lines (the command line's, which settings.ini's leave
  * as they set them: `forced`, a bit each) */
-static const char *const lcd_keys[] = { "colour_correction", "interframe_blending", "lcd3x" };
+enum { LCD_KEYS = 4 };
+static const char *const lcd_keys[LCD_KEYS] = { "colour_correction", "interframe_blending", "lcd3x", "second_screen_filter" };
 static unsigned forced;
+static bool second_filter;
 
 static bool lcd_setting(const char *key, const char *val) {
 	int k = 0;
-	while (k < 3 && strcmp(key, lcd_keys[k])) ++k;
+	while (k < LCD_KEYS && strcmp(key, lcd_keys[k])) ++k;
 	/* (as mGBA spells it) */
 	if (!strcmp(key, "color_correction")) k = 0;
-	if (k == 3) return false;
+	if (k == LCD_KEYS) return false;
 	if (forced & 1u << k) return true;
 	if (k == 0) lcd_set_colour(colour_read(val));
 	else if (k == 1) lcd_set_blend(blend_read(val));
-	else lcd_set_grid(yes(val));
+	else if (k == 2) lcd_set_grid(yes(val));
+	/* (kept where no second screen is there now: it may come later) */
+	else second_filter = yes(val);
 	return true;
 }
 
-/* settings.ini's voxel (docs/engine/voxel.md): on or off, and a dev's
- * debug; the camera's angle, scale and depth the command line's alone,
- * while the look is being chosen */
+/* settings.ini's depth_lighting (docs/engine/voxel.md): on or off, and a dev's debug */
 static int voxel =
 #ifdef __3DS__
 	DISPLAY_VOXEL_ON;   /* (the 3DS's 3D depth on as it comes: the owner's call, 2026-11-14) */
 #else
 	DISPLAY_VOXEL_OFF;
 #endif
-static float voxel_cam[3] = { 25.0f, 1.0f, 0.0f };
-static unsigned voxel_forced;
+static bool voxel_forced;
 static int voxel_read(const char *val) { return !strcmp(val, "debug") ? DISPLAY_VOXEL_DEBUG : yes(val) ? DISPLAY_VOXEL_ON : DISPLAY_VOXEL_OFF; }
 
 int display_voxel(void) { return display_has_voxel() ? voxel : DISPLAY_VOXEL_OFF; }
-float display_voxel_pitch(void) { return voxel_cam[0]; }
-float display_voxel_zoom(void) { return voxel_cam[1]; }
-float display_voxel_depth(void) { return voxel_cam[2]; }
+
+static bool film, film_hud;
+bool display_film(void) { return film; }
+bool display_film_bare(void) { return film && !film_hud; }
 
 bool display_has_stereo(void) {
 #ifdef __3DS__
@@ -134,28 +136,57 @@ bool display_has_voxel(void) {
 #endif
 }
 
+static const char *const jack_key[JACK_COUNT] = { "endless", "bn6", "bn5", "bn4" };
+static JackStyle jack;
+static bool tilt;
+
+JackStyle display_jack(void) { return jack; }
+bool display_has_tilt(void) { return !display_has_stereo() && !LEAN_NO_BATTLE_TILT; }
+bool display_tilt(void) { return tilt && display_has_tilt(); }
+
+static bool chips_below, chips_forced;
+bool display_has_chips_below(void) { return platform_second_screen_there(); }
+bool display_chips_below(void) { return chips_below && display_has_chips_below(); }
+
+static JackStyle read_jack(const char *val) {
+	for (int k = 0; k < JACK_COUNT; ++k)
+		if (!strcmp(val, jack_key[k])) return (JackStyle)k;
+	return JACK_ENDLESS;
+}
+
 bool display_setting(const char *key, const char *val) {
 	if (!strcmp(key, "smooth_motion")) P.blend = yes(val);
 	else if (!strcmp(key, "screen")) set(display_scale_read(val));
+	else if (!strcmp(key, "jack_in")) jack = read_jack(val);
+	else if (!strcmp(key, "battle_tilt")) tilt = display_has_tilt() && yes(val);
+	/* (kept where no second screen is there now: it may come later) */
+	else if (!strcmp(key, "chip_select")) chips_below = chips_forced ? chips_below : !strcmp(val, "second");
 	/* (voxel: its name in the first builds that had it) */
 	else if (display_has_stereo() ? !strcmp(key, "depth_3d") : !strcmp(key, "depth_lighting") || !strcmp(key, "voxel")) {
-		if (!(voxel_forced & 1u)) voxel = voxel_read(val);
+		if (!voxel_forced) voxel = voxel_read(val);
 	} else if (!strcmp(key, "depth_lighting") || !strcmp(key, "voxel") || !strcmp(key, "depth_3d")) {}
 	else return lcd_setting(key, val);
 	return true;
 }
 
 bool display_arg(const char *flag, const char *val) {
-	static const char *const cams[] = { "--voxel-pitch", "--voxel-zoom", "--voxel-depth" };
-	for (int k = 0; k < 3; ++k)
-		if (!strcmp(flag, cams[k])) { voxel_cam[k] = (float)atof(val); return true; }
 	if (!strcmp(flag, "--depth-lighting") || !strcmp(flag, "--voxel")) {
 		voxel = voxel_read(val);
-		voxel_forced |= 1u;
+		voxel_forced = true;
 		return true;
 	}
-	static const char *const flags[] = { "--colour-correction", "--interframe-blending", "--lcd3x" };
-	for (int k = 0; k < 3; ++k)
+	if (!strcmp(flag, "--chip-select")) {
+		chips_below = !strcmp(val, "second");
+		chips_forced = true;
+		return true;
+	}
+	if (!strcmp(flag, "--film")) {
+		film_hud = !strcmp(val, "hud");
+		film = film_hud || yes(val);
+		return true;
+	}
+	static const char *const flags[LCD_KEYS] = { "--colour-correction", "--interframe-blending", "--lcd3x", "--second-filter" };
+	for (int k = 0; k < LCD_KEYS; ++k)
 		if (!strcmp(flag, flags[k])) {
 			forced &= ~(1u << k);
 			lcd_setting(lcd_keys[k], val);
@@ -197,6 +228,8 @@ bool display_has_lcd3x(void) {
 #endif
 }
 
+bool display_has_second(void) { return platform_second_screen_there(); }
+
 DisplayScale display_scale_next(int dir) {
 #ifdef __3DS__
 	static const DisplayScale order[] = { SCALE_FILL, SCALE_WHOLE, SCALE_STRETCH };
@@ -215,6 +248,22 @@ static void keep(const char *key, const char *value, const char *note) {
 	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
 	settings_line_write(path, key, value, note);
 	platform_persist();
+}
+
+void display_jack_keep(JackStyle style) {
+	jack = (unsigned)style < JACK_COUNT ? style : JACK_ENDLESS;
+	keep("jack_in", jack_key[jack], options_jack_note());
+}
+
+void display_tilt_keep(bool on) {
+	if (!display_has_tilt()) return;
+	tilt = on;
+	keep("battle_tilt", on ? "on" : "off", options_tilt_note());
+}
+
+void display_chips_below_keep(bool on) {
+	chips_below = on;
+	keep("chip_select", on ? "second" : "main", options_chips_note());
 }
 
 void display_scale_use(DisplayScale s) {
@@ -244,6 +293,8 @@ void display_smooth_keep(bool on, bool tell_page) {
 
 LcdColour display_colour_next(int dir) { return (LcdColour)((lcd_colour() + LCD_COLOUR_COUNT + (dir < 0 ? -1 : 1)) % LCD_COLOUR_COUNT); }
 
+const char *display_colour_word(LcdColour c) { return colours[(unsigned)c < LCD_COLOUR_COUNT ? c : LCD_COLOUR_OFF]; }
+
 void display_colour_keep(LcdColour c) {
 	lcd_set_colour(c);
 	keep("colour_correction", colours[lcd_colour()], options_colour_note());
@@ -264,6 +315,13 @@ void display_voxel_keep(bool on) {
 void display_lcd3x_keep(bool on) {
 	lcd_set_grid(on);
 	keep("lcd3x", lcd_grid() ? "on" : "off", options_lcd3x_note());
+}
+
+bool display_second_filter(void) { return second_filter; }
+
+void display_second_keep(bool on) {
+	second_filter = on;
+	keep("second_screen_filter", on ? "on" : "off", options_filter_note());
 }
 
 #ifdef __EMSCRIPTEN__

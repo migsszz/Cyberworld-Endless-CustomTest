@@ -3,7 +3,7 @@ type: Process
 title: "itch.io"
 description: "The itch.io page's source, changed here first: its title, tagline, settings, tags, pictures (`tools/itch_art.py`) and theme, the files `tools/itch.py` pushes to butler channels, the browser build there, and each release's steps."
 tags: [project, itch]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T19:58:58Z }
 ---
 
 # itch.io
@@ -180,6 +180,12 @@ a file still not the release's stops the push, named:
 | `ps4-pkg` | `cyberworld-endless.pkg` | none (PS4 with GoldHEN) |
 | `ps5-zip` | `cyberworld-endless-ps5.zip`, whole | none (PS5, its app folder) |
 
+GitHub is often out of Macs, so a release can be out before the two files only
+a Mac builds are in it ([The Macs](../code/platforms.md#the-macs)). `push` then
+leaves `mac` and `ios` as they are and says so. The same command once the
+release has them sends just those (butler's `--if-changed`). Any other file
+missing stops the push.
+
 butler tags the channels named for Windows, macOS, Linux and Android with
 their platform. Every file but the Windows one goes up as the release has
 it (`--no-auto-unzip`); the Windows zip goes up unpacked, which the itch
@@ -269,7 +275,8 @@ picture the description shows, and the devlog post of every release since
   it is).
 - **`python3 tools/itch.py check`** (asks itch through butler): the same,
   the newest release's post included, and every channel serving the
-  newest release. Run it after every release.
+  newest release, `mac` and `ios` from when it has their files. Run it
+  after every release.
 
 ## Each release
 
@@ -280,7 +287,8 @@ After the release is published on GitHub (the tag's workflow done):
    page's owner (`butler login` once, in a terminal; the key stays in
    butler's own file). A new channel's first push makes a new upload:
    `--hidden` keeps it off the page until its display name and platform
-   are set.
+   are set. Where it says that `mac` or `ios` wait for a Mac, run it once
+   more when the release has them; the steps below don't wait for that.
 2. `python3 tools/itch.py devlog` writes the release's post from its notes
    (`docs/releases/vX.Y.Z.md`, else its CHANGELOG section) to
    `.build/itch/devlog-vX.Y.Z.html`: the notes' own lead paragraph, the
@@ -324,4 +332,6 @@ itch's upload buttons open a native file picker, which an agent cannot
 answer and which freezes the tab: before clicking one, capture the file
 input it creates (patch `HTMLInputElement.prototype.click` to keep inputs
 of type file), move it into the open form or dialog, and give it the file
-from there.
+from there. The devlog form has two buttons named **Upload image**: the
+first adds an attachment, the cover's is the one beside the field
+`post[cover_image_id]`.

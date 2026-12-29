@@ -2,12 +2,22 @@
 # Linux x86-64 and ARM64, Windows x64, macOS Intel and Apple Silicon, each
 # frozen with the pinned PyInstaller on its own runner (PyInstaller does
 # not cross-compile), smoke-tested as a real process and uploaded as
-# server-TARGET. Server calls this at its own commit, on a manual run or
-# for Release. Linux x86-64 also builds the Python zipapp.
+# server-TARGET. Server calls this for Linux and Windows at its own commit, on
+# a manual run or for Release, and macs.yml for the Macs, which nothing waits
+# for. Linux x86-64 also builds the Python zipapp.
 name: Server native builds
 
 on:
   workflow_call:
+    inputs:
+      systems:
+        description: What to build, as JSON, a list of {runner, architecture, target}
+        type: string
+        required: true
+      ref:
+        description: The tag to build, where it is not the caller's commit
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -18,16 +28,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {runner: ubuntu-22.04, architecture: x64, target: linux-x86_64}
-          - {runner: ubuntu-22.04-arm, architecture: arm64, target: linux-arm64}
-          - {runner: windows-2022, architecture: x64, target: windows-x64}
-          - {runner: macos-15-intel, architecture: x64, target: macos-x86_64}
-          - {runner: macos-15, architecture: arm64, target: macos-arm64}
+        include: ${{ fromJSON(inputs.systems) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13.16'

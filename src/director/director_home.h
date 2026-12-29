@@ -9,6 +9,7 @@
 
 #include "archive_batch.h"
 #include "cafe_books.h"
+#include "camp.h"   /* (the scenes told between two dives) */
 #include "director_courier.h"   /* (Lan's HP's courier, another part) */
 #include "director_gate.h"   /* (its Net Square gate, another) */
 #include "director_jobs.h"   /* (jobs at home, its other part) */
@@ -35,6 +36,42 @@ void home_friends_frame(void);
 void home_friends_describe(FILE *f);
 bool home_friends_check(void);
 uint32_t home_cafe_keys(uint32_t keys, bool l, bool r);
+/* Lan's mother in his house (home_mom.c, docs/world/home/mom.md): a visit
+ * home begins, before the house is made; each frame at home; A pressed
+ * where home's place answers `says` (NULL: BN6 does), and what is read;
+ * whether the TV plays her husband's keynote, which it recorded; and in
+ * words, in the house (`mom` what she is at, walks or busy, where), reads
+ * only. */
+void home_mom_visit(void);
+/* His house made anew with all of them at breakfast, as he dreams of that
+ * morning, or as the run has it again: the game stands in no room of it */
+void home_mom_dreamt(bool on);
+void home_mom_frame(void);
+const char *home_mom_reads(const char *says);
+bool home_mom_records(void);
+void home_mom_describe(FILE *f);
+/* Lan's bed (home_bed.c, docs/game/dream-land.md): A at it, true where he
+ * is asked whether he takes a nap; and each frame at home, true as he lies
+ * down. BN6's own words stand where he has nothing to dream of. */
+bool home_bed_check(void);
+bool home_bed_frame(void);
+/* Words begun with Lan or MegaMan turned `way` first, one of the pad's
+ * eight, who stays so after them; `face` for unmarked boxes. */
+bool home_speak_up(const char *words, int face, int way);
+/* The other MegaMan at Lan's HP (home_other.c, docs/game/both-of-them.md):
+ * a visit begins, after its map is made; he comes in behind MegaMan, who
+ * is held till he stands there, and they speak, true once they do; each
+ * frame at home; and in words, whether he is away, at the gate or at the
+ * lab and how he got there, the calls he has made and what he remembers. */
+void home_other_visit(void);
+bool home_other_lands(void);
+bool home_other_greets(void);
+void home_other_frame(void);
+bool home_other_face(void);   /* (he is the one who speaks: his face in the light of director_echo.h's echo_face_ink) */
+void home_other_describe(FILE *f);
+/* A call of the story's between two dives (home_calls.c), made as MegaMan
+ * nears the pink pad: a frame at Lan's HP. */
+void home_calls_frame(void);
 uint32_t home_den_keys(uint32_t keys, bool a, bool l, bool r);
 void home_den_describe(FILE *f);
 
@@ -57,6 +94,9 @@ bool home_return(void);
  * run before was given up, which its people speak of). False where they
  * cannot be built. */
 bool home_run_start(bool abandoned);
+/* Lan sent to his room at once as a run begins there: the opening was told
+ * first */
+void home_to_room(void);
 
 /* The next act's ways at home (Lan's HP's portals, docs/world/home/): how many
  * are open, and whether a dark way stands sealed. */
@@ -66,17 +106,18 @@ const RunWay *home_ways(int *n, bool *dark_sealed);
  * visit. */
 bool home_take_way(int k);
 /* The act's fork on the ROUTE panel (home_fork.c; docs/game/ways-on.md):
- * whether more than one way leads on, so the pink pad asks; the panel
- * opened with the ways; and its row taken, that way's first layer built
- * and the pink pad's warp to it played. */
+ * whether more than one way leads on, so the pink pad asks. */
 bool home_forks(void);
 /* ... each frame in Lan's HP while it forks: `on_pad` MegaMan on the pink
  * pad, `may_open` nothing else has him (no talk, no warp). The panel
  * opens once each time he steps on the pad; HOME_FORK_HOLDS while the pad
  * is the fork's (no warp of BN6's), HOME_FORK_TOOK as a row's way was
- * taken, its first layer built and the pink pad's warp to it played */
+ * taken and the pink pad's warp began (leave_home) */
 enum { HOME_FORK_IDLE, HOME_FORK_HOLDS, HOME_FORK_TOOK };
 int home_fork_frame(bool on_pad, bool may_open);
+/* ... and the layer that way `k` leads to, made as the warp's screen is
+ * black, the pink pad pointed at it (director_leave.c) */
+void home_fork_make(int k);
 /* MegaMan arrived on the next act's first layer from home: a special
  * route the fork offered spent (run.route_found), and whether its way was
  * the one taken kept for the act's card (run.route_way; docs/game/liberation/special-routes.md,
@@ -137,6 +178,7 @@ void home_spar_describe(FILE *f);
  * Absent from the week's net. */
 void home_archive_visit(void);
 bool home_archive_greet(bool taught);
+bool home_archive_tells(void);   /* once Lan has asked where his gift came from, before the file opens: true where he does */
 bool home_archive_pan(void);
 void home_archive_end_pan(void);
 /* Once after an act, before the home checkpoint. Only news is restored
@@ -173,6 +215,7 @@ const char *home_way(int *far);
 /* L at home: MegaMan's word on that way. */
 const char *home_status(void);
 /* The town's hour at this visit (director_town_hour). */
+enum { HOME_MORNING, HOME_AFTERNOON, HOME_EVENING, HOME_NIGHT };
 int home_hour(void);
 /* The state in words, at home: BN6's map Lan or MegaMan stands on (its
  * group and number), the portals lit in Lan's HP (ways on, ways back), the layer the way on leads to, the Net's clock, AsterLand's

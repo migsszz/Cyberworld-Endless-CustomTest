@@ -1,11 +1,13 @@
 /* A battle in the state's words (director_describe's), which
  * tests/scenarios reads (docs/devtools/scenarios.md, Battles and the
  * run's spine in the state): what kind it is, the phase it stands in, how
- * it ended and what its RESULT paid, the form MegaMan fights in, his
- * buster's attack, the statuses its enemies are held in, the way he faces
- * and the columns of the foes an attack struck, and a swap's form
- * and what the form taken off left at work (issue #733). On the map
- * after one, how the last ended. Reading changes nothing. */
+ * it ended, its busting level and what its RESULT paid, the form MegaMan fights in, his
+ * buster's attack, the statuses its enemies are held in, the panel under
+ * him and the metal cubes on the field, the way he faces
+ * and the columns of the foes an attack struck, the Virus Pet's call, a swap's form
+ * and what the form taken off left at work (issue #733), and the strikes left on the
+ * panels by nobody. On the map after one, how the last ended. And MegaMan's HP, in a
+ * battle or out of one. Reading changes nothing. */
 #include "director_state.h"
 
 #include <stdio.h>
@@ -13,17 +15,45 @@
 #include "battle_swap.h"
 #include "bn6.h"
 #include "bn6_battler.h"
+#include "bn6_forms.h"
 #include "bn6_link.h"
+#include "bn6_panels.h"
 #include "boss.h"
 #include "chip_entry.h"
+#include "director.h"
 #include "emu.h"
 #include "glitch.h"
+#include "panel_strikes.h"
+#include "partner_call.h"
+#include "patrol.h"
 
-/* a guardian's, the rival's, a Navi gate's SP, the Glitch layer's copy, a
- * Server's, the one a layer owed at its exit, or the layer's own */
+/* In a battle the HUD's is his battle object's, the first on his side (in
+ * a Virus Battler's that is a virus: his own, as it stays). Only once BN6
+ * has set the battle up: until then, and while the PET is open, the map
+ * may keep something else there (Green Area's read HP 0/0). As it closes
+ * he is out of play, with the HP his stats take when the map is back */
+void director_megaman_hp(int *hp, int *max) {
+	int mode = emu_read8(BN6_BATTLE_MODE);
+	*hp = emu_read16(BN6_NAVI_HP);
+	*max = emu_read16(BN6_NAVI_MAX_HP);
+	if (D.battler || main_mode() != BN6_MODE_GAME || emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE || (mode != BN6_BATTLE_ON && mode != BN6_BATTLE_GONE)) return;
+	for (uint32_t k = 0; k < BN6_T1_COUNT; ++k) {
+		uint32_t o = BN6_T1_OBJECTS + k * BN6_T1_SIZE;
+		bool his = (mode == BN6_BATTLE_GONE || (emu_read8(o + BN6_T1_IN_PLAY) & 1)) && !emu_read8(o + BN6_T1_ALLIANCE);
+		if (!his || !emu_read16(o + BN6_T1_MAX_HP)) continue;
+		*hp = emu_read16(o + BN6_T1_HP);
+		*max = emu_read16(o + BN6_T1_MAX_HP);
+		return;
+	}
+}
+
+/* a guardian's, the rival's, a Navi gate's SP, the Glitch layer's copy, one
+ * beside GutsMan, a Server's, the one a layer owed at its exit, a
+ * HeelNavi's of the area's game (lookout: he saw MegaMan; patrol: he ran
+ * into him on his round; ambush: MegaMan got to him), or the layer's own */
 static const char *kind(void) {
 	return boss_fighting() ? "guardian" : D.duel ? "duel" : tourney_fighting() ? "tourney" : D.gate_fight ? "gate" : glitch_copy_fighting() ? "copy"
-		: D.red_fight ? "red" : D.challenge ? "server" : D.floor_fight ? "floor" : "random";
+		: patrol_fighting() ? "rescue" : D.red_fight ? "red" : D.challenge ? "server" : D.floor_fight ? "floor" : area_game_battle() ? area_game_battle() : "random";
 }
 
 static const char *result(void) {
@@ -57,14 +87,46 @@ static void statuses(FILE *f) {
 	fprintf(f, "%s\n", seen ? "" : " none");
 }
 
+static int panel_type(uint32_t col, uint32_t row) {
+	return emu_read8(BN6_FIELD_PANELS + (row * BN6_FIELD_COLUMNS + col) * BN6_PANEL_SIZE + BN6_PANEL_TYPE);
+}
+
 /* The field's Ice panels (BN6_PANEL_ICE) on rows 1-3, columns 1-6:
  * December's snowed-in fields (docs/game/seasons/december.md) */
 static void ice(FILE *f) {
 	int n = 0;
 	for (uint32_t row = 1; row <= 3; ++row)
-		for (uint32_t col = 1; col <= 6; ++col)
-			n += emu_read8(BN6_FIELD_PANELS + (row * BN6_FIELD_COLUMNS + col) * BN6_PANEL_SIZE + BN6_PANEL_TYPE) == BN6_PANEL_ICE;
+		for (uint32_t col = 1; col <= 6; ++col) n += panel_type(col, row) == BN6_PANEL_ICE;
 	fprintf(f, "icepanels %d\n", n);
+}
+
+/* The panel MegaMan stands on, in a word (docs/game/progression/encounter-groups.md,
+ * MegaMan's panel) */
+static void underfoot(FILE *f) {
+	static const char *const kinds[] = { "gone", "hole", "plain", "cracked", "poison", "holy", "grass", "ice", "volcano" };
+	const char *on = "none";
+	for (uint32_t k = 0; k < BN6_T1_COUNT; ++k) {
+		uint32_t o = BN6_T1_OBJECTS + k * BN6_T1_SIZE;
+		if (!(emu_read8(o + BN6_T1_IN_PLAY) & 1) || emu_read8(o + BN6_T1_ALLIANCE) || !emu_read8(o + BN6_T1_PANEL_X)) continue;
+		int type = panel_type(emu_read8(o + BN6_T1_PANEL_X), emu_read8(o + BN6_T1_PANEL_Y));
+		on = type < (int)(sizeof kinds / sizeof *kinds) ? kinds[type] : type <= BN6_PANEL_CONVEYOR_END ? "conveyor" : "other";
+		break;
+	}
+	fprintf(f, "megamanpanel %s\n", on);
+}
+
+/* The metal cubes on the field, each its column and row: BlastMan's
+ * (docs/game/bosses/guardians.md, His field) */
+static void cubes(FILE *f) {
+	bool any = false;
+	fprintf(f, "metalcubes");
+	for (uint32_t k = 0; k < BN6_T3_COUNT; ++k) {
+		uint32_t o = BN6_T3_OBJECTS + k * BN6_T1_SIZE;
+		if (!(emu_read8(o + BN6_T1_IN_PLAY) & 1) || emu_read8(o + BN6_T1_TYPE) != BN6_T3_METAL_CUBE) continue;
+		fprintf(f, " %d%d", emu_read8(o + BN6_T1_PANEL_X), emu_read8(o + BN6_T1_PANEL_Y));
+		any = true;
+	}
+	fprintf(f, "%s\n", any ? "" : " none");
 }
 
 /* The way MegaMan faces (BN6_T1_FLIP: turned round on a Surrounded
@@ -87,6 +149,24 @@ static void aim(FILE *f) {
 	fprintf(f, "megamanfaces %s\nfoeshurt%s\n", faces, n ? hurt : " none");
 }
 
+/* What the player may have calmer (docs/game/accessibility.md): BN6's
+ * camera in a quake or a heavy hit, the frames of its shake left and how
+ * far the picture stands off its place in pixels; and the black a flash
+ * went under, 0 none to 255 */
+static void picture(FILE *f) {
+	uint32_t c = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_CAMERA);
+	int x = (int)(emu_read32(c + BN6_CAMERA_RENDER_X) - emu_read32(c + BN6_CAMERA_X)) / 65536;
+	int y = (int)(emu_read32(c + BN6_CAMERA_RENDER_Y) - emu_read32(c + BN6_CAMERA_Y)) / 65536;
+	fprintf(f, "camerashake %d\ncameraoff %d %d\ndimmed %d\n", emu_read16(c + BN6_CAMERA_SHAKE), x, y, emu_picture_dark());
+}
+
+/* The Virus Pet called in it: its chip, whether it is still out, its HP and its KOs */
+static void call(FILE *f) {
+	PartnerResult r = partner_call_result();
+	if (r.calls) fprintf(f, "called %d %s hp %d finishes %d\n", r.chip, r.out ? "out" : "home", r.hp, r.finishes);
+	else fprintf(f, "called none\n");
+}
+
 /* what the RESULT gives: a chip by its id and code, zenny, HP or BugFrags
  * by their amount (chip_entry.h's reward) */
 static void reward(FILE *f, const char *name, uint16_t r) {
@@ -103,7 +183,8 @@ void battle_state_describe(FILE *f) {
 	if (D.battler || D.lab) return;
 	if (main_mode() != BN6_MODE_GAME || emu_read8(BN6_GAMESTATE) != BN6_SUB_BATTLE) {
 		/* (on the map: the battle before, once one was fought) */
-		if (on_map() && emu_read8(BN6_BATTLE_RESULT)) fprintf(f, "lastbattle %s\n", result());
+		if (on_map() && emu_read8(BN6_BATTLE_RESULT))
+			fprintf(f, "lastbattle %s\nlastlevel %d\nlasttime %d\n", result(), battle_clock_level(), battle_clock_time());
 		return;
 	}
 	int phase = emu_read8(BN6_BATTLE_PHASE);
@@ -112,14 +193,23 @@ void battle_state_describe(FILE *f) {
 	/* (the battle's copy of MegaMan's Attack, its level: a buster shot's damage, BusterUp's +1 on it, bn6f sub_801265A, before a
 	 * form's bonus) */
 	fprintf(f, "busterattack %d\n", emu_read8(BN6_BATTLE_NAVI + BN6_NS_ATTACK) + 1);
+	/* (whose times BN6 judges it by as it ends: its record's options) */
+	bool boss = emu_read32(emu_read32(BN6_BATTLE_SETTINGS) + BN6_SETTINGS_OPTIONS) & BN6_OPTION_BOSS;
+	fprintf(f, "bustingby %s\n", boss ? "boss" : "virus");
 	statuses(f);
 	ice(f);
+	underfoot(f);
+	cubes(f);
 	aim(f);
+	call(f);
+	picture(f);
 	SwapState sw = battle_swap_state();
-	if (sw.armed) fprintf(f, "swapform %d\nleftovers %d\n", sw.form + 1, sw.leftovers);
+	if (sw.armed) fprintf(f, "swapform %d\nleftovers %d\nformstrikes %d\n", sw.form + 1, sw.leftovers, sw.striking);
+	fprintf(f, "strays %d\n", panel_strikes_stray());
 	if (phase != BN6_PHASE_RESULTS) return;
 	fprintf(f, "result %s\n", result());
 	if (emu_read8(BN6_BATTLE_RESULT) == BN6_RESULT_WON) {
+		fprintf(f, "busting %d\n", emu_read8(BN6_BATTLE_BUSTING));
 		reward(f, "reward", emu_read16(BN6_BATTLE_REWARD));
 		reward(f, "gemreward", emu_read16(BN6_BATTLE_FIND));
 	}

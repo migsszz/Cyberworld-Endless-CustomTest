@@ -62,13 +62,13 @@ static bool dev_switch(const char *t) {
 		{ "feel", &dev.feel }, { "settings", &dev.settings }, { "bn4families", &dev.bn4families }, { "shelf", &dev.shelf }, { "recordings", &director_dev_recordings },
 	};
 	static const struct { const char *name; int *value; } numbers[] = {
-		{ "speed=", &dev.speed }, { "duels=", &dev.duels }, { "looks=", &dev.looks }, { "looksnew=", &dev.looks_new }, { "pack=", &dev.pack }, { "library=", &dev.library }, { "archive=", &dev.archive }, { "alias=", &dev.alias }, { "reward=", &dev.reward }, { "programs=", &dev.programs }, { "program=", &dev.program }, { "codes=", &dev.codes }, { "clock=", &dev.clock },
+		{ "speed=", &dev.speed }, { "duels=", &dev.duels }, { "looks=", &dev.looks }, { "looksnew=", &dev.looks_new }, { "emblems=", &dev.emblems }, { "runs=", &dev.runs }, { "pack=", &dev.pack }, { "library=", &dev.library }, { "archive=", &dev.archive }, { "alias=", &dev.alias }, { "reward=", &dev.reward }, { "programs=", &dev.programs }, { "program=", &dev.program }, { "codes=", &dev.codes }, { "clock=", &dev.clock },
 		{ "job=", &dev.job }, { "jobstate=", &dev.job_state }, { "zenny=", &dev.zenny }, { "libpar=", &dev.lib_par }, { "libhp=", &dev.lib_hp },
-		{ "crosstalk=", &director_dev_crosstalk }, { "side=", &dev.side }, { "glitchstage=", &dev.glitch_stage }, { "battler=", &layer_battler_forced }, { "bass=", &dev.bass }, { "legend=", &dev.legend }, { "beast=", &dev.beast }, { "heard=", &dev.heard }, { "proxybreak=", &dev.proxybreak },
+		{ "crosstalk=", &director_dev_crosstalk }, { "side=", &dev.side }, { "glitchstage=", &dev.glitch_stage }, { "battler=", &layer_battler_forced }, { "game=", &layer_game_forced }, { "train=", &run_debug_train }, { "bass=", &dev.bass }, { "legend=", &dev.legend }, { "beast=", &dev.beast }, { "heard=", &dev.heard }, { "proxybreak=", &dev.proxybreak },
 		{ "unitebreak=", &dev.unitebreak }, { "soulbreak=", &dev.soulbreak }, { "form=", &dev.form }, { "season=", &run_debug_season },
 		{ "arenadelay=", &dev.arena_delay }, { "arenalag=", &dev.arena_lag }, { "arenaown=", &dev.arena_own }, { "arenahp=", &dev.arena_hp }, { "arenacarry=", &dev.arena_carry }, { "arenadesync=", &dev.arena_desync },
 		{ "arenaroll=", &dev.arena_roll }, { "arena2v2=", &dev.arena_2v2 }, { "party=", &dev.party }, { "partyhp=", &dev.party_hp }, { "partyend=", &dev.party_end }, { "partydel=", &dev.party_del }, { "partyreward=", &dev.party_reward }, { "partycore=", &dev.party_core }, { "partytwin=", &dev.party_twin }, { "partyroll=", &dev.party_roll }, { "partybot=", &dev.party_bot }, { "partyview=", &dev.party_view }, { "joinwait=", &dev.join_wait }, { "partyscale=", &dev.party_scale }, { "partyaim=", &dev.party_aim }, { "partyhpper=", &dev.party_hp_per }, { "partysteps=", &dev.party_steps }, { "partydelay=", &dev.party_delay }, { "partyearly=", &dev.party_early }, { "partylead=", &dev.party_lead }, { "diveroom=", &dev.dive_room }, { "divelooks=", &dev.dive_looks }, { "teamhp=", &dev.team_hp }, { "arenawindow=", &dev.arena_window },
-		{ "friends=", &director_dev_friends }, { "matehp=", &dev.mate_hp }, { "group=", &dev.group },
+		{ "friends=", &director_dev_friends }, { "lost=", &director_dev_lost }, { "story=", &director_dev_story }, { "storytold=", &story_dev_told }, { "storynoted=", &story_dev_noted }, { "otherhome=", &director_dev_other }, { "matehp=", &dev.mate_hp }, { "group=", &dev.group },
 		{ "arenafreeze=", &dev.arena_freeze }, { "arenaseed=", &dev.arena_seed }, { "arenabn4=", &dev.arena_bn4 }, { "arenaagain=", &dev.arena_again },
 		{ "arenaseedoff=", &dev.arena_seed_off }, { "teamseat=", &dev.team_seat }, { "teampick=", &dev.team_pick }, { "teambuster=", &dev.team_buster },
 		{ "teamslow=", &dev.team_slow }, { "teamform=", &dev.team_form }, { "teamcust=", &dev.team_cust }, { "teamidle=", &dev.team_idle }, { "teamcross=", &dev.team_cross },
@@ -165,10 +165,25 @@ static void dev_looks(void) {
 	if (dev.looks || dev.looks_new) profile_save();
 }
 
+/* (emblems=N: the last two of them unread) */
+static void dev_emblems(void) {
+	for (int id = 0; id < dev.emblems && id < 64; ++id) {
+		uint32_t bit = UINT32_C(1) << id % 32;
+		profile.achievements.earned[id / 32] |= bit;
+		if (id < dev.emblems - 2) profile.achievements.seen[id / 32] |= bit;
+	}
+}
+
+/* (duels=N, runs=N: what the profile has behind it) */
+static void dev_counts(void) {
+	if (dev.duels >= 0) { profile.duel_won = (uint16_t)dev.duels; profile_save(); }
+	if (profile.runs < dev.runs) { profile.runs = dev.runs; profile_save(); }
+}
+
 void devtools_veteran(void) {
 	/* (the worn slot's look, saved: a CONTINUE without the switch keeps it) */
 	if (dev_look_on) looks_set(looks_slot(), &dev_look_set);
-	if (dev.duels >= 0) { profile.duel_won = (uint16_t)dev.duels; profile_save(); }
+	dev_counts();
 	dev_looks();
 	/* (a bit a folder but the Standard's, every one meta.h has; and the
 	 * Soul forms, which the setup offers where their ROMs are read) */
@@ -183,6 +198,7 @@ void devtools_veteran(void) {
 	 * not saved by this, as when the screen filled them as it opened) */
 	for (int id = dev.library; dev.library > 0 && id < META_LIBRARY_IDS; id += dev.library) meta_library_add(id);
 	archive_fill(dev.archive);   /* (none where 0) */
+	dev_emblems();
 	/* (the card as the first Battler gives it, Mettaur's and Gunner's data
 	 * on it, and the mask's: btlr_card.h) */
 	if (dev.viruses) {

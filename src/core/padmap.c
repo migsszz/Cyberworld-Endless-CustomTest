@@ -13,7 +13,8 @@ static const char *const input_names[PAD_INPUTS] = {
 	"-leftx", "+leftx", "-lefty", "+lefty", "-rightx", "+rightx", "-righty", "+righty",
 	NULL, "lefttrigger", NULL, "righttrigger",
 };
-static const char *const gba_names[PAD_ROWS] = { "UP", "DOWN", "LEFT", "RIGHT", "A", "B", "L", "R", "START", "SELECT", "FAST" };
+static const char *const gba_names[PAD_ROWS] = { "UP", "DOWN", "LEFT", "RIGHT", "A", "B", "L", "R", "START", "SELECT", "FAST", "CAPSULE",
+	"FOLDER", "SUBCHIP", "NAVICUST", "OPTIONS", "TILT" };
 static const char *const family_names[PAD_FAMILIES] = { "pad", "nintendo", "joystick" };
 
 /* (ASCII, either case: the files are written by hand too) */
@@ -104,7 +105,7 @@ int padmap_gba(const char *name) {
 }
 
 /* The words on a pad's buttons per style: generic (a handheld's own: L1,
- * Select), Xbox, PlayStation, Nintendo */
+ * Select), Xbox, PlayStation (the 4's; the others' below), Nintendo */
 static const char *const words[PAD_INPUTS][4] = {
 	[PAD_A] = { "A", "A", "Cross", "A" },
 	[PAD_B] = { "B", "B", "Circle", "B" },
@@ -139,9 +140,30 @@ static const char *const words[PAD_INPUTS][4] = {
 	[PAD_RIGHTTRIGGER] = { "R2", "RT", "R2", "ZR" },
 };
 
+static const struct { uint8_t style, input; const char *word; } renamed[] = {
+	{ PAD_STYLE_PS3, PAD_BACK, "Select" }, { PAD_STYLE_PS3, PAD_START, "Start" }, { PAD_STYLE_PS5, PAD_BACK, "Create" },
+	{ PAD_STYLE_PSP, PAD_BACK, "Select" }, { PAD_STYLE_PSP, PAD_START, "Start" },
+	{ PAD_STYLE_PSP, PAD_LEFTSHOULDER, "L" }, { PAD_STYLE_PSP, PAD_RIGHTSHOULDER, "R" },
+	{ PAD_STYLE_3DS, PAD_BACK, "Select" }, { PAD_STYLE_3DS, PAD_START, "Start" },
+};
+
+int padmap_marks(int style) {
+	if (style == PAD_STYLE_3DS) return PAD_STYLE_NINTENDO;
+	return style >= PAD_STYLE_PS3 && style < PAD_STYLES ? PAD_STYLE_PLAYSTATION : style;
+}
+
+const char *padmap_style_name(int style) {
+	static const char *const names[] = { "a pad", "an Xbox pad", "a PlayStation pad", "a Nintendo pad", "a PlayStation 3 pad", "a PlayStation 5 pad", "a handheld PlayStation", "a 3DS" };
+	_Static_assert(sizeof names / sizeof *names == PAD_STYLES, "a style without its name");
+	return names[style >= 0 && style < PAD_STYLES ? style : PAD_STYLE_GENERIC];
+}
+
 const char *padmap_label(int style, int input) {
-	if (style < 0 || style > PAD_STYLE_NINTENDO || input < 0 || input >= PAD_INPUTS || !words[input][style]) return "?";
-	return words[input][style];
+	int marks = padmap_marks(style);
+	if (marks < 0 || marks > PAD_STYLE_NINTENDO || input < 0 || input >= PAD_INPUTS || !words[input][marks]) return "?";
+	for (size_t i = 0; i < sizeof renamed / sizeof *renamed; ++i)
+		if (renamed[i].style == style && renamed[i].input == input) return renamed[i].word;
+	return words[input][marks];
 }
 
 const char *padmap_label_of(int family, int style, int input) {
@@ -160,6 +182,7 @@ static void set_row(uint8_t *row, int a, int b) {
 
 void padmap_default_family(PadMap *m, int family) {
 	uint8_t (*r)[PAD_PER] = m->in[family];
+	memset(r[PAD_FOLDER], PAD_NONE, (PAD_ROWS - PAD_FOLDER) * PAD_PER);
 	if (family == PAD_FAMILY_RAW) {
 		set_row(r[0], PAD_RAW_HAT + 0, PAD_RAW_AXIS(1, false));
 		set_row(r[1], PAD_RAW_HAT + 2, PAD_RAW_AXIS(1, true));
@@ -172,6 +195,7 @@ void padmap_default_family(PadMap *m, int family) {
 		set_row(r[8], 9, 11);
 		set_row(r[9], 8, 10);
 		memset(r[PAD_FAST], PAD_NONE, PAD_PER);
+		set_row(r[PAD_CAPSULE], 3, PAD_NONE);
 		return;
 	}
 	set_row(r[0], PAD_DPUP, PAD_AXIS(1, false));
@@ -189,6 +213,8 @@ void padmap_default_family(PadMap *m, int family) {
 	/* (the right trigger, as Chrono Cross's remaster speeds up on R2, and
 	 * the right stick's press beside it) */
 	set_row(r[PAD_FAST], PAD_RIGHTTRIGGER, PAD_RIGHTSTICK);
+	/* (the top one, on a pad named by its places and on Nintendo's) */
+	set_row(r[PAD_CAPSULE], family == PAD_FAMILY_NINTENDO ? PAD_X : PAD_Y, PAD_NONE);
 }
 
 void padmap_default(PadMap *m) {
@@ -223,7 +249,7 @@ void padmap_bind(PadMap *m, int family, int gba, int input) {
 	uint8_t old[PAD_PER];
 	memcpy(old, m->in[family][gba], PAD_PER);
 	/* (a GBA button whose only input it is, with none of `gba`'s to take
-	 * in its place: fast forward's had none) */
+	 * in its place: one of the engine's own had none) */
 	bool gives = false;
 	for (int i = 0; i < PAD_PER; ++i) gives |= old[i] != PAD_NONE && old[i] != input;
 	for (int g = 0; g < PAD_GBA && !gives; ++g)
@@ -231,7 +257,7 @@ void padmap_bind(PadMap *m, int family, int gba, int input) {
 	set_row(m->in[family][gba], input, PAD_NONE);
 	for (int g = 0; g < PAD_ROWS; ++g) {
 		uint8_t *row = m->in[family][g];
-		if (g == gba || !take_out(row, input) || row[0] != PAD_NONE || g == PAD_FAST) continue;
+		if (g == gba || !take_out(row, input) || row[0] != PAD_NONE || g >= PAD_GBA) continue;
 		/* (left with nothing: what `gba` had, so the two swapped) */
 		int k = 0;
 		for (int i = 0; i < PAD_PER; ++i)
@@ -258,7 +284,7 @@ int padmap_set_slot(PadMap *m, int family, int gba, int slot, int input) {
 		}
 	int old = slot < n ? row[slot] : PAD_NONE;
 	/* a GBA button whose only input it is gives it up for the one
-	 * replaced, or, with none replaced, keeps it (fast forward's may go) */
+	 * replaced, or, with none replaced, keeps it (the engine's own may go) */
 	for (int g = 0; g < PAD_GBA; ++g)
 		if (g != gba && padmap_count(m, family, g) == 1 && m->in[family][g][0] == input && old == PAD_NONE) return PAD_SLOT_REFUSED;
 	int from = PAD_SLOT_ALONE;
@@ -274,9 +300,45 @@ int padmap_set_slot(PadMap *m, int family, int gba, int slot, int input) {
 bool padmap_clear_slot(PadMap *m, int family, int gba, int slot) {
 	if (family < 0 || family >= PAD_FAMILIES || gba < 0 || gba >= PAD_ROWS) return false;
 	int n = padmap_count(m, family, gba);
-	if (slot < 0 || slot >= n || (n < 2 && gba != PAD_FAST)) return false;
+	if (slot < 0 || slot >= n || (n < 2 && gba < PAD_GBA)) return false;
 	take_out(m->in[family][gba], m->in[family][gba][slot]);
 	return true;
+}
+
+/* ---- the shortcuts: a button at a time ---- */
+
+/* Shortcut `own`'s inputs that a button before it has too, taken from it
+ * (a file from before fast forward gave the right trigger to R) */
+static void own_apart(PadMap *m, int family, int own) {
+	for (int g = 0; g < own; ++g)
+		for (int i = 0; i < PAD_PER && m->in[family][g][i] != PAD_NONE; ++i) take_out(m->in[family][own], m->in[family][g][i]);
+}
+
+bool padmap_on_gba(const PadMap *m, int family, int input) { return (padmap_bits(m, family, input) & ((1u << PAD_GBA) - 1)) != 0; }
+
+int padmap_shortcut(const PadMap *m, int family, int input) {
+	uint32_t bits = padmap_bits(m, family, input);
+	for (int own = PAD_GBA; own < PAD_ROWS; ++own)
+		if (bits >> own & 1) return own;
+	return -1;
+}
+
+bool padmap_shortcut_set(PadMap *m, int family, int input, int own) {
+	if (family < 0 || family >= PAD_FAMILIES || !padmap_name_of(family, input) || padmap_on_gba(m, family, input)) return false;
+	if (padmap_shortcut(m, family, input) == own) return true;
+	int n = own < 0 ? 0 : padmap_count(m, family, own);
+	if (n >= PAD_PER) return false;
+	for (int g = PAD_GBA; g < PAD_ROWS; ++g) take_out(m->in[family][g], input);
+	if (own >= PAD_GBA) m->in[family][own][n] = (uint8_t)input;
+	return true;
+}
+
+void padmap_default_half(PadMap *m, int family, bool shortcuts) {
+	PadMap came;
+	int first = shortcuts ? PAD_GBA : 0, end = shortcuts ? PAD_ROWS : PAD_GBA;
+	padmap_default_family(&came, family);
+	memcpy(m->in[family][first], came.in[family][first], (size_t)(end - first) * PAD_PER);
+	for (int own = PAD_GBA; own < PAD_ROWS; ++own) own_apart(m, family, own);
 }
 
 /* ---- the presets: where A and B go ---- */
@@ -382,14 +444,6 @@ static bool parse_line(char *s, PadMap *m, int *family, char *errors, int size, 
 	return *family < 0 || parse_inputs(eq + 1, m->in[*family][gba], *family, errors, size, line);
 }
 
-/* Fast forward's inputs that a GBA button has too, taken from it (a file
- * from before it gave the right trigger to R) */
-static void fast_apart(PadMap *m) {
-	for (int f = 0; f < PAD_FAMILIES; ++f)
-		for (int g = 0; g < PAD_GBA; ++g)
-			for (int i = 0; i < PAD_PER && m->in[f][g][i] != PAD_NONE; ++i) take_out(m->in[f][PAD_FAST], m->in[f][g][i]);
-}
-
 int padmap_parse(const char *text, PadMap *m, char *errors, int size) {
 	padmap_default(m);
 	if (errors && size > 0) errors[0] = 0;
@@ -402,14 +456,15 @@ int padmap_parse(const char *text, PadMap *m, char *errors, int size) {
 		if (!parse_line(buf, m, &family, errors, size, ++line)) ++bad;
 		text = nl ? nl + 1 : NULL;
 	}
-	fast_apart(m);
+	for (int f = 0; f < PAD_FAMILIES; ++f)
+		for (int own = PAD_GBA; own < PAD_ROWS; ++own) own_apart(m, f, own);
 	return bad;
 }
 
 int padmap_format(const PadMap *m, char *out, int size) {
 	int n = snprintf(out, (size_t)size,
-		"# Cyberworld Endless: the controllers' buttons, as the controls screen sets\n"
-		"# them (Options' Controls: the title's menu, the PET's in a run, or the touch\n"
+		"# Cyberworld Endless: the controllers' buttons, as Options' Controls and\n"
+		"# Shortcuts set them (the title's menu, the PET's in a run, or the touch\n"
 		"# controls' menu). Each line gives a GBA button its buttons, as SDL names\n"
 		"# them: a b x y back guide start leftstick rightstick leftshoulder\n"
 		"# rightshoulder dpup dpdown dpleft dpright misc1 paddle1 paddle2 paddle3\n"
@@ -419,7 +474,11 @@ int padmap_format(const PadMap *m, char *out, int size) {
 		"# button, [nintendo] for Nintendo's, whose a is the button marked A.\n"
 		"# [joystick] is for a pad SDL does not know, read as it is: its buttons b0 b1\n"
 		"# b2..., its hat h0.1 (up) h0.2 (right) h0.4 (down) h0.8 (left), and its axes\n"
-		"# pushed one way, -a0 +a0 -a1 +a1... Delete this file for the defaults.\n");
+		"# pushed one way, -a0 +a0 -a1 +a1... Below the GBA's buttons stand the\n"
+		"# shortcuts, which may have none: FAST fast forward, CAPSULE the capsule at\n"
+		"# the picture's top, FOLDER SUBCHIP NAVICUST those pages of the PET from the\n"
+		"# map, OPTIONS the settings, TILT Battle tilt on and off. Delete this file\n"
+		"# for the defaults.\n");
 	for (int f = 0; f < PAD_FAMILIES && n >= 0 && n < size; ++f) {
 		n += snprintf(out + n, (size_t)(size - n), "\n[%s]\n", family_names[f]);
 		for (int g = 0; g < PAD_ROWS && n >= 0 && n < size; ++g) {

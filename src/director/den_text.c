@@ -7,6 +7,7 @@
 #include "data.h"
 #include "den_game.h"
 #include "save.h"
+#include "xchips_text.h"
 
 /* Order is also the saved keepsake bit. New hosts follow the existing ones. */
 static const struct { int ai; const char *name, *goal, *place; } games[] = {
@@ -45,7 +46,9 @@ static const char *partner_goal(char *out, size_t n) {
 	if (partner_ready(den.ai, form)) snprintf(out, n, "%s is ready!|{A}View form", partner_rank(form));
 	else snprintf(out, n, "%s    Care %d/2   Chips %d/%d|{A}Check goals", partner_rank(form),
 		partner_care_count(den.ai) >= 2 ? 2 : partner_care_count(den.ai), g->food, partner_food(form));
-	return "GROWTH";
+	/* (raising one takes time and chips: how long it is for, before any of it is spent. A dive has no den, but for one
+	 * begun before it stayed home) */
+	return save_slot_weekly() ? "THIS DIVE ONLY" : "KEPT ACROSS RUNS";
 }
 
 static void journal(char *out, size_t n, const PartnerTrip *t, const PartnerHistory *h) {
@@ -90,21 +93,41 @@ void den_team_note(char *s, size_t n) {
 	enemy_name(partner_id(den.ai, PET_V1), name, sizeof name);
 	if (den.place.slot < 0) snprintf(s, n, "Equip in ChipFolder|to call %s.", name);
 	else if (!den.place.in_use) snprintf(s, n, "Equip this folder|to call %s.", name);
-	else snprintf(s, n, "Calls %s for 4 sec.|Needs room in your row.", name);
+	else {
+		xchips_text_call(name, sizeof name, den.ai, partner_form_now(den.ai));
+		snprintf(s, n, "{}%s|Needs room in your row.", name);
+	}
+}
+
+/* Name each affected chip in turn. Keep the Pack and resting warnings
+ * ahead of the bonus, and keep the code's preview in place. */
+static const char *team_tag(const char *fallback) {
+	const PartnerTrip *t = &partner_run()->family[den.ai];
+	if (!den.place.in_use || (t->forms && !t->hp) || save_slot_weekly()) return fallback;
+	PartnerDrop drops[PARTNER_FORMS];
+	int count = chips_call_attacks(den.ai, drops);
+	if (!count) return fallback;
+	char name[ROM_NAME] = "";
+	static char tag[ROM_NAME + 10];
+	chips_name(drops[(den.ticks / 90) % count].chip, name, sizeof name);
+	snprintf(tag, sizeof tag, "%s +%d%%", name, partner_percent(partner_form_now(den.ai)));
+	return tag;
 }
 
 static const char *team(char *s, size_t n) {
+	char call[32];
+	xchips_text_call(call, sizeof call, den.ai, partner_form_now(den.ai));
 	if (partner_run()->active == den.ai) {
 		const char *status = den.place.slot < 0 ? "Equip to call in battle." :
-			den.place.in_use ? "Call time   4 sec." : "Folder not equipped.";
+			den.place.in_use ? call : "Folder not equipped.";
 		snprintf(s, n, "%s|{A}Change code", status);
 		return den_destination();
 	}
 	if (partner_current()) {
 		char name[32];
 		chips_name(partner_current(), name, sizeof name);
-		snprintf(s, n, "Swap out %s|{A}Pick code", name);
-	} else snprintf(s, n, "Mega chip. 4 sec.|{A}Pick code");
+		snprintf(s, n, "%s|{A}Swap out %s", call, name);
+	} else snprintf(s, n, "%s|{A}Pick code", call);
 	return "PARTNER CHIP";
 }
 
@@ -113,9 +136,10 @@ const char *den_note(char *line, size_t n, const PartnerTrip *t, const PartnerHi
 	int game = den_host_index(den.ai);
 	if (den.action == DEN_STORY) { journal(line, n, t, h); title = h->runs ? "DEN RECORD" : "THIS RUN"; }
 	else if (den.action == DEN_TEAM) {
-		title = team(line, n);
-	} else if (den.action == DEN_GROW) title = partner_goal(line, n);
-	else if (game >= 0) {
+		title = team_tag(team(line, n));
+	} else if (den.action == DEN_GROW) {
+		title = partner_goal(line, n);
+	} else if (game >= 0) {
 		snprintf(line, n, "{A}Play %s|%s", games[game].name, games[game].goal);
 		title = games[game].place;
 	} else { snprintf(line, n, "{A}Call over and pet|{A}Play fetch nearby"); title = "PET"; }
@@ -177,8 +201,18 @@ static void feat_note(char *s, size_t n) {
 		"",
 		"As Rare, score 2 KOs|in one battle."
 	};
-	if (den.goal == PET_RARE) snprintf(s, n, "Partner KOs at V2|or higher    %u/%d", profile.growth[den.ai].rare, RARE_FINISHES);
-	else snprintf(s, n, "%s", feats[den.goal]);
+	/* (its wind takes no HP: what falls in it is its KO, partner_call.c) */
+	static const char *const wind[] = { "",
+		"Delete a foe in its wind|or survive a Guardian.",
+		"Beat a Guardian with|your pet at full HP.",
+		"As V3, delete a Guardian|in its wind.",
+		"",
+		"As Rare, delete 2 foes|in its wind in a battle."
+	};
+	bool blows = den.ai == PET_WINDBOX;
+	if (den.goal == PET_RARE) snprintf(s, n, blows ? "Foes deleted in its wind|at V2 or higher   %u/%d" : "Partner KOs at V2|or higher    %u/%d",
+		profile.growth[den.ai].rare, RARE_FINISHES);
+	else snprintf(s, n, "%s", (blows ? wind : feats)[den.goal]);
 }
 
 const char *den_goal_note(char *s, size_t n) {
@@ -196,10 +230,13 @@ const char *den_goal_note(char *s, size_t n) {
 		else snprintf(s, n, "{A}Use %s|For this run and the next", partner_rank(den.goal));
 		return "FORMS";
 	}
+	char call[32];
+	xchips_text_call(call, sizeof call, den.ai, den.goal);
 	if (partner_ready(den.ai, den.goal)) {
-		snprintf(s, n, "{A}Evolve into %s|{B}Later", partner_rank(den.goal));
+		snprintf(s, n, "{A}Evolve into %s|%s", partner_rank(den.goal), call);
 		return "READY";
 	}
-	feat_note(s, n);
-	return "PARTNER FEAT";
+	/* (what the form is raised for, to weigh one branch against the other before the first chip) */
+	snprintf(s, n, "{}%d HP   %dMB|{}%s", partner_max(den.ai, den.goal), partner_mb(den.goal), call);
+	return "NEXT FORM";
 }

@@ -45,6 +45,9 @@ int xsong_sound_slot(int xrom, int song);
  * game in *xrom where not NULL), -1 for a slot of BN6's own. For a reader
  * comparing the two games' sounds (the differential). */
 int xsong_copy_of(int slot, int *xrom);
+/* ... and the song of extra ROM `xrom` the copy with this header is, -1
+ * where it is none of its (src/audio/music_ds.c) */
+int xsong_with_header(int xrom, uint32_t header);
 /* The slot of BN6's live song table (grown or not, src/emu/song_table.h) whose entry's header is `header`, -1 none
  * (the differential's trace: a song a player began, by its number) */
 int xsong_slot_holding(uint32_t header);
@@ -57,6 +60,30 @@ int xsong_slot_holding(uint32_t header);
  * is written into the core, and the songs xsong_install copies are left as
  * they are. */
 uint32_t xsong_pack(int xrom, int song, uint32_t at, uint8_t *out, uint32_t room);
+/* As much of a ROM as a song is read from: `size` of its bytes from bus
+ * address `at`, its song table's address, whose it is (XRomId, or a number
+ * past those) */
+typedef struct {
+	const uint8_t *data;
+	uint32_t at, size, table;
+	int id;
+} XsongPart;
+/* Room songs are laid out in, as it would stand from bus address `at`, and
+ * how much of it they took */
+typedef struct {
+	uint8_t *out;
+	uint32_t at, size, used;
+} XsongRoom;
+/* `n` of its songs laid out as xsong_pack lays one, what they share once,
+ * in `rooms` in turn: their headers' addresses into `headers`. False where
+ * one cannot be read or the rooms are full */
+bool xsong_pack_all(const XsongPart *from, const uint16_t *songs, int n, XsongRoom *rooms, int nrooms, uint32_t *headers);
+/* BN5's songs in BN6 played from other rows of BN5's table, the one `row`
+ * names for each (0: its own), from now on (src/audio/bn5_gba.h); NULL all
+ * their own again. Their slots stay, and so does where everything else
+ * lies: the rows' songs are laid over the room of BN5's, which are kept and
+ * put back. Whoever calls it begins a song the game plays anew. */
+void xsong_bn5_rows(int (*row)(int song));
 /* A sound of extra ROM `xrom` another installer copied into its fixed slot
  * itself (a moved family's, packed with xsong_pack into its own room) noted
  * there, as xsong_install_sound would have: the other tracks' installs find

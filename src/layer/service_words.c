@@ -9,11 +9,14 @@
 
 #include "bn6.h"
 #include "darkchips.h"
+#include "data.h"
 #include "guardians.h"
 #include "rom.h"
 #include "run.h"
 #include "script_kit.h"
 #include "shop.h"
+#include "story.h"
+#include "xchips.h"
 
 /* The patch's end: under a vow, the Mr.Prog's word that it was the
  * layer's one; the patch marked given. */
@@ -50,23 +53,35 @@ void ta_heal_bytes(int amount, uint8_t a[2], uint8_t got[HEAL_GOT_LEN]) {
  * with spaces; where that line lies in the script's bytes. */
 static int heal_got(TextArchive *t, int amount) {
 	static const uint8_t hide[] = { 0xF5, 0x01 };   /* (no face, as ta_page's FACE_NONE) */
-	static const uint8_t pad[HEAL_GOT_LEN] = { 0 };
+	uint8_t given[2], got[HEAL_GOT_LEN];
 	char s[48];
-	int got = (int)(heal_line(s, amount) - s), len = (int)strlen(s);
+	s[heal_line(s, amount) - s] = 0;
 	ta_bytes(t, hide, sizeof hide);
 	ta_clear(t);
-	int at = t->len + got;
 	ta_text(t, s);
-	if (len - got < HEAL_GOT_LEN) ta_bytes(t, pad, HEAL_GOT_LEN - (len - got));
+	int at = t->len;
+	ta_heal_bytes(amount, given, got);
+	ta_bytes(t, got, sizeof got);
 	ta_wait(t);
 	return at;
 }
 
+HealSpot ta_heal_given(TextArchive *t, int amount) {
+	uint8_t a[2], got[HEAL_GOT_LEN];
+	ta_heal_bytes(amount, a, got);
+	uint8_t heal[] = { 0xFB, 0x08, a[0], a[1] };   /* ts_start_heal, BN6's own, no higher than his max, at once (bn6f chatbox_804252C) */
+	int at = t->len + 2;
+	ta_bytes(t, heal, sizeof heal);
+	ta_open(t);
+	return (HealSpot){ at, heal_got(t, amount) };
+}
+
 int ta_heal(TextArchive *t, int variant, int told_flag, int full_flag, int amount, bool vow, HealSpot *spot) {
 	static const char full[] = "MegaMan's HP was fully restored!";
-	static const char *const hello[] = {
+	const char *const hello[] = {
 		"HELLO,MEGAMAN!\nLET ME PATCH YOU UP!",
-		"DR.HIKARI SENT ME!\nOUCH,YOU'RE HURT!",
+		/* (whoever sends them, once Lan has a name for it: docs/game/unknown-caller.md) */
+		story_noted(NOTE_NAMED) ? "UNKNOWN SENT ME!\nOUCH,YOU'RE HURT!" : "DR.HIKARI SENT ME!\nOUCH,YOU'RE HURT!",
 		/* (ready, not "GO!": the patch waits on his question, kai5) */
 		"RECOVERY PROGRAM,\nREADY TO GO!",
 	};
@@ -206,14 +221,23 @@ static void challenge_ask(TextArchive *t, ScriptsChoice c, int no) {
 	ta_end(t);
 }
 
+static char letter(int code) { return code == 26 ? '*' : (char)('A' + code); }
+
+/* What it pays, each by name: "a good chip" left a playtester guessing
+ * whether the risk was worth it. (a line each: with no space after a comma
+ * the box turned between a chip and its code, "EraseMan" and "*,Invisibl") */
+static void server_holds(char *out, size_t n, const ScriptsVault *v) {
+	char program[ROM_NAME] = "";
+	if (v->program) program_name(v->program, program, sizeof program);
+	snprintf(out, n, "It holds %s %c,\n%s %c%s%s %c%s%s!", v->name[0], letter(v->code[0]), v->name[1], letter(v->code[1]),
+		*program ? ",\n" : "\nand ", v->name[2], letter(v->code[2]), *program ? "\nand " : "", program);
+}
+
 int ta_challenge(TextArchive *t, ScriptsChoice c, int won_flag, int pick, const ScriptsVault *v, const char *navi) {
 	int quiet = ta_say(t, FACE_MEGAMAN, "The signal's quiet now,Lan.");
 	int no = ta_closing(t);
-	/* (what it pays, the three by name: "a good chip" left a playtester
-	 * guessing whether the risk was worth it) */
-	char held[96];
-	snprintf(held, sizeof held, "It holds %s %c,%s %c and %s %c!", v->name[0], v->code[0] == 26 ? '*' : 'A' + v->code[0],
-		v->name[1], v->code[1] == 26 ? '*' : 'A' + v->code[1], v->name[2], v->code[2] == 26 ? '*' : 'A' + v->code[2]);
+	char held[192];
+	server_holds(held, sizeof held, v);
 	/* (said on the layer, a later talk, after a No or a run from its
 	 * battle, is the three and the question: session 78) */
 	int later = ta_script(t);
@@ -244,38 +268,45 @@ int ta_challenge(TextArchive *t, ScriptsChoice c, int won_flag, int pick, const 
  * Yes, a paging A took one unchosen twice, session 77; the moment keeps
  * the paging A that said No twice, sessions 67 and 68, from sending a
  * playtester through the whole chat again); Yes sets its flag, and the
- * chip is MegaMan's. */
-static void flame_ask(TextArchive *t, ScriptsChoice c, const char *chip, int no) {
-	ta_ask_costly(t, FACE_MEGAMAN, "Take the DarkChip?\n", no);
+ * chip is MegaMan's. One that is no DarkChip (`late`) by its name. */
+static void flame_ask(TextArchive *t, ScriptsChoice c, const char *chip, bool late, int no) {
+	char s[48];
+	snprintf(s, sizeof s, "Take %s?\n", late ? chip : "the DarkChip");
+	ta_ask_costly(t, FACE_MEGAMAN, s, no);
 	ta_flag_set(t, c.flag);
-	char got[48];
-	snprintf(got, sizeof got, "MegaMan got:\n\"%s\"!!", chip);
-	ta_page(t, FACE_NONE, got, false);
+	snprintf(s, sizeof s, "MegaMan got:\n\"%s\"!!", chip);
+	ta_page(t, FACE_NONE, s, false);
 	ta_end(t);
 }
 
 /* A flame's later talk on its layer, its price said there: a box and the
  * question (kai13 heard all eight boxes of a first flame again after a
  * No, session 78) */
-static int flame_again(TextArchive *t, ScriptsChoice c, const char *chip, int no) {
+static int flame_again(TextArchive *t, ScriptsChoice c, const char *chip, bool late, int no) {
 	int i = ta_script(t);
 	char s[64];
 	snprintf(s, sizeof s, "Lan... It's still burning. %s!", chip);
 	ta_page(t, FACE_MEGAMAN, s, true);
-	flame_ask(t, c, chip, no);
+	flame_ask(t, c, chip, late, no);
 	return i;
 }
 
-int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, bool first) {
+/* When a DarkChip of BN5's rule comes. The quarter is the run's own (BN5
+ * goes by hits alone), so a player of BN5 can't know it: HUB3180 put
+ * DarkWide in his folder and waited for it as for BN6's and BN4's. */
+#define DARK_WHEN "It only comes when I'm worried,at a quarter HP."
+
+int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, int says) {
+	bool late = says == DARK_FLAME_LATE;
 	int no = ta_say(t, FACE_MEGAMAN, "Let's leave it be,Lan.");
-	int later = flame_again(t, c, chip, no);
+	int later = flame_again(t, c, chip, late, no);
 	int i = ta_script(t);
 	ta_if_told(t, c, later);
 	/* (the price named before the bargain, the whole of it a profile's
 	 * first time: docs/game/meta/, issue #65; when it comes, said every time:
 	 * a returning playtester heard only "when I'm hurt badly", session 68;
-	 * BN5's own worried rule and its dark battle unsaid, and the Pack's
-	 * EDIT after the take: the voice sweep, docs/voice/sweep/net.md.
+	 * its dark battle unsaid, and the Pack's EDIT after the take: the
+	 * voice sweep, docs/voice/sweep/net.md.
 	 * One by BN5's rule: BN5's worried rule deals it into his hand in our
 	 * battles too, and one used makes him dark for that battle, as BN5's
 	 * do: docs/multirom/one-net.md. DarkPlus and DarkInvs say what they
@@ -284,22 +315,27 @@ int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char 
 	const char *bar = does && *does ? "|" : "";
 	if (!does) does = "";
 	char words[720];
-	if (first)
-		snprintf(words, sizeof words, "L-Lan... That flame is dark data!|There's a DarkChip in it. %s!%s%s|It only comes when I'm worried.|"
+	if (says == DARK_FLAME_FIRST)
+		snprintf(words, sizeof words, "L-Lan... That flame is dark data!|There's a DarkChip in it. %s!%s%s|" DARK_WHEN "|"
 			"It's real power... But it eats at me.|"
 			"And each battle I use one in...|...takes %d max HP,for this whole dive!", chip, bar, does, DARK_PRICE);
-	else snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|"
-		"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
+	else if (late) snprintf(words, sizeof words, "A flame of darkness,Lan!|A chip's inside. %s!|It only works after a DarkChip.", chip);
+	else if (says == DARK_FLAME_ANY_TIME)
+		snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|"
+			"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
+	else
+		snprintf(words, sizeof words, "A flame of darkness,Lan!|A DarkChip's inside. %s!%s%s|" DARK_WHEN "|"
+			"Each battle I use one in takes %d max HP,for the dive.", chip, bar, does, DARK_PRICE);
 	bool open = true;
 	ta_pages(t, words, FACE_MEGAMAN, &open);
 	ta_told(t, c);
-	flame_ask(t, c, chip, no);
+	flame_ask(t, c, chip, late, no);
 	return i;
 }
 
 int ta_dark_flame6(TextArchive *t, ScriptsChoice c, const ScriptsDark6 *d) {
 	int no = ta_say(t, FACE_MEGAMAN, "Let's leave it be,Lan.");
-	int later = flame_again(t, c, d->chip, no);
+	int later = flame_again(t, c, d->chip, false, no);
 	int i = ta_script(t);
 	ta_if_told(t, c, later);
 	/* (all of it a profile's first BN6 flame: what it does, the BugFrag it
@@ -318,7 +354,7 @@ int ta_dark_flame6(TextArchive *t, ScriptsChoice c, const ScriptsDark6 *d) {
 	bool open = true;
 	ta_pages(t, words, FACE_MEGAMAN, &open);
 	ta_told(t, c);
-	flame_ask(t, c, d->chip, no);
+	flame_ask(t, c, d->chip, false, no);
 	return i;
 }
 
@@ -436,11 +472,20 @@ int ta_lib_find_chip(TextArchive *t, int chip, const char *chip_name, int code) 
 	return i;
 }
 
+void ta_got_dark(TextArchive *t, int id, const char *chip, bool *first) {
+	if (!xchips_for_dark(id)) return;
+	char s[80];
+	snprintf(s, sizeof s, "It's dark,Lan... %s only works after a DarkChip!", chip);
+	ta_page(t, FACE_MEGAMAN, s, *first);
+	*first = false;
+}
+
 int ta_lib_prize(TextArchive *t, int chip, const char *chip_name, int code) {
 	int i = ta_script(t);
 	bool first = true;
 	ta_give_chip(t, chip, code, 1);
 	ta_got_chip(t, chip_name, code, &first);
+	ta_got_dark(t, chip, chip_name, &first);
 	ta_end(t);
 	return i;
 }

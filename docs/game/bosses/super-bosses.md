@@ -3,7 +3,7 @@ type: Feature
 title: "Super bosses"
 description: "Super bosses Bass and the Cybeast (issue #100): the Cybeast in every endless Net's Nest, Bass in the Secret Area once cleared, his form by record, their foreshadowing, grander staging (`src/core/super_boss.c`, `boss_grand.c`) and Giga rewards."
 tags: [game, bosses]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:07:48Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T02:37:00Z }
 ---
 
 # Super bosses (6 October 2026, issue #100)
@@ -89,7 +89,8 @@ as these are, each an optional way at a deep fork of the endless net.
 
 1. **The Cybeast Gregar, at the bottom of every endless Net.** The
    endless net's Nest (layer 19, and every nineteenth after it) is the
-   Cybeast's den: Gregar there, not one of the Nest's copies, in BN6's
+   Cybeast's den: Gregar there, not one of the guardians' copies but [the
+   page MegaMan keeps at the bottom](../unknown.md#what-everybody-says-then), in BN6's
    own final battle (`0x84`). On the second Net and after, Gregar SP
    (`0x85`), which BN6 keeps for a player with six of its marks: the Net
    copied the last battle and came back stronger. Its fall rebuilds the

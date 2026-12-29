@@ -120,29 +120,30 @@ int op_slot_cost(int i) {
 	return lib_type >= 1 ? OP_COST_BIG : OP_COST_STD;
 }
 
+/* The operator plays side 0. Its ids 352-383 use the second word too
+ * (docs/rom/chips-code.md). BN6_PA_COUNT counts recipes, not bits. */
+static uint32_t pa_word(int pa_id, uint32_t *mask) {
+	unsigned bit = (unsigned)pa_id - BN6_PA_FIRST;
+	if (bit < 64) {
+		*mask = 1u << (bit % 32);
+		return BN6_PA_BATTLE_BITS + 4u * (bit / 32);
+	}
+	bit = (unsigned)pa_id - BN6_PA_WIDE_FIRST;
+	if (bit >= BN6_PA_WIDE_COUNT) return 0;
+	*mask = 1u << bit;
+	return RAM_PA_WIDE;
+}
+
 static bool op_pa_used(int pa_id) {
-	int bit = pa_id - BN6_PA_FIRST;
-	if (bit >= 0 && bit < BN6_PA_COUNT)
-		return (emu_read32(BN6_PA_BATTLE_BITS) >> bit) & 1u;
-	int wbit = pa_id - BN6_PA_WIDE_FIRST;
-	if (wbit >= 0 && wbit < BN6_PA_WIDE_COUNT)
-		return (emu_read32(RAM_PA_WIDE) >> wbit) & 1u;
-	return false;
+	uint32_t mask, word = pa_word(pa_id, &mask);
+	return word && (emu_read32(word) & mask);
 }
 
 static void pa_mark_used(int pa_id) {
-	int bit = pa_id - BN6_PA_FIRST;
-	if (bit >= 0 && bit < BN6_PA_COUNT) {
-		uint32_t bits = emu_read32(BN6_PA_BATTLE_BITS) | (1u << bit);
-		emu_write32(BN6_PA_BATTLE_BITS, bits);
-		flag_set(BN6_FLAG_LIBRARY + pa_id);
-	} else {
-		int wbit = pa_id - BN6_PA_WIDE_FIRST;
-		if (wbit >= 0 && wbit < BN6_PA_WIDE_COUNT) {
-			uint32_t bits = emu_read32(RAM_PA_WIDE) | (1u << wbit);
-			emu_write32(RAM_PA_WIDE, bits);
-		}
-	}
+	uint32_t mask, word = pa_word(pa_id, &mask);
+	if (!word) return;
+	emu_write32(word, emu_read32(word) | mask);
+	if (word != RAM_PA_WIDE) flag_set(BN6_FLAG_LIBRARY + pa_id);
 }
 
 /* Check whether 3 codes form a consecutive triple (e.g. A, B, C), allowing up to `max_star` wildcards (26 = '*'). */

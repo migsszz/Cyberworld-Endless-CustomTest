@@ -7,9 +7,11 @@
 #include <stdio.h>
 #include <stdint.h>
 
+#include "capsule.h"
 #include "director_steps.h"
 #include "duel_record.h"
-#include "emblem_popup.h"
+#include "shortcut_run.h"
+#include "story.h"   /* (how far it is told, in a headless run too) */
 
 /* The Net Square the gate leads to, as it calls it (--dev online's, else
  * the one picked in network.ini), the player's name and his identity there
@@ -38,7 +40,8 @@ bool director_in_town(void);
 bool director_in_hp(void);
 /* World height of the home floor for a CONTINUE or a dev placement. */
 int director_hp_height(int x, int y);
-/* Where Lan or MegaMan is at home: "Lan's HP", or the town's name. */
+/* Where Lan or MegaMan is at home: "Lan's HP", or the town's name; in a
+ * scene of the base camp, there (camp.c). */
 const char *director_place_name(void);
 /* The first older portal open in Lan's HP (docs/world/home/going-back.md): its
  * number (lanhp.h), -1 none. */
@@ -48,13 +51,44 @@ int director_older_portal(void);
 int director_route_portal(void);
 /* The town's hour at this visit (docs/world/home/time-of-day.md): 0 morning, 1
  * afternoon, 2 evening, 3 night; and the hour its picture is tinted by
- * while Lan stands on its map (0 none), `box` whether a chat box is open
+ * while Lan stands on its map (0 none; TOWN_DAWN the story's first
+ * morning, camp.h's, in his house too), `box` whether a chat box is open
  * over it (the drawing reads them: draws change nothing). */
+#define TOWN_DAWN 4
 int director_town_hour(void);
 int director_town_tint(bool *box);
-/* Lan's footprints in December, on the exposed pavement. */
-void director_snow_steps(uint32_t *px, int stride, const uint32_t *tags);
-void director_house_tv(uint32_t *px);
+/* What is drawn into the core's own picture asks for it (emu_picture_inks,
+ * emu_picture_pixels) once it has something to draw: a PSP shows a picture
+ * nobody asked for as gpSP made it. Lan's footprints in December, on the
+ * exposed pavement (into `world` in rows of `stride`, voxel mode's map;
+ * NULL the picture); and his house's TV. */
+void director_snow_steps(uint32_t *world, int stride);
+void director_house_tv(void);
+/* An area's game's own in the picture, Robot Control's embers and Sky's
+ * dark; over voxel mode's world, `hud` then the pixels the canvas keeps,
+ * each of theirs one of them (NULL otherwise) */
+void director_area_picture(uint8_t *hud);
+/* The base camp's scenes (camp.h): the wall's screen and the room's light
+ * in the picture, and what is drawn over it */
+void director_camp_picture(void);
+void director_draw_camp(void);
+bool director_camp_lights(void);   /* whether every pixel of the map is that picture's own */
+/* The way into the Net in the place of BN6's tunnel (jack_in.c), as long as
+ * that is under way; and how the game's next frame is to run: covered by it
+ * (emu.h's EMU_FRAME_COVERED) or 0 */
+void director_jack_in_picture(void);
+unsigned director_frame_how(void);
+/* The small light on the pad MegaMan has left by (leave_light.c) */
+void director_draw_leave_light(void);
+bool director_in_camp(void);   /* that picture is what shows: a scene under way, or Lan's room in the morning after it */
+extern int director_dev_story;   /* --dev story=N: its scene N as the run begins; 99 the story as a run of the title's has it (what is told before: story.h) */
+extern int director_dev_other;   /* --dev otherhome=N: the other MegaMan is at the lab, 1 helped, 2 left (other_mega.h) */
+/* A deletion's scene waits for the game to be booted again (GAME OVER left
+ * it on its own title), and begins once it is; the game's scene left: a
+ * scene under way there ends untold. */
+bool director_camp_boots(void);
+void director_camp_booted(void);
+void director_camp_shut(void);
 /* The ways lit at home (Lan's HP's portals, docs/world/home/): each one's area,
  * its guardian (0 none: a trip back), and whether it goes back to an area
  * won; at most `most`, how many. */
@@ -90,9 +124,12 @@ int director_trader_kind(void);
 int director_guardian_waiting(void);
 /* The NaviCust's board as it stands (the second screen, issue #76): why
  * RUN would bug, in MegaMan's words, or NULL; whether program variant `v`
- * (program * 4 + its colour's) fits its free cells as they stand */
+ * (program * 4 + its colour's) fits its free cells as they stand; the
+ * variant in slot `slot` of its BN6_NAVICUST_SLOTS, 0 for an empty one,
+ * which others may follow */
 const char *director_board_bug(void);
 bool director_board_fits(int v);
+int director_board_program(int slot);
 /* What the drawing reads of the game, taken after each frame, before the
  * update: on a 3DS the next frame runs on another core while this one is
  * drawn, and a read of the game then waits for it. */
@@ -110,6 +147,8 @@ void director_archive_draw(void);
 void director_archive_describe(FILE *f);
 /* ... the picture's row under them while they show, else 0 */
 int director_counts_bottom(void);
+/* ... and their left edge, the picture's width while they do not */
+int director_counts_left(void);
 /* The run's reward pick (reward_pick.h): a pick's flag as its script set
  * it (EV_PICK, SetEventFlag's hook); after each frame (director_update,
  * after the events), a pick its script asked for opens, and the script
@@ -151,8 +190,8 @@ bool director_radio_at(void);
 bool director_radio_action(bool cut, bool listen);
 void director_draw_radio(void);
 void director_draw_echo(void);
-void director_echo_frame(uint32_t *pixels);
-void director_radio_frame(uint32_t *pixels);
+void director_echo_frame(void);
+void director_radio_frame(void);
 /* The Battle Lab's builder (lab.h; docs/game/battle-lab.md): whether its
  * screen is up over the held game, its keys a frame, its picture, and the
  * watch after each frame of the game that brings it back as its battle
@@ -167,6 +206,24 @@ void director_lab_keys(uint32_t keys);
 /* ... the Lab's folder in BN6's own folder editor (lab_folder.h): whether it is up, and the keys BN6 gets there */
 bool director_lab_editing(void);
 uint32_t director_lab_edit_keys(uint32_t keys);
+/* SciLab's keynote on the core's frames (keynote_show.h): while it is on, the keys the game gets, what follows each of its
+ * frames in place of the director's own update, what is drawn over the picture; and its end, all put back (none on: nothing) */
+bool director_keynote_on(void);
+bool director_keynote_shown(void);   /* ... and the picture is the hall's, not the game's own on its way into the dark */
+/* The row under START's hint in the picture's corner, there and in a scene
+ * at the base camp, else 0: fast forward's mark goes under it */
+int director_keynote_hint(void);
+int director_camp_hint(void);
+uint32_t director_keynote_keys(uint32_t keys);
+void director_keynote_frame(void);
+void director_keynote_draw(void);
+void director_keynote_end(void);
+/* ... and SciLab's mail of it (keynote_news.c), told of after a frame of the run's or home's; `field`: the map is free for news */
+void director_keynote_news(bool field);
+/* `keynotemail told N seen 0|1 due|offered|quiet`, and `keynote STATE cue N box K/N` while the show is on (tests/scenarios);
+ * and a dev step's: from its scene `at` on, or its mail due (`mail`) */
+void director_keynote_describe(FILE *f);
+void director_dev_keynote(const char *at);
 void director_draw_lab(void);
 void director_lab_watch(void);
 /* ... and the keys the game gets after it: none held as it left, until let go */
@@ -177,13 +234,22 @@ uint32_t director_lab_after(uint32_t keys);
  * let go), and shut as the scene leaves */
 bool director_den_shown(void);
 void director_den_keys(uint32_t keys);
-/* Development preview only, closed unless explicitly enabled. */
-void director_friends_open(bool enabled);
-extern int director_dev_friends;
+/* What Lan's friends remember, read as the game starts. From then on it is
+ * read again wherever the profile is (achievements_loaded). */
+void director_friends_open(void);
+extern int director_dev_friends, director_dev_lost;
 bool director_cafe_playing(void);
 void director_cafe_keys(uint32_t keys);
 void director_draw_cafe(void);
 void director_draw_patrol(void);
+/* A friend's scene on a dive (duty_stage.c), over the held game like a
+ * cafe game's, and shut as the scene leaves */
+bool director_duty_playing(void);
+void director_duty_keys(uint32_t keys);
+void director_draw_duty(void);
+void director_duty_shut(void);
+/* Either of them is over the picture, its wipes and its last words too */
+bool director_scene_shown(void);
 void director_draw_den(void);
 uint32_t director_den_after(uint32_t keys);
 void director_den_shut(void);
@@ -207,13 +273,16 @@ int director_pack_now(uint16_t *entry, uint8_t *count, int most);
  * battle object's in a battle */
 void director_megaman_hp(int *hp, int *max);
 /* A liberation's board (docs/game/liberation/): its dark panels recoloured
- * in the core's frame `px` (240 x 160, the core's own pixels), and its
- * phase, par, banner and command menu over the picture. */
-void director_tint_board(uint32_t *px);
-/* The Glitch layer's tears and its copy over the core's frame `px`
- * (glitch.c, docs/game/glitch-layer.md). Reads the update's state. */
-void director_glitch_frame(uint32_t *px);
+ * in the core's picture, and its phase, par, banner and command menu over
+ * it. */
+void director_tint_board(void);
+/* The Glitch layer's tears and its copy over the core's picture (glitch.c,
+ * docs/game/glitch-layer.md). Reads the update's state. */
+void director_glitch_frame(void);
 void director_draw_board(void);
+/* ... and where its corner starts, the Order Points at the picture's top
+ * right: the picture's right edge where no board is up */
+int director_board_corner(void);
 /* The rival's scorecard on the field and the clock in battle (docs/game/rival.md).
  * A NetBattle has no target. A held race clock has no elapsed time to draw. */
 typedef struct {
@@ -264,6 +333,9 @@ bool director_quit_keeps(void);
 /* The map's name as BN6 shows it on entering, and the PET's PLACE: the
  * run's (map_label) or, for the Net Square, its own. */
 void director_map_label(const char *name, const char *place);
+/* A layer of the run in a label's letters: "Layer 4", and "Deep Net 4" on
+ * the week's dive, a net of its own */
+const char *director_layer_label(int depth);
 /* The PET's Save: a checkpoint where MegaMan stands, once he is free to
  * move on the map; whether one is due (none in the town before the run's
  * first layer, a note says so). */

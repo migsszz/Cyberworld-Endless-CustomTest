@@ -91,6 +91,7 @@ SDL_Texture *sprite_variant_texture(const uint32_t *px, int w, int h, bool half,
 }
 
 void sprite_draw_mosaic(SDL_Texture *tex, int w, SDL_Rect dst, bool flip, int n) {
+	int scale = dst.w > 0 && w > dst.w ? w / dst.w : 1;   /* (2 at FX_HALF) */
 	int x0 = dst.x - ((dst.x - P.core_x) % n + n) % n;
 	int y0 = dst.y - ((dst.y - P.core_y) % n + n) % n;
 	for (int by = y0; by < dst.y + dst.h; by += n) {
@@ -99,17 +100,34 @@ void sprite_draw_mosaic(SDL_Texture *tex, int w, SDL_Rect dst, bool flip, int n)
 		for (int bx = x0; bx < dst.x + dst.w; bx += n) {
 			int sx = bx - dst.x;
 			if (sx < 0) continue;
-			SDL_Rect src = { flip ? w - 1 - sx : sx, sy, 1, 1 }, d = { bx, by, n, n };
+			SDL_Rect src = { flip ? w - 1 - sx * scale : sx * scale, sy * scale, 1, 1 }, d = { bx, by, n, n };
 			SDL_RenderCopy(P.renderer, tex, &src, &d);
 		}
 	}
 }
 
-static SDL_Rect bounds(Sprite *spr, int pose) {
-	CachedFrame *c = gfx_frame_part(spr, pose, 0, 0, RAW_PART);
+SDL_Rect sprite_ink(Sprite *spr, int pose, int frame) {
+	CachedFrame *c = gfx_frame_part(spr, pose, frame, 0, RAW_PART);
 	if (!c || !c->raw) return (SDL_Rect){ 0 };
 	if (!c->has_ink) { c->ink = ink_bounds(c); c->has_ink = true; }
 	return c->ink;
+}
+
+SDL_Rect sprite_shape(Sprite *s, int anim, int frame, bool flip, int fx, int most, uint8_t *out) {
+	const CachedFrame *c = gfx_frame_part(s, anim, frame, 0, SHAPE_PART);
+	int by = fx & FX_HALF ? 2 : 1;
+	if (!c || !c->raw || c->w / by > most || c->h / by > most) return (SDL_Rect){ 0 };
+	/* (where draw_cached puts it) */
+	SDL_Rect box = { (flip ? -c->ox - c->w : c->ox) / by, c->oy / by, c->w / by, c->h / by };
+	for (int y = 0; y < box.h; ++y)
+		for (int x = 0; x < box.w; ++x) *out++ = c->raw[y * by * c->w + (flip ? box.w - 1 - x : x) * by] != 0;
+	return box;
+}
+
+bool anim_shows(const Anim *a) {
+	for (int i = 0, n = sprite_frame_count(a->spr, a->anim); i < n; ++i)
+		if (sprite_ink(a->spr, a->anim, i).w > 0) return true;
+	return false;
 }
 
 static void paint(const Anim *a, SDL_Rect box, SDL_Point at, int size, int pal, int alpha, int part) {
@@ -127,7 +145,7 @@ static void paint(const Anim *a, SDL_Rect box, SDL_Point at, int size, int pal, 
 
 void anim_portrait(const Anim *a, int x, int y, int size, int pal, int alpha) {
 	if (!a->spr || alpha <= 0) return;
-	paint(a, bounds(a->spr, 0), (SDL_Point){ x, y }, size, pal, alpha, 0);
+	paint(a, sprite_ink(a->spr, 0, 0), (SDL_Point){ x, y }, size, pal, alpha, 0);
 }
 
 void sprite_draw_scaled(const Anim *a, int x, int y, int scale, bool flip, int alpha) {
@@ -150,10 +168,10 @@ void virus_portrait(const Anim *a, int ai, int ticks, SDL_Point at, int size, in
 	Anim body = *a;
 	if (ai == 26) { body.anim = BN6_SNAKE_TOP; body.frame = 0; }
 	if (ai == 29) { body.anim = BN6_NIGHT_FLOAT; body.frame = ticks / 12 % 4; }
-	SDL_Rect box = bounds(a->spr, ai == 26 || ai == 29 ? body.anim : 0);
+	SDL_Rect box = sprite_ink(a->spr, ai == 26 || ai == 29 ? body.anim : 0, 0);
 	int part = virus_part(ai, body.anim);
 	if (part >= 0) {
-		SDL_Rect extra = bounds(a->spr, virus_part(ai, 0));
+		SDL_Rect extra = sprite_ink(a->spr, virus_part(ai, 0), 0);
 		SDL_UnionRect(&box, &extra, &box);
 	}
 	paint(&body, box, at, size, pal, alpha, 0);

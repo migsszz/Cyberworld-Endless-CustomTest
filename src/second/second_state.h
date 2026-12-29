@@ -10,6 +10,7 @@
 #include "emote_palette.h"
 #include "forms_screen.h"
 #include "navicust.h"
+#include "rom_text.h"   /* ROM_NAME */
 
 /* The screen the player is on, as BN6's state tells it (docs/rom/pet-and-second-screen.md,
  * the second screen's contexts) */
@@ -37,15 +38,25 @@ typedef enum {
 	SECOND_CONTEXTS
 } SecondContext;
 
-/* What the Custom screen's card shows: the chip under the cursor, the
- * Cross under CROSSSELECT's, Beast Out on its emblem or UNITE in its place
- * (BN5's, issue #82), ColonelSoul's chip button, the picks on OK */
+/* What the Custom screen's card shows: the chip under the cursor or one of
+ * MeddySoul's capsules, the Cross under CROSSSELECT's, Beast Out on its
+ * emblem or UNITE in its place (BN5's, issue #82), the button in the hand's
+ * last two places (bn6_custom.h BN6_TYPE_*), the picks on OK */
 typedef enum { CARD_CHIP, CARD_CROSS, CARD_BEAST, CARD_UNITE, CARD_BUTTON, CARD_PICKS } SecondCard;
-#define SECOND_BUTTON_AT 8   /* ColonelSoul's button: the Custom screen's elements 8 and 9 (soulcolonel.h) */
 
 /* What the NaviCustomizer's cursor is on: a program in the list, RUN, a
  * program on the board, one held over it; or none of them */
 typedef enum { NC_NONE, NC_LIST, NC_RUN, NC_PLACED, NC_HELD } SecondNaviOn;
+
+/* The most of the pack's lines read at once: a page and the one that slides in beside it */
+#define SECOND_PACK_PAGE 75
+#define SECOND_PACK_READ (2 * SECOND_PACK_PAGE)
+/* A chip a finger carries in the folder editor (chip | code << 9), 0 none: where
+ * the finger is, the folder's entry or the pack's line the chip is from and the
+ * one it would be put on, -1 none; `down` once it was, till BN6 has done it */
+typedef struct { uint16_t chip; bool down; int x, y, from, pack_from, over, pack_over; } SecondCarried;
+
+#define SECOND_BOARD 15   /* the board's programs a panel can list */
 
 typedef struct {
 	SecondContext context;
@@ -60,7 +71,7 @@ typedef struct {
 	/* a shop (issue #78): the entry under its cursor, what the run holds of it */
 	int sh_kind, sh_id, sh_code, sh_currency;
 	int sh_variant;               /* ... a program's: the variant of its colour */
-	char sh_name[16];             /* ... a program's or an item's name */
+	char sh_name[ROM_NAME];       /* ... a program's or an item's name */
 	int sh_folder, sh_pack;       /* ... a chip's copies in the folder and the pack */
 	int sh_held, sh_placed;       /* ... a program's copies and those on the board; an item's count */
 	NaviShape sh_shape;
@@ -68,7 +79,7 @@ typedef struct {
 	int pack_chips;               /* ... the chips in the pack */
 	/* MegaMan's status (issue #77): his max HP and its base, the programs on the board */
 	int st_max_hp, st_base_hp;
-	char st_programs[128];
+	char st_programs[512];
 	/* the PET screen set up (BN6_SUBMENU_STATE): the Library's and E-Mail's
 	 * panels draw from its state once it is, their body empty before */
 	bool pet_ready;
@@ -92,35 +103,44 @@ typedef struct {
 	int mail_shown, mail_unread;
 	int hp, max_hp;
 	unsigned zenny, bugfrags;
-	int depth;                    /* the run's layer */
+	char layer[16];               /* the run's layer as the map's label names it, empty in the real world */
 	char area[32];                /* the place's name */
 	/* the folders and the editor (issue #75) */
-	uint16_t folder[BN6_FOLDER_ENTRIES];   /* chip | code << 9 */
+	uint16_t folder[BN6_FOLDER_ENTRIES];   /* chip | code << 9, 0 an empty slot: the editor's own list while it is open */
 	bool pack_side;               /* the editor on the pack's side */
 	int entry;                    /* the folder's entry under the cursor; -1 none */
-	int pack_entry;               /* ... the pack's, in its list by chip ID; -1 none */
+	int pack_entry;               /* ... the pack's line; -1 none */
+	int held, pack_held;          /* the folder's entry, or the pack's line, A marked; -1 none */
 	int mega_level, giga_level;   /* the Megas and Gigas a folder may hold */
 	int reg, tag[2];              /* the Regular chip's and the TagChips' entries; -1 none */
-	uint16_t pack[64];            /* the pack's chips (chip | code << 9) ... */
-	uint8_t pack_count[64];       /* ... their copies */
-	int npack;
+	int pack_lines;               /* the pack's lines, a chip in a code each, in the editor's own order */
+	int pack_page, pack_shift;    /* ... the page of them shown, and the pixels it is slid to the right (second_folder_touch.c) */
+	uint16_t pack[SECOND_PACK_READ];      /* ... the lines from pack_first on (chip | code << 9) ... */
+	uint8_t pack_count[SECOND_PACK_READ]; /* ... their copies */
+	int pack_first, npack;
+	SecondCarried carried;        /* ... the chip a finger carries */
 	/* a battle (issue #74): its Custom screen, MegaMan's hand, the enemies */
 	bool custom;                  /* the Custom screen open */
+	bool sent;                    /* ... OK pressed there: no more picks */
+	bool fight;                   /* a turn being fought (BN6_PHASE_FIGHT), till the next Custom screen is there: not before the first, nor as the results show */
 	SecondCard card;              /* ... the card it shows */
 	uint16_t hand[10];            /* ... its chips (chip | code << 9) */
 	int nhand;
-	int cursor;                   /* ... the slot under its cursor (a chip's card) */
+	int cursor;                   /* ... the slot under its cursor */
+	uint16_t under;               /* ... the chip there (a chip's card) */
+	int button, button_left;      /* ... the button's type there, and how often it may still be taken this turn */
+	uint16_t button_chip;         /* ... ColonelSoul's: the chip dropped in it, 0 none */
 	int cross_under;              /* ... CROSSSELECT's Cross under its cursor (navi 1-5) */
 	int picks[5], npicks;         /* ... the slots picked, in order */
 	uint16_t queue[BN6_HAND_MAX], queue_power[BN6_HAND_MAX], queue_bonus[BN6_HAND_MAX];   /* the chips held after OK */
 	int nqueue, queue_at;         /* ... and the one up next */
-	int unite_soul;               /* ... UNITE where the emblem stands (BN6_SOUL_SLOT): the Soul the last pick lights (BN5's 7-12), 0 none */
+	int unite_soul;               /* ... UNITE where the emblem stands (BN6_SOUL_SLOT): the Soul the last pick lights (BN6_SOUL_ID's number), 0 none */
 	bool unite_chaos;             /* ... its Chaos Unison */
 	int unite_state;              /* ... 0 lit, 1 grey, 2 chosen (BN6_ELEMENT_STATE) */
+	int buster[3];                /* MegaMan's buster: its Attack, Speed and Charge levels, 1-5 */
 	int form;                     /* MegaMan's Cross or Beast Out (BN6_BATTLE_FORM) */
-	int soul, soul_turns;         /* ... the Soul he is united with (BN5's 7-12; souls.h), 0 none, and its turns left */
+	int soul, soul_turns;         /* ... the Soul he is united with (BN6_SOUL_ID's number), 0 none, and its turns left */
 	bool soul_chaos;              /* ... its Chaos Unison */
-	uint16_t soul_chip;           /* ... ColonelSoul's: the chip his button holds, 0 none */
 	int beast_turns;              /* ... the EmotionCounter */
 	bool beast;                   /* ... Beast Out his (BN6_FLAG_BEAST_OUT) */
 	bool synchro;                 /* ... Full Synchro */
@@ -131,13 +151,13 @@ typedef struct {
 	/* the NaviCustomizer (issue #76) */
 	SecondNaviOn nc_on;           /* what its cursor is on */
 	int nc_variant;               /* ... the program (program * 4 + its colour's variant), 0 none */
-	char nc_name[16];             /* ... its name */
+	char nc_name[ROM_NAME];       /* ... its name */
 	int nc_copies;                /* ... in the list: the copies left to place */
 	bool nc_fits;                 /* ... it fits the board's free cells as they stand */
 	bool nc_turns;                /* ... L and R turn it (its colour's Spin) */
 	NaviShape nc_shape;           /* ... its shape as the PET has it */
 	char nc_bug[128];             /* why RUN would bug as the board stands, "" for none */
-	struct { char name[16]; int color; } nc_board[8];   /* on RUN: the programs on the board */
+	struct { char name[ROM_NAME]; int color; } nc_board[SECOND_BOARD];   /* the programs on the board */
 	int nc_nboard;
 	/* the Net Square (issue #178): the button lit, the favourites, whom an aimed emote goes to */
 	PaletteView palette;

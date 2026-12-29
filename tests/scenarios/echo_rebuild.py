@@ -74,6 +74,8 @@ def ambush(dark, again=False):
         ('repeat', 'press A; wait 30', 'phase=custom', 60),
         ('expect', 'enemynames=' + body), ('expect', f'guardianhp={hp}'), ('expect', f'enemyhp={hp}'), *retry,
         ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), *WIN,
+        # The act's zenny in either body. BN5 has no reward row for DarkMegaMan, and what lies past its rows held 9216.
+        ('repeat', 'wait 5', 'reward!=none', 24), ('expect', 'reward=zenny 588'),
         ('repeat', 'press A; wait 12', 'ambush=clear', 120),
         ('repeat', 'press A; wait 12', 'ambush=release', 60),
         ('until', 'rescue=freed', 300), ('until', 'data=waiting', 400),
@@ -111,8 +113,9 @@ MANY = {
         # The voice on the line changes sides before the field projection turns.
         ('expect', 'echoface=copy'), ('repeat', 'press A; wait 14', 'echoface=normal', 12),
         ('expect', 'echovoice=recorded'), ('repeat', 'press A; wait 14', 'echoface=copy', 12),
-        ('repeat', 'press A; wait 14', 'echovoice=live', 30), ('expect', 'echoface=normal'), *ARRIVE,
+        ('repeat', 'press A; wait 14', 'echovoice=live', 30), ('expect', 'echoface=normal'), ('expect', 'storytold=0'), *ARRIVE,
         ('expect', 'echovoice=none'), ('expect', 'battles=0'),
+        ('expect', 'storytold=20000000'),   # (Lan's word, kept: base_camp.py's `where-will-he-sleep`)
     ]),
     'which-two': dict(START=START.replace('depth 20', 'depth 39'), STEPS=[
         ('until', 'echovoice=recorded', 1200), ('expect', 'echo=trace'),
@@ -121,7 +124,7 @@ MANY = {
         ('expect', 'echovoice=none'),
     ]),
     'memory': dict(START=LOSS, STEPS=[
-        *MEMORY, *RESUME, *OFFER, *GIVE, *RESUME, *ARRIVE,
+        *MEMORY, *RESUME, *OFFER, *GIVE, ('expect', 'emblems~[Second chance]'), *RESUME, *ARRIVE,
         ('expect', 'rescue=saved'), ('expect', 'loan=25'), ('expect', 'hp=75/100'),
         *NEXT, ('expect', 'echo=step'), ('expect', 'rescue=beyond'), ('expect', 'loan=25'),
         # Losing ten leaves room for 35, short of the entire 38.
@@ -153,7 +156,7 @@ MANY = {
     'dark': ambush(True),
     'retry': ambush(True, again=True),
     'decline': dict(START=LOSS, STEPS=[
-        *MEMORY, ('do', 'press A; mash A 250; wait 30'), ('expect', 'rescue=taken'),
+        *MEMORY, ('do', 'press A; mash A 250; wait 30'), ('expect', 'rescue=taken'), ('expect', 'emblems!~[Second chance]'),
         ('expect', 'loan=0'), ('expect', 'hp=100/100'), *NEXT,
         ('expect', 'rescue=taken'), ('expect', 'echo=none'),
         # Layer 3 is too early. The next ordinary arena, past a trip home, is his.

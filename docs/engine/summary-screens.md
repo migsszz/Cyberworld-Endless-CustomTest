@@ -3,7 +3,7 @@ type: Research
 title: "Run summary screens elsewhere: reworking RESULT and RECORDS"
 description: "How roguelikes and handheld dungeon crawlers showcase the cause of defeat, balance forensic clarity with emotional closure, and respect the player's time (Hades, The Binding of Isaac, Slay the Spire, Enter the Gungeon, Noita, Balatro, Pokemon Mystery Dungeon, Shiren the Wanderer), applied to a 240x160 PET screen with RESULT and RECORDS tabs, a visual culprit slot and a forensic HP readout."
 tags: [engine, ui, summary, research]
-generated: { by: antigravity/gemini-4-neon, at: 2026-12-10T14:55:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T02:37:00Z }
 sources:
   - id: game-design-interface
     resource: ".claude/skills/game-design/references/interface/menus-and-screens.md"
@@ -70,7 +70,7 @@ Following [The PET's screens](ui.md) and the tabbed grammar established in
 [Save screens elsewhere](saves-screens.md):
 
 - **Clean band and `look_tabs`.** The band stays clear (`RESULT` or
-  `DEEP NET`), never crowded by modifiers or seeds. Two tabs (`RESULT` and
+  `WEEKLY DIVE`), never crowded by modifiers or seeds. Two tabs (`RESULT` and
   `RECORDS`, turned freely with L/R or Left/Right, B returning from
   RECORDS, A/START stepping RESULT -> RECORDS -> title) make both pages
   visible up front; an orange `NEW` badge perches on the RECORDS tab's
@@ -85,7 +85,8 @@ Following [The PET's screens](ui.md) and the tabbed grammar established in
   on victory. Beside it in a dark navy dossier: a colour-plus-text outcome
   tag (`DELETED`, `CLEARED`, `DIVE OVER`) and fight kind (`SUPER BOSS`,
   `GUARDIAN`, `VIRUS SQUAD`, `RIVAL DUEL`, `DARK LAYER`, `NAVI GATE`,
-  `SERVER`, `GLITCH COPY`, `CREW BATTLE`, `SHORT NET`), the culprit's exact
+  `SERVER`, `???` for [what stands on a Glitch
+  layer](../game/glitch-layer.md#what-is-said-of-it), `CREW BATTLE`, `SHORT NET`), the culprit's exact
   battle name in BN6's bold font (plus `+N` if other foes still stood), the
   full area name, and a pixel HP bar with exact remaining HP (amber when at
   or below 25% HP left).
@@ -100,4 +101,7 @@ Following [The PET's screens](ui.md) and the tabbed grammar established in
   on a dive), a middle box showing up to four `NEW` unlocks or, when
   nothing unlocked, the run's loadout (`Folder`, `Form`, `Net` and
   `Threat`), and the `INFORMATION` box at the foot with `SEED` in its
-  header tag and the closest goal on its page.
+  header tag and the closest goal on its page. A dive opens nothing, so
+  the box says in the goal's place that finds stay in the Deep Net and
+  which row of the title is the player's own run, CONTINUE or NEW GAME
+  ([Telling a dive from a run](../online/weekly-net.md#telling-a-dive-from-a-run)).

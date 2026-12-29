@@ -31,7 +31,7 @@ void showcase_want(ShowScene s);
 void showcase_close(void);
 /* A frame of it, in the game's frame (options_update): the boot's or the
  * staging's frames, or the scene's next */
-void showcase_frame(void);
+void showcase_frame(bool tilt);
 /* The scene's last picture (240x160, as emu_video's), NULL while none is
  * ready; *made counts the pictures made (a new one since the last read is
  * blended once, lcd_frame.h) */

@@ -4,8 +4,11 @@
 #include "screen_name.h"
 
 #include "arena_bn4.h"
+#include "custom_below.h"
 #include "devtools.h"
 #include "director.h"
+#include "display.h"
+#include "folder_editor.h"
 #include "game.h"
 #include "jukebox.h"
 #include "forms_screen.h"
@@ -13,6 +16,7 @@
 #include "looks_screen.h"
 #include "online_describe.h"
 #include "options.h"
+#include "platform.h"
 #include "saves.h"
 #include "saves_cloud.h"
 #include "second.h"
@@ -29,6 +33,7 @@ const char *screen_name(void) {
 	if (o) return o;
 	/* (SAVES and the ROMs screen are scenes of their own: their names) */
 	if (scene_current() != &scene_emu) return scene_current() ? scene_current()->name : "none";
+	if (director_keynote_on()) return "keynote";
 	if (director_pick_shown()) return "reward-pick";
 	if (director_fork_shown()) return "route";
 	if (director_duel_shown()) return "duel";
@@ -43,14 +48,28 @@ const char *screen_name(void) {
 	return second_screen_word();
 }
 
-/* (Options and what shows over it, SAVES, the ROMs: each its own lines
- * where it is up, docs/devtools/scenarios.md, The screens' lines) */
+/* (Options and what shows over it, SAVES, the ROMs, a battle's chip
+ * window: each its own lines where it is up, docs/devtools/scenarios.md,
+ * The screens' lines) */
 void screens_describe(FILE *f) {
 	director_archive_describe(f);
 	options_describe(f);
 	saves_describe(f);
 	saves_cloud_describe(f);
 	launcher_describe(f);
+	trade_preview_describe(f);
+	if (scene_current() == &scene_emu) {
+		custom_below_describe(f);
+		folder_editor_describe(f);
+		second_describe(f);
+	}
+	int still = platform_second_screen_still();
+	if (still >= 0) {
+		bool lcd3x;
+		unsigned colours = platform_second_screen_look(&lcd3x);
+		fprintf(f, "secondstill %d\nsecondlook %s%s%s\n", still, display_colour_word((LcdColour)(colours % LCD_COLOUR_COUNT)), lcd3x ? " lcd3x" : "",
+			colours >= LCD_COLOUR_COUNT ? " filter" : "");
+	}
 #ifndef __PSP__
 	if (dev.arena_bn4 && scene_current() == &scene_arena) arena_scene_describe(f);
 #endif

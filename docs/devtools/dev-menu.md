@@ -3,7 +3,7 @@ type: Tool
 title: "Dev menu: shorter test runs"
 description: "Select+R opens the dev menu in battle or on the net (can't die, one-hit enemies, speed, next layer), and `--dev` sets those switches and many with no menu entry (`fragile`, `dark`, `souls=MASK`, `folder=ID`, `hp=N`)."
 tags: [devtools]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T22:45:00Z }
 ---
 
 # Dev menu: shorter test runs
@@ -42,34 +42,85 @@ as Gradle's `cwDevMenu`. The `--dev` switches below are the command line's
 and stay in every build: a device test of a release (`--dev statscheck`,
 `--dev rollbench`) uses them.
 
-### Friendship preview
+### Lan's friends
 
-Use a development build with `CYBERWORLD_FRIENDS=1` to try
-[Mayl's walk](../game/by-the-ducks.md) and [the NetCafe](../game/netcafe.md).
-An unset variable, any other value or a build without the dev menu
-keeps the preview off. Weekly runs leave it out. No ordinary
-`--dev` switch bypasses that check.
+[Mayl's walk](../game/by-the-ducks.md), [the NetCafe](../game/netcafe.md)
+and [the friends' jobs](../game/last-one-back.md) are in every run but the
+week's net. `friends=N` starts further into them, so nobody has to play up
+to the part they want to see. Their two pages of the
+[Navi Log](../game/meta/achievements.md#lans-friends) fill with them.
 
 For a quick visit, run from the project root.
 
 ```sh
-python3 tools/cw.py play friends --start 'CYBERWORLD_FRIENDS=1 room --dev friends=1'
+python3 tools/cw.py play friends --start 'room --dev friends=1'
 python3 tools/cw.py play friends --do stop
-python3 tools/cw.py shot 'CYBERWORLD_FRIENDS=1 hp --dev friends=3' --do 'wait 60; place 144 48 1; wait 10; hold UP+RIGHT 64; hold DOWN+RIGHT 32; hold UP+RIGHT 52; wait 200'
+python3 tools/cw.py shot 'hp --dev friends=3' --do 'wait 60; place 144 48 1; wait 10; hold UP+RIGHT 64; hold DOWN+RIGHT 32; hold UP+RIGHT 52; wait 200'
 ```
 
 `friends=1` starts with Mayl's invitation, `2` opens Roll's café,
 `3` includes both outings and `4` starts after Lan answered Dex
 in class. To try the [rescue drill](../game/last-one-back.md#take-a-side),
-start `CYBERWORLD_FRIENDS=1 --scene emu --seed 2 --run-depth 1 --dev quiet,friends=4`.
+start `--scene emu --seed 2 --run-depth 1 --dev quiet,friends=4`.
 Walk up to GutsMan or use the step `by patrol`. The shortcut keeps an
-existing win or reunion. Leave the switch out to play from
-the first guardian meeting. The flag is read at startup. The
-preview writes `friends-preview.sav` alongside the personal profile,
-using the usual checksummed save queue. It changes neither Profile
-nor Run. Continue a café or washroom save with the preview off to
-return to the HP. All three preview letters leave the PET and the separate memories stay
-on disk until the player opts back in.
+existing win or reunion.
+
+`friends=6` skips to [the cornered Navis](../game/last-one-back.md#this-isnt-practice)
+with the drill and the reunion behind them. Start on 7 or 16, e.g.
+`--scene emu --seed 4 --run-depth 7 --dev quiet,friends=6`
+with BN4's ROM beside BN6's. Start again on the same saves for
+the next Navi and the pick of two.
+
+Use `friends=5` for [the other four assignments](../game/last-one-back.md#when-to-look-for-them).
+On fresh saves, seed 2 with all three games brings Roll to 1
+and Glide to 4. Try `by patrol` and speak to either one. Keep the
+same saves for their returns on 10 and 13. Seed 3 puts
+Mick’s and Tab’s Navis first. Try `hp --dev friends=5` with the
+same saves to catch up at their tables.
+
+`friends=7` to `11` put both meetings behind you and leave one friend on
+duty for [their own job](../game/friend-duties/four-jobs.md): `7` Roll and
+`9` Mick’s Navi on 1 and 10, `8` Glide and `10` Tab’s Navi on 4 and 13. `11` is `10`
+with an idea from Tab’s Navi at every SELECT, so a scenario can pack a box it hasn’t seen.
+`lost=1` to `12` says who is [lost tonight](../game/friend-duties/four-jobs.md#the-navi-who-is-lost-tonight),
+in the order of `patrol_lines.c`. E.g.
+`--scene emu --seed 2 --run-depth 1 --dev quiet,friends=7`.
+
+Leave the switch out to play from the first guardian meeting.
+What the friends remember is `friends.sav` beside the profile, one of
+[the files that travel](../engine/saves.md#what-travels). It's read with
+the profile, as the game starts, and written through the usual
+checksummed save queue. An older, shorter file reads on with nobody
+rescued yet. It adds nothing to Profile or Run. GutsMan's chip lies in
+the run's Pack like any other. A café or washroom save whose friends'
+file is lost or damaged goes on in the HP.
+
+Until 23 December 2026 all of this was behind `CYBERWORLD_FRIENDS=1` in
+development builds. The file was called `friends-preview.sav` then, and it
+is still read where there's no `friends.sav`.
+
+### The story's scenes
+
+The scenes at [the base camp](../game/base-camp.md) play in runs begun
+from the title. A headless start is told none of them, so that no
+[scenario](scenarios.md) has to sit through the opening.
+
+| Switch | What it does |
+| --- | --- |
+| `story=N` | Rehearses scene N as the run begins, and leaves the profile as it was. The numbers are `enum CampScene`'s in `src/core/story.h`: 1 the opening, 6 the short net's end, 10 to 14 the friends', 15 the other MegaMan's first evening, 16 Lan at his window, 17 the man at the spot, 18 what Dad told a helper, 19 the picture book, 20 what comes up, 21 the morning it has stopped, 22 the door, 23 what it drew, 24 the breakfast, 25 the last evening, 26 Lan's nap and 27 [Dream Land](../game/dream-land.md) with the scenes `storytold=` has |
+| `story=99` | Tells a headless run the story as the title's gets it |
+| `storytold=BITS` | ... with these scenes behind it, a bit each by the same numbers |
+| `storynoted=BITS` | ... and these smaller things, a bit each by `enum CampNote`: 1 the gift on layer 1 taken, 2 patched up down there, 4 Lan has thanked his dad, 8 the Archiver has said that he sent nothing, 10 the other MegaMan was found in a battle with a Navi, 20 and 40 [the two calls on a layer](../game/unknown.md#on-the-way-down), 80 Dad has told Lan what he knows of them, 100 whose page it is that growls in the Nest, 200 [the last fight](../game/unknown.md#the-last-fight) won and its words read, 400 lost to it, 800 what it is, told at home, 1000 its name, 2000 and 4000 [what its hand was and what was after him](../game/unknown.md#what-the-hand-was), 8000 the Archiver has had somebody come for his chips, 10000 and 20000 [the other MegaMan's two calls](../game/unknown.md#tomorrows-net) after the breakfast, 40000 Chaud, 80000 Mayl and 200000 Yai have had their word on it all, 100000 MegaMan has said goodbye to it at a pad, 400000 to 4000000 [the thing on a Glitch layer](../game/glitch-layer.md#what-is-said-of-it) met, its "us" asked about, the lab's glass clean once, the other MegaMan's word at its pad and Chaud's call about it, 8000000 [who tells Lan his dreams](../game/dream-land.md#who-tells-him), and 10000000 or 20000000 one act or two that it has come up since it stopped |
+| `otherhome=1` or `2` | Puts [the other MegaMan](../game/both-of-them.md) at the lab: 1 MegaMan had sent him HP, 2 he hadn't. Lan's HP then has the two of them at the gate, or his calls once `storytold=` has scene 15 (`8000`) |
+
+The light in a rehearsed scene is the run's: `--run-depth 6` with
+`--scene town` is an evening. `--shot-range` films a scene, and
+[Sound in a session](play.md#sound-in-a-session) says how its sound is
+kept in step with the frames.
+
+```sh
+python3 tools/cw.py play camp --start '--scene town --seed 2 --dev story=2' --until 'campplace=lab'
+```
 
 ### Command line switches
 
@@ -119,7 +170,9 @@ exit was reached at), `missed` (with `--scene home`, a special route left unfoun
 so the next fork offers its third way, [Special routes](../game/liberation/special-routes.md), Special
 routes), `veteran` (a profile that has met seven
 guardians, found two Spins and won three of the rival's duels, where it
-has none: the PET's mails for `build.py screenshots pet`), `discord` (Discord's presence on a developer's start, a headless one
+has none: the PET's mails for `build.py screenshots pet`), `runs=N` (a
+profile with at least N runs behind it, and nothing else of them:
+[SciLab's mail](../game/keynote.md#its-mail) waits for the first), `discord` (Discord's presence on a developer's start, a headless one
 included, so an autopilot run shows on the friend list and a capture of
 Options' Game page has its Discord line:
 [Discord's presence](../engine/discord.md)), `folders`
@@ -151,10 +204,18 @@ path; `pieces=32` to look at an area's arrow lane and ride it;
 1-5, on every normal layer but a guardian's, the first too, at a side
 path's end; `--talk battler:FRAME` opens his offer, and the debug log
 names where he stands: `battler K at X Y`, for `place`), and
+`game=K` (the area's game K on every layer that may play one: 1 the
+Undernet's lookouts, 2 Green's vegetables, 3 Robot Control's fire,
+which stays in its own area, 4 Sky's patrols and its dark, 5 the
+EvilSpirits above a Nest; -1 none anywhere,
+[an area plays its own game](../game/field-games.md)), and `train=1`
+([ChargeMan's train](../game/field-games.md#the-train) at every exit it can
+stop at, layers 4, 7, 10, 13 and 16 of a cycle; -1 at none), and
 `viruses=MASK` (the profile's BtlrCard held with the families of the
 mask's bits, a bit per AI index 1-29, beside Mettaur and Gunner:
 `viruses=0x10000` puts ErthDrgn on it, whose V1 with Mettaur wins Battler
-1's series; [The Virus Battler](../world/level-design/virus-battler.md)), and `mapall` (the layer's map whole,
+1's series; [The Virus Battler](../world/level-design/virus-battler.md); with `--scene
+dive` it is the card left at home), and `mapall` (the layer's map whole,
 as if every panel were seen: a capture of the map and its way, as
 `tools/before_after.py` compares two builds' with it), and `xcontrol`
 (the control family installed as the core starts: BN6's own Mettaur
@@ -215,7 +276,9 @@ first N standard kinds in the chip archive at the start (the gift's pack
 from 10, [The chip archive](../game/meta/archive.md)); `alias=ID` makes chip ID a copy of Cannon (an id past
 BN6's records, the proof of chip ids past 511) and `reward=ID` makes every
 battle's reward chip ID in its first code (a chip on the results screen;
-past 511 a reward's wide form); `pack=N` puts a copy of each of the first N chips in the
+past 511 a reward's wide form); `emblems=N` has the [Navi Log's](../game/meta/achievements.md)
+Emblems with a permanent number below N earned at the start (64 at most), the last two of them
+unread, for pictures of the log; `pack=N` puts a copy of each of the first N chips in the
 Pack, in its first code (the folder editor's Pack and its scroll on the
 second screen, issue #75); `programs=N` gives a copy of each of the first
 N NaviCust programs, in the first of its colours the ROM draws, with the

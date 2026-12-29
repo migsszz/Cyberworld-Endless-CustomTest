@@ -7,11 +7,13 @@
  * of seeds 1-12 were left without a battle. */
 #include "battle_floor.h"
 
+#include "assist.h"
 #include "bn6.h"
 #include "director_layer.h"
 #include "director_state.h"
 #include "emu.h"
 #include "encounter.h"
+#include "firestorm.h"
 #include "flags.h"
 #include "net.h"
 #include "run.h"
@@ -21,10 +23,12 @@
 
 /* (not a guardian's layer, whose battle he is; not a dark layer's board,
  * whose battles are its own; not a trip back, the player's errand home;
- * not where BN6's random battles are off) */
+ * not where BN6's random battles are off, but for a firestorm's while,
+ * which he could run to the exit in; not for a player who has none come,
+ * docs/game/accessibility.md) */
 bool floor_owed(void) {
-	return D.active && run.side_kind != LAYER_CROSSTALK && D.battles == 0 && !D.objs.guardian.navi && !layer.dark && run.side_kind != LAYER_BACK && !D.battler_series &&
-		!flag_get(BN6_FLAG_NO_ENCOUNTERS);
+	return D.active && assist_now(ASSIST_RANDOM) != ASSIST_RANDOM_NONE && run.side_kind != LAYER_CROSSTALK && D.battles == 0 && !D.objs.guardian.navi && !layer.dark && run.side_kind != LAYER_BACK && !D.battler_series &&
+		(!flag_get(BN6_FLAG_NO_ENCOUNTERS) || firestorm_on());
 }
 
 static void steps_write(uint32_t at, int v) {
@@ -33,7 +37,7 @@ static void steps_write(uint32_t at, int v) {
 }
 
 void floor_walk(void) {
-	if (!floor_owed()) return;
+	if (!floor_owed() || firestorm_on()) return;
 	uint32_t steps = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_STEPS);
 	if (steps < BN6_EWRAM || steps >= BN6_EWRAM_END) return;
 	int walked = emu_read16(steps + BN6_STEPS_WALKED);

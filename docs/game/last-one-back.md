@@ -1,18 +1,23 @@
 ---
 type: Design
 title: "Last one back"
-description: "Dad asks Dex and GutsMan to escort lost Navis back up the Endless Net. First they want to practise with Lan."
+description: "Dad trusts each of Lan’s friends with a job on the deep Net. Follow the rescue drill, the cornered Navis who pay with GutsMan’s chip on every dive, and four other assignments."
 tags: [game, design, events, friends, netcafe]
-status: draft
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T22:01:04Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T08:21:00Z }
 sources:
   - resource: "Owner’s request of 21 December 2026 for friends with a purpose on a dive, each taking a part of their own side objective while MegaMan fights"
   - resource: "Owner’s decisions of 21 December 2026 on a safe club exercise, GutsMan’s opening hammer, Dad’s rescue assignment and occasional escorts on deeper layers"
     author: human:saschb2b
   - resource: "Owner’s request of 21 December 2026 for jobs based on the potential Dad sees in each pair and for a link animation in place of a sliding companion"
     author: human:saschb2b
-  - resource: "src/director/patrol.c, patrol_words.c, patrol_draw.c and tests/scenarios/netcafe.py"
-    title: "The rescue drill, the walk and the passengers"
+  - resource: "Owner’s choice of optional meetings with a reply that changes the reunion and the next café visit"
+    author: human:saschb2b
+  - resource: "Owner’s objection of 22 December 2026 to the first jobs of Mick and Tab, a class and a counter: Dr. Hikari wants somebody out of the Endless Net"
+    author: human:saschb2b
+  - resource: "Owner’s approval of 22 December 2026 of a real fight on 7 and 16 for GutsMan’s chip, for that dive alone, and his reminder that players come back to a finished friendship and still expect something"
+    author: human:saschb2b
+  - resource: "src/director/patrol.c, patrol_rescue.c, patrol_floor.c, duty_words.c, patrol_words.c, patrol_lines.c, patrol_draw.c and tests/scenarios/netcafe.py"
+    title: "The rescue drill, the cornered Navis and the walk back up"
   - resource: "docs/research/lan-and-friends.md and docs/research/friendship-in-games.md"
     title: "ACDC BBS posts, the kids’ plans after graduation and the split fight in BN5"
   - resource: "docs/game/netcafe.md and src/director/friend_words.c"
@@ -21,7 +26,6 @@ sources:
 
 # Last one back
 
-In the [friendship preview](../devtools/dev-menu.md#friendship-preview),
 Dad asks Dex and GutsMan to bring lost Navis back up the Endless Net.
 Dex has won plenty of battles. Getting somebody else home safely is
 new to him. He asks Lan for a practice match.
@@ -55,13 +59,16 @@ Walk past to leave the invitation open, or talk to GutsMan.
 
 GutsMan links up with MegaMan in a flash of gold. They start back
 to back in the middle of Liberation’s **Surrounded** field. GutsMan drops in, hammers his flank and gets out of the way.
-With Red Sun present he uses his battle animation. Gregar alone shows
-his portrait and the punch from [Guts Quake](netcafe.md#what-they-play).
+He uses the same BN4 battle animation as in [Guts Quake](netcafe.md#what-they-play).
 That’s his one scripted strike. MegaMan finishes his own side with
 the dive folder. The [Battle Lab](battle-lab.md#the-battle) restores
 the snapshot after a win, loss or retreat. HP, chips, currency,
 battle counts and the route stay as they were. Try again after a
 loss or leave the club to it.
+
+L and R turn MegaMan between the two flanks, so no button is left to
+ask for the Custom screen. [It opens by itself](liberation/building/battle-field.md)
+on a full gauge, as on a dark layer.
 
 After a win, GutsMan immediately loses sight of the volunteer.
 
@@ -87,138 +94,229 @@ If they’re rivals GutsMan calls a race in the wrong direction. If
 they’re partners he admits why he came back. He links up again.
 MegaMan moves freely and fights the guardian himself.
 
-## On the way up
+## This isn't practice
 
-After the reunion, look for GutsMan on rescue duty on layers
-**7 and 16** of the 19-layer cycle. Leave room for the rival on the
-second floor of each act. Skip side routes, dark layers, duels, typed
-seeds, shared and weekly dives, and arrivals without a safe meeting
-place. A gold spark arcs out of MegaMan and GutsMan materialises
-beside the passenger. Stop for a chat and watch the pair jack out.
-GutsMan waits for his passenger to disappear before leaving.
+Once the club has practised, somebody gets cornered on **7 and 16** of
+the 19-layer cycle. Every dive, however long GutsMan has been a friend.
+A lost Navi stands on the lip of the arrival platform with a virus on
+either side of him. A gold spark arcs out of MegaMan and GutsMan
+appears beside him. Before the reunion he’s already there on his own.
 
-Six conversations rotate with the dive seed and cycle. One traveller
-recognises the club’s map. A delivery Navi has a birthday present
-from last year. One just wants GutsMan to keep saying “Almost there!”
-even when they both know how far it is.
+> **Navi** · I KNEW I should’ve turned left!
+>
+> **GutsMan** · Pick a side! I’ll hammer the other one!
 
-The school reply, drill outcome and reunion live in the friendship
-file across dives. The passenger belongs to this layer. Nothing gets
-added to the map, the folder or the loot table. A possible GutsMan
-chip progression is still an open question.
+Help or walk past. The green arrow over a virus shows which one the
+question is about. Two of the chosen kind stand in front of MegaMan and
+one of the other behind him. GutsMan hammers that one in the opening
+exchange. The rest is MegaMan’s, on the same Surrounded field as the
+drill but with the run’s own HP, folder and RESULT.
+
+* **Win.** The Navi jumps for joy, GutsMan counts to three and says
+  thanks with a chip.
+* **Run.** The viruses stay where they are. GutsMan calls MegaMan back.
+* **Get deleted.** The dive’s over. GutsMan gets the others home.
+
+### What it’s worth
+
+| Layer | Against | GutsMan’s punch | Or GutsMan himself |
+| --- | --- | --- | --- |
+| 7 | Two families at the strength of act 3’s Servers | GutPnch2, 140 | GutsMan, 80 |
+| 16 and further down | The same for the act there | GutPnch3, 180 | GutsMnSP, 100 without a deletion time from BN4 |
+
+The first rescue pays with the punch. From the second Navi home on,
+GutsMan offers himself beside it. One of the two, on the
+[reward pick’s screen](reward-pick.md). Both come from the player’s
+BN4 and take a code the folder can use. A folder already full of
+GutPnch2 gets GutPnch3.
+
+The chip belongs to this dive like any other found on it. The friendship
+decides who turns up. The layer decides how strong his thanks are. That
+keeps the [meta to variety](core-loop.md) even though friends stay for
+good. Players win 93% of guardian battles, so the chip has a price:
+HP, right before act 3’s layers. GutsMan’s Navi chip alone would have
+been weaker than BlastMan’s 120 from act 1. That’s why his punch leads.
+
+What it costs, measured on 22 December 2026 with the test autopilot, its
+starting folder and 1000 HP, 40 seeds on layer 7:
+
+| Battle | HP lost, median | Mean |
+| --- | --- | --- |
+| Ordinary | 100 | 224 |
+| Rescue, both sides together | 145 | 216 |
+| Rescue, the easier side | 45 | 106 |
+| Rescue, the harder side | 310 | 326 |
+| A Server’s | 180 | 268 |
+
+So a rescue sits between an ordinary battle and a Server’s, and which
+flank to leave to GutsMan is a real question. The autopilot is a poor
+fighter. Only the order says something about a player.
+
+### Somebody new every time
+
+Twelve Navis take turns, those who aren’t home yet first. Each has a
+cry for help, a story on the way back up and a word GutsMan passes on
+at the [café](netcafe.md). One put up a warning sign for himself. A
+delivery Navi has a birthday present from last year. A HeelNavi offers
+his only BugFrag. Once everybody’s home the first gets lost again.
+
+GutsMan also remembers how the last rescue ended.
+
+| Last time | He starts with |
+| --- | --- |
+| Never been | This isn’t practice! |
+| Everybody home | Another one! |
+| MegaMan deleted | You’re OK!! |
+| Walked past | You ran right past us last time! |
+
+After a rescue he keeps a seat at the café until MegaMan has heard how
+it went. Dex keeps the count in class 6-1 and Mick draws a map for each.
+
+### Where they stand
+
+No one appears on side routes, dark layers, duels, typed seeds, or on
+shared and weekly dives. The second floor of each act is
+[ProtoMan’s](rival.md). On the layer where the last dive ended
+[the last run calls first](progression/structure.md#the-fight-he-lost).
+Everybody else appears once that’s settled.
+
+`patrol_rescue.c` looks for a corner within two panels of the arrival.
+The Navi goes in its tip and the viruses on the two panels beside it, off
+MegaMan’s feet, off the services and inside the first picture where the
+floor allows it. `patrol_floor.c` floods the floor with and without
+them and turns down any corner that would cut off a way. On 600 layers
+(seeds 1 to 100 on 7, 16, 26, 35, 45 and 54) it found one every time.
+They have no object on the map. MegaMan goes round them, covers them
+from the front and disappears behind them. BN6’s own fades take them
+along, and with [Depth lighting](../engine/voxel.md#the-shadows) on they
+throw a shadow as he does.
+
+The count of Navis, how the last one ended and what GutsMan has yet to
+tell live in the friendship file. The layer’s own flags remember the
+win and the chip. A CONTINUE in the middle of the thanks picks up with
+“Where were we?” and pays once.
+
+A test set without BN4 has no chip to give. There GutsMan has found
+his passenger in time and only stops for a chat.
 
 ## Why Dad calls each friend
 
-**Dex and GutsMan are playable.** The other four calls below are
-story proposals. The dialogue is original to Endless. The links give
-the moments in the games that suggested each job.
+**All five pairs are playable.** These
+assignments and conversations belong to Endless. The links below
+give the moments in the games that suggested each job.
 
-Dad hears what someone did for a friend and thinks of a person in
-the deep Net who needs that same kindness. He calls the pair directly.
-Let Lan find out from them, sometimes after work has already started.
-Each pair should be able to finish a shift while Lan is busy somewhere
-else. Save something small for him to notice when he comes home.
+Navis get lost on the Endless Net in different ways. Some call, some go in
+circles, some are cornered, some hide and some can’t walk any more.
+Dad hears what someone did for a friend and thinks of somebody in
+the deep Net who needs that same kindness. He calls while Lan is
+there. On a dive, MegaMan catches the Navi in the middle of the job.
+A little later he finds out how it went. At the café somebody still
+remembers exactly what he said.
+
+### When to look for them
+
+Follow through on a confidence in [town](netcafe.md#a-place-to-go-on-an-ordinary-day).
+The operator takes Dad’s call at the end of that visit. Friends
+who are already past that point can start on
+the Net. There’s no need to change a habit or win a game.
+
+| Which assignment | First meeting | Meet again |
+| --- | --- | --- |
+| Mayl and Roll or Mick and his Navi | 1 | 10 |
+| Yai and Glide or Tab and his Navi | 4 | 13 |
+| Dex and GutsMan after the drill | 7 | 16 |
+
+These are positions in a 19-layer cycle. One friend can visit an
+entrance. The two of a pair take turns from dive to dive, and further
+down it’s the other one. A pending reunion takes priority over a later hello,
+and a layer keeps whoever was there. The drill can
+still take place at an unclaimed ordinary entrance. The same exclusions
+as for [the cornered Navis](#where-they-stand) apply.
+
+Walk on or close the question to leave it open. Both replies work.
+The answer lives in the friends' own file, so a later dive can pick
+up a conversation even after a loss. Another friend can start work
+in the meantime. Finishing the reunion frees the early meeting for
+the next friend. Their café greetings wait independently until the
+two sit down together. After that, a short visit on the deeper floor
+shows how the job is going.
+
+For now these four visits leave the battle, route, inventory and
+rewards alone. Nobody opens an existing lock. The choices change what
+somebody does next and what they remember about MegaMan. A short run
+ends at 9 and never sees the second meeting.
 
 ### Dex and GutsMan bring people home
 
 > **Dad** · Dex checks who’s missing. GutsMan goes back for them.
 
 Dex noticed the empty chair in 6-1. GutsMan’s strong enough to stand
-between a frightened Navi and a virus. Put them in charge of the trip
-back to the surface. The hard part for two rivals is travelling at
-the pace of the slowest person in the group. When the job is done,
+between a lost Navi and a pack of viruses. Their shy volunteer learns
+the way well enough to draw it for somebody else. After the exercise
 GutsMan still comes back for MegaMan.
 
 ### Mayl and Roll answer the night phone
 
-> **Dad** · Somebody’s called the help desk three nights running.
-> They always hang up. Mayl, would you and Roll take the next call?
-
 [Mayl gives Lan time to speak. Roll goes out and gets a pass](../research/lan-and-friends.md#mayl-and-roll-get-tired-of-waiting)
-so the two can visit. Dad trusts Mayl with the silence and Roll to
-act on the first useful clue. It’s a chance for Mayl to try radio
-and for Roll to get to know the people who listen.
+so the two can visit. When Dad mentions a caller who keeps hanging
+up, Mayl says she’ll wait. That’s why he called. Roll hums to the
+quiet line. This time the caller stays.
 
-MegaMan finds Roll playing a song to an apparently empty line.
-He recognises it from the café. Roll signals him to wait. When the
-song ends, a voice finally asks, “Could you play that again?”
-The caller has been hiding in a room full of sleeping Navis and
-doesn’t want to wake anyone. Roll stays on the line while MegaMan
-finds out which room has that very loud, very particular snore.
-
-On a later dive the caller is taking requests. Roll asks MegaMan
-to stay on the line for the walk back. If they picked a song at
-the café, this time he can be the one who puts it on.
+* **Tell a story.** MegaMan gets as far as Lan getting up early.
+  Somebody laughs. On the way down, the caller still wants to know
+  whether Lan got to school on time. At the café it’s MegaMan’s
+  turn to be the sleepyhead.
+* **Hum it again.** The caller sings the next part. Later he’s
+  taking requests with Mayl and Roll. A second heart answers Roll’s
+  first. Back at the café, somebody’s requested MegaMan himself.
 
 ### Yai and Glide find out where the signs went wrong
 
-> **Dad** · Everybody who gets lost says they followed our signs.
-> Yai, will you and Glide walk the route exactly as we wrote it?
+[Yai organises an outing. Glide checks the details](../research/lan-and-friends.md#yai-and-glide-make-plans-for-everybody).
+Dad trusts Yai to question his map. She’s already corrected him
+twice. Glide tries to follow two signs pointing opposite ways home.
 
-[Yai organises an outing when everyone is worried. Glide checks the
-details](../research/lan-and-friends.md#yai-and-glide-make-plans-for-everybody).
-Dad trusts her to question SciLab’s directions and him to bring
-evidence. Yai wants to run the expedition herself. Glide has already
-drawn up a plan that leaves him holding the clipboard.
+* **Take notes.** Glide asks everybody to look away. He finally
+  gets lost and catches the tall sign hiding the short one. Yai
+  prints his name on the map, along with MegaMan’s sketch of him.
+* **Go first.** MegaMan picks the wrong turn. Glide quietly admits
+  he did it twice. They lower the arrow and ten travellers get
+  home. One comes back for an autograph.
 
-MegaMan finds two arrows, both labelled “Home”. Yai insists they
-try it from the other end. Let Lan take notes so Glide can walk the
-route as a visitor. Coming back, the second arrow is hidden behind
-the first. Glide quietly asks how many other signs they checked from
-only one direction.
+### Mick and his Navi find the ones who hide
 
-The next time GutsMan brings somebody up, the passenger has a
-corrected map. Yai has put Glide’s name on the cover. He’s already
-circled a mistake in it.
+[Mick leaves Lan a clue on a wall and his Navi helps with the fire](../research/lan-and-friends.md#mick-and-tab-already-have-a-life-in-central-town).
+Some lost Navis go quiet when Dad calls their names, and he asks
+Mick what he'd do. Sit down close by, says Mick, and look the other
+way. On the Net somebody's hiding right behind his own Navi. He says
+he's a wall.
 
-### Mick and his Navi teach the next shift
+* **Look away.** After a while he asks whether MegaMan's still
+  there, and comes out. Next time he's found three more, and nobody
+  is allowed to look. At the café somebody's under the table.
+* **Hide with him.** Who are they hiding from? From MegaMan. Next
+  time he's the one who jumps out. At the café he counts to a
+  hundred.
 
-> **Dad** · The night crew calls for help every time the same
-> viruses come back. Mick, think you can teach them your trick?
-
-[Mick leaves Lan a clue and his Navi helps with the fire](../research/lan-and-friends.md#mick-and-tab-already-have-a-life-in-central-town).
-Both would sooner argue than take credit. Dad sees a teacher in
-Mick. His Navi sees the moment to get out of a pupil’s way.
-
-MegaMan arrives just as a trainee gets a move wrong. Mick’s Navi
-asks him to hold off. The trainee spots the mistake, tries a
-different chip and gets it right. Mick’s proud until the trainee
-asks him to explain why it worked. He can’t. Let the player bring
-a battle they remember to [the class in 6-1](event-playbook.md#the-class-folder-starts-at-school)
-and work it out together.
-
-Later the same trainee is teaching somebody else. Mick has a
-question and waits with his hand up.
-
-### Tab and his Navi keep the last counter open
-
-> **Dad** · The last rest stop hasn’t ordered anything in a month.
-> Tab, would you check what they’ve actually got left?
+### Tab and his Navi send a pack down
 
 [Tab misses an outing to cover the family shop](../research/lan-and-friends.md#mick-and-tab-already-have-a-life-in-central-town).
-He knows an empty order book can mean the clerk’s too busy to count
-stock. His Navi knows the regulars by what they ask for. Dad gives
-them a chance to try their second AsterLand window where it’s needed.
+Some lost Navis are too tired to walk home. What does he do when a
+customer can't come to the shop? He delivers. His Navi packs a lamp
+and a blanket for somebody way down there who says she's fine, really.
+There's room for one more thing.
 
-MegaMan finds Tab’s Navi with a full delivery case outside a closed
-counter. The clerk’s gone out to deliver the last order himself.
-Keep the window open together until he gets back. A regular
-walks in and puts a hot drink on the counter. He’s been doing that
-every night on his way up. It’s always cold when the clerk gets back.
-
-By the next visit the window has two names on the rota. At the café,
-Tab gets to sit down and finish a drink while it’s still hot.
+* **Pack some cake.** She runs the last two floors and asks for
+  more. Every pack gets two slices now. Somebody always finds
+  somebody to share with.
+* **Write her a note.** One step at a time! She signs it and sends
+  it back down with the next pack. So does everybody after her. At
+  the café the end of it is still coming up.
 
 ### Let their paths cross
 
-One missing Navi is enough to connect several stories. Roll takes
-the call. GutsMan brings the caller home with a complaint about a
-sign. Glide takes the complaint seriously. The next traveller makes
-it back alone. A player who only knows one of those friends can still
-see a complete story. A player who knows all three recognises the
-caller’s song on the way home.
-
-For the next playable story, try **Mayl and Roll**. Waiting for
-somebody to speak is a useful change of pace after GutsMan’s hammer.
-Keep chip variants, their depth and any other rewards open for a
-separate decision.
+After the reunion each of the four has [a job of their own](friend-duties/four-jobs.md)
+on every dive they’re on, with something in it for MegaMan. The lost
+Navi is the same one for everybody. Whoever Roll has on the phone on 1, or
+Mick’s Navi gets out of hiding there, is the one GutsMan finds cornered on 7, and they
+know MegaMan.

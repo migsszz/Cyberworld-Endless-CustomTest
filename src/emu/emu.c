@@ -11,6 +11,7 @@
 #include "free_space_watch.h"
 #include "platform.h"
 #include "ram_survey.h"
+#include "rom_undo.h"
 #include "xchips_pack.h"
 #include "save_queue.h"
 #include "save_mask.h"
@@ -175,27 +176,19 @@ void emu_audio_rate(int rate) {
 /* Fast forward's sound (emu_frame_as): the frame running's EMU_FRAME_*;
  * the first samples of the first frame not heard after one heard, which
  * carry on where that one stopped, and the next heard frame's first faded
- * in over them */
-#define XFADE 240   /* stereo samples: 5 ms at 48 kHz, a third of a frame's */
+ * in over them (emu_sound_join) */
 static unsigned frame_how;
-static int16_t tail[XFADE * 2];
-static int tail_n, tail_at;
+static int16_t tail[EMU_SOUND_JOIN * 2];
+static int tail_n;
 static bool tail_wanted;
 
 /* `got` samples of an unheard frame: the tail taken from them where one is wanted */
 static void tail_take(const int16_t *tmp, int got) {
 	if (!tail_wanted) return;
-	int n = got < XFADE - tail_n ? got : XFADE - tail_n;
+	int n = got < EMU_SOUND_JOIN - tail_n ? got : EMU_SOUND_JOIN - tail_n;
 	memcpy(tail + tail_n * 2, tmp, (size_t)n * 4);
 	tail_n += n;
-	if (tail_n == XFADE) tail_wanted = false;
-}
-
-/* ... and of a heard one: the tail faded out under its first */
-static void tail_join(int16_t *tmp, int got) {
-	for (int i = 0; i < got && tail_at < tail_n; ++i, ++tail_at)
-		for (int ch = 0; ch < 2; ++ch)
-			tmp[i * 2 + ch] = (int16_t)((tail[tail_at * 2 + ch] * (tail_n - tail_at) + tmp[i * 2 + ch] * tail_at) / tail_n);
+	if (tail_n == EMU_SOUND_JOIN) tail_wanted = false;
 }
 
 /* (a core's sound into the ring: BN6's, or the differential's second core's) */
@@ -208,16 +201,17 @@ static void pull_audio_from(struct mCore *c) {
 		if (got > 1024) got = 1024;
 		blip_read_samples(l, tmp, got, 1);
 		blip_read_samples(r, tmp + 1, got, 1);
+		if (own) emu_sound_beside_mix(unheard && !tail_wanted ? NULL : tmp, got);
 		if (unheard) { tail_take(tmp, got); continue; }
 		if (own) {
-			tail_join(tmp, got);
-			emu_sound_mix(tmp, got);
-		}
-		emu_sound_put(tmp, got);
+			if (tail_n) emu_sound_join(tail, tail_n);
+			tail_n = 0;
+			emu_sound_heard(tmp, got);
+		} else emu_sound_put(tmp, got);
 	}
 	/* (a frame heard: the next unheard one's first samples are its tail) */
 	if (own && !unheard) {
-		tail_n = tail_at = 0;
+		tail_n = 0;
 		tail_wanted = true;
 	}
 	double adj = emu_sound_settle();
@@ -288,7 +282,7 @@ static SDL_Thread *worker;
 
 /* (the frame in flight runs without its picture: set before the worker is
  * woken, read by it and as the frame is taken in, wait_frame) */
-static bool flight_unshown;
+static bool flight_unshown, flight_covered;
 
 static int worker_main(void *arg) {
 	(void)arg;
@@ -316,8 +310,31 @@ int emu_draw_waits;
 unsigned emu_draw_waits_all;
 const char *emu_draw_part, *emu_draw_waited;
 
-static void (*after_frame)(void);
-void emu_after_frame(void (*step)(void)) { after_frame = step; }
+static void (*after_frame[EMU_STEPS])(void);
+void emu_after_frame(int place, void (*step)(void)) { after_frame[place] = step; }
+static void after_steps(void) {
+	for (int i = 0; i < EMU_STEPS; ++i)
+		if (after_frame[i]) after_frame[i]();
+}
+
+/* A picture in the core's place until its next (emu_redraw.h): what draws
+ * it, until it has, into `shown`, which else holds the core's own frame
+ * alone, copied there each time it draws one */
+static void (*instead)(uint32_t *out);
+static bool replaced, drawn;   /* one stands there; the core drew the last frame's */
+void emu_video_instead(void (*draw)(uint32_t *out)) { instead = draw; replaced = true; }
+bool emu_video_replaced(void) { return replaced; }
+bool emu_video_drawn(void) { return drawn; }
+
+/* A frame done, `own` with the core's picture of it: its steps, unless
+ * nothing shows it (`counts` for one covered) */
+static void frame_done(bool own, bool counts) {
+	drawn = own;
+	if (own) { instead = NULL; replaced = false; }
+	if (!own && !counts) return;
+	++pictures;
+	after_steps();
+}
 
 static void wait_frame(void) {
 	if (!in_flight) return;
@@ -329,11 +346,8 @@ static void wait_frame(void) {
 	SDL_SemWait(done);
 	in_flight = false;
 	/* (a frame run without its picture left the one before it: nothing to take) */
-	if (!flight_unshown) {
-		memcpy(shown, video, sizeof shown);
-		++pictures;
-		if (after_frame) after_frame();
-	}
+	if (!flight_unshown) memcpy(shown, video, sizeof shown);
+	frame_done(!flight_unshown, flight_covered);
 }
 
 bool emu_threaded(void) { return threaded; }
@@ -415,7 +429,8 @@ void emu_frame_as(uint32_t keys, unsigned how) {
 	if (threaded) {
 		/* (a frame asked for without its picture: mGBA's video thread, on
 		 * the 3DS the main core's, draws nothing for it) */
-		flight_unshown = (how & EMU_FRAME_UNSHOWN) && layout_ok;
+		flight_covered = how & EMU_FRAME_COVERED;
+		flight_unshown = (how & (EMU_FRAME_UNSHOWN | EMU_FRAME_COVERED)) && layout_ok;
 		if (flight_unshown) ((struct GBA *)core->board)->video.frameskipCounter = 1;
 		in_flight = true;
 		SDL_SemPost(go);
@@ -426,17 +441,22 @@ void emu_frame_as(uint32_t keys, unsigned how) {
 	 * every frame shown; of fast forward's batch only its last is.
 	 * START can end the batch on its first frame. The PET keeps that
 	 * picture with the map label hidden, so it must be fresh.) */
-	bool unshown = ((P.skip_present && !P.blend) || (how & EMU_FRAME_UNSHOWN)) && layout_ok;
+	bool behind = P.skip_present && !P.blend, unshown = (behind || (how & (EMU_FRAME_UNSHOWN | EMU_FRAME_COVERED))) && layout_ok;
 	if ((keys & KEY_START) && !emu_video_layer_shown(0)) unshown = false;
 	if (unshown) ((struct GBA *)core->board)->video.frameskipCounter = 1;
 	run_frame(unshown);
-	if (!unshown) {
-		++pictures;
-		if (after_frame) after_frame();
-	}
+	frame_done(!unshown, (how & EMU_FRAME_COVERED) && !behind);
 }
 
-const uint32_t *emu_video(void) { return threaded ? shown : video; }
+const uint32_t *emu_video(void) {
+	if (instead) {
+		void (*draw)(uint32_t *out) = instead;
+		instead = NULL;
+		draw(shown);
+	}
+	return threaded || replaced ? shown : video;
+}
+const PictureInk *emu_video_inks(void) { return emu_video(); }
 
 uint32_t emu_pictures(void) { return pictures; }
 
@@ -507,6 +527,7 @@ void emu_write8(uint32_t a, uint8_t v) {
 	wait_frame();
 	claims_note(a, 1);
 	free_space_write(a, 1);
+	rom_undo_note(a, 1);
 	xlog_write(a, &v, 1);
 	tape_write(a, v, 1);
 	if (core) core->rawWrite8(core, a, -1, v);
@@ -516,6 +537,7 @@ void emu_write32(uint32_t a, uint32_t v) {
 	wait_frame();
 	claims_note(a, 4);
 	free_space_write(a, 4);
+	rom_undo_note(a, 4);
 	const uint8_t b[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) };
 	xlog_write(a, b, sizeof b);
 	tape_write(a, v, 4);
@@ -559,11 +581,14 @@ void emu_write(uint32_t a, const void *data, size_t len) {
 	emu_write_audio(a, data, data, len);
 }
 
+void emu_write_data(uint32_t a, const void *data, size_t len) { emu_write(a, data, len); }
+
 void emu_write_audio(uint32_t a, const void *data, const void *shared, size_t len) {
 	const uint8_t *p = data;
 	wait_frame();
 	claims_note(a, (uint32_t)len);
 	free_space_write(a, (uint32_t)len);
+	rom_undo_note(a, (uint32_t)len);
 	if (shared) xlog_write(a, shared, len);
 	tape_bytes(a, data, len);
 	if (cart_write(a, p, len) || ram_write(a, p, len)) return;
@@ -681,6 +706,17 @@ bool emu_save_state_queued(const char *path) {
 	return emu_save_state(path);
 }
 
+/* A state is loaded. It holds RAM, not the ROM copy: hooks in RAM are
+ * written again, and the patches the engine keeps there; what follows the
+ * game's sound is told */
+static void loaded(void) {
+	hook_reapply();
+	keep_put(false);
+	sound_quiet_loaded();
+	emu_sound_beside_loaded();
+	save_mask_loaded();
+}
+
 bool emu_load_state(const char *path) {
 	save_queue_wait();
 	wait_frame();
@@ -690,13 +726,8 @@ bool emu_load_state(const char *path) {
 	if (!vf) return false;
 	bool ok = mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
 	vf->close(vf);
-	/* (a state holds RAM, not the ROM copy: hooks in RAM are written again,
-	 * and the patches the engine keeps there) */
 	if (ok) {
-		hook_reapply();
-		keep_put(false);
-		sound_quiet_loaded();
-		save_mask_loaded();
+		loaded();
 		xchips_pack_ready(core);   /* (a state from before the pack's entries in the save RAM: xchips_pack.h) */
 	}
 	return ok;
@@ -717,10 +748,7 @@ bool emu_state_save(void *state) {
 bool emu_state_load(const void *state) {
 	wait_frame();
 	if (!core || !core->loadState(core, state)) return false;
-	hook_reapply();
-	keep_put(false);
-	sound_quiet_loaded();
-	save_mask_loaded();
+	loaded();
 	return true;
 }
 
@@ -747,12 +775,7 @@ bool emu_snapshot_load(void *bytes, size_t size) {
 	if (!vf) return false;
 	bool ok = mCoreLoadStateNamed(core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
 	vf->close(vf);
-	if (ok) {
-		hook_reapply();
-		keep_put(false);
-		sound_quiet_loaded();
-		save_mask_loaded();
-	}
+	if (ok) loaded();
 	return ok;
 }
 

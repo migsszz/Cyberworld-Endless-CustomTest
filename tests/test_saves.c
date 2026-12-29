@@ -24,6 +24,8 @@
 #include "rom.h"
 #include "save.h"
 #include "save_format.h"
+#include "save_queue.h"
+#include "save_work.h"
 #include "saves.h"
 #include "saves_actions.h"
 #include "saves_cloud.h"
@@ -33,12 +35,13 @@
 #include "saves_text.h"
 #include "second_frame.h"
 #include "touch.h"
+#include "weekly.h"
 
 Platform P;
 Rom R;
 XRom XR[XROM_COUNT];
 char g_data_dir[512];
-bool emu_resume_requested, title_menu, title_runs;
+bool emu_resume_requested, emu_from_title, title_menu, title_runs;
 const Scene scene_title = { .name = "title" };
 const Scene scene_intro = { .name = "intro" };
 const Scene scene_emu = { .name = "emu" };
@@ -317,6 +320,55 @@ static void test_rows(void) {
 	CHECK(!strcmp(rows[0], "1 run, best Layer 3"), "saves: one run, not '1 runs' (%s)", rows[0]);
 }
 
+/* An unfinished weekly dive is in the saves and named with them (a player
+ * looked for theirs here, 23 December 2026: the run's Layer 1 stood
+ * there): beside the run on the strip, a row of its own in a panel, and
+ * the cursor on the side that has one where the rest is even. */
+static void test_dive(const char *base) {
+	char rows[4][64], brief[64], path[700];
+	BackupInfo dive = { .dive_depth = 5 }, both = { .run_depth = 1, .run_act = 1, .checkpoints = 1, .depths = { 1 }, .dive_depth = 5 };
+	CHECK(saves_rows(&dive, false, false, rows) == 1 && !strcmp(rows[0], "Weekly Dive L5"), "saves: a dive alone is no 'No runs yet' (%s)", rows[0]);
+	CHECK(saves_rows(&both, false, false, rows) == 2 && !strcmp(rows[0], "Layer 1, Act 1") && !strcmp(rows[1], "Weekly Dive L5"),
+		"saves: the run, then the dive (%s)", rows[1]);
+	BackupInfo many = { .run_depth = 82, .checkpoints = 2, .depths = { 82, 0, 7 }, .dive_depth = 10 };
+	saves_rows(&many, false, false, rows);
+	saves_brief(&many, brief, sizeof brief);
+	CHECK(!strcmp(rows[1], "L82  L7  Weekly L10") && !strcmp(brief, "2 runs  Weekly L10"), "saves: a dive beside several runs (%s; %s)", rows[1], brief);
+	WeeklyRecord w = { .week = 2963, .running = 1, .seed = 0x5eed };
+	Run r = { .active = true, .seed = 0x5eed, .depth = 5 };
+	snprintf(path, sizeof path, "%s/savedata/weekly.sav", g_data_dir);
+	CHECK(blob(path, WEEKLY_MAGIC, &w, sizeof w), "saves: an invented dive");
+	mirror_note();
+	open_home();
+	CHECK(SV.here.dive_depth == 1 && drawn("L4  Weekly L1"), "saves: a dive with no checkpoint yet is on its first layer");
+	snprintf(path, sizeof path, "%s/savedata/weekly-run.sav", g_data_dir);
+	CHECK(blob(path, RUN_MAGIC, &r, sizeof r), "saves: ... and one further down");
+	mirror_note();
+	open_home();
+	CHECK(SV.here.run_depth == 4 && SV.here.dive_depth == 5 && drawn("L4  Weekly L5"), "saves: the slim strip names both");
+	P.h = 240;
+	CHECK(drawn("Layer 4, Act 2") && drawn("Weekly Dive L5") && drawn("3 runs, best Layer 9"), "saves: a taller one has the dive in the area's place");
+	P.h = 160;
+	char file[700];
+	snprintf(file, sizeof file, "%s/in.cwsave", base);
+	CHECK(file_of(base, file, 3, 9, 4), "saves: a file as far as this device, without the dive");
+	saves_import(file);
+	press(0);
+	CHECK(SV.view == SAVES_COMPARE && SV.focus == SAVES_KEEP, "saves: ... the cursor on the side with the dive");
+	press(BTN_B);
+	w.running = 0;
+	snprintf(path, sizeof path, "%s/savedata/weekly.sav", g_data_dir);
+	CHECK(blob(path, WEEKLY_MAGIC, &w, sizeof w), "saves: the dive over");
+	mirror_note();
+	open_home();
+	CHECK(!SV.here.dive_depth && !drawn("Weekly"), "saves: a dive that is over is not named");
+	remove(path);
+	snprintf(path, sizeof path, "%s/savedata/weekly-run.sav", g_data_dir);
+	remove(path);
+	mirror_note();
+	open_home();
+}
+
 static void test_import_undo(const char *base) {
 	char file[700];
 	snprintf(file, sizeof file, "%s/in.cwsave", base);
@@ -409,6 +461,7 @@ static void test_place_file(const char *base) {
 	choose(SAVES_KEEP);
 	char receipts[700];
 	snprintf(receipts, sizeof receipts, "%s/saves-receipts.txt", g_data_dir);
+	save_queue_wait();
 	size_t n = 0;
 	uint8_t *r = backup_read_file(receipts, &n);
 	CHECK(r && strstr((const char *)r, "folder ") != NULL, "saves: the answer kept in saves-receipts.txt");
@@ -579,7 +632,39 @@ static void test_cloud(const char *base) {
 	CHECK(choose(SAVES_KEEP) && FC.pushes == 1 && FC.pushed_from == 5 && local_runs() == 8,
 		"cloud: KEEP THESE pushes this device's from the slot's generation (%d pushes, from %u)", FC.pushes, (unsigned)FC.pushed_from);
 	press(BTN_B);
+
+	/* a save pushed once it rests, packed beside the frame */
+	int pushes = FC.pushes;
+	FC.st.generation = 6;
+	FC.st.hash = local_hash();
+	CHECK(progress(g_data_dir, 9, 12, 3), "cloud: another save here");
+	mirror_note();
+	mirror_tick();
+	CHECK(save_work_free(), "cloud: nothing packed before the saves rest");
+	ticks += 4000;
+	mirror_tick();
+	CHECK(!save_work_free() && FC.pushes == pushes, "cloud: packed beside the frame that began it");
+	save_work_wait();
+	CHECK(FC.pushes == pushes + 1 && FC.pushed_from == 6, "cloud: ... then pushed from the slot's generation (%d pushes, from %u)", FC.pushes - pushes, (unsigned)FC.pushed_from);
+	/* a pack that a pull taken in outdates: never pushed over it */
+	CHECK(progress(g_data_dir, 10, 12, 3), "cloud: a save whose pack is under way ...");
+	mirror_note();
+	ticks += 4000;
+	mirror_tick();
+	CHECK(!save_work_free() && progress(g_data_dir, 20, 30, 9), "cloud: ... as another device's saves are taken in");
+	mirror_note();
+	fc_synced(7, 0);
+	save_work_wait();
+	CHECK(FC.pushes == pushes + 1, "cloud: the outdated pack is not pushed from the slot's new generation");
+	ticks += 4000;
+	mirror_tick();
+	save_work_wait();
+	CHECK(FC.pushes == pushes + 2 && FC.pushed_from == 7, "cloud: ... these saves are, once they rest (%d pushes, from %u)", FC.pushes - pushes, (unsigned)FC.pushed_from);
+	mirror_note();
+	mirror_flush();
+	CHECK(FC.pushes == pushes + 3 && save_work_free(), "cloud: the app going away has them packed and pushed before it goes");
 	cloud_link_set(NULL);
+	save_queue_quit();
 }
 
 int main(void) {
@@ -600,6 +685,7 @@ int main(void) {
 	if (made) {
 		test_rows();
 		test_home();
+		test_dive(base);
 		test_import_undo(base);
 		test_keep_and_refuse(base);
 		test_place_file(base);

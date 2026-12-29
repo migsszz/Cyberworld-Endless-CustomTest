@@ -86,7 +86,7 @@ static struct {
 
 /* the rows the last summary's unlocks are on (profile.setup_new) */
 static int row_new(int row) {
-	static const int bits[RUN_ROWS] = { SETUP_NEW_NET, SETUP_NEW_FOLDER, SETUP_NEW_FORM, SETUP_NEW_CROSS, 0, SETUP_NEW_THREAT, 0 };
+	static const int bits[RUN_ROWS] = { SETUP_NEW_NET, SETUP_NEW_FOLDER, SETUP_NEW_FORM, SETUP_NEW_CROSS, SETUP_NEW_PARTNER, SETUP_NEW_THREAT, 0 };
 	return row >= 0 && row < RUN_ROWS ? profile.setup_new & bits[row] : 0;
 }
 
@@ -567,7 +567,7 @@ static void seed_edit_draw(int x0, int y) {
 /* The same arrows always enclose the value the player can change.
  * While picking a letter the family stays put. */
 static void partner_value(int x0, int y) {
-	char name[24], code[2] = { (char)('A' + S.c.code), 0 };
+	char name[ROM_NAME], code[2] = { (char)('A' + S.c.code), 0 };
 	enemy_name(partner_id(S.c.partner, PET_V1), name, sizeof name);
 	int x = x0 + VALUE_R - 21;
 	look_text(x, y, name, LOOK_TEXT, LOOK_SHADE, TEXT_RIGHT);

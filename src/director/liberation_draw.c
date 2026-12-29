@@ -76,8 +76,30 @@ static struct {
  * faced panel's; the drawing's own count, nothing of the game's) */
 static int shown_dark, shown_faced;
 
+static int describe_sprite(FILE *f, const char *name, const Anim *a) {
+	if (a) fprintf(f, " %s%s", name, anim_shows(a) ? "" : ":blank");
+	return a != NULL;
+}
+
+/* BN5's sprites over the board now: what a view of its cartridge lacks
+ * reads as zeros, and draws nothing without a word (docs/rom/bn5-ds.md) */
+static void describe_art(FILE *f) {
+	static const char *const items[BN5_LIB_ITEM_KIND_COUNT] = { "heart", "key", "orderpoints", "zenny", "bugfrags", "chip" };
+	int fx = LB.effect.sprite, n = 0;
+	fputs("boardart", f);
+	if (S.on) {
+		n += describe_sprite(f, "outline", S.out_x >= 0 ? &S.outline : NULL);
+		for (int i = 0; i < LIB_POPS; ++i) n += describe_sprite(f, items[LB.pop[i].kind % BN5_LIB_ITEM_KIND_COUNT], S.pop_on[i] ? &S.pop[i] : NULL);
+		n += describe_sprite(f, fx == BN5_LIB_WARP_SPRITE ? "warp" : fx == BN5_LIB_FLAME_SPRITE ? "flame" : fx == BN5_LIB_HEAL_SPRITE ? "heal" : "blow",
+			S.effect_n >= 0 ? &S.effect : NULL);
+		n += describe_sprite(f, "roulette", lib_roulette_icon());
+	}
+	fputs(n ? "\n" : " none\n", f);
+}
+
 void lib_draw_describe(FILE *f) {
 	fprintf(f, "darkshown %d\nfacedshown %d\n", shown_dark, shown_faced);
+	describe_art(f);
 	lib_boxes_describe(f);
 }
 
@@ -97,9 +119,8 @@ static Sprite *bn5_sprite(int index) {
 static void see_outline(void) {
 	int u = S.fx >= 0 ? lib_unit_at(S.fx, S.fy) : 0;
 	bool free = u < 0 && (lib_liberable(&LB.b, S.fx, S.fy) || LB.b.kind[S.fy][S.fx] == LIB_BONUS);
-	Sprite *spr = S.look && S.fx >= 0 && LB.step == LIB_STEP_MENU && free ? bn5_sprite(BN5_LIB_OUTLINE) : NULL;
-	if (!spr) { S.out_x = S.out_y = -1; return; }
-	if (S.fx != S.out_x || S.fy != S.out_y) { anim_play(&S.outline, spr, BN5_LIB_OUTLINE_RIPPLE); S.out_t = 0; }
+	if (!S.look || S.fx < 0 || LB.step != LIB_STEP_MENU || !free) { S.out_x = S.out_y = -1; return; }
+	if (S.fx != S.out_x || S.fy != S.out_y) { anim_play(&S.outline, bn5_sprite(BN5_LIB_OUTLINE), BN5_LIB_OUTLINE_RIPPLE); S.out_t = 0; }
 	else if (++S.out_t > BN5_LIB_OUTLINE_DELAY) anim_update(&S.outline);
 	S.out_x = S.fx;
 	S.out_y = S.fy;
@@ -113,8 +134,7 @@ static void see_pops(void) {
 		bool on = S.look && x->data && i < LB.npops;
 		if (on) {
 			Sprite *spr = bn5_sprite(x->data[BN5_LIB_ITEM_KINDS - 0x08000000u + 8u * (uint32_t)LB.pop[i].kind + BN5_LIB_ICON_OF]);
-			if (!spr) on = false;
-			else if (!S.pop_on[i] || S.pop[i].spr != spr) anim_play(&S.pop[i], spr, 0);
+			if (!S.pop_on[i] || S.pop[i].spr != spr) anim_play(&S.pop[i], spr, 0);
 			else anim_update(&S.pop[i]);
 		}
 		S.pop_on[i] = on;
@@ -124,9 +144,8 @@ static void see_pops(void) {
 /* The Darkloids' phase's effect over the board (a guardian's warp, a
  * blow's), BN5's own sprite, from its first frame as each begins */
 static void see_fx(void) {
-	Sprite *spr = S.look && LB.effect.sprite >= 0 ? bn5_sprite(LB.effect.sprite) : NULL;
-	if (!spr) { S.effect_n = -1; return; }
-	if (S.effect_n != LB.effect.n) anim_play(&S.effect, spr, LB.effect.anim);
+	if (!S.look || LB.effect.sprite < 0) { S.effect_n = -1; return; }
+	if (S.effect_n != LB.effect.n) anim_play(&S.effect, bn5_sprite(LB.effect.sprite), LB.effect.anim);
 	else anim_update(&S.effect);
 	S.effect_n = LB.effect.n;
 }
@@ -203,9 +222,10 @@ static uint32_t mix(uint32_t a, uint32_t b, int w) {
  * over the frame's pixels about him: a sprite's told by its colours (the
  * sprites' that no background has), the floor under a block its first
  * floor pixel's */
-static void rise_mosaic(uint32_t *px) {
+static void rise_mosaic(void) {
 	int u = LB.rise_unit, m = LB.rise_mosaic + 1, w = 16 - LB.rise_mosaic;
 	if (!S.on || u < 0 || LB.rise_mosaic <= 0) return;
+	uint32_t *px = emu_picture_pixels();
 	int sx = LB.ux[u] + LB.uy[u] - S.cam_u + CAM_X, sy = (LB.uy[u] - LB.ux[u]) / 2 - S.cam_v + CAM_Y;
 	int x0 = sx - 32 < 0 ? 0 : (sx - 32) / m * m, y0 = sy - 56 < 0 ? 0 : (sy - 56) / m * m;
 	for (int by = y0; by < sy + 16 && by < EMU_H; by += m)
@@ -221,10 +241,11 @@ static void rise_mosaic(uint32_t *px) {
 		}
 }
 
-void director_tint_board(uint32_t *px) {
-	rise_mosaic(px);
+void director_tint_board(void) {
+	rise_mosaic();
 	shown_dark = shown_faced = 0;
 	if (!S.on || S.look) return;
+	uint32_t *px = emu_picture_pixels();
 	for (int y = 0; y < (S.box ? BOX_TOP : EMU_H); ++y)
 		for (int x = 0; x < EMU_W; ++x) {
 			uint32_t c = px[y * EMU_W + x];
@@ -245,12 +266,25 @@ void director_tint_board(uint32_t *px) {
 
 /* The corner: the phase against the par, and the Order Points as pips,
  * its box as wide as its words (liberation_boxes.c) */
+static void corner_box(char phase[24], char par[24], LibBox *o) {
+	snprintf(phase, 24, "%s %d", lib_label_phase, LB.phase);
+	snprintf(par, 24, "%s %d", lib_label_par, LB.b.par);
+	lib_corner_box(phase, par, lib_label_op, LIB_OP_MAX, EMU_W - 4, 4, o);
+}
+
+int director_board_corner(void) {
+	if (!S.on) return EMU_W;
+	if (S.look && lib_pieces_on()) return LIB_GAUGE_X;
+	char phase[24], par[24];
+	LibBox o;
+	corner_box(phase, par, &o);
+	return o.box.x;
+}
+
 static void draw_corner(void) {
 	char phase[24], par[24];
-	snprintf(phase, sizeof phase, "%s %d", lib_label_phase, LB.phase);
-	snprintf(par, sizeof par, "%s %d", lib_label_par, LB.b.par);
 	LibBox o;
-	lib_corner_box(phase, par, lib_label_op, LIB_OP_MAX, EMU_W - 4, 4, &o);
+	corner_box(phase, par, &o);
 	look_box(P.core_x + o.box.x, P.core_y + o.box.y, o.box.w, o.box.h, LOOK_NAVY);
 	int x = P.core_x, y = P.core_y;
 	look_caps(x + o.words[0].x, y + o.words[0].y, phase, LB.phase > LB.b.par ? LOOK_ORANGE : LOOK_TEXT, LOOK_SHADE);
@@ -413,7 +447,7 @@ void director_draw_board(void) {
 	if (bn5) lib_piece_gauge(LB.op);
 	else draw_corner();
 	/* (L held, as BN5's map view: the phase and its target, its keys) */
-	if (bn5 && D.l_held && LB.step == LIB_STEP_MOVE) lib_piece_phases(LB.phase, LB.b.par, S.blink);
+	if (bn5 && lib_viewing()) lib_piece_phases(LB.phase, LB.b.par, S.blink);
 	if (LB.step == LIB_STEP_BANNER) {
 		if (bn5 && lib_piece_banner_frames()) lib_piece_phase_banner(LB.enemy_banner, LB.phase, LB.banner_t);
 		else draw_banner();

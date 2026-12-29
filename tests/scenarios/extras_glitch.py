@@ -64,11 +64,13 @@ def stage(n):
 MANY = {
     'warp-taken': dict(
         GUARDS="The Glitch layer's row on the exit pad's panel: a Glitch layer of the same area in the act's second layer's "
-               'place, at stage 0, its copy waiting; a quit and CONTINUE keeps it; its exit leads to the guardian\'s layer.',
+               'place, at stage 0, its copy waiting; a quit and CONTINUE keeps it; its exit leads to the guardian\'s layer. The '
+               'spiral in the pad turns another way every few seconds.',
         START=WARP,
         STEPS=[
             *ARRIVE,
             ('expect', 'glitchwarp=here'), ('expect', 'exitlink=net'),
+            ('expect', 'glitchpad>=0'), ('repeat', 'wait 30', 'glitchpad!=1', 40),
             ('expect', 'sidelayer=none'),
             ('keep', 'area'),
             *PANEL,
@@ -154,6 +156,21 @@ MANY = {
             ('expect', 'glitchshare<100'),
             ('expect', 'glitchstage=4'),
         ]),
+    # (a flip writes the whole floor's picture afresh. As the camera went right in that very frame, the column just come in
+    # was written over with one gone by: 3 of these 14 flips left a strip of bare sky down the floor. An `expect` reads the
+    # state its `do` left, so the many cost nothing)
+    'flips-on-the-run': dict(
+        GUARDS="The floor's flips while MegaMan runs to and fro: whole to the picture's edge after each.",
+        START=LAYER + ',glitchstage=5',
+        STEPS=[
+            *ARRIVE,
+            ('repeat', 'mash A 60; wait 30', 'glitchsaid=4', 30),
+            ('repeat', 'mash A 60; wait 30', 'chat=closed'),
+            ('expect', 'staletiles=0'),
+            *[step for _ in range(60) for way in ('RIGHT', 'LEFT') for step in (('do', f'hold B+{way} 40'), ('expect', 'staletiles=0'))],
+            ('expect', 'glitchflips>=10'),
+            ('expect', 'chat=closed'),
+        ]),
     'copy-deleted': dict(
         GUARDS="The copy's Yes: its forms fought in one battle, each swapped in as the last falls; deleted, the glitch settles "
                'and its pick of Navi chips is taken, the copy gone; then the exit to the next layer.',
@@ -164,6 +181,7 @@ MANY = {
             ('until', 'chat=open', 900),
             ('repeat', YES, 'copy=fighting', 30),
             ('until', 'turn>=1', 1200),
+            ('expect', 'bustingby=boss'),
             *OK,
             ('do', WIN),
             ('repeat', WIN_AGAIN, 'doing=map', 12),

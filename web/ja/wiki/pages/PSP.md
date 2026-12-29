@@ -21,7 +21,7 @@ infobox:
 ## インストール
 
 1. [ダウンロードページ](site:download/)の`cyberworld-endless-psp.zip`を、メモリースティックのルートに展開します。ゲームは`PSP/GAME/cyberworld-endless/`に入ります（PSP goの本体メモリでは`ef0:/PSP/GAME/`）。
-2. 北米版のGregar、Double Team DS、Red SunまたはBlue Moonの3本のROMを`PSP/GAME/cyberworld-endless/rom/`に置きます。
+2. エグゼ6 グレイガ、エグゼ5 DS、エグゼ4（レッドサン または ブルームーン）の3本のROMを`PSP/GAME/cyberworld-endless/rom/`に置きます。
 3. XMBの「ゲーム」、「メモリースティック」から起動します。
 
 ## ROMとセーブ
@@ -34,7 +34,7 @@ ROMは、PSPでGBAのゲームをよく置く場所（`ms0:/ROMS/GBA`、`ms0:/RO
 
 ![PSPでのレイヤー](shots/psp-layer.png)
 
-**オフライン。** [[Battle_Network_5]]も[[Battle_Network_4]]もなく、オンラインもありません：[[Net_Square|ネットスクエア]]、[[NetBattles|ネットバトル]]、トレード、[[DeepNet|ディープネット]]、クラウドセーブ。セーブをファイルでほかの機種とやりとりすることはできます（[[Saves]]）。
+**オフライン。** オンラインの機能はありません：[[Net_Square|ネットスクエア]]、[[NetBattles|ネットバトル]]、トレード、[[DeepNet|ディープネット]]、クラウドセーブ。セーブをファイルでほかの機種とやりとりすることはできます（[[Saves]]）。
 
 **PSPにないもの：** [[Anonymous_statistics|匿名の統計]]（たずねません）、[[Second_screen|2画面目]]、振動、Depth lighting。
 
@@ -54,3 +54,4 @@ HOMEボタンの「ゲームを終了」は、その場で終了します。ラ�
 ## 歴史
 
 - {{v|0.22.0}}：最初のPSP版。
+- {{v|0.30.0}}：3本そろっても本体のメモリに収まる。新しいエリアは約12秒で開き、CONTINUEでゲームが終了することもなくなった。ボタンの案内も、OptionsとShareではなく本体どおりStartとSelectに。

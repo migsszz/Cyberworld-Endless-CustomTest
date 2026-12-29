@@ -20,6 +20,7 @@
 #include "devtools.h"
 #include "director.h"
 #include "director_hold.h"
+#include "display.h"
 #include "emu.h"
 #include "flags.h"
 #include "game.h"
@@ -31,12 +32,14 @@
 #include "soulproxy.h"
 #include "swap_dev.h"
 #include "talk.h"
+#include "voxel_scene.h"
+#include "walk_watch.h"
 #include "xbracket.h"
 
 /* ---- scripted input and captures for headless tests ---- */
 /* A step holds buttons for some frames; one of no frames takes a picture
  * or writes the state instead (remote play). */
-typedef struct { int frames; uint32_t buttons; uint64_t pad; int key; char shot[160], second[160], state[160], dump[160], foes[64], swap[48], status[48], xrecord[32], bracket[64], chip[24], trade[40], reconnect[16], by[16], board[16], camera[8], drop[160], look[32]; int place[4], flags[3], stap[3], cross, folder, emote, sig, onehit; unsigned hold; bool placed, flagged, battle, held, lab, ahead, home; } InputStep;
+typedef struct { int frames; uint32_t buttons; uint64_t pad; int key; char shot[160], second[160], state[160], dump[160], foes[64], swap[48], status[48], xrecord[32], bracket[64], chip[24], trade[40], reconnect[16], by[16], board[16], camera[8], drop[160], look[32], keynote[24]; int place[4], flags[3], stap[3], sfinger[3], cross, folder, emote, sig, onehit; unsigned hold; bool asked, placed, flagged, battle, held, lab, ahead, home; } InputStep;
 /* (the steps taken from the heap by the first script, as only headless
  * tests and remote play have one: a megabyte no game holds otherwise) */
 #define SCRIPT_MAX 1024
@@ -44,14 +47,16 @@ static InputStep *script;
 static int script_len, script_pos, script_left;
 
 /* "UP+A": the GBA's buttons injected as held, "AHEAD" the d-pad the way
- * MegaMan faces as each frame begins; "pad.x", "pad.-lefty" a
+ * MegaMan faces as each frame begins, "ASKED" the key the area's game asks
+ * for (area_game.h); "pad.x", "pad.-lefty" a
  * virtual controller's (--pad), and "key.K" a key, through SDL as a
  * player's are (the controls screen and the maps in tests) */
 static void parse_buttons(const char *s, InputStep *step) {
 	static const struct { const char *n; uint32_t b; } names[] = {
 		{ "UP", BTN_UP }, { "DOWN", BTN_DOWN }, { "LEFT", BTN_LEFT }, { "RIGHT", BTN_RIGHT },
 		{ "A", BTN_A }, { "B", BTN_B }, { "L", BTN_L }, { "R", BTN_R }, { "START", BTN_START }, { "SELECT", BTN_SELECT },
-		{ "FAST", BTN_FAST },
+		{ "FAST", BTN_FAST }, { "CAPSULE", BTN_CAPSULE }, { "FOLDER", BTN_FOLDER }, { "SUBCHIP", BTN_SUBCHIP },
+		{ "NAVICUST", BTN_NAVICUST }, { "OPTIONS", BTN_OPTIONS }, { "TILT", BTN_TILT },
 	};
 	char buf[128];
 	snprintf(buf, sizeof buf, "%s", s);
@@ -64,6 +69,7 @@ static void parse_buttons(const char *s, InputStep *step) {
 		if (!SDL_strncasecmp(t, "key.", 4)) step->key = SDL_GetScancodeFromName(t + 4);
 		/* (the d-pad held the way MegaMan faces: a walk on from the "by" step, wherever the layer's seed laid it) */
 		if (!strcmp(t, "AHEAD")) step->ahead = true;
+		if (!strcmp(t, "ASKED")) step->asked = true;
 		for (size_t i = 0; i < sizeof names / sizeof *names; ++i)
 			if (!strcmp(t, names[i].n)) step->buttons |= names[i].b;
 	}
@@ -120,6 +126,8 @@ static bool text_step(const char *tok, InputStep *s) {
 	else if (!strncmp(tok, "camera ", 7)) snprintf(s->camera, sizeof s->camera, "%s", tok + 7);
 	/* (MegaMan's look, "P,P,P,C,C,C" or "plain", into the slot worn: dev_look_step) */
 	else if (!strncmp(tok, "look ", 5)) snprintf(s->look, sizeof s->look, "%s", tok + 5);
+	/* (SciLab's keynote, "SCENE": from its start, or from that scene of it: director_dev_keynote) */
+	else if (!strncmp(tok, "keynote ", 8)) snprintf(s->keynote, sizeof s->keynote, "%s", tok + 8);
 	else if (!strncmp(tok, "cross ", 6)) s->cross = (int)strtol(tok + 6, NULL, 0);
 	else if (!strncmp(tok, "folder ", 7)) s->folder = (int)strtol(tok + 7, NULL, 0);
 	/* (Trade Central's screens in a run: trade_preview.h) */
@@ -133,6 +141,11 @@ static bool text_step(const char *tok, InputStep *s) {
 	else if (!strncmp(tok, "emote ", 6)) s->emote = 1 + (int)strtol(tok + 6, NULL, 0);
 	/* (a tap on the second screen at its pixel, --second-size's or the 3DS's: the Square's palette) */
 	else if (!strncmp(tok, "stap ", 5)) s->stap[2] = sscanf(tok + 5, "%d %d", &s->stap[0], &s->stap[1]) == 2;
+	/* (... a finger put down there and held, or moved there; "sfinger off" lifts it, a stap before it its tap) */
+	else if (!strncmp(tok, "sfinger ", 8)) {
+		s->sfinger[2] = 1;
+		if (sscanf(tok + 8, "%d %d", &s->sfinger[0], &s->sfinger[1]) != 2) s->sfinger[0] = s->sfinger[1] = -1;
+	}
 	else return false;
 	return true;
 }
@@ -140,13 +153,13 @@ static bool text_step(const char *tok, InputStep *s) {
 /* (... its steps that name something: a dev step's words) */
 static bool named_step(const InputStep *s) {
 	return s->foes[0] || s->swap[0] || s->status[0] || s->xrecord[0] || s->bracket[0] || s->chip[0] || s->trade[0] || s->reconnect[0] ||
-		s->dump[0] || s->by[0] || s->board[0] || s->camera[0] || s->drop[0] || s->look[0];
+		s->dump[0] || s->by[0] || s->board[0] || s->camera[0] || s->drop[0] || s->look[0] || s->keynote[0];
 }
 
 /* whether a step is one of the dev steps (no buttons, no frames of its own) */
 static bool dev_step(const InputStep *s) {
 	return s->placed || s->flagged || s->battle || s->home || s->cross || s->folder || s->sig || s->held ||
-		s->onehit || s->emote || s->stap[2] || named_step(s);
+		s->onehit || s->emote || s->stap[2] || s->sfinger[2] || named_step(s);
 }
 
 /* "30:,2:A,10:,2:RIGHT" -> steps of (frames, buttons). */
@@ -256,6 +269,8 @@ static void write_state(const char *path) {
 	fprintf(f, "screen %s\n", screen_name());
 	fprintf(f, "uidensity %d\n", P.density ? P.density : 1);
 	if (scene_current() == &scene_emu) director_describe(f);
+	walk_watch_describe(f);
+	voxel_scene_describe(f);
 	/* (online play's lines: the visit, the Square, a trade, a NetBattle) */
 	if (scene_current() == &scene_emu) online_screen_describe(f);
 	/* (the title's step and its menu's row: a scenario's way through it) */
@@ -278,6 +293,7 @@ static void place_steps(const InputStep *s) {
 	if (s->board[0]) director_dev_board(s->board);
 	if (!strcmp(s->camera, "still")) director_dev_camera_still();
 	if (s->look[0]) dev_look_step(s->look);
+	if (s->keynote[0]) director_dev_keynote(s->keynote);
 }
 
 /* A step's dev steps on the game: a battle, foes, a record of BN5's, a
@@ -306,6 +322,7 @@ static void emu_steps(const InputStep *s) {
 	if (s->reconnect[0]) reconnect_preview(s->reconnect);
 	if (s->emote) online_chat_emote(s->emote - 1);
 	if (s->stap[2]) platform_second_tap_at(s->stap[0], s->stap[1], 0, 0);
+	if (s->sfinger[2]) platform_second_finger_at(s->sfinger[0], s->sfinger[1], 0, 0);
 }
 
 /* A file dropped on the window, as SDL says a player's: the event's path
@@ -316,11 +333,18 @@ static void drop_file(const char *path) {
 	if (e.drop.file && SDL_PushEvent(&e) != 1) SDL_free(e.drop.file);
 }
 
+/* A picture asked for: the canvas as it stands, or in a film's take the
+ * screen as this frame shows it, depth lighting under the canvas and all */
+static void save_picture(const char *path) {
+	if (display_film()) platform_shot_screen(path);
+	else platform_save_canvas(path);
+}
+
 /* The steps of no frames at the script's position: pictures, states. */
 static void script_actions(void) {
 	while (script_pos < script_len && script[script_pos].frames == 0) {
 		InputStep *s = &script[script_pos];
-		if (s->shot[0]) platform_save_canvas(s->shot);
+		if (s->shot[0]) save_picture(s->shot);
 		if (s->second[0]) platform_save_second_screen(s->second);
 		if (s->state[0]) write_state(s->state);
 		if (s->dump[0]) emu_debug_dump(s->dump);
@@ -446,6 +470,7 @@ static void script_key(int key) {
 }
 
 void capture_input(void) {
+	walk_watch_frame();
 	if (bot_seed) { bot_tick(); return; }
 #ifdef REMOTE_PLAY
 	if (remote_in >= 0) remote_tick();
@@ -457,8 +482,12 @@ void capture_input(void) {
 	if (done) { platform_inject(0); return; }
 	/* (UP first, clockwise: BN6's eight facings) */
 	static const uint32_t ahead[8] = { BTN_UP, BTN_UP | BTN_RIGHT, BTN_RIGHT, BTN_DOWN | BTN_RIGHT, BTN_DOWN, BTN_DOWN | BTN_LEFT, BTN_LEFT, BTN_UP | BTN_LEFT };
-	bool faced = script[script_pos].ahead && scene_current() == &scene_emu;
-	platform_inject(script[script_pos].buttons | (faced ? ahead[director_dev_facing() & 7] : 0));
+	static const uint32_t asked[8] = { BTN_A, BTN_B, BTN_L, BTN_R, BTN_UP, BTN_RIGHT, BTN_DOWN, BTN_LEFT };
+	bool emu = scene_current() == &scene_emu;
+	unsigned ask = script[script_pos].asked && emu ? director_dev_asked() : 0;
+	uint32_t keys = script[script_pos].buttons | (script[script_pos].ahead && emu ? ahead[director_dev_facing() & 7] : 0);
+	for (int k = 0; k < 8; ++k) keys |= ask >> k & 1 ? asked[k] : 0;
+	platform_inject(keys);
 	if (--script_left <= 0 && ++script_pos < script_len) script_left = script[script_pos].frames;
 }
 
@@ -556,6 +585,22 @@ static void watch_save(void) {
 	fclose(f);
 }
 
+/* The wiggles in the frames --shot-range recorded: a recording with one is
+ * none (the owner, 25 December 2026), and the run ends saying so */
+static int range_wiggles;
+
+static void range_walk(void) {
+	static int before;
+	if (P.frame == range.a) before = walk_wiggles();
+	range_wiggles = walk_wiggles() - before;
+}
+
+int capture_code(void) {
+	if (!range_wiggles) return 0;
+	fprintf(stderr, "--shot-range: he wiggles %d times in it (docs/devtools/headless-shot.md, A walk recorded)\n", range_wiggles);
+	return 3;
+}
+
 void (*capture_drawn)(void);
 /* a 3D shot (stereo_scene.h, set by the emu layer, which dev may read) */
 extern void (*stereo_shot_drawn)(void);
@@ -564,15 +609,16 @@ void capture_shots(void) {
 	if (capture_drawn) { capture_drawn(); capture_drawn = NULL; }
 	if (stereo_shot_drawn) { stereo_shot_drawn(); stereo_shot_drawn = NULL; }
 	for (int i = 0; i < shot_count; ++i)
-		if (shots[i].frame == P.frame) platform_save_canvas(shots[i].path);
+		if (shots[i].frame == P.frame) save_picture(shots[i].path);
 	for (int i = 0; i < screen_shot_count; ++i)
 		if (screen_shots[i].frame == P.frame) platform_shot_screen(screen_shots[i].path);
 	for (int i = 0; i < second_shot_count; ++i)
 		if (second_shots[i].frame == P.frame) platform_save_second_screen(second_shots[i].path);
 	char path[256];
 	if (range_path(&range, path, sizeof path)) {
-		platform_save_canvas(path);
+		save_picture(path);
 		if (watch_len) watch_save();
+		range_walk();
 	}
 	if (range_path(&second_range, path, sizeof path)) platform_save_second_screen(path);
 }

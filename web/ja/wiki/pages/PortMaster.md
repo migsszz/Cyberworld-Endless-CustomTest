@@ -9,7 +9,7 @@ infobox:
   種類: 携帯ゲーム機
   ファイル: `cyberworld-endless-portmaster.zip`
   必要なもの: PortMasterが動くファームウェア：AmberELEC、ArkOS、Knulli、muOS、ROCKNIXなど
-  ROM: `ports/cyberworld/rom/` または `gba/`
+  ROM: `ports/cyberworld/rom/`、または`gba/`と`nds/`
   セーブ: `ports/cyberworld/savedata/`
   オンライン: すべて
   アップデート: 自分で入れる
@@ -21,14 +21,14 @@ infobox:
 
 1. [ダウンロードページ](site:download/)から`cyberworld-endless-portmaster.zip`をダウンロードして展開します。
 2. `cyberworld/`と`Cyberworld Endless.sh`を、PortMasterがポートを置く`ports`フォルダにコピーします（たとえばROCKNIXでは`/storage/roms/ports/`）。
-3. `ports`の隣にある`gba`フォルダのROMはそのまま使えます。`ports/cyberworld/rom/`にコピーしてもかまいません。エグゼ6、エグゼ5、エグゼ4が両方に分かれていても探します。
+3. `ports`の隣にある`gba`と`nds`のフォルダのROMはそのまま使えます。`ports/cyberworld/rom/`にコピーしてもかまいません。エグゼ6、エグゼ5、エグゼ4が別々のフォルダに分かれていても探します。
 4. ゲームリストを更新して、**Cyberworld Endless**を起動します。
 
 最初の起動では、ゲームの立ち上がりを一度記録するので、数秒かかります。次からはすぐ始まります。
 
 ## ROMとセーブ
 
-この機種に[[ROMs_screen|ROMの画面]]はありません。`ports/cyberworld/rom/`と`gba/`を起動時に探します。[[Saves|セーブ]]は`ports/cyberworld/savedata/`、`settings.ini`は`ports/cyberworld/`、最後の起動の出力は`ports/cyberworld/log.txt`にあります。
+この機種に[[ROMs_screen|ROMの画面]]はありません。`ports/cyberworld/rom/`、`gba/`、`nds/`を起動時に探します。足りないときに出るROM CHECKの画面では、ゲームを開いている同じネットワークのパソコンからコピーできます。Aを押し、パソコンの側でYesと答えてください（[[ROMs_screen#From_another_computer|ほかのパソコンから]]）。[[Saves|セーブ]]は`ports/cyberworld/savedata/`、`settings.ini`は`ports/cyberworld/`、最後の起動の出力は`ports/cyberworld/log.txt`にあります。
 
 ## この機種でのちがい
 
@@ -51,3 +51,4 @@ infobox:
 - {{v|0.7.0}}：PortMasterの動くすべてのファームウェア向けの名前に。ファイルは`cyberworld-endless-portmaster.zip`。
 - {{v|0.22.0}}：ポートが自分でアップデート。
 - {{v|0.29.0}}：`ports`と同じ階層の`gba`フォルダも検索先に追加。
+- {{v|0.30.0}}：ROM CHECKで、同じネットワークのパソコンからROMをコピーできるように。

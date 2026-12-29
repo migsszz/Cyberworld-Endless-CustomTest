@@ -52,7 +52,7 @@ static unsigned versions_held(int family) {
 /* whether a family has a name to stand in the list by: its first version's in the engine's names (an AI index BN6 keeps
  * enemy ids for and names none of, its story's own or unused, is no row) */
 static bool family_named(int family, unsigned held) {
-	char name[24] = "";
+	char name[ROM_NAME] = "";
 	for (int v = 0; v < DATA_VERSIONS; ++v)
 		if (held >> v & 1) {
 			enemy_name(enemy_id(0, family, v), name, sizeof name);
@@ -86,7 +86,7 @@ static void roster_make(void) {
 	/* (the list in words, for a reader of the debug lines: each row's place, kind, number, name and versions) */
 	for (int i = 0; emu_debug_on() && i < LS.nroster; ++i) {
 		const LabRow *r = &LS.roster[i];
-		char name[24] = "";
+		char name[ROM_NAME] = "";
 		if (r->navi) lab_navi_name(r->family, r->version, name, sizeof name);
 		else enemy_name(enemy_id(0, r->family, r->version), name, sizeof name);
 		fprintf(stderr, "lab: row %d %s %d \"%s\" versions %02x count %d\n", i + 1, r->navi ? "navi" : "family", r->family, name, r->versions, r->count);
@@ -328,6 +328,9 @@ static void show(void) {
 	/* (a panel of a game whose ROM is not read now is fought as plain, the set keeping it) */
 	uint8_t panels[LAB_PANELS];
 	for (int i = 0; i < LAB_PANELS; ++i) panels[i] = lab_panel_offered(LS.set.panels[i]) ? LS.set.panels[i] : BN6_PANEL_PLAIN;
+	/* (and no hole under MegaMan where a Navi's own battle has him off column 2: BlastMan's, boss_field.h) */
+	int at = e.player ? e.player : 0x22, under = ((at >> 4) - 1) * LAB_COLS + (at & 15) - 1;
+	if (panels[under] == BN6_PANEL_HOLE) panels[under] = BN6_PANEL_PLAIN;
 	lab_battle_panels(panels);
 	/* (the background the set names, not one of its area's two by the dice: the stage stays as it is while the set
 	 * changes; one of a game whose ROM is not read now, BN6's of the area's place) */

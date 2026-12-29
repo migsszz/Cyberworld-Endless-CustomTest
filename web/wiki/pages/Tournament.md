@@ -10,7 +10,7 @@ infobox:
   Kind: An optional event on a layer, off the way
   Comes: An act's first layer, from act 2
   How often: About one act in four; 4 short runs in 10 hold one
-  Needs: [[Battle_Network_4|Battle Network 4: Red Sun or Blue Moon]] (USA)
+  Needs: [[Battle_Network_4|Battle Network 4: Red Sun or Blue Moon]]
   Pays: Its champion alone: Navi chips by its rank and a full heal
   A loss: 1 HP and out; the run goes on
   Since: {{v|0.20.0}}
@@ -91,7 +91,7 @@ BN4's screen has plates for BN4's own Navis and MegaMan alone. The faces of BN6'
 
 ## What it pays
 
-- **Its champion:** the Navi chips of its rank (the table above), at the versions fought, and a full heal. A round against one of BN4's Navis counts a BN6 Navi's chip of that round's band in its place.
+- **Its champion:** the Navi chips of its rank (the table above), at the versions fought, and a full heal. A round won with [[DarkChips#Dark_victories|dark power]] over a Navi of BN5's or BN4's pays his DS chip.
 - **A round:** nothing. Its results screen is BN6's own with its reward held back.
 - **Memory:** each Navi fought counts as met, and later cards name him. Winning one also earns MegaMan's Tournament colours.
 

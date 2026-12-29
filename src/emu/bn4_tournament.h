@@ -37,6 +37,8 @@
 #define BN4_BRACKET_SCREEN 0x0804395Cu /* BN4_MODE_BRACKET's routine: BN4_BRACKET_STATES by BN4_BRACKET's +0 */
 #define BN4_BRACKET_STATES 0x08043970u /* 0 its start (0x08043980: palette, tiles, three BG maps, the plates and lines, the song,
                                        * the fade in), 4 shown (0x08043A88: A, B or START fades it out), 8 its end (BN4_BRACKET_LEAVE) */
+#define BN4_BRACKET_TITLE 0x08043D48u /* the title as two menu sprites (kind 1, frames 0x108 and 0x109): unused in the USA build, where the
+                                       * title is a BG map; a Japanese cartridge's screen calls it before the plates (docs/rom/japan.md) */
 #define BN4_BRACKET_LINES 0x08043D70u /* the lit lines: for each round's bit (4, 2, 1) each entrant that won it, a menu sprite */
 #define BN4_BRACKET_LEAVE 0x08043BA8u /* the out-this-round bits (BN4_ENTRANT_OUT) cleared, then the script resumed (0x08005664)
                                        * where BN4_BRACKET_FROM_SCRIPT is set, the map entered again (0x0802DF2C) */
@@ -221,5 +223,7 @@
                                        * lines'); BN4_PLATE_SET reads no other table by its r6 */
 #define BN4_MENU_SPRITE_PTRS_USED 6   /* BN4_MENU_SPRITE_PTRS' entries the screen reads (0-5; 2-5 its art) */
 #define BN4_PLATE_SHEET_B_END 0x084BEADCu /* the second sheet's end, BN4_MENU_SPRITE_PTRS 2-5's art's (the first's is BN4_PLATE_SHEET_B) */
+
+#include "bn4_objects.h"   /* (the map objects, and the mirror among them) */
 
 #endif

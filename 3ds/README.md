@@ -18,14 +18,14 @@ GBA core alone takes longer than a frame there.
   saves.
 - The game checks for **updates** at startup unless you switch them
   off in Options. [Both versions can update without scanning a code](#updates).
-- The ROM, Mega Man Battle Network 6: Cybeast Gregar (USA), goes in
-  `sdmc:/3ds/cyberworld-endless/rom/`, or stays where 3DS players keep GBA
-  games (`sdmc:/roms/gba`, `sdmc:/roms`, `sdmc:/gba`). Any file name works:
-  the game reads the header and checks the contents.
-- You also need Mega Man Battle Network 5: Double Team DS (USA) and
-  Mega Man Battle Network 4: Red Sun or Blue Moon (USA). Put them beside
-  Gregar or in any of the same folders. A missing game stops startup
-  before the title and the screen names the file you need.
+- The three ROMs, Mega Man Battle Network 6: Cybeast Gregar, Battle
+  Network 5: Double Team DS and Battle Network 4: Red Sun or Blue Moon, each
+  the USA or the Japanese version, go in
+  `sdmc:/3ds/cyberworld-endless/rom/`, or stay where 3DS players keep GBA
+  and DS games (`sdmc:/roms/gba`, `sdmc:/roms/nds`, `sdmc:/roms`,
+  `sdmc:/gba`, `sdmc:/nds`). Any file name works: the game reads the header
+  and checks the contents. A missing game stops startup before the title and
+  the screen names the file you need.
 - The first NEW GAME boots BN6 from power-on once, about 15 seconds of black
   screen; later starts load what it kept (`boot-3.state`).
 - The picture fills the top screen's height (1.5x, its pixels mixed at their
@@ -41,7 +41,9 @@ GBA core alone takes longer than a frame there.
   frame's edge for those he senses. It is SELECT's map, larger; SELECT
   still opens it over the picture. In the folder editor it shows the
   whole folder as BN6's chip icons, the cursor's chip lit, with the
-  folder's codes, elements and Mega and Giga chips, and the pack. In a
+  folder's codes, elements and Mega and Giga chips, and the pack, where
+  the stylus moves chips between the two (docs/GUIDE.md, Your folder on
+  the second screen). In a
   battle it shows the chip under the Custom screen's cursor as a large
   card with its Library text, CROSSSELECT's Cross and Beast Out with
   what each gives, and while MegaMan fights, his chips in order, his
@@ -57,10 +59,15 @@ GBA core alone takes longer than a frame there.
   shows the entry under the cursor with what the run holds of it, at a
   trader what it takes and gives; on the title, the PET at rest with
   the profile's record and the three games.
+- Options' Display has **Chip select**: **2nd screen** puts BN6's chip
+  window on the bottom screen, to pick your chips with the stylus or the
+  buttons, and the top screen keeps the whole field while you choose
+  (docs/GUIDE.md, The chip window on the second screen). **2nd screen
+  filter** gives the bottom screen Colour correction's colours, too.
 - Saves, `settings.ini`, `keys.ini` and `log.txt` are in
   `sdmc:/3ds/cyberworld-endless/`.
 - The 3DS's buttons are the GBA's: A, B, L, R, START, SELECT, and the D-Pad
-  or the Circle Pad. HOME pauses as for any game.
+  or the Circle Pad. Y opens the Data Capsule. HOME pauses as for any game.
 - Options' Display has **3D depth**, on as it comes (`depth_3d`): the 3D slider
   gives the picture depth, the world back into the screen row by row, the
   HUD at the screen (docs/engine/stereo.md).
@@ -171,9 +178,17 @@ What differs from the other builds:
   draws it on the bottom screen once for each of the screen's two buffers,
   then leaves it until the next. A panel the game's state left as it was
   (a battle's, the folder's: not the map, where MegaMan's mark pulses) is
-  not drawn again, nor copied, but once a second. Through the software
+  not drawn again, nor copied, but once a second. It is never drawn in two
+  frames on end: the GPU has the memory until the next refresh, and the
+  wait for it lost the second frame. Through the software
   renderer and read back, the map had taken 20 ms, a frame lost at each
   redraw.
+- **The chip window on the bottom screen** costs less than BN6's own
+  layout, by the count of the main core's instructions: BN6's picture is
+  made once a frame there too. The core leaves that one to the engine,
+  which draws the field from the GBA's own video memory without the window
+  (`src/emu/emu_redraw.c`), and of the window only the bands of eight rows
+  that changed (docs/engine/emulation/redraw.md, Within the 3DS's budget).
   `--second-shot FRAME:PATH` saves the same picture on any build, and
   `frame_log`'s lines give the map's own time.
 - **The GBA core** (`src/emu/emu.c`) runs on the New 3DS's third core where

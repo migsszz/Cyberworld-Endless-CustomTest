@@ -3,7 +3,7 @@ type: Feature
 title: "The PET"
 description: "The PET in a run (`src/director/pet.c`): BN6's screens, Save taking a checkpoint, Options in Comm's place, E-Mail as Dad's lab, KeyItem's profile items and the Jukebox, and the hooks that take them over."
 tags: [game, pet]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T19:18:07Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T21:04:00Z }
 ---
 
 # The PET
@@ -19,12 +19,12 @@ a use of its own.
 | ChipFolder, MegaMan | BN6's own |
 | SubChip | [Heal25%, Heal50%, Heal100%](economy/subchips.md) in order on BN6's screen. The description shows how much HP this use will restore. Heal25% always offers at least 50 HP, limited by the HP missing. Untrap secures the next [Red Data](../world/level-design/red-data.md) in advance. |
 | Library | The run's own over the PET: a page per entry (BN6, BN5, BN4) |
-| E-Mail | BN6's screen: Dad's mails, the dive and the records first, the Battle Lab's once the lab has sent it ([the Battle Lab](battle-lab.md)), then the battle data on each guardian met |
+| E-Mail | BN6's screen: Dad's mails, the dive and the records first, the Battle Lab's once the lab has sent it ([the Battle Lab](battle-lab.md)), SciLab's [keynote](keynote.md), then the battle data on each guardian met |
 | KeyItem | BN6's screen: the profile's own items beside the run's |
 | Options (BN6's Comm) | The game's Options over the PET |
 | Forms (after MegaMan) | The forms screen: the run's Crosses, five marked for CROSSSELECT, and its Souls |
 | Save | Saves the run where MegaMan stands |
-| PLACE | The area beside the layer ("JudgeTree 14") |
+| PLACE | The area beside the layer ("JudgeTree 14"), "Deep Net 14" on [the week's dive](../online/weekly-net.md#telling-a-dive-from-a-run) |
 
 ## Save
 
@@ -38,14 +38,14 @@ to save yet, and a note says so.
 
 The box is there for the A that follows. BN6's Save is a screen of its own
 (bn6f's `HandleSaveMenu8132B88`) that asks, saves and ends on its words,
-which the next A closes. Ours closed to the map with only the corner's
+which the next A closes. Ours closed to the map with only a small note's
 "Run saved", and a playtester's A meant for a save box picked up the
 Guardian Data MegaMan faced (session 78). So from the PET's close until
 the box is up (the checkpoint waits for MegaMan free to move), A is kept
 from the map, for a second at most (`pet.c`, `SAVE_BOX_WAIT`); the box
 then takes it. The run's other saves (a layer's start, the arena's door,
-the Guardian Data, home) keep the corner's note alone: nobody asked for
-those.
+the Guardian Data, home) are a line on the [Data Capsule](data-capsule.md)
+alone: nobody asked for those.
 
 ## Library
 
@@ -99,16 +99,16 @@ two tiles more after them, and the PET's load list points at the copy
 
 ## Letters from friends
 
-In the [friendship preview](../devtools/dev-menu.md#friendship-preview),
-Mayl's **The ducks!** keeps the meeting place for the group.
+Mayl's **The ducks!** comes with the first visit home after a guardian
+and keeps the meeting place for the group.
 Dex writes **Come early?** to Lan separately. It comes after
 [GutsMan's quiet request](netcafe.md#dex-writes-to-lan).
 Reading it clears NEW. The original letter stays in E-Mail after
 Lan answers in class 6-1. Going straight to school works too.
 Dad then sends **Rescue duty**. He’s asked Dex and GutsMan to escort
 lost Navis back up the Net. The [practice battle](last-one-back.md#take-a-side)
-is available even if Lan leaves Dad’s letter unread. Leaving the preview
-removes all three letters from a restored inbox.
+is available even if Lan leaves Dad’s letter unread. The week's net has
+none of the three.
 
 ## E-Mail: Dad's lab
 
@@ -132,6 +132,9 @@ again on each layer, read and never marked NEW:
   each new code ([The meta layer](meta/overview.md)).
 - **Endless Net** (from NetBBS): netizens' threads about the net, more as
   the profile goes deeper, NEW with each new post ([Rumors](meta/rumors.md)).
+- **The new PET** (from SciLab), once a first run is over: [their keynote](keynote.md),
+  which shows what this game adds to the PET. It plays as the letter is
+  closed, any number of times, and is NEW until it has been seen.
 - **Colors**, from the first palette past Classic, NEW once: where MegaMan
   changes his colours and that AsterLand sells some
   ([MegaMan's palettes, earned](looks-earning.md)).
@@ -166,7 +169,7 @@ three open the golden gate) and five of the profile's, in the ids
 | NaviCode | once a guardian has been deleted twice (the Navi gates' code, [The meta layer](meta/overview.md)) | whose codes MegaMan holds, two by name, and that each opens its gate |
 | DarkPass | once the Secret Area has been cleared in any run | that the dark way to the Undernet is open |
 | LibCard | always | how many chips the Library holds, and at how many a vault on this layer opens |
-| Jukebox | always | the recordings found in Mystery Data |
+| Jukebox | always | that A opens the songs found in Mystery Data, and that one left on plays on the run |
 | LabPass | once the Battle Lab is there ([the Battle Lab](battle-lab.md)) | that it is the lab's pass, and on how many virus families the battle data is complete |
 | BtlrCard | once the first Virus Battler has given it ([The Virus Battler](../world/level-design/virus-battler.md)) | BN6's own words; A opens BN6's own VIRUS LIST of the card: the families on it, their V1's data and descriptions |
 
@@ -229,8 +232,9 @@ KeyItem screen in the look of Trade Central (our own
 drawing: BN6 has no screen of the kind). Under it the game holds still,
 its core's frames not run (`pet_holds` in `scene_emu.c`), so its music
 stops with it and goes on where it was once the Jukebox closes; the
-songs play on the engine's own MP2K, BN6's code ([The engine's own sound](../engine/emulation/engine-sound.md), The
-engine's own sound).
+songs play on the PET's own player (`src/jukebox/pet_player.c`). BN6's and
+BN4's are on the engine's MP2K, BN6's code ([The engine's own sound](../engine/emulation/engine-sound.md),
+The PET's player), and BN5's on [the DS's own sound driver](../multirom/music.md#the-dss-own-sound).
 
 The owner chose music only for the PET and Den. With no recordings the
 PET stays on the Mystery Data hint. With the full album, turning right
@@ -249,27 +253,30 @@ holds the list to each game's music player: every song of each range
 once, the ones left out each with its reason, and a game for each ROM the
 engine reads, so the next ROM's songs cannot be left out. The left panel shows the collection by cartridge until a song plays.
 Then it shows the song's name, game, number, elapsed time, loops and a
-meter for each of its eight tracks. The current mode and START share
+meter for each of its tracks, eight at most: a DS song with more shares them. The current mode and START share
 a panel below it. The right window holds the section's songs.
 
 | Key | Does |
 | --- | --- |
 | Up, Down | the cursor |
 | L, R (Left, Right) | the section before or after, the cursor on the song playing where it is in it |
-| A | plays the song under the cursor |
+| A | plays the song under the cursor. On the one playing, whose note turns into a stop's square there, it stops |
 | START (SELECT) | the play mode: **Repeat** (the song over and over), **In order** (the section in its order), **Shuffle** (the section in any order) |
-| B | closes it, the song stopped |
+| B | closes it, the song left on: [a run's layers play it](#the-song-on-a-run) |
 
-A tap does each: a song's row plays it, the section's arrows turn it, the
+A tap does each: a song's row plays or stops it, the section's arrows turn it, the
 panel below the player changes mode. In order and
 Shuffle, a song that loops plays its loop twice, then fades over two
 and a half seconds; a song that ends (the jingles) ends, BN6's holding a
 minute of rests before their end, which three seconds of silence after
 it has sounded counts as its end. Then the next, after three quarters of
-a second. The last song and the play mode are kept in the data folder's
-`jukebox.ini`. The player opens quiet and returns to that song if this
-profile has it and its ROM is present. The game's own music stays with
-the run.
+a second. The data folder's `jukebox.ini` keeps the row the Jukebox was
+left at (`song`), the song left on (`run`, no line once it is stopped),
+each by its cartridge and number, and the play mode (`mode`). It opens
+on the song left on, playing, or quiet on its row, where this profile
+has the song and its ROM is present. A weekly dive has an album of its
+own and so a file of its own (`weekly-jukebox.ini`): what is played there
+leaves the personal runs' song alone.
 
 **The names** are ours, for where each song plays (`jukebox_text.c`):
 
@@ -282,32 +289,40 @@ the run.
   (group 0x00's first map), The Net 0x13 (every area's maps), Robot
   Control 0x10 (group 0x80), Aquarium Comp 0x11 (0x81), Judge Tree Comp
   0x12 (0x82), Mr.Weather Comp 0x0A (0x83), Graveyard 0x09 (0x96),
-  Undernet 0x14 (0x95); the battles' songs from their BattleSettings
+  Undernet 0x14 (0x95), and in the last chapters' lists Pavilion Comp
+  0x20 (0x85), The Expo 0x25 and Pavilion 0x18 (the Expo's site, 0x06, in
+  chapter 0x61 and in 0x60 and 0x62) and Cybeasts 0x21 (the net in
+  chapters 0x21 and 0x54); the battles' songs from their BattleSettings
   (Virus Busting 0x15, Boss Battle 0x16); songs started by code with
   their number as an immediate (`movs r0,#n` before a `bl` to
   PlayMusic, `0x080005D4`): the title 0x01, Game Over 0x1B (the game
   over screen's), Credits 0x1D (the staff roll's), NaviCust 0x1E.
   Verified where they play, their names bn6f's: Something's Up 0x0B and
   Crisis 0x0C (the towns' maps in some chapters), Transmission 0x0F (one
-  call, an ending song) and Defeat 0x1A (four calls in the battle's
+  call, the jack-in's, a song that ends) and Defeat 0x1A (four calls in the battle's
   code). BN5's ([BN5's maps, songs, text and objects](../rom/bn5-world.md), Where BN5 plays its songs), each
-  where its game starts it: its map-music lists (`0x080361C8`) for ACDC
+  where its game starts it: its map-music lists (`0x080361C8`, one a
+  chapter) for ACDC
   Town 0x03, Indoors 0x04 (ACDC Town's houses), SciLab 0x05 (group
   0x01's five maps, and Higsby's, 0x00:7: its lab, lobby and
-  control room, seen in romlab), Main Comp 0x10, The Net 0x13, Undernet 0x14;
+  control room, seen in romlab), Beach Day 0x06 (Oran Isle's shore),
+  Oran Isle Mine 0x0B (the ten maps of its mine), Queen Bohemia 0x07 (the
+  ship, group 0x03), End City 0x08 (0x04), Nebula Base 0x09 (0x05), Main
+  Comp 0x10, Drill Comp 0x11 (0x81), Ship Comp 0x20 (0x82), Gargoyle Comp
+  0x21 (0x83), Factory Comp 0x12 (0x84), The Net 0x13, Undernet 0x14;
   its battles' records for 0x15, 0x16 and Final Battle 0x17 (its last
   story records, its final boss's); the same calls as BN6's, at the same
   routines moved, for 0x01, 0x0F, 0x1A, 0x1B, 0x1D and 0x1E, and its
   battle's win for Victory 0x19 and Fanfare 0x1F (by the battle's
   options, as BN6's). Its scripts' music commands, every script of every
   map walked (its cutscenes', its objects' and its text archives'), for
-  the rest: Nebula 0x02 (Regal's and Nebula's scenes), A Stranger 0x0B
-  (a fast Navi who slipped past MagnetMan shows himself), Crisis 0x0C
-  (ACDC Town in the third map list; an attack, a cave-in, Nebula on the
-  move), Sorrow 0x0D (MegaMan
+  the rest: Nebula 0x02 (Regal's and Nebula's scenes), Crisis 0x0C
+  (an attack, a cave-in, Nebula on the move, and each town in the chapters
+  it is in trouble), Sorrow 0x0D (MegaMan
   taken), Hope 0x0E (the friends' Navis come to help, ProtoMan and
-  Colonel hear MegaMan's voice, the last rally), Beach Day 0x06 (the
-  swimming race and the fishing at the beach), Challenge 0x23 (the
+  Colonel hear MegaMan's voice, the last rally), Beach Day again (the
+  swimming race and the fishing), Oran Isle Mine again (a fast Navi who
+  slipped past MagnetMan shows himself), Challenge 0x23 (the
   fishing contest's big catch, a battle against a hundred foes, and the
   link's name entry and battle menu), Before the Boss 0x1C (ProtoMan or
   Colonel showing himself, the scenario comps' last maps, a mission's
@@ -320,14 +335,18 @@ the run.
   liberation's battle is won in its first turn, in place of the win's
   usual song. BN4's ([BN4 Red Sun's tables](../rom/bn4.md), Where BN4
   plays its songs; `tools/bn4_songs.py`), each where its game starts it,
-  its map groups seen in romlab: its map-music lists (`0x0802AFD0`) for
+  its map groups seen in romlab: its map-music lists (`0x0802AFD0`, one
+  a chapter) for
   ACDC Town 0x02 (group 0x00's streets), Indoors 0x03 (its houses),
   0x04 (group 0x01's street of shops), 0x05 (group 0x02, the tournament's
-  stadium, in one of the lists), Space Center 0x08 (group 0x05: a control
+  stadium), Castillo 0x06 (group 0x03), Netopia 0x07 (the countries,
+  0x04), Space Center 0x08 (group 0x05: a control
   room over space and its tower), The Net 0x12 (the net's areas and
-  comps), ElecTower Comp 0x0F (group 0x80's two rusted maps), Undernet 0x13
-  (the Undernet and Black Earth), and Emergency 0x0B (the second list,
-  ACDC Town and the city as trouble strikes); its battles' records for
+  comps), ElecTower Comp 0x0F (group 0x80's two rusted maps), ToyRobo Comp
+  0x10 and Dracky Comp 0x20 (group 0x81's first three maps and its
+  fourth), Meteor Comp 0x11 (0x82), Undernet 0x13
+  (the Undernet and Black Earth), and Emergency 0x0B (the towns
+  as trouble strikes); its battles' records for
   Tutorial 0x21 (the first lessons' Mettaurs), Virus Busting 0x14, Boss
   Battle 0x15 (the Navis), Tournament Bout 0x17 (the tournaments'
   opponents) and Final Battle 0x16 (Duo); its code for Title 0x00 (the
@@ -342,29 +361,90 @@ the run.
   shows itself), Something's Up 0x0A (a dark chip explained, a shop
   threatened, a curse spoken of), Emergency 0x0B (attacks, kidnappings,
   fires and hostages), Sorrow 0x0C (farewells), Hope 0x0D (friends calling
-  MegaMan on, a foe turned), Castillo 0x06 (MegaMan unhurt on the way
-  home), Netopia 0x07 (the countries' scenes, group 0x04), Before the Boss
+  MegaMan on, a foe turned), Before the Boss
   0x1B (Nebula's Navis showing themselves before a fight). *Assumed:* the
   two place names, ElecTown 0x04 (the shops) and Den Dome
   0x05 (the stadium as its scenes name it), the places themselves seen.
 - *Assumed from bn6f's names* (`constants/enums/SoundOffsets.inc`, the
   community disassembly's, read as leads, never copied as a list) where
-  no map list or code reached them: The Expo 0x25, Pavilion 0x18,
-  Pavilion Comp 0x20, Cybeasts 0x21, Before the Boss 0x1C (the boss
+  no map list or code reached them: Before the Boss 0x1C (the boss
   prelude the run's guardians play), Crossover 0x22, Final Battle 0x17,
   Shark Chase 0x23, Villains 0x02, Sorrow 0x0D, Good Times 0x0E, Victory
   0x19, Fanfare 0x1F: BN6's alone now, BN5's each named for its own
   place above.
-- *Identified by song number* in [the community music lists](../research/sources.md#the-jukeboxs-songs).
-  BN5's Queen Bohemia, End City and Nebula Base join Beach Day in Towns.
-  Drill, Factory, Ship and Gargoyle join Main Comp in The Net. BN4's
-  ToyRobo, Meteor and Dracky are comps too. The script searches did
-  not locate the triggers for these ten recordings.
+- *The places' names* of BN5's ship, castle town, base and comps and of
+  BN4's ToyRobo, Meteor and Dracky come from
+  [the community music lists](../research/sources.md#the-jukeboxs-songs), by
+  song number. The games' own map lists put each song on those maps, and
+  Double Team DS's sound archive names BN5's the same way.
 
 **In a run**, three of BN5's songs play where BN5 plays them
 ([BN5's music in a run](../multirom/music.md)): Before the Boss as a guardian
 logs in on BN5's areas, Area Liberated as a dark layer is won, One-Turn
 Win at a liberation's battle won in its first turn.
+
+**In the café**, seven of these songs belong to the
+[small games](netcafe.md#music-and-wipes), each picked by the place it
+plays in its own game. They need no recording and add none.
+
+### The song on a run
+
+A song left on as the Jukebox closes goes on over KeyItem and the PET,
+then on the map, on every layer after it and on the next dives, until it
+is stopped or another takes its place, in the Jukebox or on the
+[Data Capsule](data-capsule.md) (`src/director/run_music.c`). The owner's ask of 22 December 2026, from
+a player's idea in discussion #1355: the run's layers alone, under the
+fades and cuts their own music has. Home keeps the songs chosen for it.
+There is no table of songs to areas and no setting: one player with one
+song on, where the songs already are.
+
+| Where | Plays |
+| --- | --- |
+| A layer's map, a dark layer's board, an arena before its guardian speaks and once he is beaten | the song left on |
+| A battle and its win, a guardian's prelude and fight, a dark layer's cues, the NaviCust | the game's own. The song waits, then goes on from there and is back at its level in 24 frames |
+| A [Crosstalk layer](crosstalk.md) and [the golden gate's](bosses/super-bosses.md#bass-at-the-golden-gate) | their own: the radio and Bass's theme are what these layers are |
+| Lan's home and the towns, the Virus Den, the NetCafe, the Net Square | their own |
+
+**Why these.** Music tells the player where he is and what is at stake
+([BN5's music in a run](../multirom/music.md), Why these). A fight, a
+guardian and a mission's end each say something with their song, so they
+keep it. A layer's own song says the area, which its floor, its
+background and its name say too. That is the one part a player can take
+over without losing a cue.
+
+**It goes where the layer's song goes.** The game's music player runs on
+under it, unheard for that one song, and the engine reads it after each
+frame of the game: the song fades as the game fades the layer's on the
+walk to a guardian, stops where it stops and drags where a
+[Glitch layer](glitch-layer.md) drags it. Fast forward leaves it at its
+own pace. Options, the Library, a reward pick and the other screens of
+ours over a layer keep it going. With Options' music off it is silent on
+the run, as the layer's would be, while the Jukebox still plays what it
+is asked for. In order and Shuffle go on from song to song as in the
+Jukebox. How it is heard and silenced: [The core's sound](../engine/emulation/core-sound.md)
+and [The engine's own sound](../engine/emulation/engine-sound.md).
+
+**The [Data Capsule](data-capsule.md)** at the picture's top centre names
+it once MegaMan can walk on a layer, and again as another song comes on.
+Then a note and a level meter of 28 pixels stay up while it plays, and its
+button or a tap opens the player: the song before and after, Play and
+Stop, the mode, and the way to the whole list. A song left on at home
+shows NEXT RUN before its name, since nothing of it is heard there. The
+first version of the day went after 170 frames, so as not to cover the way
+north for good. The owner asked for the small one to stay.
+
+**Checked** on 22 December 2026 with the sound dumped
+(`CYBERWORLD_AUDIO_DUMP`, `CYBERWORLD_AUDIO_OFFLINE`): the Jukebox at
+home is sample for sample the build's before over 1,810 frames. On an
+act of seed 15 with and without a song on, the fade before the guardian,
+his prelude and the game's music after are the same samples, and the
+layers' own songs leave nothing in the song's place. Fast forward at 3x
+leaves the song matching its own render (`--render-song`, correlation
+1.00), and a Glitch layer does too until its drag begins. `tests/scenarios/home_pet.py` holds the rest
+(`jukebox-run-song`, `-act`, `-kept-out`, `jukebox-on-a-layer`) and
+`tests/scenarios/capsule.py` the player's part, read from the state's
+`runmusic`, `capsule` and `juketime` lines
+([The agents' tools](../devtools/agents-tools.md)).
 
 ## How the entries are taken over
 

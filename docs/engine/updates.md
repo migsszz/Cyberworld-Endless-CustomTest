@@ -3,7 +3,7 @@ type: Feature
 title: "The game's own updates"
 description: "How the game learns a newer version is out and, where it can, puts it in place itself: the release's update.json, the look at each start (on by default, Options' Updates line switches it off), the title's note and Options' update line, each system's way (the AppImage over itself, the Windows installer run silently, the PortMaster launcher after the game, the browser on Android, the Switch's .nro and the 3DS's .3dsx swapped as the game ends, the download page, the itch app, the releases page or store on the 3DS's CIA, the Vita and the PS5), the checks before a file is placed, the roots the consoles carry for GitHub, and what other systems are to get."
 tags: [engine, updates, platforms]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-21T17:05:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T04:00:00Z }
 ---
 
 # The game's own updates
@@ -78,7 +78,7 @@ next](#what-comes-next).
   Later was said, and Options' line says why (`Not installed last
   time`). Before this the only sign was the version under the logo, and
   a failure the old launcher left in `update.log` was not seen at all.
-  The note box is the title's own (`cinema_note_box`): the line beside
+  The note box is the title's own (`title_note_draw`): the line beside
   the version runs into the keyboard's centred `ENTER` hint.
 
 The notes come in update.json's `changes`, written by
@@ -128,7 +128,7 @@ files, and the release carries it beside them, so
     https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/releases/latest/download/update.json
 
 is always the newest release's. It holds the version and, under a key
-per file (`appimage`, `deb`, `windows-setup`, `macos`, `android`, `switch`,
+per file (`appimage`, `deb`, `windows-setup`, `android`, `switch`,
 `3ds-3dsx` and the rest), the file's address at the release's tag, its
 size and its SHA-256. A release's address is GitHub's download redirect,
 not its API, which limits a machine to 60 calls an hour.
@@ -425,6 +425,8 @@ Researched on 14 November 2026 for the owner; each a change of its own.
   `hdiutil`); a file the app downloads carries no quarantine, so only the
   first install meets Gatekeeper (to be confirmed on a Mac). Sparkle 2
   is the heavier alternative; Homebrew no longer serves unsigned casks.
+  The Mac's file joins a release [after](../code/platforms.md#the-macs)
+  `update.json` is written, so `tools/release_macs.py` would add its key.
 - **The 3DS's CIA and the Vita's VPK**: an installed title cannot replace
   its own files. The CIA through the AM service (FBI's way), the VPK
   through the system's promoter (VitaDB Downloader's way), each a device

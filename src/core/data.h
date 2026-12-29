@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "chip_entry.h"
+#include "rom_text.h"   /* ROM_NAME */
 
 /* Elements: BN6's first wheel (Aqua beats Fire, Elec Aqua, Wood Elec, Fire
  * Wood), an enemy's HP word and a chip's attack element; then its second
@@ -56,8 +57,10 @@ typedef struct {
 } ChipDef;
 
 typedef struct {
-	char name[20];
-	int power;
+	char name[ROM_NAME];
+	int power;        /* what the engine's rolls and bots weigh it by, never what a card shows (chip_power.h): its record's damage,
+	                   * a Navi chip SP's as his card has it before MegaMan ever deleted him, a recovery chip's HP; for one
+	                   * BN6 works out in the battle ("???") still its record's 1000 and up */
 	int element;
 	int chip_element; /* ROM icon element (bn6f CHIP_ELEM_*): its colours, and its second-wheel element */
 	char codes[5];    /* letters, '*' wildcard */
@@ -162,7 +165,7 @@ typedef struct {
 	uint8_t triple[3];   /* version, actor type, AI index */
 	uint8_t stats[6];    /* its version's struct2 row (the record enemy_stats reads) */
 	uint8_t traits[8];   /* its struct1, BN6's layout (the second wheel's element and weakness at 5 and 6) */
-	char name[20];
+	char name[ROM_NAME];
 	bool drops_own;      /* its reward row is its own, as the install wrote it into the core's copy: */
 	uint16_t drops[ENEMY_DROPS];
 } EnemyMoved;

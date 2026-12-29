@@ -16,11 +16,13 @@
 #include "friends.h"
 #include "job_words.h"
 #include "looks_routes.h"
+#include "mom.h"
 #include "npc.h"
 #include "order_looks.h"
 #include "place_lines.h"
 #include "scripts.h"
 #include "shop.h"
+#include "story.h"
 #include "text.h"
 
 /* BN6's lists, as read before the maps were taken over */
@@ -75,7 +77,8 @@ static int person_script(TextArchive *t, const PlaceFolk *p) {
 	 * the profile lacks one: order_looks.h) */
 	int offer[LOOKS_SHOP_COUNT], n = shop == SHOP_ORDER ? looks_shop_offer(offer) : 0;
 	if (n) return order_looks_script(t, shop, face, p->folk.words, place_order_closed, offer, n);
-	if (p->shop) return ta_counter(t, shop, face, p->folk.words, shop == SHOP_ORDER ? HOME_ORDER_FLAG : -1, place_order_closed, place_sold_out);
+	bool copied = shop == SHOP_SUBS_HOME && story_told(CAMP_TYPED) && !story_told(CAMP_ALBUM);
+	if (p->shop) return ta_counter(t, shop, face, copied ? place_copied_shop : p->folk.words, shop == SHOP_ORDER ? HOME_ORDER_FLAG : -1, place_order_closed, place_sold_out);
 	return job_script(t, p->asker - 1, face, p->folk.words);
 }
 
@@ -88,7 +91,7 @@ static int nkeepers;
 /* a settling Bring asker keeps a text archive of its own, rewritten in place
  * whenever the Pack changes during the visit (an archived chip ordered at
  * AsterLand's counter, or moved out of a folder: issue #1097) */
-#define BRING_TEXT 1280
+#define BRING_TEXT 2048
 static struct { int group, number, asker, face; uint32_t text; const char *plain; } bring_npc;
 
 static bool is_bring_settler(const PlaceFolk *p) {
@@ -198,6 +201,7 @@ uint32_t indoors_take_over(int group, int number, int x, int y, unsigned keep, i
 	npcs.objects = mapslot_objects(group, number);
 	npc_objects_sprites(&npcs);
 	friends_indoors(&npcs, group, number);
+	mom_indoors(&npcs, group, number);
 	if (!from || !mapslot_install(group, number, &npcs, NULL, 0)) return 0;
 	uint32_t list = mapslot_own_warps(group, number, x, y, 1);
 	if (!list) return 0;

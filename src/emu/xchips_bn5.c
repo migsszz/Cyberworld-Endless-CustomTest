@@ -2908,6 +2908,7 @@ static const XvPair vulcan_words[] = {
 	{ 0x080EC7A9, 0x080ED335 },
 };
 static const XvImm vulcan_imms[] = {
+	{ 0x080C6CCE, THUMB_MOVS, 1, 0, 0x0, 0x3D },   /* the region it flies as, 0x0 in BN5, 0x3d in BN6: the spread shot's (the third kind's 0x12): BN6's own twin's at 0x080C8202 (BN6_COLL_MASKS' word 0x80), without which a floating object (BN6_OBJ_FLOATS: Bass) is never met */
 	{ 0x080C6CF4, THUMB_LDR, 0, 7, 0x68, 0x70 },   /* collision data +0x68 in BN5, +0x70 in BN6 */
 };
 static const XvSprite vulcan_sprites[] = {

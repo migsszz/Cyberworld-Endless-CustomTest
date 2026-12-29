@@ -37,6 +37,17 @@ MANY = {
         ('expect', 'archive~none'), ('expect', 'filing~send 0 food 0 news 0'),
         ('same', 'chips folder spares'),
     )),
+    'no-story': dict(CAST, GUARDS="The way home tells the base camp's next scene in one's own run and none in the week's dive: others are racing the same net.",
+                     START=online.HOME + ',story=99,storytold=2', STEPS=online.course(
+        ('repeat', 'press A; wait 20', 'camp=2', 90), ('repeat', 'press START; wait 20', 'camp=0', 40),
+        online.into_square(), dive(), ('expect', 'camp=0'),
+        ('do', 'home; wait 200; mash A 500; wait 140'), ('expect', "place=Lan's HP"),
+        ('expect', 'camp=0'), ('expect', 'storynow=0'),
+    )),
+    'song-of-its-own': dict(CAST, GUARDS="The week's net has an album of its own: a run's song from the Jukebox waits outside it, and its file is left alone.",
+                            START=online.HOME + ',recordings', FILES={'jukebox.ini': 'song = 0 13\nrun = 0 13\nmode = 0\n'}, STEPS=online.course(
+        ('expect', 'runmusic~bn6:13 held'), online.into_square(), dive(), ('expect', 'runmusic=none'),
+    )),
     'dive-together': dict(CAST, GAMES={'beta': online.HOME}, STEPS=online.course(
         online.into_square(),
         ('expect', 'weekoffer=new'),
@@ -424,8 +435,11 @@ MANY['drawn-over-nothing'] = dict(CAST, START=LOUD, GAMES={'beta': LOUD}, STEPS=
     soon('party~fight', 'beta', 900),
     ('@beta', 'expect', 'band=none'),                   # never over the field's Custom screen
     ('@beta', 'do', 'wait 20; shot'),
-    # (the Custom screen closed on both: whose battle on the field, each mark under its MegaMan)
+    # (the Custom screen closed on both, each pressed once it takes keys as in crew-battle-named: whose battle on the
+    # field, each mark under its MegaMan)
+    soon('partycustom=chips', '', 600),
     ('do', 'press START; wait 10; press A; wait 10'),
+    soon('partycustom=chips', 'beta', 600),
     ('@beta', 'do', 'press START; wait 10; press A; wait 10'),
     soon("band=Alpha's battle!", 'beta', 600),
     ('@beta', 'do', 'wait 20; shot'),
@@ -435,14 +449,16 @@ MANY['drawn-over-nothing'] = dict(CAST, START=LOUD, GAMES={'beta': LOUD}, STEPS=
 ))
 
 # A crewmate's plate with his layer (issue #781): Alpha a layer down by the dev menu, still in the crew for
-# crew_away_ms, Beta's plate reads "Alpha L2 100/100", its layer apart from its HP.
+# crew_away_ms, Beta's plate reads "Alpha L2 100/100", its layer apart from its HP. Looked for from his going, his game
+# running on unstepped: Chaud's call opens on every act's second layer, and the plate reads "Alpha BUSY" while it is up
+# (looked for after Alpha's own steps, the call was often open first).
 NEXT_LAYER = 'hold SELECT 2; hold SELECT+R 4; wait 10; ' + 'press DOWN; wait 4; ' * 7 + 'press A; wait 30'
 MANY['plate-another-layer'] = dict(CAST, GAMES={'beta': online.HOME}, STEPS=online.course(
     MANY['dive-together']['STEPS'],
     ('do', NEXT_LAYER),
-    ('until', 'layer=2', 1200),
-    soon('mate0~layer 2', 'beta', 900),
+    online.paced('mate0~layer 2', 'beta', 9),
     ('@beta', 'do', 'shot'),
+    ('expect', 'layer=2'),
 ))
 
 # Five divers on one spot: four in a crew, the first there, and the fifth outside it; one of the four walks off and
@@ -814,6 +830,19 @@ MANY['second-dive-of-the-week'] = dict(CAST, STEPS=online.course(
     ('do', 'wait 240'),
     ('expect', 'chat=closed'),                        # no words, no card: walking
     ('expect', 'talk=none'),
+))
+
+# The page before a player's first dive (docs/online/weekly-net.md, Telling a dive from a run)
+MANY['rule-until-the-first-yes'] = dict(CAST, GUARDS="The portal says that one's own net waits and all finds stay on the dive before a "
+                                        "player's first Yes. A No leaves it to be said again, a Yes has it told for good. A "
+                                        "player with a Virus Den by then hears once more that it waits as well.",
+                                        STEPS=online.course(
+    online.into_square(), ('expect', 'weekrule=due'),
+    ('do', PORTAL), ('repeat', 'press A; wait 10', 'choice~/2', 20), ('expect', 'choice=2/2'),
+    ('repeat', 'press A; wait 10', 'chat=closed', 20), ('expect', 'dive=none'), ('expect', 'weekrule=due'),
+    dive(),
+    ('restart', online.HOME), online.into_square(), ('expect', 'weekoffer=again'), ('expect', 'weekrule=told'),
+    ('restart', online.HOME + ',viruses=1'), online.into_square(), ('expect', 'weekrule=due'),
 ))
 
 # A queued diver's link cut at the door (issue #751): the server took him out of its queue as it dropped; back, his

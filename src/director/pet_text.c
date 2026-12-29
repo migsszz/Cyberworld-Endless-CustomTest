@@ -35,6 +35,14 @@
 #define MAILS_MAX  0x2000
 #define BODIES_MAX 0xC000
 
+/* the bytes of a name of our own (eight letters), a description (its
+ * opening, three lines of twenty letters, its end) and a mail's line: a
+ * Japanese BN6's small letters take two each */
+#define NAME_BYTES 20
+#define DESC_BYTES 160
+#define LINE_BYTES 48
+#define BODY_BYTES 3600   /* (a text of 2000) */
+
 /* the run's own key items, in ids BN6 leaves nameless (0x47-0x4F; each
  * its own place in the screen's order, Gregar's table at 0x0812A4A0) */
 enum { ITEM_SCRT = 0x31, ITEM_COLORS = 0x4D /* ColrData: scripts.h's SCRIPTS_COLOR_DATA */, ITEM_CODES = 0x47, ITEM_PASS = 0x48, ITEM_LIBRARY = 0x49, ITEM_RETIRED = 0x4A, ITEM_JUKEBOX = PET_ITEM_JUKEBOX, ITEM_LAB = 0x4C };
@@ -148,10 +156,10 @@ static int codes_known(char *text, int size) {
 
 /* R in the shop uses the same item archive as the PET but a quick box
  * of its own. Preserve the opening of the game's item description. */
-static Script heal_description(const uint8_t *src, const char *line, uint8_t out[80]) {
+static Script heal_description(const uint8_t *src, const char *line, uint8_t out[DESC_BYTES]) {
 	static const uint8_t hold[] = { 0xEE, 0xFF, 0, 0 };
 	memcpy(out, src + u16at(src, SUB_MINI_ENERGY), 5);
-	return (Script){ out, 5 + words(line, hold, sizeof hold, out + 5, 75) };
+	return (Script){ out, 5 + words(line, hold, sizeof hold, out + 5, DESC_BYTES - 5) };
 }
 
 static void install_descriptions(void) {
@@ -159,10 +167,10 @@ static void install_descriptions(void) {
 	uint8_t *src = unpack(BN6_KEY_DESCS, &len);
 	if (!src) return;
 	int n = u16at(src, 0) / 2;
-	static uint8_t out[DESCS_MAX], scrt[128], codes[160], pass[128], library[128], jukebox[128], lab[128];
+	static uint8_t out[DESCS_MAX], scrt[DESC_BYTES], codes[DESC_BYTES], pass[DESC_BYTES], library[DESC_BYTES], jukebox[DESC_BYTES], lab[DESC_BYTES];
 	Script rep[256] = { 0 };
 	if (n > 256 || SUB_HALF_ENERGY >= n) { free(src); return; }
-	uint8_t heals[3][80];
+	uint8_t heals[3][DESC_BYTES];
 	rep[SUB_MINI_ENERGY] = heal_description(src, "25% of max HP.\nAt least 50 HP.\nOne heal per shop.", heals[0]);
 	rep[SUB_HALF_ENERGY] = heal_description(src, "Half of max HP.\nOne heal per shop.", heals[1]);
 	rep[SUB_FULL_ENERGY] = heal_description(src, "Restores all HP.\nOne heal per shop.", heals[2]);
@@ -178,7 +186,7 @@ static void install_descriptions(void) {
 	 * nothing else of it) */
 	snprintf(text, sizeof text, "Library: %d chips. Vaults open at %d. Rare chips inside!", meta_library_count(-1), meta_vault_need(run.depth));
 	rep[ITEM_LIBRARY] = (Script){ library, description(v31, text, library, sizeof library) };
-	rep[ITEM_JUKEBOX] = (Script){ jukebox, description(v31, "Find songs in Mystery Data! Press A to listen!", jukebox, sizeof jukebox) };
+	rep[ITEM_JUKEBOX] = (Script){ jukebox, description(v31, "Press A for your songs. Leave one on for your run!", jukebox, sizeof jukebox) };
 	/* (the Battle Lab's pass, docs/game/battle-lab.md: what the lab holds) */
 	snprintf(text, sizeof text, "The Battle Lab's pass. Data on %d virus families.", battle_data_families_complete());
 	rep[ITEM_LAB] = (Script){ lab, description(v31, text, lab, sizeof lab) };
@@ -200,15 +208,16 @@ static void install_names(void) {
 	const uint8_t *a = R.data + src;
 	int n = u16at(a, 0) / 2, end = 0;
 	if (n < ITEM_LAB + 1 || n > 256) return;
+	/* (BN6's last nine ids have no name: their entries stand at the last one's end) */
 	for (int i = 0; i < n; ++i) {
 		int o = u16at(a, i), j = o;
-		while (src + (uint32_t)j < ROM_SIZE && a[j] != 0xE6 && j < 0x2000) ++j;
-		if (j + 1 > end) end = j + 1;
+		while (j < o + 64 && src + (uint32_t)j < ROM_SIZE && a[j] != 0xE6) ++j;
+		if (j < o + 64 && j + 1 > end) end = j + 1;
 	}
 	static const uint8_t e6[] = { 0xE6 };
-	static uint8_t out[NAMES_MAX], codes[16], pass[16], library[16], jukebox[16], lab[16], colors[16];
+	static uint8_t out[NAMES_MAX], codes[NAME_BYTES], pass[NAME_BYTES], library[NAME_BYTES], jukebox[NAME_BYTES], lab[NAME_BYTES], colors[NAME_BYTES];
 	Script rep[256] = { 0 };
-	uint8_t heals[SUB_UNLOCKER - SUB_MINI_ENERGY][12];
+	uint8_t heals[SUB_UNLOCKER - SUB_MINI_ENERGY][NAME_BYTES];
 	for (int id = SUB_MINI_ENERGY; id < SUB_UNLOCKER; ++id) {
 		const char *name = shop_heal_name(id);
 		if (!name) continue;
@@ -245,7 +254,9 @@ static void item_set(int id, int count) {
  * story's, which a run never delivers); then the lab's two */
 static bool mail_of(int navi) { return guardian_mailed(navi); }
 enum { MAIL_REPORT = 19, MAIL_RECORDS = 20, MAIL_CODES = 21, MAIL_BBS = 22, MAIL_LAB = 23, MAIL_LOOKS = 24,
-	MAIL_HOLIDAY = 25, MAIL_FRIEND = 26, MAIL_CLUB = 27, MAIL_PATROL = 28, MAIL_LAST = MAIL_PATROL };
+	MAIL_HOLIDAY = 25, MAIL_FRIEND = 26, MAIL_CLUB = 27, MAIL_PATROL = 28, MAIL_FILM = PET_MAIL_FILM, MAIL_LAST = MAIL_FILM };
+/* (the friends' letters: the week's net has none) */
+static bool mail_kept_back(int m) { return m >= MAIL_FRIEND && m <= MAIL_PATROL && !friends_enabled(); }
 
 /* (the profile owns a palette past Classic: Dad's mail on the colours,
  * docs/game/looks-earning.md, Earning) */
@@ -264,7 +275,7 @@ static int mail_pages(const char *s, uint8_t *out, int max) {
 		int n = (int)strcspn(p, "\n\f");
 		if (n > 20) n = 20;
 		if (p[n] && p[n] != '\n' && p[n] != '\f') { int c = n; while (c > 0 && p[c] != ' ') --c; if (c > 0) n = c; }
-		if (k + 40 > max) return -1;
+		if (k + LINE_BYTES > max) return -1;
 		if (lines == 3) { out[k++] = 0xE7; out[k++] = 0x00; out[k++] = 0xF2; lines = 0; }
 		else if (lines) out[k++] = 0xE9;
 		snprintf(line, sizeof line, "%.*s", n, p);
@@ -531,9 +542,14 @@ static void lab_mail_text(char *out, size_t n) {
 		"So far the data is\ncomplete on %d\nvirus families.", battle_data_families_complete());
 }
 
+/* SciLab's, of its keynote (docs/game/keynote.md, The mail): the show
+ * begins as it is closed, so it is a page */
+static const char film_letter[] = "Lan,our new PET is\nhere! The show is in\nthis video.";
+
 static const char *mail_sender(int m) {
 	if (m == MAIL_FRIEND) return "Mayl";
 	if (m == MAIL_CLUB) return "Dex";
+	if (m == MAIL_FILM) return "SciLab";
 	return m == MAIL_BBS ? "NetBBS" : "Dad";
 }
 
@@ -546,6 +562,7 @@ static void note_text(int m, char *text, int size) {
 	else if (m == MAIL_FRIEND) friend_note(text, size);
 	else if (m == MAIL_PATROL) snprintf(text, size, "%s", friend_patrol_letter());
 	else if (m == MAIL_CLUB) snprintf(text, size, "%s", friend_club_letter());
+	else if (m == MAIL_FILM) snprintf(text, size, "%s", film_letter);
 	else codes_text(text, size);
 }
 
@@ -554,15 +571,15 @@ static void install_mails(void) {
 	uint8_t *senders = unpack(BN6_MAIL_TEXT, &slen), *bodies = unpack(BN6_MAIL_BODIES, &blen);
 	if (!senders || !bodies) { free(senders); free(bodies); return; }
 	int ns = u16at(senders, 0) / 2, nb = u16at(bodies, 0) / 2;
-	static uint8_t sout[MAILS_MAX], bout[BODIES_MAX], from[MAIL_LAST + 1][16], about[MAIL_LAST + 1][24], body[MAIL_LAST + 1][2000];
+	static uint8_t sout[MAILS_MAX], bout[BODIES_MAX], from[MAIL_LAST + 1][LINE_BYTES], about[MAIL_LAST + 1][LINE_BYTES], body[MAIL_LAST + 1][BODY_BYTES];
 	Script srep[512] = { 0 }, brep[256] = { 0 };
-	int last = friends_enabled() ? MAIL_LAST : MAIL_HOLIDAY;
-	if (ns > 512 || nb > 256 || ns < 2 * (last + 1) || nb < last + 1) { free(senders); free(bodies); return; }
+	if (ns > 512 || nb > 256 || ns < 2 * (MAIL_LAST + 1) || nb < MAIL_LAST + 1) { free(senders); free(bodies); return; }
 	static const uint8_t tail[] = { 0xE7, 0x00, 0xE6 };
-	for (int m = 1; m <= last; ++m) {
+	for (int m = 1; m <= MAIL_LAST; ++m) {
+		if (mail_kept_back(m)) continue;
 		if (m >= MAIL_REPORT) {
 			static char text[2000];
-			static const char *const subjects[] = { "Dive report", "Records", "Compression", "Endless Net", "Battle Lab", NULL, NULL, "The ducks!", "Come early?", "Rescue duty" };
+			static const char *const subjects[] = { "Dive report", "Records", "Compression", "Endless Net", "Battle Lab", NULL, NULL, "The ducks!", "Come early?", "Rescue duty", "The new PET" };
 			note_text(m, text, sizeof text);
 			srep[2 * m] = (Script){ from[m], words(mail_sender(m), tail, 3, from[m], sizeof from[m]) };
 			const char *subject = m == MAIL_LOOKS ? looks_mail_subject() : m == MAIL_HOLIDAY ? looks_holiday_mail_subject() : subjects[m - MAIL_REPORT];
@@ -596,7 +613,7 @@ int pet_mail_face(int m) {
 	if (m == MAIL_CLUB && friends_enabled()) return FACE_DEX;
 	if (m == MAIL_PATROL && friends_enabled()) return FACE_DAD;
 	if (m == MAIL_BBS) return FACE_NONE;
-	return (m >= MAIL_REPORT && m <= MAIL_CODES) || m == MAIL_LAB || m == MAIL_LOOKS || m == MAIL_HOLIDAY || mail_of(m) ? FACE_DAD : FACE_NONE;
+	return (m >= MAIL_REPORT && m <= MAIL_CODES) || m == MAIL_LAB || m == MAIL_LOOKS || m == MAIL_HOLIDAY || m == MAIL_FILM || mail_of(m) ? FACE_DAD : FACE_NONE;
 }
 
 /* The game's own giving of mail `m` (bn6f addMail_802f238), done here:
@@ -631,31 +648,6 @@ static void mail_first(int m) {
 	emu_write(BN6_MAIL_LIST, list, sizeof list);
 }
 
-/* A checkpoint carries the inbox in BN6's RAM. Keep the order and
- * read marks of every other message when leaving the preview. */
-static void remove_letter(int m) {
-	if (!flag_get(BN6_FLAG_MAIL_GOT + m)) return;
-	uint32_t n = emu_read32(BN6_MAIL_COUNT);
-	if (n > BN6_MAIL_MAX) return;
-	for (uint32_t i = 0; i < n; ++i) {
-		if (emu_read8(BN6_MAIL_LIST + i) != m) continue;
-		for (; i + 1 < n; ++i) emu_write8(BN6_MAIL_LIST + i, emu_read8(BN6_MAIL_LIST + i + 1));
-		emu_write8(BN6_MAIL_LIST + i, 0);
-		emu_write32(BN6_MAIL_COUNT, n - 1);
-		flag_clear(BN6_FLAG_MAIL_GOT + m);
-		flag_clear(BN6_FLAG_MAIL_NEW + m);
-		flag_clear(BN6_FLAG_MAIL_READ + m);
-		break;
-	}
-}
-
-void pet_friend_restore(void) {
-	if (friends_enabled()) return;
-	remove_letter(MAIL_PATROL);
-	remove_letter(MAIL_CLUB);
-	remove_letter(MAIL_FRIEND);
-}
-
 bool pet_club_read(void) {
 	return flag_get(BN6_FLAG_MAIL_GOT + MAIL_CLUB) && flag_get(BN6_FLAG_MAIL_READ + MAIL_CLUB);
 }
@@ -674,6 +666,13 @@ static void patrol_mail(void) {
 		flag_clear(BN6_FLAG_MAIL_NEW + MAIL_PATROL);
 		flag_set(BN6_FLAG_MAIL_READ + MAIL_PATROL);
 	}
+}
+
+void pet_mail_film(bool seen) {
+	mail_deliver(MAIL_FILM);
+	if (!seen || !flag_get(BN6_FLAG_MAIL_NEW + MAIL_FILM)) return;
+	flag_clear(BN6_FLAG_MAIL_NEW + MAIL_FILM);
+	flag_set(BN6_FLAG_MAIL_READ + MAIL_FILM);
 }
 
 /* Preserve the letter on later visits. Reading it or answering
@@ -763,12 +762,12 @@ static void lab_mails(bool there[MAIL_LAST + 1], bool news[MAIL_LAST + 1]) {
 	there[MAIL_FRIEND] = news[MAIL_FRIEND] = false;
 	there[MAIL_CLUB] = news[MAIL_CLUB] = false;
 	there[MAIL_PATROL] = news[MAIL_PATROL] = false;
+	there[MAIL_FILM] = news[MAIL_FILM] = false;   /* (keynote_news.c's) */
 	there[MAIL_HOLIDAY] = run_season() == SEASON_DECEMBER;
 	news[MAIL_HOLIDAY] = false;
 }
 
 int pet_text_refresh(void) {
-	pet_friend_restore();
 	pet_text_items();
 	install_mails();
 	int got = 0;
@@ -786,4 +785,8 @@ int pet_text_refresh(void) {
 	return got;
 }
 
-const char *pet_saved_text(void) { return "Run saved."; }
+const char *pet_saved_text(void) {
+	static char s[24];
+	snprintf(s, sizeof s, "%s.", capsule_saved_words());
+	return s;
+}

@@ -8,6 +8,7 @@
 
 #include "run.h"
 #include "save.h"
+#include "story.h"
 #include "town.h"
 
 /* Its people: at the statue, the shop, the school gate, the bus stop, the
@@ -20,7 +21,7 @@ static const Folk central_folk[] = {
 	{ 60, -96, FACE_SE, 7, 0x0F, "NET NEWS! NET NEWS!|A NEW NET OPENED UNDER TOWN!" },
 	{ 44, -20, FACE_NE, 5, 0x2E, "I jacked in yesterday. Today the paths were all new!|Wow... It really does go on forever!" },
 	{ -172, -4, FACE_NW, 5, 0x2C, "Ooh! AsterLand got new chips in!|I could look at 'em all day..." },
-	{ -108, -36, FACE_NE, 5, 0x2B, "My dad parks here every Sunday!|AsterLand's the best!" },
+	{ -108, -36, FACE_NE, 5, 0x2B, "This lot's full every Sunday!|Everybody loves AsterLand!" },
 	{ 130, 150, FACE_NE, 5, 0x2F, "The Academy kids swear a GigaChip's under the LevBus!|One's waited a week for it to drive off!" },
 	{ 84, -180, FACE_SE, 5, 0x34, "Hey,Lan! No class today!|You diving into the Endless Net too?" },
 	{ -164, 196, FACE_NE, 5, 0x38, "Heading out,Lan?|Be careful on the Net,OK?" },
@@ -35,7 +36,7 @@ static const Folk central_folk[] = {
  * bed, the bus stop, Aster Land's door, the Expo gates' signs and road, the
  * Academy's gate, the statue, Aster Land's window. */
 static const char *const central_checks[16] = {
-	"@L Home sweet home! Mom's making curry tonight!|@M Yum! Let's be back for dinner,Lan!",
+	"@L Home sweet home! Mom's cooking tonight!|@M Yum! Let's be back for dinner,Lan!",
 	"A pink house. The curtains are drawn.",
 	"Someone is watering the plants on the roof terrace.",
 	"Two gray houses,side by side. It's quiet in there.",
@@ -149,80 +150,131 @@ static const char *beast_words(bool called) {
 	return words;
 }
 
-/* What Lan and MegaMan say as a run begins: on the first dive ever, Dad's
- * call about the Endless Net; after that, a word about the last one; and
- * with BeastOut brought the first time, Dad's word on it. */
-const char *town_intro(const char *arrival) {
-	static char buf[900];
-	int k = 0;
-	#define ADD(...) (k += snprintf(buf + k, k < (int)sizeof buf ? sizeof buf - (size_t)k : 0, __VA_ARGS__))
-	if (arrival) ADD("%s", arrival);
-	/* (December's first look out of the window, docs/game/seasons/december.md) */
-	if (run_season() == SEASON_DECEMBER) ADD("@L Whoa! MegaMan,it's snowing!|@M Hehe. Let's dive before you catch a cold,Lan!|");
+/* Dad's call down into the endless net, where the base camp's story has it
+ * (camp_story.c): what its ending let the player hear and these two did
+ * not. He says that there is a voice, and not yet whose. */
+static const char *const deeper_call =
+	"@D Lan. There's more Net below the Nest.|@L How much more?|@D ...I can't find the bottom.|@M So it really IS endless!?|"
+	"@D? I heard a voice down there.|@L Whose?|@D~ ...I'm not sure yet.|@L Then we'll go find out!|@D ...MegaMan. Stay close to Lan.|@M Huh? I always do,Dad!";
+
+/* Who waits on the layer the last endless run was lost on: Dad has him on
+ * the wall and says who it is, once, and they know from then on. */
+static const char *someone_calls(void) {
+	static char words[240];
+	int depth = profile_loss().depth;
+	if (town_call == TOWN_CALL_WAITS) snprintf(words, sizeof words, "@M He's still on layer %d,Lan.|@L Then that's where we're going!", depth);
+	else snprintf(words, sizeof words, "@D? Lan? Someone's calling. From layer %d.|@L That's where we lost!|@M Who is it,Dad?|"
+		"@D? ...It's you,MegaMan.|@L HUH!? But he's right HERE!|@D+ ...Bring him home.", depth);
+	return words;
+}
+
+/* They have heard it call, and seen what else is down there: Lan rings his
+ * dad, who had said that he would tell them (docs/game/unknown-caller.md) */
+static const char scared_call[] = "@L Dad! Something down there does MegaMan's voice!|@D? ...And it has a program of mine.|@L You said you'd SAY so!|"
+	"@D~ I didn't want to scare you.|@L ...That's what scares me.";
+
+/* ... and it stands where they did not get to it, one act nearer */
+static const char *closer_call(void) {
+	static char words[120];
+	snprintf(words, sizeof words, "@D? Lan? It's come up to layer %d. It's waiting again.|@L Good! Less running!|@M ...I do the running,Lan.", story_stands_on());
+	return words;
+}
+
+/* They have seen it draw itself with one hand up, and nobody rings: it is
+ * MegaMan who has thought about it */
+static const char waved_call[] = "@M Lan... Before that fight,it raised its hand.|@M ...I think it was WAVING.|@L ...And we HIT it.|"
+	"@E It liked that. That's how you two say hello.|@L ...Then let's go say HELLO!!";
+
+/* The morning he made breakfast; and what the other MegaMan has to say of it
+ * on the two dives after that, before anybody else is up (story.h) */
+static const char *after_that_night(void) {
+	switch (town_call) {
+	case TOWN_CALL_FED: return "@M You had FIVE eggs,Lan!|@L Dad made them!|@M ...They were black.|@L Best breakfast EVER! Let's go!";
+	case TOWN_CALL_GOING: return "@E Unknown's way down there,Lan.|@E It's building tomorrow's Net.|@M All by itself?|@E ...Dad says nobody goes down alone.|@L Then we're going,too!";
+	case TOWN_CALL_BED: return "@E Lan? Unknown won't go to sleep.|@L Why not?|@E There's something under the bed.|@M ...It hasn't GOT a bed.|@E That's what I said.";
+	default: return NULL;
+	}
+}
+
+/* Dad's call about the Endless Net on the first dive ever, where no base
+ * camp told of it. A first dive is the short net, its Nest at the bottom
+ * (docs/game/progression/structure.md); the endless net's words, a Net that
+ * only goes down, where a run is in it: a playtester's short run heard
+ * them. What a dive leaves and what it keeps is docs/game/meta/design.md's:
+ * "Nothing you find comes back out" read false to a playtester beside
+ * RECORDS' Library and Lan's "battle data" (session 77). */
+static const char *first_call(void) {
+	static char words[800];
+	char bottom[120];
+	bool endless = run.mode == RUN_ENDLESS;
+	if (endless) snprintf(bottom, sizeof bottom, "@D Something at the very bottom is copying it all.|");
+	else snprintf(bottom, sizeof bottom, "@D My readings found a bottom,%d layers down.|@D Something there is copying it all.|", SHORT_LAYERS);
+	snprintf(words, sizeof words, "@D Lan,it's Dad. Got a minute?|"
+		"@D A new Net just opened up under town.|"
+		"@D Its paths change every time someone jacks in.|"
+		"%s"
+		"@M The Endless Net... Lan,that sounds like an adventure!|"
+		"@D It's all copied data down there.|"
+		"@D Its chips and Zenny vanish when a dive ends.|"
+		"@D Your PET's Library keeps every chip's data,though.|"
+		"%s"
+		"@D We call it the Nest.|"
+		"@D If MegaMan's deleted,my backup brings him home.|"
+		"%s"
+		"@L Leave it to us,Dad!|"
+		"@M Let's jack in from your PC,Lan!",
+		endless ? "@D And it only goes down. They call it the Endless Net.|" : "@D They call it the Endless Net.|", bottom,
+		endless ? "@D Dive as deep as you can,and send me your battle data!|" : "@D So dive down to the Nest,and send me your battle data!|");
+	return words;
+}
+
+/* ... and a word about the last one, on a start nobody calls at */
+static const char *last_dive(void) {
+	static char words[160];
 	/* (the net's name is the Endless Net, but a short run goes to its Nest:
 	 * "The Endless Net again" read odd to a playtester who chose Short) */
 	const char *again = run.mode == RUN_SHORT ? "@L Down to the Nest again... I wonder what's new?"
 		: "@L The Endless Net again... I wonder what's new?";
-	bool called = !profile.seen_intro || (profile.nest_clears > 0 && profile.runs % 2);
-	if (!profile.seen_intro) {
-		/* (a first dive is the short net, its Nest at the bottom,
-		 * docs/game/progression/structure.md; the endless net's words, a
-		 * Net that only goes down, where a run is in it: a playtester's
-		 * short run heard them) */
-		bool endless = run.mode == RUN_ENDLESS;
-		ADD("@D Lan,it's Dad. Got a minute?|"
-			"@D A new Net just opened up under town.|"
-			"@D Its paths change every time someone jacks in.|");
-		if (endless) ADD("@D And it only goes down. They call it the Endless Net.|");
-		else ADD("@D They call it the Endless Net.|");
-		/* (what a dive leaves and what it keeps, docs/game/meta/design.md:
-		 * "Nothing you find comes back out" read false to a playtester
-		 * beside RECORDS' Library and Lan's "battle data", session 77) */
-		ADD("@M The Endless Net... Lan,that sounds like an adventure!|"
-			"@D It's all copied data down there.|"
-			"@D Its chips and Zenny vanish when a dive ends.|"
-			"@D Your PET's Library keeps every chip's data,though.|");
-		if (endless) ADD("@D Something at the very bottom is copying it all.|");
-		else ADD("@D My readings found a bottom,%d layers down.|@D Something there is copying it all.|", SHORT_LAYERS);
-		ADD("@D We call it the Nest.|"
-			"@D If MegaMan's deleted,my backup brings him home.|");
-		if (endless) ADD("@D Dive as deep as you can,and send me your battle data!|");
-		else ADD("@D So dive down to the Nest,and send me your battle data!|");
-		ADD("@L Leave it to us,Dad!|"
-			"@M Let's jack in from your PC,Lan!");
-	} else if (profile.nest_clears > 0 && profile.runs % 2) {
-		/* (after a win, the ending's hook: "reached" undersold it to a
-		 * playtester who had won) */
-		if (profile.short_wins > 0)
-			ADD("@D You two brought the Nest down,Lan.|@D But something below it is still awake...|"
-				"@D The Net's changed again. Be careful!|@L Got it,Dad!");
-		else
-			ADD("@D Lan,you two reached the Nest before.|@D But it's all changed again. Be careful!|@L Got it,Dad!");
-	} else if (town_after_abandon) {
-		ADD("@L We never finished that last dive...|@M Then let's start a fresh one!|@M To the PC,Lan!");
-	} else if (profile.runs == 0) {
-		/* (the call heard, but no run over yet: no best to speak of) */
-		ADD("%s|@M Let's find out,Lan!|@M To the PC!", again);
-	} else {
-		/* (the short net ends on its Nest: its goal, not a depth to beat) */
-		bool nest_goal = run.mode == RUN_SHORT && profile.best_depth >= SHORT_LAYERS - 1;
-		switch (profile.runs % 3) {
-		case 0:
-			if (nest_goal) ADD("@M Ready,Lan? The Nest is waiting!|@L This time we'll bring it down!");
-			else ADD("@M Ready,Lan? Our best is layer %d!|@L This time we'll go even deeper!", profile.best_depth);
-			break;
-		case 1:
-			/* (Dad's backup only after a deletion: a won run's end is no
-			 * rescue) */
-			if (profile.last_won) ADD("%s|@M Let's find out,Lan!|@M To the PC!", again);
-			else if (nest_goal) ADD("@M Dad's backup got me home safe last time.|@L Alright! Let's reach the Nest today!");
-			else ADD("@M Dad's backup got me home safe last time.|@L Alright! Let's beat layer %d today!", profile.best_depth);
-			break;
-		default: ADD("%s|@M Let's find out,Lan!|@M To the PC!", again); break;
-		}
-	}
-	if (run_beast_start() && !(profile.beast & BEAST_TAUGHT)) ADD("%s", beast_words(called) + (k ? 0 : 1));
-	#undef ADD
+	/* (the short net ends on its Nest: its goal, not a depth to beat) */
+	bool nest_goal = run.mode == RUN_SHORT && profile.best_depth >= SHORT_LAYERS - 1;
+	/* (the call heard, but no run over yet: no best to speak of; and Dad's
+	 * backup only after a deletion: a won run's end is no rescue) */
+	bool ready = profile.runs && profile.runs % 3 == 0, rescued = profile.runs % 3 == 1 && !profile.last_won;
+	if (town_after_abandon) return "@L We never finished that last dive...|@M Then let's start a fresh one!|@M To the PC,Lan!";
+	if (nest_goal && ready) return "@M Ready,Lan? The Nest is waiting!|@L This time we'll bring it down!";
+	if (nest_goal && rescued) return "@M Dad's backup got me home safe last time.|@L Alright! Let's reach the Nest today!";
+	if (ready) snprintf(words, sizeof words, "@M Ready,Lan? Our best is layer %d!|@L This time we'll go even deeper!", profile.best_depth);
+	else if (rescued) snprintf(words, sizeof words, "@M Dad's backup got me home safe last time.|@L Alright! Let's beat layer %d today!", profile.best_depth);
+	else snprintf(words, sizeof words, "%s|@M Let's find out,Lan!|@M To the PC!", again);
+	return words;
+}
+
+/* What Lan and MegaMan say as a run begins: on the first dive ever, Dad's
+ * call about the Endless Net; after that, a word about the last one; and
+ * with BeastOut brought the first time, Dad's word on it. */
+const char *town_intro(const char *arrival) {
+	static char buf[1200];
+	/* (after a win, the ending's hook: "reached" undersold it to a
+	 * playtester who had won) */
+	static const char *const nest_down = "@D You two brought the Nest down,Lan.|@D But something below it is still awake...|"
+		"@D The Net's changed again. Be careful!|@L Got it,Dad!";
+	static const char *const nest_new = "@D You two brought the Nest down,Lan.|@D+ It's made you a new one!|@L Alright! Let's go see it!";
+	static const char *const nest_seen = "@D Lan,you two reached the Nest before.|@D But it's all changed again. Be careful!|@L Got it,Dad!";
+	const char *of_that_night = after_that_night(), *words;
+	bool someone = town_call == TOWN_CALL_SOMEONE || town_call == TOWN_CALL_WAITS, called = town_call != TOWN_CALL_WAITS && town_call != TOWN_CALL_WAVED && !of_that_night;
+	if (town_call == TOWN_CALL_DEEPER) words = deeper_call;
+	else if (town_call == TOWN_CALL_SCARED) words = scared_call;
+	else if (town_call == TOWN_CALL_CLOSER) words = closer_call();
+	else if (town_call == TOWN_CALL_WAVED) words = waved_call;
+	else if (of_that_night) words = of_that_night;
+	else if (someone) words = someone_calls();
+	else if (!profile.seen_intro) words = first_call();
+	else if (profile.nest_clears > 0 && profile.runs % 2) words = profile.short_wins <= 0 ? nest_seen : story_told(CAMP_DOOR) ? nest_new : nest_down;
+	else words = last_dive(), called = false;
+	/* (December's first look out of the window, docs/game/seasons/december.md) */
+	const char *snow = run_season() == SEASON_DECEMBER ? "@L Whoa! MegaMan,it's snowing!|@M Hehe. Let's dive before you catch a cold,Lan!|" : "";
+	const char *beast = run_beast_start() && !(profile.beast & BEAST_TAUGHT) ? beast_words(called) : "";
+	snprintf(buf, sizeof buf, "%s%s%s%s", arrival ? arrival : "", snow, words, beast);
 	return buf;
 }
 
@@ -259,6 +311,39 @@ const char *town_december_folk(int cat, int sprite, const char *place_line) {
 	return place_line;
 }
 
+/* The morning after the base camp's opening, over any season's */
+static const char *const door_morning = "@L There's a plate of pancakes left for Dad...|@M He'll be home for dinner,Lan!";
+static const struct { int cat, sprite; const char *words; } folk_morning[] = {
+	{ 7, 0x0F, "NET NEWS! NET NEWS!|I WAS SWITCHED OFF LAST NIGHT!|DID I MISS ANY NEWS?" },
+	{ 5, 0x34, "Hey,Lan! No class today!|The blackout broke the school bell! Hehe!" },
+	{ 5, 0x36, "Did you hear?|There's a Net under town that wasn't there last night!" },
+	{ 5, 0x2E, "I've jacked in three times this morning!|The paths were all new. EVERY time!" },
+	{ 5, 0x38, "You're up early,Lan!|Did your lights go out,too?" },
+	{ 5, 0x39, "My,my... The whole town went dark last night.|I've never seen so many stars!" },
+	{ 5, 0x2D, "Phew! What a night at the lab...|Your dad's still up there,Lan!" },
+};
+
+/* ... and the morning after they were turned off once more, for the stars:
+ * the same people, who know by now who it was */
+static const char *const door_breakfast = "@L Dad's slippers are gone!|@M He's wearing them,Lan!";
+static const struct { int cat, sprite; const char *words; } folk_breakfast[] = {
+	{ 7, 0x0F, "NET NEWS! NET NEWS!|LAST NIGHT'S BLACKOUT WAS A PRESENT!" },
+	{ 5, 0x34, "Hey,Lan! No class today!|The school bell still works... Aww,man!" },
+	{ 5, 0x36, "Did you hear?|It ASKED before it turned the lights off!" },
+	{ 5, 0x2E, "I didn't jack in at all last night!|We were all up on the roof!" },
+	{ 5, 0x38, "It asked first,Lan!|So I put my lights out myself!" },
+	{ 5, 0x39, "My,my... I had my chair out already." },
+	{ 5, 0x2D, "Phew! What a night at the lab...|Your dad left before I did,Lan!" },
+};
+
+const char *town_morning_folk(int cat, int sprite) {
+	bool fed = town_call == TOWN_CALL_FED;
+	for (unsigned i = 0; i < sizeof folk_morning / sizeof *folk_morning; ++i)
+		if (folk_morning[i].cat == cat && folk_morning[i].sprite == sprite) return fed ? folk_breakfast[i].words : folk_morning[i].words;
+	return NULL;
+}
+_Static_assert(sizeof folk_breakfast == sizeof folk_morning, "the same people on both mornings, in the same order");
+
 #define FOLK(list) list, (int)(sizeof list / sizeof *list)
 
 const TownLines town_lines[TOWN_LINES] = {
@@ -270,13 +355,16 @@ const TownLines town_lines[TOWN_LINES] = {
 
 const TownLines *town_lines_of(int style) {
 	static const char *checks[16];
-	static TownLines december;
+	static TownLines today;
 	const TownLines *t = &town_lines[style >= 0 && style < TOWN_LINES ? style : 0];
-	if (t != &town_lines[0] || run_season() != SEASON_DECEMBER) return t;
-	december = *t;
-	for (int n = 0; n < 16; ++n) checks[n] = central_december[n] ? central_december[n] : t->checks[n];
-	december.checks = checks;
-	return &december;
+	const char *door = town_call == TOWN_CALL_MORNING ? door_morning : town_call == TOWN_CALL_FED ? door_breakfast : NULL;
+	bool december = run_season() == SEASON_DECEMBER;
+	if (t != &town_lines[0] || !(december || door)) return t;
+	today = *t;
+	for (int n = 0; n < 16; ++n) checks[n] = december && central_december[n] ? central_december[n] : t->checks[n];
+	if (door) checks[0] = door;
+	today.checks = checks;
+	return &today;
 }
 
 _Static_assert(sizeof central_folk / sizeof *central_folk <= MAX_FOLK && sizeof acdc_folk / sizeof *acdc_folk <= MAX_FOLK &&

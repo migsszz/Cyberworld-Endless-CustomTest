@@ -4,6 +4,7 @@
 #include "director_echo.h"
 
 #include "bn6.h"
+#include "camp.h"
 #include "data.h"
 #include "director_save.h"
 #include "director_state.h"
@@ -60,11 +61,20 @@ bool rescue_pending(void) {
 	return contact.call == CALL_OFFER || stage == RESCUE_SENT || stage == RESCUE_MISSED || stage == RESCUE_DUE;
 }
 
+/* From the arrival on the layer he fell on, or the one after it, until
+ * his last word there. The way back of a loan may come anywhere. */
+bool rescue_calls(void) {
+	int stage = D.echo.rescue.stage, lost = profile_loss().depth;
+	if (contact.call || !lost) return contact.call && contact.call != CALL_RETURN;
+	if (stage == RESCUE_NONE) return run.depth == lost && current_hp() >= 4;
+	return stage == RESCUE_MISSED || stage == RESCUE_SENT || (stage == RESCUE_SAVED && run.depth > lost);
+}
+
 /* The familiar costly question opens on No. Before the question closes
  * a quit brings it back, with both the amount and our HP untouched. */
 static bool offer(int hp) {
 	static TextArchive t;
-	char foe[24] = "";
+	char foe[ROM_NAME] = "";
 	if (profile_loss().foe) enemy_name(profile_loss().foe, foe, sizeof foe);
 	bool first = true;
 	ta_begin(&t);
@@ -83,12 +93,17 @@ static void settle(void) {
 	bool yes = flag_get(LAYER_ECHO_FLAG);
 	flag_clear(LAYER_ECHO_FLAG);
 	int hp = current_hp();
-	if (!yes || !contact.offered || hp <= contact.offered) {
+	bool sends = yes && contact.offered && hp > contact.offered;
+	if (other_waits()) other_lent(hp, sends ? contact.offered : 0);
+	if (other_voice()) camp_story_voiced();
+	D.echo.stranger = other_voice();
+	if (!sends) {
 		D.echo.rescue.stage = RESCUE_MISSED;
 		return;
 	}
 	set_hp(hp - contact.offered);
 	D.echo.rescue = (EchoRescue){ RESCUE_SENT, (uint16_t)contact.offered };
+	achievement_earn(AC_ECHO);
 }
 
 /* Start the receipt after the debit. A quit in it saves the paid

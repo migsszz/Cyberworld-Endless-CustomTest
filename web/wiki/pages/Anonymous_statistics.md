@@ -33,6 +33,8 @@ A yes helps a free game. The statistics show which systems it runs on, which set
 | A run ends | Won or lost, the layer and area, who deleted MegaMan (a guardian, ProtoMan or viruses), the minutes played, its setup, and what it found: how many chips and how many of them good ones, how many Mystery Data opened and how much zenny earned, in the whole run and in its first act; and of how many virus families the battle data is complete |
 | ... and beside it, what the run chose | The trips back home, the requests taken, kept and vowed, the orders made, the NaviCust drafts left for their BugFrags, the Undernet's and dark layers entered, ProtoMan's duels and netbattles taken and won, the folder's edits between layers, the Virus Battlers' series begun and pots taken, and the seconds on the net's maps against those in battle |
 
+A run played with a line of [[Accessibility#In_a_run|Accessibility]] turned has the word **Assist** among its helpers, never which line or how far.
+
 ### Online
 
 Online play's statistics go under the same answer: counts and settings only, so that the [[Net_Square]]'s servers and the [[NetBattles]]' rollback are tuned on real networks.
@@ -40,7 +42,7 @@ Online play's statistics go under the same answer: counts and settings only, so 
 | When | What is sent |
 | --- | --- |
 | A visit to a Net Square ends | The system, how it ended (left, no answer, another version, full, the connection lost and so on), the minutes in the Square, and whether the server was the official one, never its address |
-| A NetBattle ends | The system, which side of the cable the player was, the input delay and rollback window, the rollbacks and the deepest, the longest tick in milliseconds, the stalls waiting for the other's keys, its seconds, and how it ended |
+| A NetBattle ends | The system, which side of the cable the player was, the input delay and rollback window, the rollbacks and the deepest, the longest tick in milliseconds, the stalls waiting for the other's keys, the frames of delay lent to a slow link, the share of the other's keys that came over UDP, its seconds, and how it ended |
 | A trade is done | That one was, and whether it began with a trade board's offer |
 | A watched battle is left | How (its end, left, too slow, stopped, the connection lost) and its seconds |
 | The week's [[DeepNet|dive]] begins | MegaMan's form, whether its setup was the week's standard one and MegaMan a new game's, and a hash of its starting folder (a number, never the chips) |
@@ -75,3 +77,4 @@ The statistics are not the only time the game uses a network, and each of the ot
 
 - {{v|0.11.0}}: the question at the first start, and the first events.
 - {{v|0.13.0}}: online play's events.
+- {{v|0.31.0}}: Assist among a run's helpers.

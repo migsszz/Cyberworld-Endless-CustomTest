@@ -68,7 +68,8 @@ static int guardian_words(char *buf, int k, int size) {
 	const char *tip = guardian_mailed(navi) ? guardian_warning(navi) : guardian_tip(navi);
 	/* (what a Navi on the net said, as hearsay; a super boss sensed,
 	 * docs/game/bosses/super-bosses.md) */
-	if (guardian_known(navi)) {
+	if (caller_here()) ADD("@M Somebody's at the end,Lan.|@M ...Nobody I know.|");
+	else if (guardian_known(navi)) {
 		ADD("@M %s waits at the end!|", guardian(navi)->name);
 		if (tip && !guardian_mailed(navi)) ADD("@M We've got battle data on him!|");
 		if (tip) ADD("@M %s|", tip);
@@ -379,8 +380,8 @@ const char *status_words(void) {
 	/* (a vow held: no patch for us, a heal from the dealer instead) */
 	if (vow) ADD("@M No patch-ups,Lan. We made a vow!|");
 	if (hurt && ((!vow && h.heal) || h.shop)) k = heal_note(buf, k, (int)sizeof buf, !vow && h.heal);
-	const char *target = achievement_target();
-	if (target) ADD("@M Log goal: %s|", target);
+	AchievementRow pinned;
+	if (achievement_pinned(&pinned)) ADD("@M Log goal: %s|", pinned.goal);
 	const char *request = request_status(vow);
 	if (request) ADD("@M %s|", request);
 	k = goal_words(buf, k, (int)sizeof buf, hurt && h.heal, told);
@@ -418,7 +419,7 @@ static int arena_ahead(char *buf, size_t n) {
 		return snprintf(buf, n, "%s", known ? "@M The Cybeast's den is just ahead,Lan!|@M " : "@M The growling's coming from just ahead!|@M ");
 	if (navi == SUPER_BASS) return snprintf(buf, n, "%s", known ? "@M Bass is just ahead,Lan!|@M " : "@M That dark signal's just ahead,Lan!|@M ");
 	if (run_legend_is(navi)) return snprintf(buf, n, "%s", legend_last_stop(navi, known));
-	if (known || guardian_heard()) return snprintf(buf, n, "@M %s's arena is just ahead,Lan!|@M ", guardian(navi)->name);
+	if (!caller_here() && (known || guardian_heard())) return snprintf(buf, n, "@M %s's arena is just ahead,Lan!|@M ", guardian(navi)->name);
 	return snprintf(buf, n, "@M The guardian's arena is just ahead,Lan!|@M ");
 }
 

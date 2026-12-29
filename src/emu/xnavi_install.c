@@ -238,41 +238,12 @@ static void overlay_set(const XNavi *n, const Game *g) {
 
 /* ---- its ids: their triples, names and reward rows ---- */
 
-/* A Navi's name of BN5's in BN6's text codes: its version marks as BN6's
- * glyphs where BN6 has one (SP, BN5's 0xE4 0x23, BN6's 0x43), spelt in
- * letters where it has none (V2 and V3, BN5's 0xAE and 0xAF; the DS) */
-static uint32_t name_bn6(const Game *g, const uint8_t *s, uint32_t n, uint8_t *out, uint32_t max) {
-	if (!g->bn5) {
-		uint32_t k = n < max ? n : max;
-		memcpy(out, s, k);
-		return k;
-	}
-	uint32_t k = 0;
-	for (uint32_t i = 0; i < n && k + 2 <= max;) {
-		const uint8_t v2[2] = { 0x0B + 'V' - 'A', 0x01 + 2 }, v3[2] = { 0x0B + 'V' - 'A', 0x01 + 3 }, sp = 0x43;
-		if (s[i] == 0xAE || s[i] == 0xAF) {
-			memcpy(out + k, s[i] == 0xAE ? v2 : v3, 2);
-			k += 2;
-			++i;
-		} else if (s[i] == 0xE4 && i + 1 < n && s[i + 1] == 0x23) {
-			out[k++] = sp;
-			i += 2;
-		} else {
-			uint32_t run = i;
-			while (run < n && s[run] != 0xAE && s[run] != 0xAF && s[run] != 0xE4) ++run;
-			k += (uint32_t)xrom_text_bn6(XROM_BN5_DS_US, s + i, run - i, out + k, max - k);
-			i = run;
-		}
-	}
-	return k;
-}
-
-/* a word of a game's script at `bus`: `n` letters (its text codes 0x0B-0x3F), where the ROM is the one expected */
-static bool script_word(const uint8_t *rom, uint32_t bus, uint32_t n) {
-	if (bus < BUS || bus - BUS + n > ROM_SIZE) return false;
-	for (uint32_t k = 0; k < n; ++k)
-		if (rom[bus - BUS + k] < 0x0B || rom[bus - BUS + k] > 0x3F) return false;
-	return true;
+/* a word of a game's script at `bus`: its letters (its text codes past the digits), `most` at most, up to a space */
+static uint32_t script_word(const uint8_t *rom, uint32_t bus, uint32_t most) {
+	uint32_t n = 0;
+	if (bus < BUS || bus - BUS + most > ROM_SIZE) return 0;
+	while (n < most && rom[bus - BUS + n] >= 0x0B && rom[bus - BUS + n] < 0xE4) ++n;
+	return n;
 }
 
 /* its versions' names from its game's Navi archive (each version's as its
@@ -302,14 +273,41 @@ static void names_of(const XNavi *n, const Game *g) {
 		uint32_t p = g->names - BUS + get16(g->rom + at), len = 0;
 		while (p + len < ROM_SIZE && len < NAME_BYTES && g->rom[p + len] != TEXT_END) ++len;
 		if (p + len >= ROM_SIZE || len >= NAME_BYTES) { xv_fail("its name %d has no end", v); return; }
-		if (g->bn5 && n->code.names[v] == BN5_DARK_SOUL_ID && script_word(g->rom, BN5_DARK_SOUL_NAME, BN5_DARK_SOUL_NAME_LEN)) {
+		uint32_t word = g->bn5 && n->code.names[v] == BN5_DARK_SOUL_ID ? script_word(g->rom, BN5_DARK_SOUL_NAME, BN5_DARK_SOUL_NAME_LEN) : 0;
+		if (word) {
 			p = BN5_DARK_SOUL_NAME - BUS;
-			len = BN5_DARK_SOUL_NAME_LEN;
+			len = word;
 		}
-		uint32_t k = name_bn6(g, g->rom + p, len, rec.name[v], NAME_BYTES - 1);
+		/* (BN5's in BN6's text codes, its version marks with them: rom_text.h) */
+		uint32_t k = len;
+		if (g->bn5) k = (uint32_t)xrom_text_bn6(XROM_BN5_DS_US, g->rom + p, len, rec.name[v], NAME_BYTES - 1);
+		else memcpy(rec.name[v], g->rom + p, k);
 		rec.name[v][k] = TEXT_END;
 		rec.name_len[v] = k + 1;
 	}
+}
+
+/* His game's enemy `id`'s reward row as a run pays it, false past the ROM. A
+ * chip with no place in a run pays the most zenny his own row holds, where it
+ * holds some, not a virus's 200 (xchips.h): BN4's BassSP and BassXX give 5000
+ * at the low busting levels and BlakBarr, which sits out, at the high ones.
+ * BN5's ids past its rows, DarkMegaMan's and the Dark Soul's, have none: the
+ * bytes there are other data, 9216 zenny in them */
+static bool drops_of(const Game *g, uint32_t id, uint16_t drops[ENEMY_DROPS]) {
+	bool none = g->bn5 && id >= BN5_REWARD_ROW_COUNT;
+	uint32_t from = none ? 0 : g->rows - BUS + 2u * ENEMY_DROPS * id;
+	if (from + 2u * ENEMY_DROPS > ROM_SIZE) return false;
+	uint16_t most = 0;
+	for (uint32_t k = 0; k < ENEMY_DROPS; ++k) {
+		drops[k] = none ? REWARD_NONE : get16(g->rom + from + 2 * k);
+		if (reward_kind(drops[k]) == REWARD_ZENNY && drops[k] > most) most = drops[k];
+	}
+	for (uint32_t k = 0; k < ENEMY_DROPS; ++k) {
+		bool chip = reward_is_chip(drops[k]);
+		drops[k] = g->bn5 ? xchips_reward_bn6(drops[k]) : g->bn4 ? xchips_reward_bn4(drops[k]) : drops[k];
+		if (most && chip && reward_kind(drops[k]) == REWARD_ZENNY) drops[k] = most;
+	}
+	return true;
 }
 
 static void ids_set(const XNavi *n, const Game *g, uint8_t kind) {
@@ -329,14 +327,9 @@ static void ids_set(const XNavi *n, const Game *g, uint8_t kind) {
 			end += rec.name_len[v];
 		} else if (!xv_failed() && xn_name(id & 0xFF, off, rec.name[v], rec.name_len[v]))
 			off += rec.name_len[v];
-		uint32_t from = g->rows - BUS + 2u * ENEMY_DROPS * f->names[v];
-		if (from + 2u * ENEMY_DROPS > ROM_SIZE) { xv_fail("its reward row %d", v); return; }
+		if (!drops_of(g, f->names[v], rec.drops[v])) { xv_fail("its reward row %d", v); return; }
 		uint8_t row[2 * ENEMY_DROPS];
-		for (uint32_t k = 0; k < ENEMY_DROPS; ++k) {
-			uint16_t e = get16(g->rom + from + 2 * k);
-			rec.drops[v][k] = g->bn5 ? xchips_reward_bn6(e) : g->bn4 ? xchips_reward_bn4(e) : e;
-			put16(row + 2 * k, rec.drops[v][k]);
-		}
+		for (uint32_t k = 0; k < ENEMY_DROPS; ++k) put16(row + 2 * k, rec.drops[v][k]);
 		if (!xv_failed()) xg_set(XG_ROWS, id, row);
 	}
 }

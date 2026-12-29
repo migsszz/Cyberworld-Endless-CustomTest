@@ -3,7 +3,7 @@ type: Design
 title: "The shared dive"
 description: "The week's net dived together (being built since 15 November 2026): a portal in the Square, every diver on the seed seen live, crews of four formed by walking together, join-in battles, a queue of four at each guardian's door fought on one field and scaled by BN6's own versions, and the owner's calls on fairness."
 tags: [online, game]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T01:21:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T18:52:00Z }
 sources:
   - id: nfsu2
     resource: "https://nfsu2.xyz/"
@@ -610,7 +610,9 @@ the field once it closed.
   damage (its own, PARTY_DAMAGE from the others) and tells the HP it keeps
   (PARTY_HP); no game ever raises its guardian's HP over what its own
   battle left him. A New 3DS reports `hello_no_arena` in HELLO and
-  fights linked. If it leads in seat 0, the whole party fights linked.
+  fights linked, as does a game whose cartridges are of other regions than
+  seat 0's ([The Japanese cartridges](../rom/japan.md)). If a New 3DS leads
+  in seat 0, the whole party fights linked.
   Otherwise the other systems share one field (below). Seen headless
   with two games on a local server at layer 3's
   guardian (BN4's FireMan, 1200 HP for two): the queue's band on both, the
@@ -779,7 +781,7 @@ the field once it closed.
   copy, so the run's leaning of a row's codes reaches it only where an
   earlier battle of the run leaned that row. The server skips New 3DS
   players when sending and receiving crew battle offers (HELLO's
-  `hello_no_arena`). If the games build different fields, they leave the
+  `hello_no_arena`), and offers none between cartridges of other regions. If the games build different fields, they leave the
   shared battle (ARENA leave) and the owner fights alone. The dev's
   `battle` step on a dive with the crew near comes through BN6's roll
   (its way on to StartBattle taken by hand, the branch reading the flags
@@ -1330,17 +1332,22 @@ is more), and his to turn over:
   now"), "DIVE INTO THIS / WEEK'S DEEP NET?" before the server has told it.
   The week's first dive alone has one page before it, the week's dates and
   "EVERY NAVI DIVES THE SAME NET!", and its cursor starts on No; once
-  MegaMan has dived this week it starts on Yes. Yes goes at once: "THE
+  MegaMan has dived this week it starts on Yes. A player's first dive of
+  all has one page more since 23 December 2026, on what a dive is
+  ([Telling a dive from a run](weekly-net.md#telling-a-dive-from-a-run)).
+  Yes goes at once: "THE
   PORTAL OPENS INTO THIS WEEK'S DEEP NET!" is gone, and so are "THE NET
   SHIFTED!" and "DIVE IN NOW?". An unfinished dive's box is its options
   alone (Keep diving, Start over, Not now), "YOUR DIVE INTO THE DEEP NET
   ISN'T OVER!" gone. The Board's word of a dive it just took stays, a page
   first.
-- **Once a week.** The first layer's words ("Whoa... It looks just like
-  ...!"), the older net's news ("Wait... This Net's a copy of an older
-  one!", which a dive's fresh profile heard every dive) and the act's title
-  card play on the week's first dive and not again that week (`weekly_intro_shown`, the week's record's `intro_week`
-  in `weekly.sav`, not `Run`).
+- **Once a week.** The first layer's words, the older net's news ("Wait...
+  This Net's a copy of an older one!", which a dive's fresh profile heard
+  every dive) and the title card play on the week's first dive and not
+  again that week (`weekly_intro_shown`, the week's record's `intro_week`
+  in `weekly.sav`, not `Run`). The words and the card were a run's until 23
+  December 2026 ("Whoa... It looks just like ...!", Act 1). They are the
+  dive's own now: "Whoa... So this is the Deep Net!" and Weekly Dive.
 
 - **The vortex's flat frame is its own.** Sampled every three frames
   with no box open, BN5's dark hole (list 7 `0x87`, moved plain) shows as a
@@ -1571,8 +1578,11 @@ stood.
 direction of 21 November and on his answer on the issue; his to turn
 over): on a party's field, a guardian's and a crew's alike, the partners
 stand beside the lead in his column, rows 1 and 3, a fourth behind him
-(column 1, row 2), then the rest (`party_field.c`'s `panels`), a hole of
-the battle's field passed over. **The lead keeps the middle row**, BN6's
+(column 1, row 2), then the rest (`party_field.c`'s `panels`). A panel of
+the battle's field that MegaMan would not begin on is passed over
+([MegaMan's panel](../game/progression/encounter-groups.md#megamans-panel);
+a hole alone until 25 December 2026) while another is free, and so is one
+an object stands on, BlastMan's metal cubes among them. **The lead keeps the middle row**, BN6's
 own place for him (column 2, row 2): chosen over the first partner in the
 middle (the order of seats on screen top to bottom) and over the lead on
 row 1. Every game of the field makes the same list, so the seats' hashes
@@ -1622,7 +1632,7 @@ Issue #769, left over from #757:
 
 - **A dive's end screen of its own.** A dive that ends, deleted for
   good on a crew's field or in any other way, opens the run's RESULT
-  as a dive's ([The engine's screens](../engine/ui.md)): DEEP NET on
+  as a dive's ([The engine's screens](../engine/ui.md)): WEEKLY DIVE on
   its band, "The dive is over", the layer reached, the crew's battles
   fought and won (counted in the dive's record as each ends,
   `weekly_crew_battle`, `weekly.sav`'s last two bytes), and the dive's
@@ -1631,9 +1641,11 @@ Issue #769, left over from #757:
   up to six seconds after the end for it (`dive_mail_told`, pumped by
   the screen through `weekly_end_pump`), the row "Asking..." meanwhile,
   then "3rd", or "No link" where the link was down at the end or the
-  Board never came. MegaMan says "That's our dive,Lan..." and "The
-  portal's open. Let's dive again!", never the normal run's "Dad's
-  backup worked!".
+  Board never came. MegaMan says "That's our dive,Lan..." and "Our own
+  net's waiting!", never the normal run's "Dad's backup worked!".
+  RECORDS adds what becomes of the finds and which row of the title is
+  the player's own run ([Telling a dive from a
+  run](weekly-net.md#telling-a-dive-from-a-run)).
 - **An HP reward taken once.** BN6's results add an HP recovery to the
   field's own MegaMan as they show (bn6f's sub_802C170, phase `0x10`),
   and the battle's sub-mode runs a few frames on in phase `0x14` as
@@ -1655,7 +1667,7 @@ did not go back was never on it. The owner's calls:
 
 - **CONTINUE goes straight back in.** On 21 December 2026 the owner
   chose [the last run played](../engine/saves.md#the-weekly-slot) for
-  CONTINUE. After a dive it shows the layer (Dive L3). After a personal
+  CONTINUE. After a dive it shows the layer (Weekly L3). After a personal
   run the unfinished dive is still in RUNS. Both routes take up the
   dive at its checkpoint (`weekly_continue`), and the dive's link calls the Square as the gate
   does (`director_gate_address`, `dive_link.c`'s `call_again`), the link

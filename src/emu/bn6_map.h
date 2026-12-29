@@ -9,6 +9,23 @@
  * world's under it (bn6f's map groups; Lan's HP 0x88, a layer 0x8C) */
 #define BN6_GROUP_INTERNET    0x80
 
+/* A warp's departure over, the map left once its fade is: a sub-mode of
+ * BN6_GAMESTATE's (bn6f sub_800536E; docs/rom/game-state.md). It waits for
+ * the fade, then in the dark for a count of frames, and only then reads
+ * where the warp leads (src/director/director_leave.c). */
+#define BN6_SUB_WARP          0x10
+#define BN6_WARP_WAIT         (BN6_GAMESTATE + 0x68) /* Unk_68, u32: the count, none by a pad */
+
+/* BN6's own word on L (docs/rom/game-state.md): newly pressed on a map, L
+ * starts a cutscene that stands MegaMan under a chat box, the text the
+ * map's and the story's. The engine keeps L from BN6 on its layers and
+ * boards (director_keys.c, liberation.c), where L is its own. */
+#define BN6_L_TALK_CHECK      0x08034D7Cu /* bn6f sub_8034D7C: no cutscene, no slide, L pressed and the flag below clear */
+#define BN6_L_TALK            0x0809A72Cu /* its cutscene (bn6f CutsceneScriptLMessage_80991F4) */
+#define BN6_L_TALK_TEXTS      0x0804454Cu /* its texts on the Net: a list a map group from 0x80, an archive for GameState's +8, a script for its +0x15 */
+#define BN6_FLAG_L_TALK_OFF   0x1728      /* EVENT_L_MESSAGE_ACTIVE: while set L starts none */
+#define BN6_FLAG_IN_CUTSCENE  0x1731      /* set by a cutscene as it holds MegaMan, the L talk's among them */
+
 /* The SubChip screen sets this flag. Red Data honours it once.
  * List 7's crystal has four adjacent palette banks (docs/rom/net-maps.md). */
 #define BN6_FLAG_UNTRAP       0x1709
@@ -17,6 +34,7 @@
 #define BN6_MD_GOLD_BANK      3
 
 #define BN6_HOUSE_TV_CHECK    0xF3        /* Lan's house, coordinate section 3 (docs/rom/world.md) */
+#define BN6_ROOM_BED_CHECK    0xF0        /* ... and his bed's, in his room's */
 
 /* Lan's HP (docs/rom/net-maps.md, Lan's HP garden). The native
  * tracks run through the rim tiles of both pads. */
@@ -60,9 +78,16 @@
  * x + y + 256 and (y - x) / 2 - 256 of the world at the picture's middle,
  * measured), mod 32 */
 #define BN6_BG0_SCREEN        0x030025C0u /* the chat box, the map's name */
+#define BN6_NAME_TILES        0x0600D000u /* the name as BN6 writes it, 24 tiles of 16 colours: columns 18 to 29 of that screen, rows 18 and 19, two to a column */
+#define BN6_NAME_TILE         0x280       /* ... the first's number there */
 #define BN6_BG1_SCREEN        0x03002DC0u /* the map's layer 0 */
 #define BN6_BG2_SCREEN        0x030035C0u /* the map's layer 1 */
 #define BN6_BG_SCREEN_SIZE    0x800
+/* The tile the screen maps were last drawn round, from the map's middle: a
+ * camera that comes to another has its new column and row drawn, 0x08030580
+ * (docs/rom/net-maps.md, What of a map BN6 last drew) */
+#define BN6_MAP_DRAWN_X       0x0200BE74u /* s16: its column, the picture's middle: 15 tiles are drawn left of it and 15 right */
+#define BN6_MAP_DRAWN_Y       0x0200BE76u /* s16: its row, 10 tiles drawn over it and 10 under */
 /* The BGs' controls, copied to their registers each frame (bn6f
  * render_800172C) from RenderInfo, which eToolkit names; the map's BG1 and
  * BG2 are 16-colour on the net, as BN6 sets them entering a map, 256-colour
@@ -122,7 +147,20 @@
 #define BN6_EFFECT_SLOT       0x0200A6A0u /* the map's effect slot (bn6f eStruct200a6a0): +0 1 while armed, +4 its frame routine */
 #define BN6_EFFECT_ARMED      0x00
 #define BN6_EFFECT_FRAME      0x04
+/* BN6's jack-in: its cutscene (bn6f CutsceneScriptJackIn: Lan's line, his plug thrown, the picture gone white), then the main mode of its
+ * tunnel (bn6f ho_jackIn; a jack-out's too, which draws none), white again, and the map it leads to (docs/rom/net-maps.md) */
+#define BN6_CUTSCENE_JACK_IN  0x08099D5Cu /* BN6_CUTSCENE_POS0 as it plays */
+#define BN6_CUTSCENE_ARG      0x02011C54u /* BN6_CUTSCENE + 4: its jack-in record (mapslot_jack_original) */
+#define BN6_MODE_JACK_IN      0x08        /* BN6_TOOLKIT: the tunnel */
+#define BN6_JACK_IN_STEP      0x02011A40u /* its step: BN6_JACK_IN_TUNNEL from its first frame to its last */
+#define BN6_JACK_IN_TUNNEL    0x04
+#define BN6_JACK_IN_FRAME     0x02011A48u /* ... and the frames of it, a word: 1 to 161 */
 #define BN6_ENCOUNTER_ODDS    0x08020C5Cu /* bn6f byte_8020C5C: 17 rows of 8, a row each 0x40 walked (the last from 0x400), a column a class */
 #define BN6_ENCOUNTER_CLASS   0x08020CE4u /* bn6f byte_8020CE4: each net map's class, at (MapGroup - 0x80) * 16 + MapNumber: 0 the most battles, 7 none */
+/* BN6's camera shake (0x080301E8, bn6f camera_doShakeEffect), one routine for its maps and its battles: a frame of it draws two random
+ * numbers, cuts each to its strength (bn6_forms.h's BN6_CAMERA_SHAKE_STRENGTH, a pixel at the least) and adds it to the camera's
+ * X and Y as the picture takes them (src/emu/shake_off.c) */
+#define BN6_CAMERA_SHAKE_X    0x08030234u /* ldr r2,[r5,#0x30]: r0 what is about to be added to X, 16.16 */
+#define BN6_CAMERA_SHAKE_Y    0x0803025Au /* ldr r2,[r5,#0x34]: ... and to Y */
 
 #endif

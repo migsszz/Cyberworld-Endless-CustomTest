@@ -3,7 +3,7 @@ type: Design
 title: "SciLab Link Relay and Real Operation"
 description: "Operation Battle (BN4.5/BN5 Real Operation) replicated inside BN6's battle engine as the SciLab Link Relay spawnable event (Protocols 1–3) and an unlocked Battle Lab toggle."
 tags: [game, battle, events]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:23:15Z }
+generated: { by: codex/gpt-6.3-astra, at: 2026-12-27T03:05:50Z }
 ---
 
 # SciLab Link Relay and Real Operation
@@ -71,9 +71,15 @@ bottom of the screen.
   - Real-Op deals straight to the field. For a chip with calculated power,
     the [battle routine](../rom/online.md) runs before the first chance
     to use it. The Lab checks CosmoMan SP at 80 on a fresh save. The
-    record's 1145 selects the routine. Armed boosts stay separate.
+    record's 1145 selects the routine. Armed boosts stay separate. Each
+    slot shows [the power on its chip's card](../multirom/chips-code.md#a-chips-power-on-a-card),
+    the armed boosts added to a number, `???` where the battle alone knows it.
   - Program Advances are matched live across the 3 slots by reading BN6's own PA
     recipe list (`BN6_PA_LIST_REF`, covering BN6, BN5, and BN4 recipes).
+    A used Advance stays used for the battle. The operator reads and sets
+    [the same bits as the Custom screen](../rom/chips-code.md), including
+    ids 352–383 in the second word. The Lab's `opadvance` gives the id
+    formed by the three slots, or 0 after a second deal of the same parts.
 - **Autonomous MegaMan AI (`src/director/op_battle_ai.c`):**
   Reads `BN6_T1_OBJECTS`, `BN6_T3_OBJECTS`, and `BN6_FIELD_PANELS` to dodge
   incoming threats on a 6-frame human reaction cadence, respect the player's

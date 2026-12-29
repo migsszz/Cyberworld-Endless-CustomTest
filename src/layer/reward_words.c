@@ -15,16 +15,23 @@ static int pick_three(TextArchive *t, int kind, int flag, const ScriptsVault *v,
 
 /* The pick's screen asked for (reward_pick.h): its kind's flags, then the
  * one that asks, and the script's end, the chat box closed before it
- * opens over the game; `o` the offer it shows */
-static void pick_open(TextArchive *t, int kind, const PickOffer *o) {
-	reward_pick_offer(kind, o);
+ * opens over the game */
+static void pick_ask(TextArchive *t, int kind) {
 	for (int b = 0; b < REWARD_KIND_BITS; ++b)
 		if (kind & 1 << b) ta_flag_set(t, REWARD_KIND_FLAG + b);
 	ta_flag_set(t, REWARD_PICK_FLAG);
 	ta_end(t);
 }
 
-/* the draft's branches: a program given, or BugFrags for none; each sets
+/* ... with `o`, the offer it shows */
+static void pick_open(TextArchive *t, int kind, const PickOffer *o) {
+	reward_pick_offer(kind, o);
+	pick_ask(t, kind);
+}
+
+void ta_workshop(TextArchive *t) { pick_ask(t, PICK_WORKSHOP); }
+
+/* the draft's branches, and a Server's program: a program given, or BugFrags for none; each sets
  * `taken_flag` and ends, or goes on to the way on (`next`). What was got
  * is BN6's own box alone: the ask before the menu says to install it
  * ("Let's install it!" after the pick, or "We'll move one to make
@@ -32,15 +39,8 @@ static void pick_open(TextArchive *t, int kind, const PickOffer *o) {
  * BN6's NaviCust shows what moves) */
 static int draft_take(TextArchive *t, int program, int color, int taken_flag, int next) {
 	int s = ta_script(t);
-	uint8_t give[] = { 0xEF, 0x1B, (uint8_t)program, 1, (uint8_t)color };   /* ts_item_give_navi_cust_program */
-	ta_bytes(t, give, sizeof give);
-	static const uint8_t no_face[] = { 0xF5, 0x01 };   /* (the options kept MegaMan's) */
-	ta_bytes(t, no_face, sizeof no_face);
-	ta_open(t);
-	ta_text(t, "MegaMan got:\n\"");
-	ta_program_name(t, program);
-	ta_text(t, "\"!!");
-	ta_wait(t);
+	bool first = true;
+	ta_got_program(t, program, color, &first);
 	ta_flag_set(t, taken_flag);
 	ta_end_or(t, next);
 	return s;
@@ -109,7 +109,7 @@ static void give(TextArchive *t, const ScriptsReward *r, int kind) {
 static void reward_items(TextArchive *t, const ScriptsReward *r, bool *first, bool capped) {
 	const char *thing[4];
 	int kind[4], n = 0;
-	char hp[24], chip[32];
+	char hp[24], chip[ROM_NAME_CODE];
 	if (r->cross) { kind[n] = GOT_CROSS; thing[n++] = r->cross; }
 	/* At the cap omit the HPMemory. Only a route without a trip home
 	 * needs its heal here, as on the way to a second fight in the Nest. */
@@ -134,6 +134,7 @@ static void reward_items(TextArchive *t, const ScriptsReward *r, bool *first, bo
 		ta_page(t, FACE_NONE, line, *first);
 		*first = false;
 	}
+	if (r->chip > 0) ta_got_dark(t, r->chip, r->chip_name, first);
 	if (r->last && r->chip > 0) ta_page(t, FACE_MEGAMAN, "It's in our Library\nfor good,Lan!", false);
 }
 
@@ -197,7 +198,7 @@ int ta_guardian_reward(TextArchive *t, const ScriptsReward *r) {
 		first = false;
 	}
 	if (r->power) ta_pages(t, r->power, FACE_NONE, &first);
-	if (dark >= 0) ta_if_flag(t, LAYER_BN4_DS_FLAG, dark);
+	if (dark >= 0) ta_if_flag(t, LAYER_DS_FLAG, dark);
 	if (capped >= 0) ta_if_flag(t, LAYER_HP_CAPPED_FLAG, capped);
 	reward_rest(t, r, first, false, menu, next);
 	return i;
@@ -259,7 +260,8 @@ int ta_vault(TextArchive *t, int flag, int level, const ScriptsVault *v) {
 }
 
 int ta_server_pick(TextArchive *t, int taken_flag, const ScriptsVault *v) {
-	return pick_three(t, PICK_SERVER, taken_flag, v, "Look,Lan! The signal left chips!|We can take one!", "The signal's quiet now,Lan.",
+	return pick_three(t, PICK_SERVER, taken_flag, v, v->program ? "Look,Lan! The signal left chips and a program!|We can take one!"
+		: "Look,Lan! The signal left chips!|We can take one!", "The signal's quiet now,Lan.",
 		"Let's leave them for now.|We can come back!");
 }
 
@@ -268,9 +270,9 @@ int ta_copy_pick(TextArchive *t, int taken_flag, const ScriptsVault *v) {
 		"It's quiet here now,Lan.", "Let's leave them for now.|We can come back!");
 }
 
-/* Three chips, one to take (event flag `flag` set as it is, after which
- * `empty` is said instead), on the pick's screen (reward_pick.h), which
- * shows each one's card. The three text arguments are NULL for a
+/* Three chips, or a Server's program beside them, one to take (event flag
+ * `flag` set as it is, after which `empty` is said instead), on the pick's
+ * screen (reward_pick.h), which shows each one's card. The three text arguments are NULL for a
  * capsule. It leaves without a box on B and retires on a claim.
  * A pick on the chat box
  * asked once more ("Take TrplShot J?") on a playtester's A pressed
@@ -287,6 +289,9 @@ static int pick_three(TextArchive *t, int kind, int flag, const ScriptsVault *v,
 		ta_flag_set(t, flag);
 		ta_end(t);
 	}
+	if (v->program)
+		o.c[o.n++] = (PickChoice){ .what = PICK_PROGRAM, .id = (uint16_t)v->program, .code = (uint8_t)v->color,
+			.script = (int16_t)draft_take(t, v->program * 4, v->color, flag, -1) };
 	int i = ta_script(t);
 	ta_if_flag(t, flag, empty);
 	if (open) {
@@ -319,15 +324,8 @@ static PickOffer gift_offer(TextArchive *t, const ScriptsGift *g) {
 	ta_flag_set(t, g->flag);
 	ta_end(t);
 	int programmed = ta_script(t);
-	uint8_t give_program[] = { 0xEF, 0x1B, (uint8_t)g->program, 1, (uint8_t)g->color };   /* ts_item_give_navi_cust_program */
-	ta_bytes(t, give_program, sizeof give_program);
-	static const uint8_t no_face[] = { 0xF5, 0x01 };   /* (the options kept Mr. Prog's) */
-	ta_bytes(t, no_face, sizeof no_face);
-	ta_open(t);
-	ta_text(t, "MegaMan got:\n\"");
-	ta_program_name(t, g->program);
-	ta_text(t, "\"!!");
-	ta_wait(t);
+	first = true;
+	ta_got_program(t, g->program, g->color, &first);
 	ta_flag_set(t, g->flag);
 	ta_end(t);
 
@@ -359,9 +357,11 @@ int ta_gift(TextArchive *t, const ScriptsGift *g, const ScriptsGift *again) {
 	/* (the extras first, then the pick: given just before the options,
 	 * a head start's two HPMemory read as the first option given twice) */
 	bool extras = g->head_start || g->comfort;
-	if (g->brief) ta_pages(t, extras ? "YOU'RE BACK,MEGAMAN!" : "YOU'RE BACK,MEGAMAN!|PICK YOUR GIFT!",
+	/* (who sent him is said on every dive, word for word: a call home asks
+	 * after it, docs/game/unknown-caller.md) */
+	if (g->brief) ta_pages(t, extras ? "YOU'RE BACK,MEGAMAN!\nDR.HIKARI SENT ME!" : "YOU'RE BACK,MEGAMAN!\nDR.HIKARI SENT ME!|PICK YOUR GIFT!",
 		FACE_PROG, &first);
-	else ta_pages(t, "HELLO,MEGAMAN!|I'M DR.HIKARI'S DIVE SUPPORT PROGRAM!|SO HERE'S A GIFT!", FACE_PROG, &first);
+	else ta_pages(t, "HELLO,MEGAMAN!|DR.HIKARI SENT ME!|SO HERE'S A GIFT!", FACE_PROG, &first);
 	if (g->head_start) {
 		/* the head-start helper (docs/game/meta/) */
 		ta_page(t, FACE_PROG, "FIRST,A HEAD START!\nTAKE THESE!", false);

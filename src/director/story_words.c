@@ -12,13 +12,13 @@
 #include "director_layer.h"
 #include "director_state.h"
 #include "fork_panel_text.h"
-#include "gfx.h"
 #include "guardians.h"
 #include "liberation.h"
 #include "liberation_words.h"
 #include "loot.h"
 #include "meta.h"
 #include "nets_words.h"
+#include "pet_look.h"
 #include "powers.h"
 #include "rivals.h"
 #include "save.h"
@@ -39,6 +39,7 @@ static bool by_route(void) {
  * said for the profile. */
 void beat_said(void) {
 	if (run.biome == BIOME_NEST) cinema_shake(30, 3);
+	layer_story_said();
 	D.beat[0] = 0;
 	if (D.beat_ours) { profile.navis_ours_told = profile.native_taught = 1; profile_save(); }
 	if (D.beat_native) { profile.native_taught = 1; profile_save(); }
@@ -54,6 +55,8 @@ void beat_said(void) {
 const char *bass_call_words(int call) { return call == 1 ? "Lan...? Can you hear me?" : "Answer me,Lan..."; }
 
 static const char *super_arrival(int navi, int version, bool known) {
+	const char *page = navi == SUPER_CYBEAST && known ? layer_story_bottom(true) : NULL;
+	if (page) return page;
 	if (navi == SUPER_CYBEAST)
 		return known ? "@M The bottom again,Lan...|@B GRRRRR...|@M The Cybeast's back. I can feel it.|@L Then we beat it again!"
 			: "@M Lan... This is the bottom of the Net.|@B Grrrr...|@M That growl... The beast in me is answering!|"
@@ -83,15 +86,15 @@ static int super_here(void) {
  * guardian, not the Cybeast), or the Nest's own words */
 static const char *nest_arrival(void) {
 	if (run_short_nest(run.depth) && !run_short_last(run.depth))
-		return "@M Lan... This is it. The Nest.|@M Something down here is copying everything...|@B Grrrr...|"
+		return "@M Lan... This is it. The Nest.|@M ...There's nobody here.|@B Grrrr...|"
 			"@M And it's not alone. A second guardian waits below!|@L Then we beat them both,MegaMan!";
 	if (run_short_nest(run.depth) && run.depth > SHORT_LAYERS)
 		return "@M Below the Nest... The second guardian's here,Lan.|@B Grrrr...|@L The last one,MegaMan! Let's finish this!";
 	if (by_route())
 		return "@M Lan... Our route led all the way down.|@M The Nest. But that signal isn't the beast's...|"
 			"@L Then whoever's down here,we take 'em on!";
-	return "@M Lan... This is it. The Nest.|@M Something down here is copying everything...|@B Grrrr...|"
-		"@L Hang on,MegaMan! Whatever it is,we'll find it!";
+	const char *page = layer_story_bottom(false);
+	return page ? page : "@M Lan... This is it. The Nest.|@M ...There's nobody here.|@B Grrrr...|@L There's SOMEBODY here!!";
 }
 
 /* The first layer's words, `area` its area's name: the first dive's once a
@@ -111,6 +114,17 @@ static void first_dive(const char *area) {
 	else
 		snprintf(D.beat, sizeof D.beat, "@M Whoa... It looks just like %s!|@M But it's all copied data,Lan.|@L Dad was right... Let's find the exit pad!", area);
 	D.beat_first = !(profile.heard & HEARD_FIRST_DIVE);
+}
+
+/* The first layer of the week's dive: whose net this is, before anything on
+ * it. A player's first of all hears that their own waits; a later week's,
+ * that this one is new (docs/online/weekly-net.md, Telling a dive from a
+ * run). The words of a run's first dive stay unsaid for that run. */
+static void week_dive(void) {
+	snprintf(D.beat, sizeof D.beat, "%s", weekly_intro_first()
+		? "@M Whoa... So this is the Deep Net!|@M It's new every week,Lan!|@L Then our own net can wait! Let's find the exit pad!"
+		: "@M A whole new Deep Net,Lan!|@L Alright! Let's see how deep we get!");
+	D.dive_card = true;
 }
 
 /* Arriving where a super boss waits, or on the first layer of the act whose
@@ -136,6 +150,15 @@ static void battlefield_words(void) {
 			icy ? "@M Brr... The battlefields here are icy,Lan." : "@M The battlefields here have conveyors and ice!");
 }
 
+/* Arriving in the Undernet, its act's first layer or its copy at a fork,
+ * watched by its lookouts or not */
+static const char *undernet_arrival(void) {
+	bool act = run.side_kind == LAYER_NORMAL;
+	const char *watched = area_game_arrival(act);
+	return watched ? watched : act ? "@M Even the Undernet got copied...|@L Then stay sharp,MegaMan!"
+		: "@M A copy of the Undernet...|@M The viruses in here are no joke,Lan.|@L Stay sharp! The exit pad leads back,right?|@M Right. Back to the main path!";
+}
+
 /* What MegaMan and Lan (and Dad) say on arriving somewhere new: the first
  * layer, a new cycle, the Undernet, the Graveyard, the Nest, the side
  * layers; where a super boss waits, what MegaMan senses of him. Empty for
@@ -151,8 +174,7 @@ void arrival_words(void) {
 	if (grand)
 		snprintf(D.beat, sizeof D.beat, "%s", grand);
 	else if (run.side_kind == LAYER_UNDERNET)
-		snprintf(D.beat, sizeof D.beat, "@M A copy of the Undernet...|@M The viruses in here are no joke,Lan.|@L Stay sharp! The exit pad leads back,right?|"
-			"@M Right. Back to the main path!");
+		snprintf(D.beat, sizeof D.beat, "%s", undernet_arrival());
 	else if (run.side_kind == LAYER_CROSSTALK)
 		snprintf(D.beat, sizeof D.beat, "@M Lan,I can hear you three times!|@L Three!? Hang on,I'll cut one of the lines!");
 	/* (the run's Glitch layer: docs/game/glitch-layer.md) */
@@ -166,6 +188,7 @@ void arrival_words(void) {
 	else if (run.depth == 1) {
 		/* (the week's dive: its first layer's words and the act's card once a week, not every dive; issue #779) */
 		if (heard_this_week) D.area_card = false;
+		else if (weekly_on()) week_dive();
 		else first_dive(area);
 		weekly_intro_mark();
 	}
@@ -177,7 +200,10 @@ void arrival_words(void) {
 	else if (run.biome == BIOME_NEST)
 		snprintf(D.beat, sizeof D.beat, "%s", nest_arrival());
 	else if (first_of_act && run.biome == BIOME_UNDERNET)
-		snprintf(D.beat, sizeof D.beat, "@M Even the Undernet got copied...|@L Then stay sharp,MegaMan!");
+		snprintf(D.beat, sizeof D.beat, "%s", undernet_arrival());
+	/* (Sky's Navis on their rounds, or an older net's place that plays them) */
+	else if (first_of_act && area_game_arrival(true))
+		snprintf(D.beat, sizeof D.beat, "%s", area_game_arrival(true));
 	else if (first_of_act && run.biome == BIOME_GRAVEYARD)
 		snprintf(D.beat, sizeof D.beat, "@M So much deleted data...|@L Creepy... Is the bottom close?|@M I think so,Lan.");
 	/* (a new act's other areas: none, where they are and whose copy waits
@@ -196,8 +222,8 @@ static const char *nets_card(int biome) {
 	int signature = echo_signature();
 	if (signature < 0) signature = loot_arc_signature(run.depth, biome);
 	if (signature >= 0) {
-		static char line[40];
-		char name[24];
+		static char line[ROM_NAME + 12];
+		char name[ROM_NAME];
 		enemy_name(signature, name, sizeof name);
 		snprintf(line, sizeof line, " - %s signal", name);
 		return line;
@@ -239,19 +265,28 @@ const char *bracket_round_label(int round) {
 	return labels[round < 0 ? 0 : round > 2 ? 2 : round];
 }
 
-void area_card(void) {
-	char act[48];
-	int biome = run.biome, act_no = ((run.depth - 1) % CYCLE_LAYERS) / 3 + 1;
+/* ... over the area's name: the act, or what the place is to the run */
+static void card_top(char *act, size_t n, int biome) {
+	int act_no = ((run.depth - 1) % CYCLE_LAYERS) / 3 + 1;
 	/* (the Undernet's layer and the Glitch layer stand in the act's second
 	 * layer's place since issue #922, no warp of their own on a floor:
 	 * their card is the act's, as "Through a dark warp" was no longer) */
-	if (run.side_kind == LAYER_SECRET) snprintf(act, sizeof act, "Beyond the sealed gate");
-	else if (run.side_kind == LAYER_BACK) snprintf(act, sizeof act, "A trip back");
-	else if (biome == BIOME_NEST && run_short_nest(run.depth) && run.depth > SHORT_LAYERS) snprintf(act, sizeof act, "Below the Nest");
-	else if (biome == BIOME_NEST && net_version() > 1) snprintf(act, sizeof act, "The bottom of Net V%d", net_version());
-	else if (biome == BIOME_NEST) snprintf(act, sizeof act, "The bottom of the Net");
-	else if (net_version() > 1) snprintf(act, sizeof act, "Net V%d - Act %d", net_version(), act_no);
-	else snprintf(act, sizeof act, "Act %d", act_no);
+	if (run.side_kind == LAYER_SECRET) snprintf(act, n, "Beyond the sealed gate");
+	else if (run.side_kind == LAYER_BACK) snprintf(act, n, "A trip back");
+	else if (biome == BIOME_NEST && run_short_nest(run.depth) && run.depth > SHORT_LAYERS) snprintf(act, n, "Below the Nest");
+	else if (biome == BIOME_NEST && net_version() > 1) snprintf(act, n, "The bottom of Net V%d", net_version());
+	/* (as deep as Dad's lab sees from there: camp_words.c; the week's dive is another net) */
+	else if (biome == BIOME_NEST) snprintf(act, n, "%s", weekly_on() ? "The bottom of the Deep Net" : run.mode == RUN_SHORT ? "As far as we can see" : "The bottom of the Net");
+	else if (net_version() > 1) snprintf(act, n, "Net V%d - Act %d", net_version(), act_no);
+	else snprintf(act, n, "Act %d", act_no);
+}
+
+/* Who fell to MegaMan on this layer, for the cards: `navi`, or nobody did (boss_caller.c) */
+static const char *fallen(const char *navi) { return caller_ahead() ? "Nobody" : navi; }
+
+/* The card's last line into `ahead`, empty for none; true where nothing yet
+ * says who waits (the moving signal) */
+static bool card_ahead(char *ahead, size_t n, int biome) {
 	/* the guardian ahead, from the start, so the folder can be set for it
 	 * (as Slay the Spire shows each act's boss), where MegaMan has met him
 	 * (his title card at the arena the reveal: a CONTINUE from its door said
@@ -260,26 +295,46 @@ void area_card(void) {
 	 * CONTINUE past the rumor, session 63): else "???", as nothing yet says
 	 * who (docs/game/meta/what-megaman-knows.md, what MegaMan knows; his
 	 * element alone gave SpoutMan away) */
-	char ahead[48] = "";
 	bool signal = false;
+	ahead[0] = 0;
 	if (run.side_kind == LAYER_NORMAL || (run.side_kind == LAYER_SECRET && layer.boss_layer)) {
 		int navi = run.side_kind == LAYER_NORMAL ? run_guardian(biome) : run.boss_order[biome];
 		bool heard = run.side_kind == LAYER_NORMAL && guardian_heard(), met = guardian_met(navi);
 		signal = !met;
-		snprintf(ahead, sizeof ahead, "Guardian: %s%s", met || heard ? guardian(navi)->name : "???", !met && heard ? "?" : "");
+		snprintf(ahead, n, "Guardian: %s%s", met || heard ? guardian(navi)->name : "???", !met && heard ? "?" : "");
 	}
 	/* (a CONTINUE by a guardian already deleted: it said he waited) */
 	if (D.objs.guardian.navi && boss_beaten()) {
 		signal = false;
-		snprintf(ahead, sizeof ahead, "%s deleted", guardian(D.objs.guardian.navi)->name);
+		snprintf(ahead, n, "%s deleted", fallen(guardian(D.objs.guardian.navi)->name));
 	}
 	/* (a trip back: what it has cost, docs/world/home/) */
-	if (run.side_kind == LAYER_BACK) snprintf(ahead, sizeof ahead, "The Net's clock: %d", run.clock);
-	size_t k = strlen(act);
-	snprintf(act + k, sizeof act - k, "%s", nets_card(biome));
+	if (run.side_kind == LAYER_BACK) snprintf(ahead, n, "The Net's clock: %d", run.clock);
+	return signal;
+}
+
+/* The week's dive's name where an act's card has its area, and under it what
+ * becomes of what is found; the area and the act's signal over it, the
+ * guardian ahead as on every card. A player took a dive for their run, and
+ * the viruses on its BtlrCard for lost ones (23 December 2026): the act's
+ * card was a run's to the letter. */
+static const char dive_name[] = "Weekly Dive", dive_motto[] = "What you find here stays here";
+
+void area_card(void) {
+	char act[CINEMA_LINE], ahead[48];
+	int biome = run.biome;
 	SDL_Color accent;
 	const char *motto = card_motto(biome, &accent);
 	const char *area = run.side_kind == LAYER_CROSSTALK ? fork_text_radio() : guardian_area_name(biome);
+	bool signal = card_ahead(ahead, sizeof ahead, biome);
+	if (D.dive_card) {
+		snprintf(act, sizeof act, "%s", area);
+		area = dive_name;
+		motto = dive_motto;
+		accent = LOOK_WEEK;
+	} else card_top(act, sizeof act, biome);
+	size_t k = strlen(act);
+	snprintf(act + k, sizeof act - k, "%s", nets_card(biome));
 	cinema_card(act, area, motto, ahead[0] ? ahead : NULL, accent, 200, signal);
 }
 
@@ -287,7 +342,7 @@ void area_card(void) {
 void clear_card(void) {
 	char who[48], stats[48];
 	int secs = D.act_frames / 60;
-	snprintf(who, sizeof who, "%s deleted", D.act_guardian ? D.act_guardian : "Guardian");
+	snprintf(who, sizeof who, "%s deleted", fallen(D.act_guardian ? D.act_guardian : "Guardian"));
 	snprintf(stats, sizeof stats, "Viruses %d   Time %d:%02d", run.viruses_deleted - D.act_viruses, secs / 60, secs % 60);
 	/* (an act continued from a checkpoint has no whole count) */
 	cinema_card(guardian_area_name(run.biome), "AREA CLEAR", who, D.act_resumed ? NULL : stats, rgba(248, 208, 88, 255), 220, false);
@@ -297,7 +352,10 @@ void clear_card(void) {
  * the pad (the win went from the pad straight to the title's summary),
  * the arrival's growl answered, Dad's voice, and the endless net's hook (a
  * playtester's first win ended on two lines). */
-const char *final_words(void) {
+const char *final_words(bool ending) {
+	/* (the ending has its own growl: here they have won) */
+	if (ending) return "@M That was the Nest's last guardian,Lan!|@M The whole Net's gone quiet...|@L We did it!!|"
+		"@D Lan,MegaMan! I watched it all!|@D Come home,you two. Dinner's on me.|@L You heard him! Let's jack out!";
 	return "@M That was the Nest's last guardian,Lan...|@M The whole Net's gone quiet.|"
 		"@B Grrrr......|"
 		"@M ...Almost. Something deeper down is still awake.|@M The Nest was only its den...|"

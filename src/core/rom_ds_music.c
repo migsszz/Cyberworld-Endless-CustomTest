@@ -1,5 +1,5 @@
-/* Double Team DS music and effects for both MP2K players. A5TE only,
- * after SHA-1 verification. See docs/rom/bn5-ds.md. */
+/* Double Team DS music and effects for both MP2K players, after SHA-1
+ * verification. See docs/rom/bn5-ds.md. */
 #include "rom_ds_music.h"
 
 #include <stdlib.h>
@@ -23,31 +23,29 @@ typedef struct {
 	unsigned repeat, count;
 } Music;
 
-/* The SDAT's FAT, indexed by file number. */
+/* The SDAT's FAT, indexed by file number. The banks, then their wave
+ * archives in the same order, then the stream. The last two are the music's. */
 static const uint8_t *sound_file(const uint8_t *sdat, unsigned id) {
 	const uint8_t *fat = sdat + get32(sdat + 0x20);
 	return sdat + get32(fat + 12 + 16 * id);
 }
 
-/* IMA ADPCM, low nibble first. */
-int rom_ds_adpcm(int sample, int *index, unsigned code) {
-	static const int steps[] = {
-		7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,
-		143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,
-		1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,
-		7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767
-	};
-	static const int delta[] = { -1,-1,-1,-1,2,4,6,8 };
-	int step = steps[*index], diff = step >> 3;
-	if (code & 1) diff += step >> 2;
-	if (code & 2) diff += step >> 1;
-	if (code & 4) diff += step;
-	*index += delta[code & 7];
-	if (*index < 0) *index = 0;
-	if (*index > 88) *index = 88;
-	sample += code & 8 ? -diff : diff;
-	return sample < -32767 ? -32767 : sample > 32767 ? 32767 : sample;
-}
+/* IMA ADPCM's steps, each as the differences its nibbles 0 to 7 make: an
+ * eighth of it, and a quarter, a half and all of it for a nibble's bits. */
+#define N(s, bits) (((s) >> 3) + ((bits) & 1 ? (s) >> 2 : 0) + ((bits) & 2 ? (s) >> 1 : 0) + ((bits) & 4 ? (s) : 0))
+#define S(s) { N(s, 0), N(s, 1), N(s, 2), N(s, 3), N(s, 4), N(s, 5), N(s, 6), N(s, 7) }
+const uint16_t rom_ds_steps[89][8] = {
+	S(7), S(8), S(9), S(10), S(11), S(12), S(13), S(14), S(16), S(17), S(19), S(21), S(23), S(25), S(28),
+	S(31), S(34), S(37), S(41), S(45), S(50), S(55), S(60), S(66), S(73), S(80), S(88), S(97), S(107),
+	S(118), S(130), S(143), S(157), S(173), S(190), S(209), S(230), S(253), S(279), S(307), S(337),
+	S(371), S(408), S(449), S(494), S(544), S(598), S(658), S(724), S(796), S(876), S(963), S(1060),
+	S(1166), S(1282), S(1411), S(1552), S(1707), S(1878), S(2066), S(2272), S(2499), S(2749), S(3024),
+	S(3327), S(3660), S(4026), S(4428), S(4871), S(5358), S(5894), S(6484), S(7132), S(7845), S(8630),
+	S(9493), S(10442), S(11487), S(12635), S(13899), S(15289), S(16818), S(18500), S(20350), S(22385),
+	S(24623), S(27086), S(29794), S(32767)
+};
+#undef S
+#undef N
 
 typedef enum { MELODY, DRUM, EFFECT } WaveKind;
 
@@ -463,10 +461,10 @@ static bool effect(Music *m, const Effects *e, const uint8_t *ssar, unsigned id,
 	return finish(m, starts, tracks, id, group, tracks == 1 ? row[9] : 0, 2u * row[7]);
 }
 
-static bool effects(Music *m, const uint8_t *sdat) {
+static bool effects(Music *m, const uint8_t *sdat, const RomDs *ds) {
 	Effects e;
 	const uint8_t *ssar = sound_file(sdat, BN5_DS_SFX_ARCHIVE);
-	if (!effect_bank(m, &e, sound_file(sdat, BN5_DS_SFX_BANK), sound_file(sdat, BN5_DS_SFX_WAVES))) return false;
+	if (!effect_bank(m, &e, sound_file(sdat, BN5_DS_SFX_BANK), sound_file(sdat, BN5_DS_SFX_BANK + ds->banks))) return false;
 	/* The next occupied row bounds this sequence, including any code
 	 * called after its final track. Voice calls start at the next bank. */
 	unsigned count = 0, prev = 0;
@@ -485,21 +483,21 @@ static bool effects(Music *m, const uint8_t *sdat) {
 /* DS-only recordings. The archive is still in the boot staging area.
  * Keep just the ranges and sequence timing. The Jukebox opens the
  * selected recording on demand. See docs/rom/bn5-ds.md. */
-static DsCall calls[BN5_DS_VOICE_COUNT];
+static DsCall calls[BN5_DS_JP_VOICE_COUNT];   /* the larger of the two editions */
 static DsRecordings recordings;
 
 const DsRecordings *rom_ds_recordings(void) { return &recordings; }
 
-static bool call_note(DsNote *note, const uint8_t *sdat, unsigned bank, unsigned program) {
+static bool call_note(DsNote *note, const uint8_t *sdat, const RomDs *ds, unsigned bank, unsigned program) {
 	const uint8_t *b = sound_file(sdat, BN5_DS_SFX_BANK + bank);
 	if (program >= get32(b + 56) || b[60 + 4 * program] != 1) return false;
 	const uint8_t *p = b + get16(b + 61 + 4 * program);
-	const uint8_t *waves = sound_file(sdat, BN5_DS_SFX_WAVES + bank);
+	const uint8_t *waves = sound_file(sdat, BN5_DS_SFX_BANK + ds->banks + bank);
 	if (get16(p + 2) || p[4] != 60 || get16(p) >= get32(waves + 56)) return false;
 	const uint8_t *sw = waves + get32(waves + 60 + 4 * get16(p));
 	unsigned bytes = 4 * (1 + get32(sw + 8));
 	if (sw[0] != 2 || sw[1] || !get16(sw + 2) || get16(sw + 6) != 1 || bytes <= 4 || bytes > UINT16_MAX) return false;
-	note->offset = BN5_DS_SDAT + (uint32_t)(sw + 12 - sdat);
+	note->offset = ds->sdat + (uint32_t)(sw + 12 - sdat);
 	note->bytes = (uint16_t)bytes;
 	note->rate = get16(sw + 2);
 	if (note->offset < recordings.voices.start) recordings.voices.start = note->offset;
@@ -507,18 +505,18 @@ static bool call_note(DsNote *note, const uint8_t *sdat, unsigned bank, unsigned
 	return true;
 }
 
-static bool index_calls(const uint8_t *sdat) {
+static bool index_calls(const uint8_t *sdat, const RomDs *ds) {
 	const uint8_t *ssar = sound_file(sdat, BN5_DS_SFX_ARCHIVE);
-	const uint8_t *stream = sdat + get32(sdat + 32) + 12 + 16 * BN5_DS_STREAM;
+	const uint8_t *stream = sdat + get32(sdat + 32) + 12 + 16 * (BN5_DS_SFX_BANK + 2 * ds->banks);
 	recordings = (DsRecordings){ .voices.start = BN5_DS_SIZE };
-	recordings.stream.start = BN5_DS_SDAT + get32(stream);
+	recordings.stream.start = ds->sdat + get32(stream);
 	recordings.stream.end = recordings.stream.start + get32(stream + 4);
 	unsigned count = 0;
 	for (unsigned i = 0; i < get32(ssar + 28); ++i) {
 		const uint8_t *row = ssar + 32 + 12 * i;
 		unsigned bank = get16(row + 4);
 		if (!bank || get32(row) == UINT32_MAX) continue;
-		if (count >= BN5_DS_VOICE_COUNT) return false;
+		if (count >= BN5_DS_JP_VOICE_COUNT) return false;
 		DsCall *call = &calls[count++];
 		*call = (DsCall){ .row = (uint16_t)i, .volume = row[6] };
 		const uint8_t *s = ssar + get32(ssar + 24) + get32(row);
@@ -527,30 +525,37 @@ static bool index_calls(const uint8_t *sdat) {
 			if (s[pos++] != 0x81 || call->count >= sizeof call->notes / sizeof *call->notes) return false;
 			unsigned program = variable(s, &pos);
 			DsNote *note = &call->notes[call->count++];
-			if (s[pos++] != 60 || s[pos++] != 127 || !call_note(note, sdat, bank, program)) return false;
+			if (s[pos++] != 60 || s[pos++] != 127 || !call_note(note, sdat, ds, bank, program)) return false;
 			note->gate = (uint16_t)variable(s, &pos);
 		}
 		if (!call->count || call->notes[call->count - 1].gate) return false;
 	}
-	if (count != BN5_DS_VOICE_COUNT) return false;
+	if (count != ds->calls) return false;
 	recordings.calls = calls;
+	recordings.count = (int)count;
 	return true;
 }
 
-bool rom_ds_music(uint8_t *view, const uint8_t *sdat) {
+static uint32_t music_end = BN5_DS_SEQ_END;
+
+uint32_t rom_ds_music_end(void) { return music_end; }
+
+bool rom_ds_music(uint8_t *view, const uint8_t *sdat, const RomDs *ds) {
 	Music *m = calloc(1, sizeof *m);
 	if (!m) return false;
 	m->d = view;
 	m->next = BN5_DS_SONGS + 4096;
 	m->sample = BN5_DS_SAMPLES;
-	uint32_t band = voices(m, sound_file(sdat, 123), sound_file(sdat, 206));
-	uint32_t credits = voices(m, sound_file(sdat, 124), sound_file(sdat, 207));
+	unsigned music = BN5_DS_SFX_BANK + ds->banks - 2, end = BN5_DS_SFX_BANK + 2 * ds->banks - 2;
+	uint32_t band = voices(m, sound_file(sdat, music), sound_file(sdat, end));
+	uint32_t credits = voices(m, sound_file(sdat, music + 1), sound_file(sdat, end + 1));
 	bool ok = band && credits;
 	for (unsigned i = 1; ok && i <= BN5_DS_LAST_MUSIC; ++i) {
 		unsigned file = i == 10 ? 1 : i > 10 ? i - 1 : i;
 		ok = sequence(m, sound_file(sdat, file), i, i == 29 ? credits : band);
 	}
-	if (ok) ok = effects(m, sdat) && index_calls(sdat);
+	if (ok) ok = effects(m, sdat, ds) && index_calls(sdat, ds);
+	if (ok) music_end = (m->next + 15) & ~15u;
 	free(m);
 	return ok;
 }

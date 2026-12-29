@@ -3,6 +3,486 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## 0.31.0 (2026-12-29)
+
+Options has an Accessibility page now. Take less damage, meet fewer
+viruses, slow a fight down or keep your healing prices flat, whenever you
+like. And the buttons the GBA never had can take you straight to your
+folder.
+
+- **At your own pace.** Options > Access has a line each for the damage
+  you take and deal, your HP after a battle, what happens when you're
+  deleted, healing prices, random battles and the speed of a fight. Turn
+  one in the middle of a run if you want. Your run still counts for
+  unlocks and records. In the Net Square and the week's net everyone plays
+  the same, so there they rest. It started with a player who asked for
+  flat healing prices. Thank you!
+- **Colour filter.** BN6 tells NaviCust blocks and Mystery Data apart by
+  colour alone. If two of them look the same to you, turn the filter until
+  they don't. There's one each for eyes weak in red, green and blue, and
+  you can set how strong it is.
+- **Softer flashes, a still screen.** **Flashes** on Soft lets a sudden
+  white screen come in dim, and **Shaking** on Off holds the picture still
+  at quakes and big hits. Small things can still flicker, so please take
+  care if flashing pictures can harm you.
+- **Shortcuts.** Your controller has more buttons than a GBA. Options >
+  Game > Shortcuts gives each one a job: your folder, SubChips, the
+  NaviCust, Options, Battle tilt, fast forward or the Data Capsule. X
+  (Square on PlayStation, Y on Nintendo) is free from the start. The same
+  button brings you back to the map. It works for spare keys on a keyboard
+  and for the New 3DS, too.
+- **Battle tilt in the middle of a battle.** Give it a button and the
+  field leans over while you fight. Press again and it's flat. Options
+  opens over a battle as well.
+- **Controls is the GBA's ten buttons.** Fast forward and the Data Capsule
+  moved to Shortcuts. If you had put them on other buttons, they're still
+  there.
+
+## 0.30.4 (2026-12-29)
+
+DarkWide could stay in your folder all battle, however low MegaMan's HP
+was. It comes now, and so do BN5's other DarkChips. If your handheld has
+two screens, you can change your folder on the lower one with a finger.
+
+- **DarkChips that never came.** BN5's own DarkChips, DarkWide and
+  DarkCirc among them, wait until MegaMan is down to a quarter of his HP.
+  If your first chip of the battle hit, they stayed away even then. Now
+  one is in your next hand for as long as his HP is that low, and the
+  purple flame tells you when its chip comes every time you meet one. For
+  a NetBattle both of you need 0.30.4. Thanks to HUB3180.
+- **Your folder by touch.** If your handheld has two screens, the lower one
+  has your whole folder above your pack while you edit it, and you can move
+  chips there with a finger. Drag one from your pack onto a chip in the
+  folder and they swap. Or tap one, then the other. Rest your finger on a
+  chip to read it on the main screen. BN6's own limits still count, and your
+  buttons work as before. The New 3DS has it as well, with the stylus.
+  Thanks to Ecks for the idea.
+- **Colours and stripes on both screens.** With **2nd screen filter** on in
+  Options > Display, the lower screen takes the Colour correction and the
+  LCD 3x you play with. On the New 3DS it takes the colours. It's off until
+  you turn it on. Ecks asked for this one, too.
+- **The old chip on the lower screen.** After you swapped a chip in your
+  folder, the lower screen went on showing the one from before until you
+  left the editor. It changes with your folder now.
+
+## 0.30.3 (2026-12-28)
+
+DrkVulcn went straight through Bass. It hits him now. If your handheld
+has two screens, the top of the game isn't cut off any more and you can
+pick your chips on the lower one.
+
+- **Chips that missed Bass.** DrkVulcn, DrkSpred, HeatShot, Bubbler and
+  the rest of BN4's spread chips flew straight through Bass and any other
+  foe that floats, and so did the InfVulc Program Advances. They hit now.
+  For a NetBattle both of you need 0.30.3. Thanks to HUB3180.
+- **The cut-off top.** On the AYN Thor and other Android handhelds with
+  two screens, a black strip lay over the top of the game. It's gone.
+  Thanks to M0on.
+- **Swapping the screens.** If you moved the game to the other screen, it
+  closed. It plays on now, and the PET takes the screen you left.
+- **Your chips on the lower screen.** Set **Chip select** to **2nd
+  screen** in Options > Display and BN6's chip window opens down there,
+  with the whole field still in view on top. Tap a chip to pick it and tap
+  it again to give it back. Rest your finger on one to read it. OK,
+  the Crosses, Beast Out and every Soul's button take a tap, too, and your
+  buttons work as before. It's off until you turn it on, and the New 3DS
+  has it as well. M0on asked for this one.
+- **A bigger lower screen.** The PET was laid out for the 3DS, so half of
+  a Thor's or a Retroid Pocket Duo's lower screen stayed empty. Every page
+  uses the room now. The map is twice as large with your next step and
+  request under it, your folder shows all thirty chips in three rows, and a
+  shop shows what you already have beside what it sells.
+- **HP at a glance.** On the second screen each enemy has a line for how
+  much HP it has left, on the 3DS, too. MegaMan's own HP there read 0/0
+  whenever you opened the PET in Green Area, and jumped back for a moment
+  as a battle ended. Both are fixed.
+
+## 0.30.2 (2026-12-27)
+
+Beat Gregar and the screen stayed white? You won. You can see your
+score and reward again. On the old build, tap A twice to get back to
+the arena.
+
+- **After the flash.** Gregar and Gregar SP left their last flash over
+  both results pages. It clears now, including in the Battle Lab and
+  shared dives. Thanks to Slui.
+- **Ice.** Facing left in a Surrounded battle could send you sliding
+  left even when you stepped right. You slide the way you pressed now,
+  whichever way you're facing. Thanks to Agergo100.
+- **SoulWeapons and vegetables.** With Options' Run on **Always** you
+  couldn't pick a SoulWeapon. Every press of up or down closed the aim as if
+  you had pressed B. Green's vegetables took every arrow for a wrong key for
+  the same reason, so they healed little or nothing. Both take your keys as
+  you press them now. Thanks to Shiro the sun kitsune and Tosm.
+- **Real Operation.** Deal the parts for BigNoise twice in one battle
+  and you could play it twice. The second hand stays three chips now.
+- **A partner for your folder.** Keep a healthy Gunner's call chip in
+  your active folder and MachGun1 through MachGun3 hit harder, even
+  before you draw Gunner. Check Team in the Virus Den for each family's
+  chips. The boost is 5% for V1, 10% for V2, 15% for V3 or Rare and 20%
+  for SP or Rare2. It stays out of weekly dives and competitive play.
+- **Your jack-in.** In Options > Display, choose Endless, BN6, BN5 DS
+  or BN4 for the trip into the Net.
+- **Battle tilt.** Turn it on under Display to make the back rows look
+  smaller. On the 3DS the depth slider already gives you that view.
+
+## 0.30.1 (2026-12-26)
+
+Stuck behind a guardian on a dark layer? Load that run, you can fight it
+now. In the Glitch layers nothing hits you any more that you can't see, and
+on PS5 you can start a run in December again.
+
+- **A guardian in the way.** GyroMan and ChargeMan could bomb the panel a
+  guardian stood on. That left it on a lit panel, where you could neither
+  fight it nor get past it. The bomb leaves a guardian's panel alone now. If
+  your run is stuck there, load it, walk up to the guardian and press A.
+  BonusPanels open from all four sides now, too, and A works again right
+  after you slide along the dark. Thanks to HUB3180.
+- **Killed by nothing.** When the Navi in a Glitch layer turned into the next
+  one in the middle of an attack, the attack could stay on its panels. You
+  didn't see it any more, but it kept hitting you until the battle was over.
+  BlastMan's flamethrower took 50 HP every two seconds that way, with
+  TenguMan just standing there. An attack stops with its Navi now, and a
+  HeadyA you called takes its bite home. Thanks to Agergo100.
+- **PS5.** In December the game could close as soon as you started a run. The
+  snow on the bird statue's flower bed in Central Town was to blame. Thanks
+  to gangouskhan, who found it and sent us the fix.
+- **Crosses charge more chips.** SideBub1 went off as soon as you pressed A
+  in SpoutCross. Hold A now and it charges like BN6's own Aqua chips. In
+  every Cross that charges chips, and in Beast Out, the ones from BN5 and BN4
+  do it, too. For a NetBattle both of you need 0.30.1. Thanks to Agergo100.
+- **The ROMs screen.** With BN5's GBA version in your folder and Double Team
+  DS still missing, the same yellow line about it came up on every cartridge
+  you moved to. Each of them keeps its own line now. BN5's empty slot says
+  what it needs, and that your GBA version only adds music.
+
+## 0.30.0 (2026-12-25)
+
+Dad's night at SciLab opens the game, Lan's friends come along, and every
+area on the way has a game of its own. Bring your own Rockman EXE cartridges,
+too. The Japanese releases of all three games now fill the ROM slots.
+
+- **How it began.** Your first dive used to start with two sentences from
+  Dad. Now you see his night at SciLab. The Net does something it
+  shouldn't, and at six in the morning he calls Lan out of bed. You're
+  back in his lab when you come home between dives, and after MegaMan's
+  first deletion. Not everything you see is talked about, so keep your
+  eyes open. If you've played before, you get the opening once, as a look
+  back. START skips it.
+- **The Short Net's end.** It closes with a scene now, your results in the
+  middle of it, and you'll see why there's an Endless Net under it. It
+  plays after every Short Net you win, so you haven't missed it.
+- **Dream Land.** Lan can take a nap now. Press A at his bed and he dreams
+  the scenes you've seen so far, one Mettaur a dream. Watch any of them
+  again, as often as you like. It takes no time.
+- **The other MegaMan.** He remembers you now. He waits on the layer your
+  last Endless Net run was lost on, and what you do there counts. Dad will
+  tell you where to look. The story goes on from there, an evening a run,
+  and somebody keeps calling.
+- **What's in the Glitch layers?** You can hear it now when you come close.
+  Talk to it, beat it, and people start to wonder: Lan and MegaMan, Chaud,
+  the crew at the lab. Nobody has an answer.
+- **Jacking in.** MegaMan rides the line into the Net, takes shape and
+  dives past the areas your run has won.
+- **Lan's friends.** Mayl writes to Lan after a guardian fight. Meet her at
+  the LevBus, call on Dex and Yai, and a NetCafe off Lan's HP has a table
+  for their Navis. Get to know them and Dad gives them work on the deep
+  Net. GutsMan fights beside MegaMan on layers 7 and 16. Roll, Glide,
+  Mick's Navi and Tab's Navi need a minute of your help at the start of
+  layers 1, 4, 10 and 13, for a chip, a NaviCust program, a chip to buy or
+  the act's Mystery Data on your map. What they remember is in your
+  backups, too.
+- **Each area plays its own game.** BN6 gave its areas small games for a
+  chapter each, and now a run plays them. HeelNavis keep watch in the
+  Undernet and walk their rounds in Sky, where the lights go out on the
+  second layer. Nothing else attacks there, so sneak past, or walk into one
+  from behind and part of his ground is yours. Green has vegetables to cut
+  against the clock and eat. Robot Control catches fire, and you're safe
+  behind a steel cube. On the way into a Nest the floor turns red, and you
+  get a handful of SoulWeapons to clear the EvilSpirits off it. The right
+  Link Navi's Cross has a trick for his area: with EraseCross one press of A
+  gets rid of a lookout. The ROUTE screen says what waits, and Area games
+  under EXTRAS turns it all off.
+- **ChargeMan's train.** Once a cycle he waits at an exit pad, the real
+  one, with BN6's train. It skips the act's next layer and stops at the
+  guardian's, and you drive: three tracks, stranded Mr. Progs to pick up,
+  hold A and let go to ram what's in the way. They pay you by how happy
+  they are. Four angry ones and you walk. The course is another one on
+  every run.
+- **Japanese cartridges.** Rockman EXE 6 Gregar, EXE 5 DS Twin Leaders and
+  EXE 4 Red Sun or Blue Moon work together or mixed with the USA ones. A
+  seed gives the same run on every set. The games speak Japanese, while
+  the lines we add are still in English. A saved run goes on with the BN6
+  ROM it began with.
+- **Online with everyone.** Meet, trade and dive in the Net Square across
+  regions. A NetBattle needs two players whose three cartridges come from
+  the same regions.
+- **NetBattles keep moving.** When a press of the other player's came
+  late, both games stopped for it, first one and then the other, so a bad
+  moment on somebody's Wi-Fi froze both pictures over and over. A late
+  press now holds up one game for a moment at most and never the other.
+  Where one side's connection keeps falling behind, that player's own
+  buttons answer a little later until it gets better, a twelfth of a
+  second at most. It works best once you both have this version. Thanks to
+  unprimed_hunter and IronSour.
+- **Your three cartridges.** The ROMs screen shows BN6 and BN4 as Game Boy
+  Advance cartridges and BN5 as the DS card it is, each with the title
+  picture from your own ROM on it. BN5 used to look like a third Game Boy
+  Advance cartridge. The game looks in `roms/nds` beside `roms/gba` now,
+  so Double Team DS can stay with your DS games. The browser player has
+  the same three.
+- **ROMs from your computer.** A new handheld or phone no longer needs the
+  files copied to it by hand. If a computer on your network has all three
+  ROMs and the game open, the ROMs screen shows COPY FROM and its name.
+  Press it, answer Yes on the computer, and they come over, checked.
+  Linux, Windows and macOS share. They, Android and PortMaster handhelds
+  can copy. It all stays on your network, and every copy asks first.
+- **The Data Capsule.** News on the map comes up in one small box at the
+  top of the screen: the run saved, how far your request is, a new song, a
+  new Emblem, a virus on its way to your Den. Then it shrinks back. Press
+  its button (Y on a handheld or an Xbox pad, Triangle on PlayStation, X on
+  Nintendo, I on a keyboard) or tap it and it opens. Skip songs, shuffle or stop them right
+  there, no way through the PET. Under a new Emblem the same button opens
+  the Navi Log, so you no longer hold START for it. The controls screen
+  has a CAPSULE row to change the button. On some touch layouts MENU moved
+  under R to make room.
+- **Your song on the run.** Leave a song playing in the Jukebox and it
+  becomes the music of your run's layers. The capsule names it and keeps
+  a small note up while it plays. Battles, guardians and Lan's home keep
+  their own music. Stop gives you the layer's own back. Thanks to
+  xBluePoisonx for the idea.
+- **SciLab's keynote.** Once your first run is over you get a mail about
+  the new PET, out on the Net, in a fresh run and in the one you have
+  going. Open it and Dad runs onto
+  a stage and shows a full hall what this game adds: fast forward, the
+  map, MegaMan's colours, the Virus Den, the Jukebox, the Emblems, the Net
+  Square and one more thing. It takes two and a half minutes and START
+  skips it. You are told once. It stays in your E-Mail, so you can watch
+  it again.
+- **Seven more NaviCust programs.** Guardians now offer the ones that work
+  on the net. OilBody, Fish, Battery and Jungle bring battles with fire,
+  aqua, elec or wood viruses, and Millions turns a layer's green Mystery
+  Data to zenny. With Humor or Poem, press L a second time and MegaMan
+  has a joke or a poem for you. Force one onto the board and you get its
+  bug too, the emotion window's among them. Thanks to unprimed_hunter.
+- **The NaviCust vendor compresses.** Bring him a program and he enters its
+  compression code for you, 3 BugFrags a block. His screen shows the shape
+  it leaves and what fits on your board then. A program on the board
+  shrinks where it stands, and every later run starts with it small.
+  Guardians count on the small shapes now when they pick what fits. And
+  MegaMan no longer says a program isn't on your board when it is.
+- **More programs to find.** Each layer of the Undernet hides a NaviCust
+  program in a blue Mystery Data. A Server you beat has one beside its
+  three chips, and you pick one of the four. From the third act on a
+  guardian's offer often looks ahead: AirShoes when the next area is full
+  of holes, FlotShoe before the Undernet's poison.
+- **What a Server offers.** Its three chips used to be the ones that hit
+  hardest, so two Servers in three had nothing that helps: no FullCust, no
+  AreaGrab, no Invisibl. Some even held a Navi's DS chip from BN5, which
+  does nothing until MegaMan has used a DarkChip in the same battle. Now
+  one of them attacks, one helps and the third can be either, and each is
+  there for how useful it is, not for its number. Tab's rescue boxes go by
+  the same rule.
+- **A prize for the dark.** Beat one of BN5's Navis in a fight where you
+  used a DarkChip's power and he leaves his DS chip, as BN4's Navis do. It
+  works in the tournament and against a dark layer's Darkloid, too. BN5's DS
+  chips and BlakWing do nothing until a DarkChip has run in the same battle,
+  so you won't find them in Mystery Data, shops or prizes anymore. And any of
+  the three games' DarkChips wakes them now. No Navi leaves BlakWing or
+  DjangoDS. Look for those two in BN5's flames of darkness once you carry a
+  DarkChip.
+- **Your viruses are yours to keep.** The Virus Den and everything you
+  raise in it stay with you from run to run. They always have, but nothing
+  told you. The Virus Battler says so now when he hands you the card, and
+  Grow says it before you spend a chip. After your first run with the card
+  the Partner row in the setup is marked NEW, so you can bring one along.
+- **Your Virus Pet strikes at once.** It came out for four seconds and
+  hopped around in them like any virus does. A Swordy V3 needs five to its
+  first cut, and about a third of the families never hit anything. Now your
+  partner strikes as soon as it stands there, for the power on its chip,
+  and goes home. The chip tells you where it reaches: your row, two panels
+  or a foe anywhere. With nobody in the row it waits for one, and a miss is
+  tried again. The first foe it deletes earns it one more strike. WindBox's
+  wind lasts longer with every form, and what you delete in it counts as its
+  knockout. You see its HP under it, MegaMan and Lan tell you when it has
+  earned a feat, and Grow shows what the next form is worth. Most of them
+  hit harder now. Some, like Gunner Rare 2 and DarkMech, were worth more
+  against somebody who couldn't move. Thanks to Desticler.
+- **The weekly dive says what it is.** It's a net of its own next to your
+  runs, and what you find down there stays there. It looked just like a new
+  run, though. Now the portal tells you before your first dive, the first
+  card says Weekly Dive, the map's corner says Deep Net 4 and a save says
+  Dive saved. When it's over, RECORDS points you back to your own run, which
+  waited the whole time. SAVES shows an unfinished dive, too. Thanks to
+  OuidStax for asking where the garden went.
+- **Everyone starts a weekly dive alike.** Your Virus Den and your partners
+  stay home now. A raised partner gave you a head start on the Board, and a
+  virus you raised down there was gone with the dive. The Virus Battler lends
+  you a card of his own for his battles, with Mettaur and Gunner on it. A dive
+  you have already begun keeps its partner until it ends.
+- **98 Emblems.** The Navi Log had 59 and now covers the whole game, with
+  pages for guardians, rival Navis, side trips, the Virus Den and Lan's
+  friends. Beat a guardian in a Cross, end a fight in Full Synchro, pay
+  back a Navi who deleted you or bring home all 27 virus families. What you
+  have already done counts from the first start. Marks under the page show
+  what is finished and where something new waits. Pin a goal and the
+  capsule tells you when you get closer.
+- **Somebody's home.** Lan's mother lives in his house now. She has things
+  to do at every hour, from the dishes to her plant, and tells you what is
+  on her mind when you ask. Once a run Dad makes it home for dinner.
+- **BN5's music and sounds as the DS plays them.** They ran through BN6's
+  sound engine, which has four voices for songs written for sixteen, so
+  parts went missing and the rest came out dull. The game now plays them
+  the way a DS does, straight from your cartridge: in BN5's areas and
+  battles, the Jukebox, the Virus Den and saved battle videos. BN5's
+  attacks have their full sound back too. It had been much too quiet, and
+  another sound could swallow it. No extra ROM needed. If you like the
+  GBA's versions of the songs better, drop your Team Colonel or Team
+  ProtoMan on the ROMs screen as well, and Options' Audio lets you switch.
+  Thanks to xBluePoisonx and Hominghead for asking.
+- **Your title marks, whole and in BN6's colours.** They stand in one row
+  above the logo. Before, their colours were wrong, some had lost a corner
+  and two ran into the name. Bass's emblem marks the endless net's Nest and
+  ProtoMan a win on threat 10: the two had each other's picture. Thanks to
+  Pink5G.
+- **An S against a boss.** Guardians and every other Navi were ranked by
+  the times BN6 has for viruses. HeatMan beaten in 20 seconds without a hit
+  was a 7, and an S was close to impossible. They go by BN6's own times for
+  bosses now. DarkMegaMan could pay 9216 zenny for a fast win and pays like
+  the other Darkloids now. Thanks to HUB3180 and IronSour.
+- **Look around a Liberation board.** Holding L let Lan talk about jacking
+  out and left the camera stuck. It moves the view now, as in BN5, and the
+  two empty panels show BN5's keys and phases again. Thanks to
+  unprimed_hunter.
+- **Liberation with Double Team DS.** Since 0.29.0 the Navis of your Souls
+  stayed away from the third act on. They join you again. HP digits, a few
+  icons and the words after a win are right too, and CosmoMan stands on his
+  board in his own body.
+- **Nebula's colours.** They stayed locked after you deleted a Darkloid on
+  his board. Now they open, and one you beat before counts too.
+- **The BonusPanel's roulette.** The heart, the Order Point and the chip
+  turn up on it now. Their slots were empty.
+- **Two dark panels at a corner.** On a dark layer's board MegaMan could
+  slip through where two dark panels only touch at a corner. BN5 lets
+  nobody through there, and now it's shut until you liberate one of them.
+  Panels a Bladia darkens on its way block you as well. Thanks to
+  HUB3180.
+- **Depth lighting has a new look.** It blurred the net's pixels, gave
+  everybody two shadows and hung a brown haze around the platforms. Now the
+  game's pixels stay as sharp as without it, and only the light changes.
+  Everybody has a shadow in their own shape, platforms have a lit and a dark
+  side, and fire, crystals and a charged buster light the floor. The light
+  reaches ChargeMan's train too. The net's lower camera is gone, because it
+  did the blurring. Options, under Display, off until you turn it on.
+- **LCD 3x and Depth lighting on a PS5.** Either one slowed the whole game
+  down there. It keeps its full speed with them now. Thanks to Cubones.
+- **The PET's icon in Depth lighting.** In town it stood in the room like a
+  person and threw a shadow. It lies flat on the screen now.
+- **The edges of a layer in Depth lighting.** Whoever left at the top lost
+  their head a little early, and whoever came in at the bottom had no legs
+  yet. They're whole now, and the floor's shadow no longer stops short of
+  the screen's left edge.
+- **Warp pads in Depth lighting.** They stood up a little and threw a
+  shadow. They lie flat on the floor again, in a 3DS's 3D too.
+- **The way into a battle with Depth lighting.** For a good second you saw
+  a grey pattern where BN6 has a white flash, and Lan's room in grey and
+  white when MegaMan jacked in. The whole screen goes white now, and the
+  battlefield comes up out of it.
+- **It fits a PSP again.** With three games on board it had outgrown a
+  PSP's memory, and a run could stay black there. Now it fits with room to
+  spare. A few effects are thinner on a PSP, and BN5's songs come from
+  BN6's sound engine there. Every area, fight and chip is still in. Dad's
+  night at SciLab and the jump into the Net keep their speed on it, in
+  light that's a little coarser.
+- **The PSP got a lot quicker.** A new area could keep you waiting for more
+  than a minute there. Now it's about 12 seconds, and 2 for the next layer
+  of the same area. The title, Glitch layers and Crosstalk layers run at
+  full speed. That's measured in PPSSPP, so a real PSP may take a bit
+  longer. And the words we add to the map and the menus were never drawn
+  on a PSP. You can read them now.
+- **CONTINUE on a PSP.** About one saved run in ten closed the game there,
+  every time you tried, and was lost. That's fixed, and a run that's still
+  stuck goes on again. The DarkMegaMan who takes a guardian's place always
+  had 800 HP on a PSP and has the right HP now. The game also sees your
+  buttons a frame sooner.
+- **START is START on a PSP.** The prompts there told you to press Options.
+  A PSP has no such button, and neither has a Vita or a PS3's controller.
+  They say Start and Select now, and L and R on a PSP and a Vita.
+- **No more little hitches while you explore.** The next layer was built
+  the moment you stepped on the exit pad, so the picture and the music
+  stood still before MegaMan even jacked out. He jacks out first now, the
+  layer is built while the screen is black, and the music plays on. The
+  walk itself is smoother too. The game counted 60 frames a second, but
+  most screens refresh a touch slower or faster, so every few seconds a
+  step was never shown, and on a busy phone many more. Each frame gets a
+  refresh of its own now, two at 120 Hz. And the copy of your saves, which
+  Android, iPhone and iPad make by themselves, held the game a moment a few
+  seconds after every save, right as you walked on. It is made beside the
+  game now, and so are cloud saves.
+- **A layer that thought it was the Virus Den.** Leave home for ACDC HP or
+  Green HP and the layer could open as your Den, with its music and your
+  viruses walking around. EXIT gave you a black screen, and CONTINUE put
+  you back in front of the same way. It's a layer again now, and a run that
+  was stuck there goes on. ACDC HP also has its own background back. It
+  wore the Den's once you'd been home. Thanks to Hominghead.
+- **Whole floors on the move.** A strip of floor could go missing at the
+  right of the screen as the view moved over a Liberation board or a Glitch
+  layer flipped. The floor stays whole now.
+- **Moloko with Blue Moon.** BN4's Moloko never showed up with Blue Moon in
+  the BN4 slot. The family is back in the net.
+- **The power on a chip's card.** NumbrBl went over the counter at Trade
+  Central with an attack of 1021. A trade, a prize to pick, the Library and
+  the second screen now show what the PET's own Folder Edit does: `???` for
+  NumbrBl, a Navi chip SP's power by your best time, and no number on a
+  chip like AreaGrab. BN4's NumbrBl had a 0 in Folder Edit and gets its
+  `???` too. Thanks to unprimed_hunter and IronSour.
+- **Chips for BN4's Souls.** Some 30 BN6 chips that BN4 has too now count
+  for its Souls by their BN4 kind, as they were meant to.
+- **Oran Isle Mine.** The Jukebox called BN5's song for the island's mine
+  A Stranger. It has the mine's name now and sits with the towns.
+- **One head each.** Net Dealers and a few others on the Net and in town
+  had several heads drawn over one another. They wear their own.
+- **The Glitch's warp.** Its spiral turns in all three of its currents
+  again. Since 0.29.0 it knew only one.
+- **Nobody blinks.** When somebody on the Net started to talk, MegaMan and
+  his HP were gone for one frame. They stay now.
+- **The other MegaMan's blue face.** On some maps the face in his box went
+  back and forth between his blue and MegaMan's own colours while you read.
+  It stays blue now.
+- **R at every corner of the PC.** At one end of Lan's desk R did nothing.
+  He takes the step to his PC and jacks in from there, too.
+- **Your keyboard is no gamepad.** Linux reports the power and sleep keys
+  of some keyboards as a joystick. With one of those the game named gamepad
+  buttons ("BTN 10") until you pressed a key. It names your keys now.
+- **The PSP's chat box in town.** It went orange in the evening and dark
+  blue at night along with the street. It stays white at any hour now.
+- **Tab's arcade cabinet.** After your third knockout in the Energy
+  Converter, jewels could fall right through an empty column. Clear the
+  whole board and nothing ever landed again. Now they land.
+- **EraseMan's ghosts.** The Navi in a Glitch layer turns into another one
+  mid-battle. When he stopped being EraseMan, the ghosts kept coming. They
+  stop with him now.
+- **BlastMan's metal cubes.** His hot wind crosses the whole field, and in
+  BN6 you hide from it behind one of two metal cubes. We had left them out,
+  so there was nowhere to go. They're on his field now, and from EX on you
+  start right behind one. Thanks to Agergo100.
+- **Firm ground under MegaMan.** Some virus battles began with him over a
+  hole, on poison or on a conveyor belt. He starts on the panel beside it
+  now, like in BN6. Thanks to Agergo100.
+- **ProtoMan's race without a hit.** In the Undernet it could put a WuNote
+  on ice in front of you. One step, and you slid into its bushes and had
+  lost. That race never pairs the two now. Thanks to Agergo100.
+- **An S in the Graveyard.** The Graveyard mixed up the time and Busting
+  LV of the battle you had just won there. Every win counted for Honor
+  Roll's level 9, and an S never earned Top marks. Both are right now.
+- **Act 2's guardians.** On the first Net, act 2 was HeatMan, SpoutMan or
+  CircusMan nearly every time. SlashMan, TenguMan and JudgeMan guard it
+  now, too, with 700 HP.
+- **What a Cross is good for.** The setup, Forms and Dad's mail had no
+  word on SpoutCross, TomahawkCross and DustCross beyond their weakness.
+  They tell you now. And a guardian you beat in one of Falzar's Crosses
+  remembers it: "Your DustCross won't work twice!"
+
 ## 0.29.2 (2026-12-21)
 
 Passive HP drain no longer costs you a no-hit race. This hotfix also

@@ -37,6 +37,8 @@ int pet_menu_bn6_row(int entry);
 void pet_menu_place(int entry, int *col, int *row);
 /* The player's keys while it takes input: moved on ours, the rest BN6's (pet_keys) */
 uint32_t pet_menu_keys(uint32_t keys);
+/* The cursor held on an entry, the player's pad left out (shortcut_run.h), or his again (-1) */
+void pet_menu_lead(int entry);
 /* Whether START was among the keys pet_menu_keys last passed on to the game */
 bool pet_menu_start(void);
 /* After each frame of the game outside the Net Square, never as one is
@@ -53,13 +55,14 @@ void pet_menu_under(const uint32_t *v, uint32_t (*shade)(uint32_t c, int y));
 /* Whether the game's next frame may run without its picture: the menu up
  * and taking input for a few frames, the cursor off EXIT */
 bool pet_menu_unshown(void);
-/* The picture: BN6's own frame of its menu `px` (240 x 160, the core's
- * pixels) laid out again, while the menu takes input (pet_menu_frame.c);
- * drawn from what pet_menu_see read, it reads nothing of the game */
-void pet_menu_frame(uint32_t *px);
+/* The picture: BN6's own frame of its menu (emu_picture_pixels) laid out
+ * again, while the menu takes input (pet_menu_frame.c); drawn from what
+ * pet_menu_see read, it reads nothing of the game */
+void pet_menu_frame(void);
 /* Before each frame of the game: BG0 drawn off on the frames the map's
  * field is kept from, so the map's name label is not in the field under
- * the menu (pet_menu_frame.c); called by emu_picture_prepare */
+ * the menu, and in a film's take the upper left corner without the HP or
+ * the PET's icon (pet_menu_frame.c); called by emu_picture.c */
 void pet_menu_label(void);
 /* Whether the map's picture was kept for the menu to stand on */
 bool pet_menu_field_kept(void);

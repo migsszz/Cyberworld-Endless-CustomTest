@@ -3,8 +3,10 @@
 #include "friends.h"
 #include "cafe_wash.h"
 
+#include <SDL.h>
 #include <stdlib.h>
 #include "academy.h"
+#include "achievements.h"
 #include "aster_land.h"
 #include "lanhp.h"
 #include "npc.h"
@@ -13,27 +15,61 @@
 #include "save.h"
 #include "script_kit.h"
 
-#define FRIEND_FILE "friends-preview.sav"
+#define FRIEND_FILE "friends.sav"
+#define FRIEND_PREVIEW "friends-preview.sav"   /* (its name while they were a development preview: read on where there is no other) */
 #define FRIEND_MAGIC 0x31465243u
 
 FriendProgress friendship;
-static bool preview;
 
-void friends_load(bool enabled) {
-	preview = enabled;
-	if (!preview || !save_read_blob(FRIEND_FILE, FRIEND_MAGIC, &friendship, sizeof friendship))
-		friendship = (FriendProgress){ 0 };
+static int bits(unsigned v) {
+	int n = 0;
+	for (; v; v &= v - 1) ++n;
+	return n;
 }
 
-bool friends_enabled(void) { return preview && !save_slot_weekly(); }
+/* What is known of an Emblem's goal without having watched it */
+static int emblem_value(int id) {
+	int close = 0;
+	for (int i = 0; i < FRIEND_COUNT; ++i) close += friendship.close[i] == 4;
+	switch (id) {
+	case AC_DUCKS: return friendship.party;
+	case AC_CONFIDE: return close > 0;
+	case AC_FIVE: return close;
+	case AC_PLAYED: return bits(friendship.beaten);
+	case AC_DRILL: return friendship.project[FRIEND_GUTS] >= CLUB_FRONT;
+	case AC_RESCUE: return friendship.rescues > 0;
+	case AC_TWELVE: return bits(friendship.home);
+	default: return 0;
+	}
+}
+
+void friends_load(void) {
+	static const FriendEmblems store = { &friendship.emblems, &friendship.emblems_seen, emblem_value, friends_save, friends_load };
+	if (!save_read_blob_upto(FRIEND_FILE, FRIEND_MAGIC, &friendship, sizeof friendship) &&
+	    !save_read_blob_upto(FRIEND_PREVIEW, FRIEND_MAGIC, &friendship, sizeof friendship))
+		friendship = (FriendProgress){ 0 };
+	/* (before `home` was kept they came home one after the other) */
+	if (friendship.rescues && !friendship.home) {
+		friendship.home = (uint16_t)((1u << SDL_min(friendship.rescues, LOST_NAVIS)) - 1);
+		friendship.brought = friendship.out = (uint8_t)((friendship.rescues - 1) % LOST_NAVIS + 1);
+	}
+	achievement_friends(&store);
+}
+
+bool friends_enabled(void) { return !save_slot_weekly(); }
 
 void friends_save(void) {
-	if (friends_enabled()) save_write_blob(FRIEND_FILE, FRIEND_MAGIC, &friendship, sizeof friendship);
+	if (!friends_enabled()) return;
+	achievements_refresh(false);
+	save_write_blob(FRIEND_FILE, FRIEND_MAGIC, &friendship, sizeof friendship);
 }
 
 void friends_result(int foe, int version, int result) {
 	if (!friends_enabled()) return;
-	if (friendship.shared && friendship.follow == foe) friendship.answer = (uint8_t)result;
+	if (friendship.shared && friendship.follow == foe) {
+		friendship.answer = (uint8_t)result;
+		if (result == RIVAL_MEGAMAN_WON) achievement_earn(AC_COMFORT);
+	}
 	if (result == RIVAL_NAVI_WON) {
 		friendship.lost = (uint8_t)foe;
 		friendship.version = (uint8_t)version;
@@ -72,15 +108,25 @@ int friend_seated(int place) {
 	return place >= 0 && place < FRIEND_SEATS ? table[place] : -1;
 }
 
+static bool has_news(int who) { return who == FRIEND_GUTS ? friendship.news : friendship.duty[who].news; }
+
+static int sit(int n, int who) {
+	for (int i = 0; i < n; ++i)
+		if (table[i] == who) return n;
+	if (n < FRIEND_SEATS && friend_known(who)) table[n++] = who;
+	return n;
+}
+
 static void company(void) {
-	int n = 0, saved = friendship.seat - 1;
-	if (friend_known(saved)) table[n++] = saved;
+	int n = sit(0, friendship.seat - 1);
 	/* Leave each pair a chance to meet at the other counter. */
 	static const int order[] = { FRIEND_ROLL, FRIEND_GUTS, FRIEND_MICK, FRIEND_GLIDE, FRIEND_TAB };
-	for (int k = 0; k < FRIEND_COUNT && n < FRIEND_SEATS; ++k) {
-		int i = order[(friendship.turn + k) % FRIEND_COUNT];
-		if (i != saved && friend_known(i)) table[n++] = i;
-	}
+	/* (whoever is just back from a dive with MegaMan has something to tell) */
+	for (int news = 1; news >= 0; --news)
+		for (int k = 0; k < FRIEND_COUNT; ++k) {
+			int i = order[(friendship.turn + k) % FRIEND_COUNT];
+			if (!news || has_news(i)) n = sit(n, i);
+		}
 	while (n < FRIEND_SEATS) table[n++] = -1;
 }
 
@@ -93,7 +139,6 @@ static bool guest(NpcList *npcs, int list, int sprite, int x, int y, int face, i
 		NpcTalk navi = { .category = list, .index = sprite, .x = x, .y = y, .anim = face, .archive = archive };
 		NpcGlance glance = event ? chairs[event - 1].glance : (NpcGlance){ 7, 182, 38 };
 		at = npc_social_talker(&navi, glance, event ? 0 : 12);
-		if (sprite == FACE_MICK_NAVI) npc_variation(at);
 	} else at = npc_talker(list, sprite, x, y, 0, face, archive, 0, -1, false);
 	if (!at) return false;
 	npcs->script[npcs->n++] = at;

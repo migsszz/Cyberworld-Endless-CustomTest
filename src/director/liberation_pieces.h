@@ -14,7 +14,8 @@
 
 /* Whether BN5's pieces can be drawn */
 bool lib_pieces_on(void);
-/* The Order Points gauge, at the picture's top right */
+/* The Order Points gauge, at the picture's top right, from LIB_GAUGE_X on */
+#define LIB_GAUGE_X 162
 void lib_piece_gauge(int op);
 /* A blow's harm over its Navi in BN5's yellow digits, centred on (x, y),
  * his feet on the GBA's picture */
@@ -24,8 +25,9 @@ void lib_piece_harm(int harm, int x, int y);
 void lib_piece_hp(int hp, int x, int top);
 /* The Navi in play's HP in BN5's box at the picture's top left */
 void lib_piece_hp_box(int hp);
-/* The L view: "PHASE" and "TRGT PHASE" with their numbers on their panel,
- * its arrows at the picture's edges and its cross at the middle, `t` frames on */
+/* The L view: its keys on their panel at the top right, "PHASE" and "TRGT
+ * PHASE" with their numbers on theirs, its arrows at the picture's edges
+ * and its cross at the middle, `t` frames on */
 void lib_piece_phases(int phase, int par, int t);
 /* The command window: its `n` lines (dim where `can` is false), the cursor on `cursor` */
 void lib_piece_window(const char *const *lines, const bool *can, int n, int cursor);

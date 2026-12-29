@@ -9,7 +9,10 @@
 #include "bn6_fields.h"
 #include "cinema.h"
 #include "director.h"
+#include "display.h"
 #include "emu.h"
+#include "emu_redraw.h"
+#include "floor_sprites.h"
 #include "forms_screen.h"
 #include "gba_layers.h"
 #include "jukebox.h"
@@ -32,7 +35,7 @@
 
 /* (made at the first frame in 3D: none of it where the 3D is off) */
 static struct Stereo {
-	uint8_t io[0x60];
+	uint8_t io[0x60], laid[GBA_OBJS];
 	StereoFlat flat, made_flat;   /* the frame's flat parts, and those the present's spans were last made from */
 	float made_sep;
 	uint8_t sprites[STEREO_N];    /* field sprites, or the battle pixel owners */
@@ -49,6 +52,7 @@ static struct Stereo {
 #ifndef __3DS__
 	uint32_t bg1_abgr[STEREO_BATTLE_BG_SIDE * STEREO_BATTLE_BG_SIDE];
 	uint32_t floor_abgr[STEREO_W * STEREO_BATTLE_FLOOR_MAX];
+	uint32_t centre[STEREO_N];
 #endif
 	int sky_bg;         /* the moving background's BG index (3 on a net layer, 1 in a battle, -1 none) */
 	bool kept;          /* the frame drawn's parts read */
@@ -101,6 +105,38 @@ static void snow_read(const GbaVideo *video) {
 	}
 }
 
+static void read_layers(struct Stereo *s, const GbaVideo *video, int hud_rows, bool in_battle) {
+	if (in_battle) stereo_battle_read(video, &s->battle);
+	stereo_analyze(video, hud_rows, &s->flat, s->sprites, &s->bodies, s->battle.on ? &s->battle.objects : NULL);
+	if (s->flat.whole) s->battle.on = false;
+	if (s->battle.on) {
+#ifdef __3DS__
+		uint16_t *bg_buf = present3ds_bg_buf();
+		if (!bg_buf) s->battle.on = false;
+		else if (stereo_battle_bg1(video, &(StereoBg1Dst){ &s->bg1_hash, bg_buf, NULL })) s->bg1_dirty = true;
+#else
+		stereo_battle_bg1(video, &(StereoBg1Dst){ &s->bg1_hash, NULL, s->bg1_abgr });
+#endif
+	}
+	if (s->battle.on) {
+		stereo_battle_patch(video, s->sprites, &s->bodies, &s->battle, s->patch_abgr, s->bg2_under);
+		stereo_battle_under(video, &s->battle, s->sprites, s->bg2_under);
+	}
+}
+
+/* How far Battle tilt leans the field now, 0 to 1. Turned on or off in a
+ * battle (its shortcut, src/director/shortcut_run.h) the field tips over in
+ * LEAN_FRAMES; it stands as set wherever none is shown */
+#define LEAN_FRAMES 10
+static float lean;
+static bool leaning(void) { return display_tilt() || lean > 0.0f; }
+
+static void lean_step(bool in_battle) {
+	const float to = display_tilt() ? 1.0f : 0.0f, by = 1.0f / LEAN_FRAMES;
+	if (!in_battle || SDL_fabsf(to - lean) <= by) lean = to;
+	else lean += to > lean ? by : -by;
+}
+
 /* (after each frame the core ends, before the next begins: what of it is
  * flat, from its sprites' table and its HUD backgrounds' maps, where the
  * drawing's own reads would wait for the next frame) */
@@ -109,33 +145,22 @@ static void keep(void) {
 	st->kept = false;
 	st->flakes = 0;
 	st->battle.on = false;
-	int kind = slider() > 0.0f ? voxel_scene_kind() : VOXEL_SCENE_NONE;
-	if (kind == VOXEL_SCENE_NONE) return;
+	bool eyes = slider() > 0.0f;
+	if (!eyes && !leaning()) return;
+	int kind = voxel_scene_kind();
+	lean_step(kind == VOXEL_SCENE_BATTLE);
+	if (kind == VOXEL_SCENE_NONE || (!eyes && kind != VOXEL_SCENE_BATTLE)) return;
 	/* (VRAM, OAM and PAL read where the core keeps them: copying 96 KB a frame cost the 3DS a millisecond) */
-	const uint8_t *vram = emu_memory(0x06000000u, 0x18000), *oam = emu_memory(0x07000000u, 0x400);
-	const uint8_t *pal = emu_memory(0x05000000u, 0x400);
+	const uint8_t *vram = emu_shown_memory(0x06000000u, 0x18000), *oam = emu_shown_memory(0x07000000u, 0x400);
+	const uint8_t *pal = emu_shown_memory(0x05000000u, 0x400);
 	if (!vram || !oam) return;
-	emu_read_bytes(0x04000000u, st->io, sizeof st->io);
-	GbaVideo video = { vram, oam, st->io, pal };
+	emu_shown_bytes(0x04000000u, st->io, sizeof st->io);
+	GbaVideo video = { vram, oam, st->io, pal, kind == VOXEL_SCENE_BATTLE ? NULL : st->laid };
+	if (video.laid) floor_sprites(oam, st->io, st->laid);
 	if (kind == VOXEL_SCENE_FLAT && !emu_video_layer_shown(3)) snow_read(&video);
 	int hud_rows = voxel_scene_hud_rows(kind);
 	bool in_battle = kind == VOXEL_SCENE_BATTLE;
-	if (in_battle) stereo_battle_read(&video, &st->battle);
-	stereo_analyze(&video, hud_rows, &st->flat, st->sprites, &st->bodies, st->battle.on ? &st->battle.objects : NULL);
-	if (st->flat.whole) st->battle.on = false;
-	if (st->battle.on) {
-#ifdef __3DS__
-		uint16_t *bg_buf = present3ds_bg_buf();
-		if (!bg_buf) st->battle.on = false;
-		else if (stereo_battle_bg1(&video, &(StereoBg1Dst){ &st->bg1_hash, bg_buf, NULL })) st->bg1_dirty = true;
-#else
-		stereo_battle_bg1(&video, &(StereoBg1Dst){ &st->bg1_hash, NULL, st->bg1_abgr });
-#endif
-	}
-	if (st->battle.on) {
-		stereo_battle_patch(&video, st->sprites, &st->bodies, &st->battle, st->patch_abgr, st->bg2_under);
-		stereo_battle_under(&video, &st->battle, st->sprites, st->bg2_under);
-	}
+	read_layers(st, &video, hud_rows, in_battle);
 	st->sky_bg = in_battle ? 1 : kind == VOXEL_SCENE_LAYER ? 3 : -1;
 	st->kept = true;
 }
@@ -150,6 +175,46 @@ static uint8_t part_of(uint32_t tagged, int i) {
 	return stereo_sky_tag(tagged, st->sky_bg) ? STEREO_SKY : STEREO_MAP;
 }
 
+#ifndef __3DS__
+static StereoBattlePicture stage(struct Stereo *s, const StereoPicture *pic, const uint32_t *frame, const uint32_t *tags) {
+	StereoFloorSrc fs = { frame, tags, s->sprites, s->bg2_under, NULL, s->floor_abgr, NULL, STEREO_W, STEREO_FMT_ABGR8888 };
+	stereo_battle_floor(&s->battle, &fs);
+	return (StereoBattlePicture){ pic, &s->battle, s->bg1_abgr, s->floor_abgr, s->patch_abgr, STEREO_BATTLE_PERSP };
+}
+
+static void project(struct Stereo *s, const uint32_t *source, const uint32_t *tags, float how_far, uint32_t *out) {
+	StereoPicture pic = { source, s->sprites, &s->flat, &s->bodies, true };
+	StereoBattlePicture battle = stage(s, &pic, source, tags);
+	battle.persp *= how_far * how_far * (3.0f - 2.0f * how_far);
+	stereo_battle_compose(&battle, 0, 0, 1, out);
+}
+
+/* Options runs a different core. Keep its masks and the game under
+ * the menu separate, even when the paused picture is itself a battle. */
+const uint32_t *stereo_scene_sample(struct Stereo **space, const GbaVideo *video, const uint32_t *frame) {
+	if (!*space) *space = calloc(1, sizeof **space);
+	struct Stereo *s = *space;
+	if (!s) return NULL;
+	read_layers(s, video, -40, true);   /* the battle HUD, no chat box */
+	if (!s->battle.on) return NULL;
+	project(s, frame, frame, 1.0f, s->centre);
+	return s->centre;
+}
+
+/* One camera looking straight down the centre line. The same perspective
+ * as the two eyes, with no side shift. Light the world before projecting
+ * it, keeping the original HUD. A missing stage leaves the frame alone. */
+bool stereo_scene_tilt(uint32_t *frame, const uint8_t *hud) {
+	if (!leaning() || !st || st->live != P.frame + 1 || !st->battle.on || shot_wanted()) return false;
+	for (int i = 0; i < STEREO_N; ++i) {
+		uint32_t lit = hud && !hud[i] ? voxel_scene_pixel(i) : 0;
+		st->centre[i] = (lit ? lit : frame[i]) | 0xFF000000u;
+	}
+	project(st, st->centre, emu_video(), lean, frame);
+	return true;
+}
+#endif
+
 /* The two eyes side by side, at 2x */
 static void shot_save(const uint32_t *px, bool layered) {
 	enum { SCALE = 2, W = STEREO_W * SCALE, H = STEREO_H * SCALE };
@@ -162,13 +227,12 @@ static void shot_save(const uint32_t *px, bool layered) {
 			for (int i = 0; i < STEREO_N; ++i) part[i] = part_of(tags[i], i);
 		StereoPicture pic = { px, part, &st->flat, &st->bodies, st->sky_bg >= 0 };
 #ifndef __3DS__
+		StereoBattlePicture bpic = { 0 };
 		if (layered && st->battle.on) {
 			for (int i = 0; i < STEREO_N; ++i)
 				if ((px[i] ^ shot_base[i]) & 0xFFFFFFu) part[i] = STEREO_BANNER;
-			StereoFloorSrc fs = { shot_base, tags, st->sprites, st->bg2_under, NULL, st->floor_abgr, NULL, STEREO_W, STEREO_FMT_ABGR8888 };
-			stereo_battle_floor(&st->battle, &fs);
+			bpic = stage(st, &pic, shot_base, tags);
 		}
-		StereoBattlePicture bpic = { &pic, &st->battle, st->bg1_abgr, st->floor_abgr, st->patch_abgr, STEREO_BATTLE_PERSP };
 #endif
 		for (int side = 0; side < 2; ++side) {
 			int e = side ? 1 : -1;
@@ -339,7 +403,7 @@ static bool screen_over(void) {
 	int dx, dy;
 	cinema_offset(&dx, &dy);
 	return dx || dy || director_pick_shown() || director_fork_visible() || director_requests_shown() || director_duel_shown() || director_map_over() ||
-		director_den_shown() || director_spar_shown() || director_lab_shown() || director_lab_loading() ||
+		director_den_shown() || director_spar_shown() || director_lab_shown() || director_lab_loading() || director_scene_shown() ||
 		cinema_busy() || jukebox_shown() || library_shown() ||
 		forms_screen_shown() || looks_screen_shown() || options_shown() || (devtools_open_query && devtools_open_query()) || P.quit_prompt;
 }
@@ -355,7 +419,7 @@ static void shot_drawn(void) {
 }
 
 void stereo_scene_frame(const uint32_t *picture) {
-	if (slider() <= 0.0f) {
+	if (slider() <= 0.0f && !leaning()) {
 		if (st) st->live = 0;
 		return;
 	}
@@ -363,7 +427,7 @@ void stereo_scene_frame(const uint32_t *picture) {
 		/* (the first frame went by unread: the next is the first in 3D) */
 		st = calloc(1, sizeof *st);
 		if (!st) return;
-		emu_after_frame(keep);
+		emu_after_frame(EMU_STEP_DEPTH, keep);
 #ifdef __3DS__
 		present3ds_stereo_from(make);
 #endif

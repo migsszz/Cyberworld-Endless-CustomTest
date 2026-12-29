@@ -2,7 +2,7 @@
 title: NetBattles
 summary: A NetBattle is BN6's Practice NetBattle between two players in the Net Square, each with the MegaMan their run built, played with rollback; nothing is won or lost, and others watch from the stands.
 categories: Online
-sources: docs/releases/v0.28.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/online/arena-in-brief.md, docs/online/arena/from-square/way-in.md, docs/online/arena/from-square/square-before.md, docs/online/arena/from-square/rematches.md, docs/online/arena/teams.md, docs/online/not-yet.md
+sources: docs/releases/v0.28.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/online/arena-in-brief.md, docs/online/arena/from-square/way-in.md, docs/online/arena/from-square/square-before.md, docs/online/arena/from-square/rematches.md, docs/online/arena/teams.md, docs/online/arena/late-keys.md, docs/online/not-yet.md
 redirects: NetBattle, Arena_(online), Team_NetBattles
 hatnote: This page is about battles between players. For ProtoMan's netbattle in a run, see [[Rival]].
 image: shots/online-battle.png
@@ -50,7 +50,7 @@ Afterwards a result card shows WIN or LOSE, the HP each side has left, the chips
 
 Both players start the game with all three [[ROMs]], so both can use the chips and Souls in either folder.
 
-A chip of BN4's whose code is not yet moved sits out of the deck on both sides, as it does in a run.
+The Square lends each player one BugChain `*`, a chip of BN4's that no run gives. It copies the bugs of your NaviCust to your opponent, and DarkNeo needs it ([[Program_Advances#Battle_Network_4]]). Put it back in the Pack before you go home, or your folders go back to how they were without it.
 
 Before a battle begins the two games compare what they built, and during it they compare the battle every second. If the two PETs see the battle apart, it stops for both with a communication error and no result.
 
@@ -80,7 +80,7 @@ If a player leaves, a team match breaks off with no result for either team.
 
 ## Rollback
 
-The battle answers your presses at once. Each game runs it without waiting, guessing the other player's buttons, and when the real presses come in otherwise it rewinds the frames that guessed wrong and plays them again. Where the other game's rollback covers the whole trip, your keys go in on the frame you press them. Each system measures how far it can rewind, and each player's delay is set on its own: a game on a slower link or system keeps the delay the other needs, and the near player does not wait on the far one's link. Each press also goes to the server over UDP where that gets through, so a lost packet holds back nothing behind it. Only the players' button presses cross the server.
+The battle answers your presses at once. Each game runs it without waiting, guessing the other player's buttons, and when the real presses come in otherwise it rewinds the frames that guessed wrong and plays them again. Where the other game's rollback covers the whole trip, your keys go in on the frame you press them. Each system measures how far it can rewind, and each player's delay is set on its own: a game on a slower link or system keeps the delay the other needs, and the near player does not wait on the far one's link. A press that comes too late even for that holds up one player's picture for a moment and never the other's. Where one player's presses keep coming late, that player's own buttons answer up to five frames later until the link is better. Each press also goes to the server over UDP where that gets through, so a lost packet holds back nothing behind it. Only the players' button presses cross the server.
 
 ## The connection's badge
 
@@ -124,6 +124,8 @@ Anyone else in the channel on a supported device can watch a NetBattle from the 
 - {{v|0.24.0}}: a NetBattle rides out a dropped link; each MegaMan fights in his player's colours.
 - {{v|0.25.0}}: each player's own delay, down to none; a NetBattle's keys over UDP beside the WebSocket. Game and server both need the new version.
 - {{v|0.28.0}}: chips in a carried folder appear correctly on the Custom screen again.
+- {{v|0.29.0}}: the Square lends a BugChain.
+- {{v|0.30.0}}: a late press holds up one game for a moment and never both.
 
 ## Gallery
 

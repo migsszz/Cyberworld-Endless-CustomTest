@@ -63,6 +63,9 @@ void netmap_look_free(NetmapLook *l);
 /* The side pieces the last pick set on the floor (beside it, under pads
  * and behind floors not counted): the layer's, or a look's just made */
 int netmap_sides(void);
+/* What was learned of the areas' maps, given back where memory is short:
+ * the next layer learns its area again, which takes a PSP 20 seconds */
+void netmap_forget(void);
 /* (dev) The hue buckets of area `area`'s roads, the second look of walkway
  * found in its own map (a bit each, 0-11 and 12 grey); 0 where it has none. */
 unsigned netmap_road_hues(int area);
@@ -165,13 +168,20 @@ void netmap_add_walls(const CoordCell *c, int n);
 /* The layer's warp pads (the walls are written again with them). */
 bool netmap_set_pads(const CoordPad *pads, int n);
 
-/* How long the parts of making a layer took since netmap_times_begin, in
+/* Whether area `area`'s maps are learned already, the longest part of its
+ * first layer (true too where it has none to learn) */
+bool netmap_known(int area);
+/* Around a layer's making, its other areas' looks with it: its parts timed
+ * from the first on, and what they ask of their maps' tiles alike kept from
+ * one to the next (tiles_keep_begin). */
+void netmap_make_begin(void);
+void netmap_make_end(void);
+/* How long the parts of making a layer took since netmap_make_begin, in
  * milliseconds: its area's maps learned (only where they were not kept),
  * the floor made drawable, the tiles picked, the coordinate data written.
  * log.txt's "net:" line and the atlas's report show them
  * (docs/devtools/profiling.md; netmap_extra.c). */
 typedef struct { double learn, fix, pick, coords; } NetmapTimes;
 extern NetmapTimes netmap_times;
-void netmap_times_begin(void);
 
 #endif

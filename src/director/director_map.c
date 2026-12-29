@@ -56,6 +56,22 @@ static bool map_edge(const MapView *m, int sx, int sy, int pad, int *ex, int *ey
 	return true;
 }
 
+/* a mark drawn about (x, y) as large as the frame has the room for, till mark_end */
+static void mark_at(const MapView *m, int x, int y) { gfx_magnify(m->u, x, y); }
+static void mark_end(void) { gfx_magnify(1, 0, 0); }
+
+static void edge_arrow(const MapView *m, int x, int y, int size, SDL_Color c, bool pulse) {
+	mark_at(m, x, y);
+	map_art_arrow(m, x, y, size, c, pulse, D.frame);
+	mark_end();
+}
+
+static void crystal(const MapView *m, int x, int y, SDL_Color c) {
+	mark_at(m, x, y);
+	map_art_crystal(x - 3, y - 3, c, false, 255, true, D.frame);
+	mark_end();
+}
+
 static const SDL_Color map_color[MAP_KEYS] = {
 	[MAP_YOU]    = { 255, 255, 255, 255 },
 	[MAP_EXIT]   = { 255, 220, 48, 255 },
@@ -134,14 +150,17 @@ static void map_bounds(int *umin, int *umax, int *vmin, int *vmax) {
 		if (seen.locks >> k & 1 && !D.seen[layer.block[k].y][layer.block[k].x]) bounds_take(layer.block[k].x, layer.block[k].y, umin, umax, vmin, vmax);
 }
 
-/* the step as large as lets the floor seen so far fit (8 on the second
- * screen's larger frame, 6 over the picture, 4 at the least), on the
- * seen floor's middle, or on MegaMan when it fits at none */
+/* the step as large as lets the floor seen so far fit (16 on a large second
+ * screen, whose marks are twice as large, 8 on the 3DS's, 6 over the
+ * picture, 4 at the least), on the seen floor's middle, or on MegaMan when
+ * it fits at none */
 static void map_view(MapView *m) {
 	int umin = m->mx - m->my, umax = umin, vmin = m->mx + m->my, vmax = vmin;
 	map_bounds(&umin, &umax, &vmin, &vmax);
-	int s = m->bw >= 280 ? 8 : 6;
-	while (s > 4 && ((umax - umin) * s + 2 * s + 8 > m->bw || (vmax - vmin) * (s / 2) + s + 14 > m->bh)) s -= 2;
+	bool large = m->bw >= 380 && m->bh >= 220;
+	int s = large ? 16 : m->bw >= 280 ? 8 : 6;
+	m->u = large ? 2 : 1;
+	while (s > 4 && ((umax - umin) * s + 2 * s + 8 * m->u > m->bw || (vmax - vmin) * (s / 2) + s + 14 * m->u > m->bh)) s -= 2;
 	m->s = s;
 	m->ox = m->bx + m->bw / 2;
 	m->oy = m->by + m->bh / 2;
@@ -223,13 +242,18 @@ static void map_mark(const MapView *m, int type, int kind, int x, int y, SDL_Col
 	int sx = map_x(m, x, y), sy = map_y(m, x, y), ex, ey;
 	if (!D.seen[y][x]) {
 		if (type == OBJ_EXIT || type == OBJ_RETURN || type == OBJ_BOSS) return;
-		if (map_inside(m, sx, sy, 6)) map_art_sensed(sx, sy, kind, c, D.frame);
-		else if (map_edge(m, sx, sy, 4, &ex, &ey)) map_art_arrow(m, ex, ey, 3, c, false, D.frame);
+		if (map_inside(m, sx, sy, 6 * m->u)) {
+			mark_at(m, sx, sy);
+			map_art_sensed(sx, sy, kind, c, D.frame);
+			mark_end();
+		} else if (map_edge(m, sx, sy, 4 * m->u, &ex, &ey)) edge_arrow(m, ex, ey, 3, c, false);
 		return;
 	}
-	if (!map_inside(m, sx, sy, 5)) return;
+	if (!map_inside(m, sx, sy, 5 * m->u)) return;
 	if (kind == MAP_VAULT && seen.vault_locked) kind = MAP_SEALED;
+	mark_at(m, sx, sy);
 	map_art_icon(sx, sy, kind, c, D.frame, true);
+	mark_end();
 }
 
 static void map_marks(const MapView *m, int *gx, int *gy, SDL_Color *gc) {
@@ -243,7 +267,7 @@ static void map_marks(const MapView *m, int *gx, int *gy, SDL_Color *gc) {
 		if (o->type == OBJ_BOSS && boss_reward_waiting()) {
 			*gx = x; *gy = y; *gc = LOOK_EDGE_HI; goal_boss = true;
 			int sx = map_x(m, x, y), sy = map_y(m, x, y);
-			if (map_inside(m, sx, sy, 4)) map_art_crystal(sx - 3, sy - 3, LOOK_EDGE_HI, false, 255, true, D.frame);
+			if (map_inside(m, sx, sy, 4 * m->u)) crystal(m, sx, sy, LOOK_EDGE_HI);
 			continue;
 		}
 		if (o->type == OBJ_BOSS) { *gx = x; *gy = y; *gc = map_color[kind]; goal_boss = true; }
@@ -270,8 +294,8 @@ static void map_locks(const MapView *m) {
 /* the goal while it is unseen: pulsing arrowhead on the frame's edge */
 static void map_goal(const MapView *m, int gx, int gy, SDL_Color gc) {
 	int ax, ay;
-	if (gx < 0 || D.seen[gy][gx] || !map_edge(m, map_x(m, gx, gy), map_y(m, gx, gy), 6, &ax, &ay)) return;
-	map_art_arrow(m, ax, ay, 5, gc, true, D.frame);
+	if (gx < 0 || D.seen[gy][gx] || !map_edge(m, map_x(m, gx, gy), map_y(m, gx, gy), 6 * m->u, &ax, &ay)) return;
+	edge_arrow(m, ax, ay, 5, gc, true);
 }
 
 /* The other divers on the layer (the shared dive, issue #728), as the dive
@@ -305,8 +329,11 @@ static void map_divers_draw(const MapView *m) {
 		int x, y, ex, ey;
 		if (!netmap_panel(d->x, d->y, &x, &y)) continue;
 		int sx = map_x(m, x, y), sy = map_y(m, x, y);
-		if (map_inside(m, sx, sy, 4)) diver_dot(sx, sy, d);
-		else if (d->crew && map_edge(m, sx, sy, 4, &ex, &ey)) map_art_arrow(m, ex, ey, 3, d->colour, false, D.frame);
+		if (map_inside(m, sx, sy, 4 * m->u)) {
+			mark_at(m, sx, sy);
+			diver_dot(sx, sy, d);
+			mark_end();
+		} else if (d->crew && map_edge(m, sx, sy, 4 * m->u, &ex, &ey)) edge_arrow(m, ex, ey, 3, d->colour, false);
 	}
 }
 
@@ -350,34 +377,35 @@ static int md_counts_bold(int x, int y, int a) {
 
 /* Untaken Mystery Data on the map: faceted glowing MMBN crystals. */
 static void map_mystery(const MapView *m) {
-	static const SDL_Color on_floor[MD_COLOURS] = { { 74, 242, 118, 255 }, { 164, 232, 255, 255 }, { 214, 118, 255, 255 }, { 255, 80, 86, 255 } };
 	for (int k = 0; k < D.objs.nmd; ++k) {
 		if (!(seen.md_marked >> k & 1)) continue;
 		const NetObj *o = &layer.obj[D.objs.md_obj[k]];
 		int x = (int)o->x, y = (int)o->y;
 		int sx = map_x(m, x, y), sy = map_y(m, x, y), ex, ey;
-		SDL_Color c = on_floor[mystery_index(D.objs.md_colour[k])];
-		if (!map_inside(m, sx, sy, 4)) {
-			if (map_edge(m, sx, sy, 4, &ex, &ey)) map_art_arrow(m, ex, ey, 3, c, false, D.frame);
-			continue;
-		}
-		map_art_crystal(sx - 3, sy - 3, c, false, 255, true, D.frame);
+		SDL_Color c = map_art_mystery(D.objs.md_colour[k]);
+		if (map_inside(m, sx, sy, 4 * m->u)) crystal(m, sx, sy, c);
+		else if (map_edge(m, sx, sy, 4 * m->u, &ex, &ey)) edge_arrow(m, ex, ey, 3, c, false);
 	}
 }
 
 /* L's overlay of the counters, through its words and a few seconds after
- * (seen.counts_a): in the corner note's box, opposite the HP box. */
+ * (seen.counts_a): opposite the HP box. */
 void director_draw_counts(void) {
 	int a = seen.counts_a, w = a ? md_counts_bold(0, 0, 0) : 0;
 	if (!w) return;
 	w += 8;
-	int x = P.core_x + 240 - w - 3, y = P.core_y + 3 + cinema_note_height();
+	int x = P.core_x + 240 - w - 3, y = P.core_y + 3;
 	fill_rect(x, y, w, TEXT_H + 4, rgba(0, 16, 40, (Uint8)(170 * a / 255)));
 	fill_rect(x, y + TEXT_H + 3, w, 1, rgba(120, 248, 255, (Uint8)(200 * a / 255)));
 	md_counts_bold(x + 4, y + 2, a);
 }
 
-int director_counts_bottom(void) { return seen.counts_a && md_counts_bold(0, 0, 0) ? 3 + cinema_note_height() + TEXT_H + 4 : 0; }
+int director_counts_bottom(void) { return seen.counts_a && md_counts_bold(0, 0, 0) ? 3 + TEXT_H + 4 : 0; }
+
+int director_counts_left(void) {
+	int w = seen.counts_a ? md_counts_bold(0, 0, 0) : 0;
+	return w ? 240 - w - 8 - 3 : 240;
+}
 
 /* The layer's place name directly in the PET header band's heavy capitals
  * (no redundant "NET MAP" word, no cramped small-caps pill). */
@@ -395,12 +423,12 @@ static void place_title(char *out, size_t n) {
 /* Frame the map viewport: full BN6 PET screen on SELECT (`titled`), or the
  * whole body seamlessly inside second_frame on the second screen. */
 static MapView map_chrome(int x0, int y0, int w, int h, bool titled) {
-	if (!titled) return (MapView){ .bx = x0, .by = y0, .bw = w, .bh = h };
+	if (!titled) return (MapView){ .bx = x0, .by = y0, .bw = w, .bh = h, .u = 1 };
 	char title[24];
 	place_title(title, sizeof title);
 	SDL_Rect body = look_screen(x0, y0, w, h, title);
 	SDL_Rect vp = look_box(body.x + 3, body.y + 2, body.w - 6, body.h - 4, LOOK_NAVY);
-	return (MapView){ .bx = vp.x, .by = vp.y, .bw = vp.w, .bh = vp.h };
+	return (MapView){ .bx = vp.x, .by = vp.y, .bw = vp.w, .bh = vp.h, .u = 1 };
 }
 
 /* Tucked BN6-style Mystery Data count pill inside the viewport's top right,
@@ -439,7 +467,12 @@ static void draw_map(int x0, int y0, int w, int h, bool titled) {
 	map_goal(&m, gx, gy, gc);
 	map_divers_draw(&m);
 	int ms = map_x(&m, m.mx, m.my), mt = map_y(&m, m.mx, m.my);
-	if (map_inside(&m, ms, mt, 5)) map_art_megaman(ms, mt, seen.face, D.frame);
+	if (map_inside(&m, ms, mt, 5 * m.u)) {
+		mark_at(&m, ms, mt);
+		map_art_megaman(ms, mt, seen.face, D.frame);
+		mark_end();
+	}
+	map_finds(&m);
 	map_md_badge(&m);
 }
 

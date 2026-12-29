@@ -21,7 +21,7 @@ The **PSP** build of Cyberworld Endless runs on a PSP-2000, PSP-3000, PSP Go or 
 ## Installing
 
 1. Unpack `cyberworld-endless-psp.zip` from the [download page](site:download/) onto the memory stick's root. The game lands in `PSP/GAME/cyberworld-endless/` (on a PSP Go's own memory, `ef0:/PSP/GAME/`).
-2. Put all three US ROMs (Gregar, Double Team DS and either Red Sun or Blue Moon) in `PSP/GAME/cyberworld-endless/rom/`.
+2. Put all three ROMs (Gregar, Double Team DS and either Red Sun or Blue Moon) in `PSP/GAME/cyberworld-endless/rom/`.
 3. Start it from the XMB, under Game, Memory Stick.
 
 ## ROMs and saves
@@ -34,7 +34,7 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are beside the EBO
 
 ![A layer on the PSP](shots/psp-layer.png)
 
-**Offline.** No [[Battle_Network_5]] or [[Battle_Network_4]], and no online play: no [[Net_Square]], [[NetBattles]], trades, [[DeepNet]] or cloud saves. A save still moves to and from another system as a file ([[Saves]]).
+**Offline.** No online play: no [[Net_Square]], [[NetBattles]], trades, [[DeepNet]] or cloud saves. A save still moves to and from another system as a file ([[Saves]]).
 
 **Not on a PSP either:** the [[Anonymous_statistics|anonymous statistics]] (it never asks), the [[Second_screen|second screen]], rumble and Depth lighting.
 
@@ -54,3 +54,4 @@ HOME's Exit Game ends the game at once, so a run goes on from its last checkpoin
 ## History
 
 - {{v|0.22.0}}: the first PSP build.
+- {{v|0.30.0}}: all three games fit its memory, a new area takes about 12 seconds, CONTINUE no longer closes the game, and prompts say Start and Select instead of Options and Share.

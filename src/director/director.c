@@ -36,7 +36,6 @@
 #include "encounter.h"
 #include "events.h"
 #include "gamecall.h"
-#include "guardians.h"
 #include "loot.h"
 #include "nets_words.h"
 #include "netmap.h"
@@ -45,6 +44,7 @@
 #include "story_words.h"
 #include "super_lines.h"
 #include "talk.h"
+#include "xguardian.h"
 
 static void gate_words(void);
 
@@ -72,13 +72,11 @@ bool director_in_town(void) { return D.active && D.town && !home_in_hp() && !hom
 
 bool director_in_hp(void) { return D.active && home_in_hp(); }
 
-const char *director_place_name(void) { return home_place_name(); }
-
 int director_town_hour(void) { return home_hour(); }
 
 int director_town_tint(bool *box) {
 	*box = D.tint_box;
-	return D.active && D.town ? D.tint : 0;
+	return D.active && D.town && !director_camp_lights() ? D.tint : 0;
 }
 
 bool director_on_layer(void) { return D.active && !D.town; }
@@ -99,7 +97,7 @@ void director_md_place(int k, int *x, int *y, int *z) {
 }
 int director_trader_kind(void) { return D.active && !D.town ? D.objs.trader_kind : -1; }
 
-int director_guardian_waiting(void) { return D.active && !D.town && D.objs.guardian.navi && !boss_exit_open() ? D.objs.guardian.navi : 0; }
+int director_guardian_waiting(void) { return D.active && !D.town && D.objs.guardian.navi && !boss_exit_open() && !caller_here() ? D.objs.guardian.navi : 0; }
 
 /* The guardian's course, and its door's save the frame he steps in (not
  * before the arrival's card: a CONTINUE at the door showed the act's card
@@ -113,6 +111,7 @@ static void guardian_update(void) {
 }
 
 bool director_arrived(void) {
+	if (camp_playing()) return camp_here();
 	if (!D.active || !on_map()) return false;
 	int group = emu_read8(BN6_MAP_GROUP), number = emu_read8(BN6_MAP_NUMBER);
 	return D.town ? home_map(group, number) : group == D.group && number == D.number;
@@ -124,18 +123,7 @@ bool director_on_map(void) { return D.active && on_map(); }
 
 bool director_field_walk(void) { return emu_ready() && on_map(); }
 
-void director_stop(void) { emu_battle_unwatch(); crosstalk_stop(); D.active = false; }
-
-/* Into the Undernet or the Secret Area: MegaMan jacks out as on a warp pad,
- * and into the side layer built meanwhile. */
-static void enter_side_layer(void) {
-	note_folder_codes();
-	home_jobs_layer_left();
-	if (!new_layer(true)) return;
-	D.warping = true;
-	D.checkpoint = true;
-	emu_warp_out();
-}
+void director_stop(void) { emu_battle_unwatch(); assist_run_stop(); crosstalk_stop(); leave_forget(); leave_light(false); D.active = false; }
 
 /* A Yes in a layer's choice: a challenge battle, or into a side layer. */
 static bool act_on_choices(void) {
@@ -172,8 +160,7 @@ static bool act_on_choices(void) {
 			flag_set(LAYER_DUEL_CALLED_FLAG);
 			return true;
 		case OBJ_SECRET_GATE:
-			run.side_kind = LAYER_SECRET;
-			enter_side_layer();
+			leave_by_gate();
 			return true;
 		case OBJ_COPY:
 			/* (the Glitch layer's copy, docs/game/glitch-layer.md) */
@@ -205,8 +192,7 @@ static bool act_on_choices(void) {
 			return true;
 		case OBJ_NAVI_GATE: {
 			/* his SP, as a challenge: the boss theme, and his chip after */
-			Encounter e = make_boss(run.depth, run.biome, D.objs.gate_navi);
-			e.foes[0].version = 2;
+			Encounter e = make_boss_at(run.depth, run.biome, D.objs.gate_navi, 2);
 			set_encounter(&e, true);
 			D.challenge = true;
 			D.gate_fight = true;
@@ -224,21 +210,20 @@ static bool act_on_choices(void) {
  * MegaMan's step on it does. A dark layer in its place is that same warp,
  * the choice kept for the layer it builds (run.dark_taken). The Undernet's
  * or the Glitch layer in its place is a side layer at the second layer's
- * depth, built while he jacks out, this layer left for good; its exit
- * leads to the guardian's layer. */
+ * depth (leave_to_side). The train goes past them all, the run saved on the
+ * pad: no quit can keep a ride. */
 static void exit_flag(bool entered);
-static void run_left(void);
 static bool act_on_fork(void) {
 	int side = ALT_NONE;
 	switch (fork_layer_frame(&side)) {
 	case FORK_SIDE:
+		if (side == ALT_TRAIN) {
+			ride_save();
+			leave_by_train();
+			return true;
+		}
 		if (side != ALT_DARK) {
-			run_left();
-			runlog_layer_left(D.battles, D.objs.guardian.navi);
-			run.depth++;
-			if (side == ALT_CROSSTALK) crosstalk_enter();
-			else run.side_kind = side == ALT_GLITCH ? LAYER_GLITCH : LAYER_UNDERNET;
-			enter_side_layer();
+			leave_to_side(side);
 			return true;
 		}
 		run.dark_taken = RUN_DARK_TAKEN;
@@ -250,60 +235,6 @@ static bool act_on_fork(void) {
 	default:
 		return false;
 	}
-}
-
-/* What the run keeps as MegaMan leaves a layer by its exit: past the short
- * net's first Nest guardian the second's (threat 10); past the endless
- * net's, the net rebuilt (the next arrival says so; counted with the next
- * checkpoint, which a CONTINUE cannot undo) and its den the Cybeast's
- * again; a dark layer's special route found, kept for its fork's third way
- * (docs/game/liberation/special-routes.md) */
-static void run_left(void) {
-	if (boss_beaten() && run.biome == BIOME_NEST && run_short_nest(run.depth)) run.boss_order[BIOME_NEST] = (uint8_t)run_nest_second();
-	if (boss_beaten() && run.biome == BIOME_NEST && !run_short_nest(run.depth)) {
-		D.nest_cleared = true;
-		run_nest_rebuilt();
-	}
-	if (run.side_kind == LAYER_NORMAL && lib_route_found()) run_route_keep(run.depth);
-	/* (the act's dark layer left: its choice spent; a route its board kept is marked for the fork at home) */
-	if (run.side_kind == LAYER_NORMAL && layer_in_act(run.depth) == 1) run.dark_taken = lib_route_hidden() ? RUN_ROUTE_MISSED : 0;
-}
-
-/* MegaMan stepped on the exit pad: the game plays its warp (jack out, fade,
- * jack in) to warp 1. While it jacks out, the next layer is built and warp 1
- * pointed at its start; nothing else happens until MegaMan has arrived. */
-static bool follow_exit_warp(void) {
-	int pending = emu_read8(BN6_WARP_PENDING);
-	if (D.warping) {
-		bool arrived = pending == 0 && on_map() &&
-			emu_read8(BN6_MAP_GROUP) == D.group && emu_read8(BN6_MAP_NUMBER) == D.number;
-		if (arrived) D.warping = false;
-		return !arrived;
-	}
-	if (pending != 1 || emu_read8(BN6_WARP_INDEX) != 1) return false;
-	/* the short net's Nest fallen: the run is won (on threat 10, its first
-	 * guardian's exit leads down to the second's, docs/game/meta/) */
-	if (boss_beaten() && run.biome == BIOME_NEST && run_short_last(run.depth)) { win_run(); return true; }
-	run_left();
-	runlog_layer_left(D.battles, D.objs.guardian.navi);
-	if (boss_beaten()) clear_card();
-	/* (an act's last layer: home, docs/world/home/) */
-	bool home = home_due();
-	const char *beaten = D.act_guardian;
-	/* a side layer's exit leads one area deeper too; a trip back's home
-	 * (docs/world/home/), the run's own layer made again for it */
-	home_jobs_layer_left();
-	bool back = run.side_kind == LAYER_BACK;
-	if (back) run.depth = run.home_depth;
-	else run.depth++;
-	run.home_depth = 0;
-	run.side_kind = LAYER_NORMAL;
-	note_folder_codes();
-	if (!new_layer(true)) return false;
-	if ((home && home_begin(beaten)) || (back && home_return())) return true;
-	D.warping = true;
-	D.checkpoint = true;
-	return true;
 }
 
 /* The exit pad shut while a guardian stands: its warp-off flag, written
@@ -395,8 +326,8 @@ static void count_deleted(bool won) {
 	if (!boss_fighting() && !D.battler) run.viruses_deleted += tally_deleted(won, D.foes);
 }
 
-/* MegaMan deleted: the game plays its GAME OVER, then the run ends; true
- * while it plays */
+/* MegaMan deleted: the game plays its GAME OVER, then the run ends, or goes
+ * on from its last save where the player has it so; true while it plays */
 static bool gameover_update(void) {
 	int mode = main_mode();
 	if (mode == BN6_MODE_GAME_OVER && !D.gameover) {
@@ -411,10 +342,11 @@ static bool gameover_update(void) {
 		 * reached, would have counted; Chaud's next call knew nothing of
 		 * it) */
 		if (D.duel) duel_deleted();
+		patrol_lost();
 		boss_lost();
 	}
 	if (D.gameover) {
-		if (mode == BN6_MODE_START_SCREEN) end_run();
+		if (mode == BN6_MODE_START_SCREEN && !assist_run_goes_back()) end_run();
 		return true;
 	}
 	return false;
@@ -447,21 +379,28 @@ void director_party_over(bool won, int hp) {
  * the title's summary) */
 static void final_update(void) {
 	if (!D.final_told && run.biome == BIOME_NEST && run_short_last(run.depth) && boss_done() && !boss_cinematic() && !emu_read8(BN6_CHATBOX) &&
-		!talk_busy() && !cinema_busy() && !D.warping && talk_start(final_words(), FACE_MEGAMAN))
+		!talk_busy() && !cinema_busy() && !D.warping && talk_start(final_words(camp_story_ends()), FACE_MEGAMAN))
 		D.final_told = true;
+}
+
+/* Whether a panel (dx, dy) from MegaMan's lies in what he sees, `sight`
+ * pixels of the screen, a panel 64 by 32 there; 0 all of it */
+static bool in_sight(int dx, int dy, int sight) {
+	int x = 32 * (dx - dy), y = 16 * (dx + dy);
+	return !sight || x * x + y * y <= sight * sight;
 }
 
 /* MegaMan on the map: what he has come near, for the map; the last stop
  * before a guardian's arena; the short net's end */
 static void map_update(void) {
 	/* what MegaMan has come near, for the map */
-	int px = bn6_player_x(), py = bn6_player_y(), cx, cy;
+	int px = bn6_player_x(), py = bn6_player_y(), cx, cy, sight = area_game_sight();
 	if (!netmap_panel(px, py, &cx, &cy)) return;
 	for (int y = cy - 4; y <= cy + 4; ++y)
 		for (int x = cx - 4; x <= cx + 4; ++x)
-			if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) D.seen[y][x] = 1;
-	/* a platform he stands on, all of it */
-	for (int i = 0; i < layer.nrooms; ++i) {
+			if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && in_sight(x - cx, y - cy, sight)) D.seen[y][x] = 1;
+	/* a platform he stands on, all of it (not in the dark) */
+	for (int i = 0; !sight && i < layer.nrooms; ++i) {
 		const Room *r = &layer.rooms[i];
 		if (cx < r->x || cy < r->y || cx >= r->x + r->w || cy >= r->y + r->h) continue;
 		for (int y = r->y - 1; y <= r->y + r->h; ++y)
@@ -511,6 +450,7 @@ static void battle_update(void) {
 		D.souls_used = 0;
 		D.foe_ground = -1;
 		tally_battle_start();
+		battle_clock_start();
 		defeat_battle_start();
 		home_jobs_battle_start();
 		echo_battle_start();
@@ -519,10 +459,11 @@ static void battle_update(void) {
 	if (sub == BN6_SUB_BATTLE) {
 		runlog_fought();
 		tally_battle_frame();
+		battle_clock_frame();
 		defeat_battle_frame();
 		boss_battle_frame();
 		lib_battle_frame();
-		home_jobs_battle_frame();
+		patrol_battle_frame();
 		D.souls_used |= emu_battle_souls();   /* (the run log's unisons) */
 		D.foe_ground = folder_foe_ground();
 	}
@@ -541,7 +482,7 @@ static void battle_update(void) {
 		if (s != -2) {
 			D.record_known = true;
 			loot_battle_fought(&D.next);
-			runlog_battle_start(&D.next, D.duel ? "duel" : D.challenge ? "challenge" : D.floor_fight ? "floor" : "battle");
+			runlog_battle_start(&D.next, D.duel ? "duel" : D.challenge ? "challenge" : D.floor_fight ? "floor" : area_game_battle() ? area_game_battle() : "battle");
 		}
 		if (emu_debug_on() && s != -2) fprintf(stderr, "battle from record %d: field %02x player %02x foes %d\n", s, D.next.field, D.next.player, D.foes);
 	}
@@ -554,6 +495,7 @@ static void after_battle(void) {
 	/* back from a battle: count the deleted viruses (a navi counts below) */
 	D.in_battle = false;
 	D.floor_fight = false;
+	area_game_battle_over();
 	D.placed_told = false;
 	D.battle_record = 0;
 	/* (and a Rare deleted on BN6's BtlrCard, for the profile's card) */
@@ -563,10 +505,10 @@ static void after_battle(void) {
 	if (!D.challenge && !boss_fighting()) echo_battle_end(won);
 	partner_end_battle(won, boss_fighting());
 	runlog_battle_souls(D.souls_used);
-	runlog_battle_end(won, (int)emu_read32(BN6_BATTLE_TIMER));
+	runlog_battle_end(won, battle_clock_time(), battle_clock_level());
 	folder_milestone_battle(won, D.foe_ground);
 	/* (a request's battles: a guardian's counts for none) */
-	if (!boss_fighting()) home_jobs_battle_end(won, emu_read16(BN6_NAVI_HP), -1);
+	if (!boss_fighting()) home_jobs_battle_end(won, emu_read16(BN6_NAVI_HP));
 	bug_pay_battle(won);
 	if (emu_debug_on() && won) {
 		uint16_t r = emu_read16(BN6_BATTLE_REWARD);
@@ -600,7 +542,7 @@ static void after_forced(void) {
 	/* back from the guardian's battle */
 	if (boss_fighting() && !emu_battle_forcing()) {
 		bool won = emu_read8(BN6_BATTLE_RESULT) == 1;
-		if (won && guardian_bn4(boss_foe()) && !guardian_legend(boss_foe()) && darkbn6_power_ran()) flag_set(LAYER_BN4_DS_FLAG);
+		if (won && darkbn6_power_ran() && xguardian_ds_chip(boss_foe())) flag_set(LAYER_DS_FLAG);
 		guardian_result(won, emu_read16(BN6_NAVI_HP));
 	}
 	if (D.challenge && !emu_battle_forcing()) {
@@ -620,6 +562,8 @@ static void after_forced(void) {
 		} else if (glitch_copy_fighting()) {
 			glitch_copy_over(won);
 			if (!won) choice_again(OBJ_COPY);
+		} else if (patrol_fighting()) {
+			patrol_over(won);
 		} else {
 			/* (its pick of three, there at the Server while B leaves it) */
 			if (won) flag_set(LAYER_SERVER_WON_FLAG);
@@ -629,6 +573,14 @@ static void after_forced(void) {
 		D.gate_fight = false;
 		roll_encounter();
 	}
+}
+
+/* Back on the map, from any battle: its counts, then MegaMan's HP as the player has it */
+static void back_from_battle(void) {
+	bool fought = D.in_battle && !D.battler;
+	if (D.in_battle) after_battle();
+	after_forced();
+	if (fought) assist_run_battle_over();
 }
 
 /* The PET's words, and Dad's mail once the arrival is done */
@@ -673,6 +625,7 @@ static void rival_update(void) {
 		if (talk_start(call, FACE_CHAUD)) {
 			D.duel_call_due = false;
 			flag_set(LAYER_DUEL_CALLED_FLAG);
+			duel_called();
 			/* (heard: his next call opens as a later one's) */
 			if (!(profile.heard & HEARD_CHAUD)) { profile.heard |= HEARD_CHAUD; profile_save(); }
 		}
@@ -755,22 +708,29 @@ static bool astray_update(void) {
 	return false;
 }
 
-static void emblem_notice(void) {
+/* The capsule's news wait for a quiet map (capsule.h) */
+static void news_update(void) {
 	bool field = on_map() && !D.warping && !D.in_battle && !D.duel_verdict_due && (D.town || !D.area_card) && !cinema_busy() &&
-		!cinema_note_height() && !talk_busy() && !emu_read8(BN6_CHATBOX);
+		!talk_busy() && !emu_read8(BN6_CHATBOX);
 	/* Full clearance also earns the colours. Their dialogue starts after
 	 * a short quiet spell that would otherwise consume the Emblem. */
 	if (field && looks_due_here()) field = false;
 	if (D.town && home_job_clear_frame(field)) field = false;
-	emblem_popup_frame(field);
+	director_keynote_news(field);
+	capsule_frame(field);
 }
 
 void director_update(void) {
+	assist_run_frame();
 	emu_debug_depth(run.depth);   /* (CYBERWORLD_EMU_DEBUG's line: debug.h) */
+	leave_light_frame();
 	/* (a test battle's frames are its own: nothing of the director's runs
 	 * in them, and the frame it ends on is the one it was asked on, put
 	 * back: lab_battle.h) */
-	if (lab_battle_frame()) { patrol_battle_frame(); return; }
+	if (lab_battle_frame()) { patrol_dissolve(); patrol_battle_frame(); return; }
+	/* (a scene at the base camp, between two dives: nothing else runs beside it) */
+	if (camp_frame()) return;
+	jack_in_frame();
 	director_hp_cap_frame();
 	/* (the run's time, a game frame at a time, so fast forward leaves the
 	 * statistics' minutes and the week's Board as they were: save.h) */
@@ -784,12 +744,12 @@ void director_update(void) {
 	held_watch();
 	if (!D.active) return;
 	netmap_colours();
-	emblem_notice();
+	news_update();
 	home_den_frame();
 	if (D.town) { home_update(); return; }
 	++D.frame;
 	++D.act_frames;
-	if (gameover_update() || follow_exit_warp()) return;
+	if (gameover_update() || leave_frame()) { echo_leaves(); return; }
 	map_label();   /* (once MegaMan has arrived: not over the jack-out) */
 	/* (no way-on arrow over a liberation's board: its way is the board's) */
 	if (!lib_on()) arrow_update();
@@ -801,15 +761,15 @@ void director_update(void) {
 	 * after every fight) */
 	int screen = emu_read8(BN6_GAMESTATE);
 	if (main_mode() != BN6_MODE_GAME ? main_mode() != BN6_MODE_GAME_OVER : screen == BN6_SUB_PET) D.pet_seen = true;
-	if (on_map()) { unwedge(); if (!lib_on()) push_arrow(); exit_pad_step(); floor_walk(); hp_full_watch(); heal_turn_watch(); bug_watch(); spin_watch(); grant_spins(); bugfrag_trade(); code_watch(); reg_watch(); draft_skip_watch(); home_jobs_watch(); runlog_walked(); dealer_heard(); }
+	if (on_map()) { unwedge(); if (!lib_on()) push_arrow(); exit_pad_step(); floor_walk(); hp_full_watch(); heal_turn_watch(); bug_watch(); spin_watch(); grant_spins(); bugfrag_trade(); code_watch(); reg_watch(); draft_skip_watch(); home_jobs_watch(); runlog_walked(); dealer_heard(); programs_frame(); workshop_frame(); }
 	cinema_on_map(on_map());
 	if (!on_map()) {
+		patrol_dissolve();
 		op_battle_update();
 		battle_update();
 		return;
 	}
-	if (D.in_battle) after_battle();
-	after_forced();
+	back_from_battle();
 	talks_due();
 	exit_flag(false);
 	guardian_update();
@@ -817,6 +777,7 @@ void director_update(void) {
 	duel_card_frame();
 	echo_update();
 	patrol_update();
+	area_game_update();
 	lib_update();
 	crosstalk_update();
 	dev_steps();

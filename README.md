@@ -27,10 +27,10 @@ Jack MegaMan into a net that is new every run, and meet other players' MegaMen i
 <a href="https://recompa.app/port/mega-man-battle-network-cyberworld-endless/"><img alt="Available on Recompa" src="https://recompa.app/badge-en.svg" height="48"></a>
 </p>
 
-<p align="center" lang="ja"><sub>ロックマンエグゼ6（北米版）のローグライク、オンライン対応。<a href="https://saschb2b.github.io/Mega-Man-Battle-Network-Cyberworld-Endless/ja/">日本語のページはこちら</a></sub></p>
+<p align="center" lang="ja"><sub>ロックマンエグゼ6のローグライク、オンライン対応。日本版のROMでも遊べます。<a href="https://saschb2b.github.io/Mega-Man-Battle-Network-Cyberworld-Endless/ja/">日本語のページはこちら</a></sub></p>
 
 <p align="center">
-<a href="docs/clips/trailer.mp4?raw=true"><img src="docs/clips/trailer-play.png" width="640" alt="Watch Home Away from Home, the 89-second trailer for Cyberworld Endless 0.29.0, with sound"></a>
+<a href="docs/clips/trailer.mp4?raw=true"><img src="docs/clips/trailer-play.png" width="640" alt="Watch Lifeline, the 83-second trailer for Cyberworld Endless 0.30.0, with sound"></a>
 </p>
 
 <p align="center">
@@ -85,6 +85,22 @@ Anyone can <a href="server/README.md">host a server</a>. <a href="docs/GUIDE.md#
 nineteen layers down through the Undernet and the Graveyard to the Cybeast's den, then around again, harder.
 </p>
 
+<p align="center">
+<b>At your own pace.</b> Options' <b>Access</b> page sets the damage you take and deal, the speed of a fight,
+the healing prices and what a deletion costs you, in the middle of a run too.
+It has a colour filter, softer flashes and a still screen as well.
+</p>
+
+<h2 align="center">You don't go alone</h2>
+
+<table align="center">
+<tr>
+<td align="center" width="33%"><img src="docs/clips/began-30.gif" width="250" alt="SciLab at night. The crew tells Dr. Hikari to go home, and he asks for five more minutes"><br><b>A night at SciLab</b><br><sub>It starts at 4:12 A.M., and the story goes on between your runs.</sub></td>
+<td align="center" width="33%"><img src="docs/clips/roll-30.gif" width="250" alt="Roll and MegaMan follow a caller's line of light through the dark"><br><b>Lan's friends</b><br><sub>Get to know them in town, and their Navis turn up on the deep net.</sub></td>
+<td align="center" width="33%"><img src="docs/clips/areas-30.gif" width="250" alt="A lookout in the Undernet, a vegetable cut in Green, a patrol in the dark, a firestorm in Robot Control and EvilSpirits above a Nest"><br><b>Every area plays along</b><br><sub>Lookouts, blackouts, a fire, and once a cycle ChargeMan's train.</sub></td>
+</tr>
+</table>
+
 <h2 align="center">Every layer is new</h2>
 
 <p align="center">
@@ -119,13 +135,13 @@ purple data an Unlocker opens, security cubes and their P-Codes, arrow lanes, te
 </table>
 
 <p align="center">
-<i>Double Team DS (USA)</i> brings BN5's areas, viruses, chips and Navis to the runs,
+<i>Double Team DS</i> brings BN5's areas, viruses, chips and Navis to the runs,
 in its own tiles, music and bystanders, fought in BN6's engine. In a SOUL BN5 run, beat one of its Navis
 for his Soul, and UNITE with it in every battle after.
 </p>
 
 <p align="center">
-<i>Red Sun or Blue Moon (USA)</i> brings BN4's five areas in its own tiles, music and battle
+<i>Red Sun or Blue Moon</i> brings BN4's five areas in its own tiles, music and battle
 backgrounds, with its viruses, its chips and its Navis as guardians. Now and then a layer holds
 a tournament: three Navis in a row on BN4's own bracket, bigger each time you win one.
 Deep in the endless net, the two games' last bosses wait beyond the guardian, for those who choose them.
@@ -172,7 +188,7 @@ Every file is on the [releases page](https://github.com/saschb2b/Mega-Man-Battle
 the [download page](https://saschb2b.github.io/Mega-Man-Battle-Network-Cyberworld-Endless/download/) leads with your system.
 
 > [!IMPORTANT]
-> **Bring three unmodified US ROMs** from your own cartridges.
+> **Bring three unmodified ROMs** from your own cartridges, each the USA or the Japanese version.
 > You need *Battle Network 6: Cybeast Gregar* (.gba), *Battle Network 5: Double Team DS* (.nds)
 > and **one** edition of *Battle Network 4*, either *Red Sun* or *Blue Moon* (.gba).
 > No download or page includes game data.

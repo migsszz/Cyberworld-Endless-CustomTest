@@ -72,7 +72,7 @@ enum { LINE_FRAMES = 124, PAUSE = 76 };
 static void approach(bool map) {
 	if (!B.rematch) return;
 	if (!map || !boss_idle() || B.gone || D.warping || D.map_shown || D.arrival_hold ||
-		D.area_card || cinema_note_height() || cinema_busy() || emu_read8(BN6_CHATBOX) || talk_busy()) {
+		D.area_card || capsule_alerts() || cinema_busy() || emu_read8(BN6_CHATBOX) || talk_busy()) {
 		B.left = 0;
 		return;
 	}
@@ -86,6 +86,8 @@ static void approach(bool map) {
 	B.left = LINE_FRAMES + PAUSE;
 	audio_sfx(SFX_DESC_OPEN);
 }
+
+bool bass_field_calls(void) { return B.left > PAUSE; }
 
 /* The PET's corner, outside the path. No chat, button prompt or input
  * hold. The gold slash and the clipped signal match the gate's portrait. */
@@ -128,7 +130,7 @@ static int light(void) {
 
 bool bass_field_update(bool map) {
 	if (!B.room && !B.gate) return false;
-	bool voice = map && emu_read8(BN6_CHATBOX) && flag_get(LAYER_ECHO_FACE_FLAG);
+	bool voice = map && talk_voice() == 'E';
 	if (voice && !B.voice) audio_sfx(SFX_DESC_OPEN);
 	B.voice = voice;
 	if (map && B.room) {

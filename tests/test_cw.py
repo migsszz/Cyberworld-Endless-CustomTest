@@ -455,6 +455,7 @@ def scenario_cast():
                 games={'beta': '--scene home --dev online={server}'}, files={'network.ini': 'server={server}\nname={name}\n'},
                 steps=[('keep', 'hp'), ('@beta', 'keep', 'hp'), ('@beta', 'same', 'hp'), ('server', 'stop'), ('server', 'start')])
     check(not scenarios.problems('good', good), 'a scenario with a server and another game reads')
+    check(not scenarios.problems('good', {**good, 'server': dict(network='--way 40 --no-udp')}), 'a scenario over a bad network reads')
     for what, change in (('an address of its own in a start', dict(start='--scene home --dev online=ws://127.0.0.1:8765/presence')),
                          ('the official server in a file', dict(files={'network.ini': 'server=wss://cyberworld.saschb2b.com/presence\n'})),
                          ('--dev online on a word of its own', dict(start='--scene home --dev online=somewhere')),
@@ -465,6 +466,7 @@ def scenario_cast():
                          ('a step in a game nobody started', dict(steps=[('@gamma', 'do', 'press A')])),
                          ('a game named as the first', dict(games={'alpha': '--scene home'})),
                          ('a SERVER of settings unknown', dict(server=dict(port=80))),
+                         ("a relay told where to go", dict(server=dict(network='--way 40 --to example.org:80'))),
                          ("same in a game of a word only another kept", dict(steps=[('keep', 'hp'), ('@beta', 'same', 'hp')])),
                          ('another game on no route', dict(games={'beta': 'nowhere'}))):
         check(scenarios.problems('bad', {**good, **change}), f'refused: {what}')
@@ -586,8 +588,9 @@ def helps():
 def scenario_interrupt():
     """Interrupting outer build.py / verify.py during a multiplayer scenario stops all its games and servers
     and leaves unrelated runs in other folders untouched (issue #1156)."""
-    if os.name == 'nt' or not os.path.exists(cw.BIN) or 'bn6' not in scenarios.have_roms():
-        print("agents' tools: scenario_interrupt skipped (needs POSIX, host build and BN6 ROM)")
+    # (the Square's scenario is skipped where another game's ROM is missing, and nothing of it starts)
+    if os.name == 'nt' or not os.path.exists(cw.BIN) or not {'bn6', *scenarios.online.NEEDS} <= set(scenarios.have_roms()):
+        print("agents' tools: scenario_interrupt skipped (needs POSIX, host build and the three games' ROMs)")
         return
     import glob
     import shutil

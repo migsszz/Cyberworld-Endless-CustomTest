@@ -39,6 +39,9 @@ uint32_t npc_floor_live(int category, int index, int x, int y, int anim, uint32_
 /* ... and standing at world (x, y, z), as npc_mark's: a dark layer's
  * units, their animations the board's (docs/game/liberation/) */
 uint32_t npc_live(int category, int index, int x, int y, int z, int anim, uint32_t *anim_at);
+/* ... set down at world (x, y, z) in `anim` between the game's frames, the
+ * `slot`th of the map's list: the game makes its people in that order. */
+void npc_set_down(int slot, uint32_t anim_at, int x, int y, int z, int anim);
 
 /* A standing NPC that talks with `script` of the text archive at `archive`,
  * and leaves once event flag `gone_flag` is set (-1: never); a `floor` one
@@ -67,11 +70,14 @@ uint32_t npc_social_talker(const NpcTalk *t, NpcGlance glance, int counter);
 
 typedef struct { uint32_t jump_at, loop, look, blur; } NpcLooks;
 uint32_t npc_talker_looks(const NpcTalk *t, NpcLooks *looks);
-/* A list 6 talker's sprite (script `at`, npc_talker's) set by BN6's own
- * ns_set_sprite, which dresses it in its variation: the palette and hidden
- * pieces BN6's NPC sprite variations give that sprite (a Virus Battler's
- * Mr.Prog: bn6f OverworldNPCSpriteVariations) */
-void npc_variation(uint32_t at);
+/* The three bytes that set a script's sprite, after its first (`shown`:
+ * 0x08 shown, 0x09 hidden). One sprite of list 6 can be several people, a
+ * head a piece of it, and BN6's own command for that list leaves out all
+ * but the one's and takes his palette (BN6_NPC_DRESS: a Net Dealer, a
+ * Virus Battler's Mr.Prog). Every talker, walker and puppet of that list is
+ * set by it, but for one whose sprite changes later: drawn whole, a Net
+ * Dealer had three heads one over another. */
+void npc_sprite_bytes(uint8_t c[3], int category, int index, uint8_t shown);
 
 /* ... a wide object (a desk) spoken to anywhere along it: sprite `index`
  * of list `category` at world (x, y) playing `anim`, talking with `script`
@@ -99,7 +105,8 @@ void npc_objects_sprites(NpcList *npcs);
 
 /* MegaMan's reach for talking widened (`wide`, in the Net) or BN6's own
  * (the real world, where A's checks look along it too), in the core's ROM
- * copy; npc_reach_install widens it as the core starts. */
+ * copy; npc_reach_install widens it as the core starts, and hooks what is
+ * too far to meet him out of BN6's list (map_bodies.h). */
 void npc_reach(bool wide);
 void npc_reach_install(void);
 /* Where BN6's own probe for A looks from the player facing `face` (0-7):

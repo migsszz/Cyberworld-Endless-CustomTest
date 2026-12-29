@@ -37,11 +37,20 @@ typedef struct {
 	bool hardest;
 	int count;
 	GroupFill got;
+	int elem;                 /* where over 0, a virus of that element among them */
+	const GroupFam *pool;     /* (the walk's: seek's to set) */
 } Seek;
+
+bool group_fill_holds(const GroupFam *pool, const GroupFill *g, int elem) {
+	for (int i = 0; i < g->n; ++i)
+		if (pool[g->fam[i]].ver[g->ver[i]].elem == elem) return true;
+	return false;
+}
 
 static void seek_each(const GroupFill *g, void *ctx) {
 	Seek *s = ctx;
 	if ((s->size && g->n != s->size) || !holds(g, s->with) || (s->also >= 0 && !holds(g, s->also)) || (s->without >= 0 && holds(g, s->without))) return;
+	if (s->elem && !group_fill_holds(s->pool, g, s->elem)) return;
 	bool take = s->hardest ? !s->count || g->pressure > s->got.pressure || (g->pressure == s->got.pressure && g->hp > s->got.hp) : s->count == s->want;
 	if (take) s->got = *g;
 	++s->count;
@@ -49,6 +58,7 @@ static void seek_each(const GroupFill *g, void *ctx) {
 
 static int seek(const GroupFam *pool, int n, const GroupLimits *l, Seek *s) {
 	s->count = 0;
+	s->pool = pool;
 	for (int t = 0; t < GROUP_TEMPLATES; ++t)
 		if (t != GROUP_SWARM) group_fillings_with(pool, n, l, t, s->with, seek_each, s);
 	return s->count;
@@ -64,14 +74,6 @@ static bool seek_one(const GroupFam *pool, int n, const GroupLimits *l, Seek s, 
 	return true;
 }
 
-/* (each family's two-family fillings counted) */
-static void pairs_each(const GroupFill *g, void *ctx) {
-	int *pairs = ctx;
-	if (g->n != 2) return;
-	++pairs[g->fam[0]];
-	++pairs[g->fam[1]];
-}
-
 /* The first beat: one of the family, at its highest version inside the
  * eased limits. One alone is the battle the tags measured; two of a kind
  * were its first form, and two panel breakers at a version past their V1
@@ -83,13 +85,13 @@ static bool alone(const GroupFam *pool, int i, const GroupLimits *eased, GroupFi
  * eased limits, and in a pair), one of the area's own or one that is not,
  * by the share; the other side's where its own has none. -1 none. */
 static int signature(const GroupFam *pool, int n, const ArcRules *r, uint32_t roll, bool *home) {
-	int pairs[GROUP_POOL_MAX] = { 0 }, own[GROUP_POOL_MAX], away[GROUP_POOL_MAX], nown = 0, naway = 0;
+	int own[GROUP_POOL_MAX], away[GROUP_POOL_MAX], nown = 0, naway = 0;
+	bool can[GROUP_POOL_MAX], unpaired[GROUP_POOL_MAX];
 	GroupFill g;
-	/* (the two-family templates alone: the three-family one pairs nothing) */
-	for (int t = 0; t < GROUP_TEMPLATES; ++t)
-		if (t != GROUP_SWARM && t != GROUP_PINCER) group_fillings(pool, n, &r->plain, t, pairs_each, pairs);
+	for (int i = 0; i < n; ++i) can[i] = unpaired[i] = alone(pool, i, &r->eased, &g);
+	group_unpaired(pool, n, &r->plain, unpaired);
 	for (int i = 0; i < n; ++i) {
-		if (!pairs[i] || !alone(pool, i, &r->eased, &g)) continue;
+		if (!can[i] || unpaired[i]) continue;
 		if (family_mask_has(r->home, pool[i].family)) own[nown++] = i;
 		else away[naway++] = i;
 	}
@@ -131,6 +133,15 @@ bool group_arc_make(const GroupFam *pool, int n, const ArcRules *r, uint32_t rol
 		out->has_challenge = true;
 	}
 	return true;
+}
+
+bool group_arc_lured(const GroupFam *pool, int n, const GroupLimits *l, const ArcLure *w, GroupFill *out) {
+	if (n <= 0 || n > GROUP_POOL_MAX || w->sig < 0 || w->sig >= n || w->elem <= 0) return false;
+	Seek s = { .size = 3, .with = w->sig, .also = -1, .without = -1, .elem = w->elem };
+	uint32_t at = w->roll ^ 0x4C555245u;   /* ("LURE") */
+	if (w->beat == ARC_CONSTELLATION && seek_one(pool, n, l, s, at, out)) return true;
+	s.size = 2;
+	return seek_one(pool, n, l, s, at, out);
 }
 
 /* A rebuilt Net's first pair takes the Undernet's limits, then the

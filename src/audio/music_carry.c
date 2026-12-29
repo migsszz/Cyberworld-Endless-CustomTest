@@ -8,6 +8,7 @@
 
 #include "bn6.h"
 #include "emu.h"
+#include "emu_sound.h"
 #include "mp2k.h"
 #include "mp2k_carry.h"
 #include "music_game.h"
@@ -17,6 +18,7 @@
 
 static enum { CARRY_NONE, CARRY_GAME, CARRY_OWN } carry;
 static Mp2kGameMusic taken;   /* the game's music as the engine took it */
+static bool in_place;         /* ... and its sound's place with it (music_carry_still) */
 
 /* the game's music as its RAM holds it */
 void music_game_read(Mp2kGameMusic *g) {
@@ -41,6 +43,20 @@ static uint8_t game_read8(int reg) { return emu_read8(IO + (uint32_t)reg); }
 static void game_write8(int reg, uint8_t v) { emu_io_write8(IO + (uint32_t)reg, v); }
 static void game_write32(int reg, uint32_t v) { emu_io_write32(IO + (uint32_t)reg, v); }
 const Mp2kRegs music_game_regs = { game_read8, game_write8, game_write32 };
+
+void music_game_begin(uint32_t header) {
+	Mp2kGameMusic g;
+	Mp2kWrite writes[MP2K_CARRY_WRITES];
+	music_game_read(&g);
+	audio_lock();
+	mp2k_game_rom(emu_rom_byte);
+	int n = mp2k_carry_begin(&g, header) ? mp2k_carry_out(&g, &music_game_regs, writes) : -1;
+	mp2k_game_rom(NULL);
+	audio_unlock();
+	if (n < 0) return;
+	music_game_write(&g, writes, n);
+	emu_write8(BN6_SOUND_REVERB, g.reverb);
+}
 
 /* ---- the check (CYBERWORLD_CARRY_CHECK=N:M:HOW@FRAME): at the engine's
  * frame FRAME the game's music handed to the engine for N frames and given
@@ -91,20 +107,41 @@ static void check(void) {
 
 /* ---- a hold ---- */
 
-void music_carry_held(void) {
-	if (carry != CARRY_NONE || !emu_ready() || !audio_on() || !mp2k_carry_track_at(0)) return;
+static bool can_take(void) {
+	/* (one of Double Team DS's goes on by itself: music_ds_frame) */
+	return carry == CARRY_NONE && emu_ready() && audio_on() && mp2k_carry_track_at(0) && !music_ds_plays();
+}
+
+/* the game's ring of its last mixes (BN6_SOUND_RING) */
+static void ring_read(int8_t ring[2][MP2K_RING]) {
+	emu_read_bytes(BN6_SOUND_RING, (uint8_t *)ring[0], MP2K_RING);
+	emu_read_bytes(BN6_SOUND_RING_LEFT, (uint8_t *)ring[1], MP2K_RING);
+}
+
+/* the song taken where the game plays one; `still`: heard in the place of
+ * the game's own sound to the sample, no screen's sounds over the seam */
+static bool take(bool still) {
+	int8_t ring[2][MP2K_RING];
 	music_game_read(&taken);
-	bool ok = false;
-	if (mp2k_carry_plays(&taken)) {
-		audio_lock();
-		mp2k_game_rom(emu_rom_byte);
-		ok = mp2k_carry_in(&taken);
-		audio_unlock();
-	}
-	if (ok) {
-		carry = CARRY_GAME;
-		return;
-	}
+	if (!mp2k_carry_plays(&taken)) return false;
+	ring_read(ring);
+	int count = emu_read8(BN6_SOUND_DMA_COUNT);
+	audio_lock();
+	mp2k_game_rom(emu_rom_byte);
+	in_place = still && mp2k_ring_in((const int8_t (*)[MP2K_RING])ring, count);
+	if (in_place) audio_in_place(true);
+	bool ok = mp2k_carry_in(&taken);
+	audio_unlock();
+	if (ok) carry = CARRY_GAME;
+	return ok;
+}
+
+void music_carry_still(void) {
+	if (can_take()) take(true);
+}
+
+void music_carry_held(void) {
+	if (!can_take() || take(false)) return;
 	/* (none the game plays: the NaviCust's theme, the song of BN6's own
 	 * screen of the PET's, faded out as the game runs again) */
 	audio_play_song(BN6_SONG_NAVI_CUSTOMIZER, true);
@@ -126,17 +163,36 @@ void music_carry_resume(void) {
 	bool same = !memcmp(&now, &taken, sizeof now);
 	Mp2kWrite writes[MP2K_CARRY_WRITES];
 	int n = -1;
+	int8_t ring[2][MP2K_RING];
+	int count = emu_read8(BN6_SOUND_DMA_COUNT);
 	audio_lock();
+	if (in_place && same) {
+		/* (what the engine has not played of its last frame first; the
+		 * game's own after it, joined, as its FIFOs still hold what came
+		 * next when it was taken, 2.5 ms of it) */
+		int16_t rest[EMU_SOUND_JOIN * 2];
+		for (int got; (got = audio_rest(rest, EMU_SOUND_JOIN)) > 0;) emu_sound_put(rest, got);
+		emu_sound_join(rest, audio_next(rest, EMU_SOUND_JOIN));
+		mp2k_ring_out(ring, count);
+	}
 	if (same) n = mp2k_carry_out(&taken, &music_game_regs, writes);
 	else mp2k_carry_drop();
 	mp2k_game_rom(NULL);
+	if (in_place) audio_in_place(false);
 	audio_unlock();
 	if (n >= 0) music_game_write(&taken, writes, n);
+	if (in_place && same) {
+		emu_write(BN6_SOUND_RING, ring[0], MP2K_RING);
+		emu_write(BN6_SOUND_RING_LEFT, ring[1], MP2K_RING);
+	}
+	in_place = false;
 }
 
 void music_carry_drop(void) {
 	if (carry == CARRY_GAME) {
 		audio_lock();
+		if (in_place) audio_in_place(false);
+		in_place = false;
 		mp2k_carry_drop();
 		mp2k_game_rom(NULL);
 		audio_unlock();

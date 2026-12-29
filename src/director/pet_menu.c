@@ -130,6 +130,9 @@ static void move(void) {
 	else if (btn_pressed(BTN_LEFT) && col == 1) to(at(0, row));
 }
 
+static int led = -1;               /* the entry the cursor is held on, -1 the player's */
+void pet_menu_lead(int entry) { led = entry; }
+
 static bool start_given;
 bool pet_menu_start(void) { return start_given; }
 
@@ -141,7 +144,8 @@ uint32_t pet_menu_keys(uint32_t keys) {
 	}
 	if (!taking()) return keys;
 	follow();
-	move();
+	if (led < 0) move();
+	else cur = led;
 	int b = cur == PM_EXIT ? BN6_EXIT : bn6_rows[cur] < 0 ? bn6_rows[PM_MEGAMAN] : bn6_rows[cur];
 	emu_write8(BN6_PET_CURSOR, (uint8_t)b);
 	written = b;

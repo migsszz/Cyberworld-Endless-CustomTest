@@ -3,7 +3,7 @@ type: Design
 title: "Decisions and phase one"
 description: "The meta layer's decisions (options only, a short net by default, helpers counting toward unlocks, a setup screen), phase one as built (unlocks, threat rungs 1-5, helpers, the Blade and Storm folders) and the designed Z-Canon, Busting and Lean folders."
 tags: [game, meta]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-17T14:29:06Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
   - id: owner
     resource: "The owner's decisions, given in the project's sessions and written down here"
@@ -62,7 +62,9 @@ Built as planned, with these particulars:
   135 brought Standard, 76 Storm, 40 Blade). Below.
 - The helpers are two more HPMemory from the gift, a heal on every layer,
   and gentle battles (the lower half of the band all run); since issue
-  #18 a fourth, All *, every chip in * (below).
+  #18 a fourth, All *, every chip in * (below). What a player may change in
+  the middle of any run is [Accessibility](../accessibility.md)'s, which
+  counts toward unlocks by the same call and is named Assist beside them.
 - `--setup NET,FOLDER,THREAT,HELPERS` sets a headless run's (HELPERS a bit
   each: 1 HP+, 2 Heals, 4 Gentle, 8 All *, 16 BeastOut); the weak
   autopilot wins a short net (layers 1-10).

@@ -10,6 +10,9 @@
  *                    layer with no board, the one line there
  *   boardlook HOW    bn5 (BN5's own map, panels and pieces, its ROM beside
  *                    BN6's), plain (the act's floor recoloured)
+ *   boardview open|shut    BN5's L view, L held in his phase
+ *   cameraoff X Y    the board's camera off the Navi in play, pixels across
+ *                    and down the picture (0 0: on him)
  *   side WHOSE       player, darkloids: whose phase it is, or is about to be
  *   boardphase N     the phase (a battle's own `phase` is another's line), and
  *   par N, orderpoints N
@@ -24,6 +27,8 @@
  *   shield on|off    no harm on the board this phase
  *   sealed none|shut|open, sealedroute none|hidden|found
  *   prize pending|under|par|over    the par's prize's tier, once he is deleted
+ *   darkwin yes|no    ... in a battle a dark power ran in: his DS chip in place
+ *                    of either chip
  *   boardexit shut|open
  *   inplay NAME      the Navi in play
  *   mateK NAME HP/MAX inplay|ready|acted|out [sung]    each Navi of the team, MegaMan
@@ -35,6 +40,8 @@
  *                    clean, bonus; rim on the edge of a panel he does not
  *                    walk (a fence stops him 4 units in); its kind where
  *                    a fence let him through
+ *   corner X Y|none  the clean panel that meets his at a corner alone, the
+ *                    two beside it none he walks: no way (liberation_fence.c)
  *   faces KIND       what he faces: none, clean, dark, item, trap, bonus,
  *                    darkhole, ring, barrier, guardian, darkloid, mate
  *   command LABEL    the menu's line under the cursor, and
@@ -46,7 +53,12 @@
  *                    banners (issue #794: 0, the battle paused under them)
  *   teampick NAMES, teamrow NAME|GO    the arrival's pick (liberation_pick.h)
  *   roulette SLOT, bonus SLOT    a BonusPanel's (liberation_bonus.h)
- *   darkshown N, facedshown N    the picture's (liberation_draw.c) */
+ *   darkshown N, facedshown N    the picture's (liberation_draw.c)
+ *   boardart NAMES|none    BN5's sprites over the board now: outline (the panel
+ *                    faced), a freed item's icon (heart, key, orderpoints, zenny,
+ *                    chip), the Darkloids' phase's (warp, flame, blow, heal),
+ *                    roulette (its slot's icon); each NAME:blank where it has
+ *                    nothing to show, its data not there */
 #include "liberation.h"
 
 #include <stdlib.h>
@@ -114,9 +126,28 @@ static const char *kind_word(int x, int y) {
 static const char *under_word(void) {
 	int px = bn6_player_x(), py = bn6_player_y(), x, y, wx, wy;
 	if (!netmap_panel(px, py, &x, &y)) return "none";
-	if (lib_walkable(&LB.b, x, y)) return panel_word(x, y);
+	if (lib_stood(&LB.b, x, y, lib_mate_command(LB.in_play) == LIB_DO_BOMB)) return panel_word(x, y);
 	netmap_world(x, y, &wx, &wy);
 	return abs(px - wx) > 8 || abs(py - wy) > 8 ? "rim" : panel_word(x, y);
+}
+
+static bool clean(int x, int y) { return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && LB.b.kind[y][x] == LIB_CLEAN; }
+
+/* The corner of clean panel (x, y), by the way before it (dirs), where it
+ * meets another clean one there alone, neither panel beside it clean; -1
+ * none */
+static int lone_corner(int x, int y) {
+	for (int d = 0; d < 4 && clean(x, y); ++d) {
+		const int *a = dirs[d], *b = dirs[(d + 1) & 3];
+		if (clean(x + a[0] + b[0], y + a[1] + b[1]) && !clean(x + a[0], y + a[1]) && !clean(x + b[0], y + b[1])) return d;
+	}
+	return -1;
+}
+
+static void describe_corner(FILE *f) {
+	int d = lone_corner(LB.mx, LB.my), next = (d + 1) & 3;
+	if (d < 0) fprintf(f, "corner none\n");
+	else fprintf(f, "corner %d %d\n", LB.mx + dirs[d][0] + dirs[next][0], LB.my + dirs[d][1] + dirs[next][1]);
 }
 
 static void describe_units(FILE *f) {
@@ -149,6 +180,13 @@ static void describe_sealed(FILE *f) {
 		LB.route_found ? "found" : LB.b.sealed && LB.b.route_x >= 0 ? "hidden" : "none");
 }
 
+static void describe_view(FILE *f) {
+	int wx, wy, dx = 0, dy = 0;
+	if (lib_camera_place(&wx, &wy)) { dx = wx - bn6_player_x(); dy = wy - bn6_player_y(); }
+	/* (a world step on the picture, liberation_camera.c) */
+	fprintf(f, "boardview %s\ncameraoff %d %d\n", lib_viewing() ? "open" : "shut", dx + dy, (dy - dx) / 2);
+}
+
 void lib_describe(FILE *f) {
 	static const char *const steps[] = { "opening", "banner", "move", "menu", "battle", "darkloids", "talk", "prize", "done", "bonus", "clear", "switch", "pick" };
 	static const char *const prizes[] = { "under", "par", "over" };
@@ -158,6 +196,7 @@ void lib_describe(FILE *f) {
 	if (!LB.on) { fprintf(f, "board none\n"); return; }
 	int dark = dark_now();
 	fprintf(f, "boardlook %s\n", lib_look_on() ? "bn5" : "plain");
+	describe_view(f);
 	fprintf(f, "board %s\nside %s\nboardphase %d\npar %d\norderpoints %d\n", LB.step >= 0 && LB.step < (int)(sizeof steps / sizeof *steps) ? steps[LB.step] : "none",
 		LB.enemy_banner || LB.step == LIB_STEP_ENEMY ? "darkloids" : "player", LB.phase, LB.b.par, LB.op);
 	fprintf(f, "darkpanels %d\nfreed %d\nitems %d\ntraps %d\nbonuspanels %d\nbarriers %d\n", dark, LB.b.dark - dark, count(LIB_ITEM), count(LIB_TRAP),
@@ -166,9 +205,11 @@ void lib_describe(FILE *f) {
 	describe_units(f);
 	fprintf(f, "shield %s\n", LB.shield ? "on" : "off");
 	describe_sealed(f);
-	fprintf(f, "prize %s\nboardexit %s\n", !LB.b.unit[0].gone ? "pending" : prizes[LB.prize < 0 || LB.prize > 2 ? 2 : LB.prize], lib_exit_shut() ? "shut" : "open");
+	fprintf(f, "prize %s\ndarkwin %s\nboardexit %s\n", !LB.b.unit[0].gone ? "pending" : prizes[LB.prize < 0 || LB.prize > 2 ? 2 : LB.prize],
+		LB.dark_win ? "yes" : "no", lib_exit_shut() ? "shut" : "open");
 	describe_team(f);
 	fprintf(f, "stands %d %d\nunder %s\nfaces %s\n", LB.mx, LB.my, under_word(), kind_word(LB.tx, LB.ty));
+	describe_corner(f);
 	if (LB.step == LIB_STEP_MENU)
 		fprintf(f, "command %s\ntakes %s\n", lib_command_label(LB.menu, lib_mate_command(LB.in_play)), LB.can[LB.menu] ? "yes" : "no");
 	if (LB.step == LIB_STEP_BATTLE) fprintf(f, "fights %s\n", fights[LB.fight & 3]);
@@ -231,6 +272,14 @@ bool director_dev_board(const char *what) {
 	while (head < tail) {
 		int c = q[head++], x = c % MAP_W, y = c / MAP_W, m = lib_mate_at(&LB.b, x, y);
 		bool free = m < 0 || m == LB.in_play;
+		/* (corner: on a clean panel that meets another at a corner alone,
+		 * facing it, between two of the grid's ways) */
+		int corner = free && !strcmp(what, "corner") ? lone_corner(x, y) : -1;
+		if (corner >= 0) {
+			netmap_world(x, y, &wx, &wy);
+			director_dev_place(wx, wy, (facing[corner] + 1) & 7);
+			return true;
+		}
 		for (int d = 0; d < 4; ++d) {
 			int nx = x + dirs[d][0], ny = y + dirs[d][1];
 			if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;

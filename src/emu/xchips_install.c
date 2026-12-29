@@ -13,9 +13,9 @@
 #include "hook.h"
 #include "partner_call.h"
 #include "rom.h"
+#include "xchips_charge.h"
 #include "xchips_code.h"
 #include "xchips_pack.h"
-#include "xchips_registry.h"
 #include "xchips_shown.h"
 #include "xchips_wide.h"
 #include "xinstall_log.h"
@@ -207,12 +207,13 @@ static void install_hooks(void) {
 }
 
 static void install_vp_mark(void) {
-	uint8_t mark[0x60];
+	uint8_t mark[BN6_CHAT_GLYPH];
+	uint32_t cell = (uint32_t)rom_glyph(CHIPS_VP_MARK);
 	chips_vp_mark(mark, false);
-	emu_write(BN6_CHIP_FONT + BN6_MARK_VP * BN6_CHIP_GLYPH, mark, BN6_CHIP_GLYPH);
+	emu_write(BN6_CHIP_FONT + cell * BN6_CHIP_GLYPH, mark, BN6_CHIP_GLYPH);
 	chips_vp_mark(mark, true);
-	emu_write(BN6_CHAT_FONT + BN6_MARK_VP * sizeof mark, mark, sizeof mark);
-	emu_write8(BN6_CHAT_FONT_WIDTHS + BN6_MARK_VP, 8);
+	emu_write(BN6_CHAT_FONT + cell * BN6_CHAT_GLYPH, mark, BN6_CHAT_GLYPH);
+	emu_write8(BN6_CHAT_FONT_WIDTHS + cell, 8);
 }
 
 static bool install(void) {
@@ -232,6 +233,7 @@ static bool install(void) {
 	claims_begin("the chip registry (xchips_install.c)");
 	write_all(img, len);
 	install_vp_mark();
+	xchips_charge_install();   /* (a Cross's charge takes the registry's chips; BN6's own way where it cannot) */
 	/* (BN6's own records where the game reads them now, as a range moved: what reads BN6's record at its own place, a
 	 * trace or the differential's pokes, reads the copy) */
 	xv_moved_add(ref_value(0, true), CHIPS_RECORDS, CHIPS_BN6_RECORDS * BN6_CHIP_RECORD_SIZE);

@@ -9,7 +9,7 @@ infobox:
   Game: Battle Network 5
   Acts: 3; 4 in the [[Endless_Net|endless net]]
   Stands in for: [[Sky_Area]]
-  Needs: The BN6 ROM and BN5 Double Team DS (USA)
+  Needs: The BN6 ROM and BN5 Double Team DS
   Layouts: Hub, Route (Sky Area's)
   Set pieces: Rush's gaps, Link Navi obstacles, purple Mystery Data, arrow lanes, invisible paths
   Guardians' pool: TomahawkMan, NapalmMan; else Sky Area's
@@ -17,7 +17,7 @@ infobox:
   Since: {{v|0.9.0}}
 ---
 
-**SciLab Area** of Battle Network 5 stands in for [[Sky_Area]] in about half the [[Run|runs]] that come there, once *Mega Man Battle Network 5: Double Team DS* (USA) is read beside the BN6 ROM ([[Battle_Network_5]]). Being Sky Area's stand-in it is a late area: act 3, or act 4 of the endless net.
+**SciLab Area** of Battle Network 5 stands in for [[Sky_Area]] in about half the [[Run|runs]] that come there, once *Mega Man Battle Network 5: Double Team DS* is read beside the BN6 ROM ([[Battle_Network_5]]). Being Sky Area's stand-in it is a late area: act 3, or act 4 of the endless net.
 
 ## In a run
 
@@ -35,7 +35,7 @@ The [[Set_pieces|set pieces]] are Sky Area's: Rush's gaps, Link Navi obstacles, 
 
 ## Battles
 
-The random battles are BN5's own formations for the area, fought in BN6's engine, where every Cross, chip and Soul of the run works. BN5's viruses are taken up their families as far as the act allows (to V1EX where the act allows V1) and the formations that fit the act's band are the pool ([[Battles]]). The battles stand in front of the area's own BN5 background. The bystanders are BN5's purple HeelNavis, half the chips its [[Mystery_Data]], shops and traders hand out are BN5's, and its flame of darkness is BN5's, offering BN5's [[DarkChips]].
+HeelNavis walk their rounds here as in Sky Area, and there are no random battles ([[Area_games#Sky's_patrols]]). The formations are BN5's own for the area, fought in BN6's engine, where every Cross, chip and Soul of the run works. BN5's viruses are taken up their families as far as the act allows (to V1EX where the act allows V1) and the formations that fit the act's band are the pool ([[Battles]]). The battles stand in front of the area's own BN5 background. The bystanders are BN5's purple HeelNavis, half the chips its [[Mystery_Data]], shops and traders hand out are BN5's, and its flame of darkness is BN5's, offering BN5's [[DarkChips]].
 
 ## Guardians
 

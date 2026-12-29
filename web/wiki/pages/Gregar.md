@@ -10,7 +10,7 @@ infobox:
   Kind: Super boss
   Game: Battle Network 6
   ROM needed: BN6's alone (Cybeast Gregar)
-  Card: It copies everything
+  Card: The beast within
   Waits in: The endless net's [[Nest]], layer 19 and every nineteenth after
   Arena: Seven panels by seven, where the layer has room
   HP:
@@ -60,7 +60,7 @@ It has no weak element. The Nest is the run's last stop before it, so the folder
 | BugRSwrd | A Giga chip |
 | [[Beast_Out|Beast Out]] | For the Nets after, in this run |
 
-Its fall rebuilds the Net, harder, and the run goes on. Across runs it opens the BeastOut helper for later runs ([[Unlocks]]) and earns the title's mark of Bass in Gregar's form ([[Title_marks]]). It is also one of the two falls that bring [[Bass]] to his last form, Bass BX.
+Its fall rebuilds the Net, harder, and the run goes on. Across runs it opens the BeastOut helper for later runs ([[Unlocks]]) and earns Bass's mark on the title ([[Title_marks]]). It is also one of the two falls that bring [[Bass]] to his last form, Bass BX.
 
 ## Notes
 

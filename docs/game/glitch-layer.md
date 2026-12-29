@@ -3,7 +3,7 @@ type: Design
 title: "The Glitch layer"
 description: "A rare side layer behind a glitching exit pad: a normal layer of its area that comes apart the further MegaMan explores it, other areas' looks breaking through on the same floor, its data pulled from deeper in the Net, and a copy at its heart that glitches between guardians; designed with the game-design skill and the owner's calls of 4 November 2026."
 tags: [game, design, glitch]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T03:46:06Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-26T00:21:00Z }
 sources:
   - id: owner
     resource: "The owner's brief, given in the project's sessions on 4 November 2026"
@@ -33,7 +33,10 @@ and a reward worth it.
 
 This page is the design, run through the game-design skill and checked
 against [the core loop's review](core-loop.md), with the owner's calls
-at the end.
+at the end. What the layer is to the story, and what nobody ever says
+about it, is [a part of that](unknown-caller.md#what-nobody-knows).
+This page and the code call what stands at its heart the copy, as the
+brief did. Nobody in the game does.
 
 ## The experience
 
@@ -58,8 +61,8 @@ with it, and an exit that never closes, so every step in is a choice.
   found).
 - **The loop layer** is the layer's (the walk, the data, the battles on
   it), feeding the run's (the act's folder: the finds and the copy's
-  prize in the folder's codes); the meta only by memory (the copy
-  remembers MegaMan), never by power.
+  prize in the folder's codes); the meta only by memory (MegaMan knows
+  it again, and somebody asks about it), never by power.
 - **Against the core loop**: it is Phase 3's "risk the player chooses on
   the layer" in one piece (a layer modifier and an optional second
   guardian, the long design post's asks), "variety a veteran feels" for
@@ -212,7 +215,8 @@ floor as it stands (`netmap_look`: the areas that draw the run's this
 run, BN5's among them where its ROM is there, the layer's own props left
 out, two looks on the 3DS and PSP), and a flip writes a look's tile sets and colours
 into VRAM and the palette buffer in one director step and its tile map
-into BN6's buffer and the screen maps in the next (`glitch_look.c`): the
+into BN6's buffer and the screen maps in the next (`glitch_look.c`,
+`src/map/screen_maps.c`): the
 frame between, one area's tile map read with the other's tiles, is the
 corruption a GBA really shows, kept as the flip's edge. The way back
 writes what the look covered, read before it came. Sprites, MegaMan, the
@@ -244,12 +248,14 @@ an open chat box. The cuts paint only where the actual map has a pixel.
 [Depth lighting](../engine/voxel.md) reads the same cuts on its separate
 map and sky before raising the floor. Neither draw advances the effect.
 
-On the PSP, gpSP draws the open cuts, the two arms, the ring at the
+[Small handhelds](../engine/emulation/small-handhelds.md) have a drawing of
+their own (`glitch_sparse.c`): the open cuts, the two arms, the ring at the
 copy's feet and the leading edge of each wave. The sky and the intact
-floor keep their colours. On a frame the PSP will neither show nor
-blend, the signal still advances but the director can skip the mask.
+floor keep their colours. On a frame that will be neither shown nor
+blended, the signal still advances but the director can skip the mask.
 The same scripted approach in PPSSPP went from about 14 pictures shown
-a second with the full effect to about 30 with this pass.
+a second with the full effect to about 30 with this pass, and to 59 once
+it drew in [the PSP's own pixels](../engine/emulation/psp-and-ds.md#a-frame-in-the-psps-own-pixels).
 
 **The signal** runs out from the copy in a broken diamond every 128 map
 frames. The sky darkens and streaks pass behind the paths. Within 14
@@ -290,9 +296,11 @@ a spare room. A 600-seed walkability check with the unit tests' surface
 kit found 521 full circuits and 79 compact ones. All had a walk onto
 the panel before the copy with the solid objects in place.
 
-The run's guardians are the Nest's copies ([the rival](rival.md)). At the
-Glitch layer's heart stands one that went wrong, copies written over
-each other. On the layer it is its first
+The run's guardians are the Nest's copies ([the rival](rival.md)). What
+stands at the Glitch layer's heart has their bodies and isn't one of
+them. Until 24 December 2026 this page called it one that went wrong,
+copies written over each other. [Nobody knows what it
+is](unknown-caller.md#what-nobody-knows). On the layer it is its first
 form's body, its colours turned and torn as the warp's are. Talked to, it
 names what its data holds (the three chips) and asks; it never blocks
 the exit and never moves. A later talk on the layer, after a No or a run
@@ -340,16 +348,45 @@ JudgeMan's own) finish within about 70 frames; ElecMan's two rods and
 TomahawkMan's 0x41 are still objects of the field, with HP or none, and
 spawn nothing. HeatMan, SlashMan, ChargeMan, SpoutMan, GroundMan,
 DustMan, ProtoMan, BlastMan, CircusMan, JudgeMan, Colonel and AI 17 left
-nothing bound (EraseMan was not taken off: his deleting beam ended the
-run first, god mode or not).
+nothing bound. EraseMan was not taken off then: his deleting beam ended
+the run first, god mode or not. Held and shot by MegaMan's own buster (24
+December 2026) he leaves one: an object of the fourth kind, the effects',
+that sends three ghosts over the field every 120 to 180 frames until the
+battle's end, 1,400 frames on under the next form still. With the fourth
+kind read as well, no other of BN6's Navis leaves one at work (ProtoMan
+fell in none of 60 tries behind his shield).
+
+**A form's strikes** (26 December 2026: a player died to something they
+could not see while TenguMan stood there, the forms HeatMan, BlastMan,
+TenguMan). BN6 lists on every panel what strikes there, and an object
+takes itself off that list in its own update
+([BN6's battles](../rom/battle.md), What strikes on each panel). Ended by
+its destroy alone it leaves its strike behind, drawn by nothing, until
+the battle ends. The sweep above read which objects lived on and not the
+panels, and it took each Navi off once, wherever the autopilot got him.
+Taken off the moment an object bound to him struck (the state's
+`formstrikes`, then the `wipe` step; V1, EX and SP, seeds 3 and 15,
+MegaMan standing still), nine of the sixteen left strikes on one to six
+panels, each time but for ElecMan (one fight of six): ElecMan (0x1E),
+SlashMan (0x43), ChargeMan (0x88), TomahawkMan (0x40, out from his first
+seconds), TenguMan (0x47), GroundMan (0x7E, 0x7F), BlastMan (0x44),
+JudgeMan (0x6D) and ElementMan (0x90, as early).
+HeatMan, EraseMan, SpoutMan, DustMan, ProtoMan, DiveMan and CircusMan
+struck with nothing bound to them in 4,000 frames. BlastMan's
+flamethrower is the one a player meets: it keeps him on MegaMan's row
+for some 200 frames, so that is where he falls. Shot by MegaMan's own
+buster from where he starts, BlastMan EX left strikes at (1, 2) and
+(3, 2) in 9 of 12 fights, and MegaMan on (3, 2) lost 50 HP every 120
+frames under TenguMan.
 
 The call, with the game-design skill: the copy is a boss in phases,
 each form a new read, so the player reads the form on the field, and an
 attack whose source has gone from the field is a telegraph that lies.
 **What a form owns ends with it; what it already let fly finishes.** As
 a form's dying begins, the third kind's objects bound to it (their
-RelatedObject1Ptr) are ended as the battle's end ends them, each by its
-own destroy (`src/emu/battle_swap.c`; [BN6's Navis](../rom/navis.md), A
+RelatedObject1Ptr) and EraseMan's ghosts' caller are ended as the
+battle's end ends them, each by its own destroy, its strike taken off
+the panels first (`src/emu/battle_swap.c`; [BN6's Navis](../rom/navis.md), A
 form's own objects); shots in flight cross the field once and are gone
 before or while the next form arrives, which MegaMan sees and can dodge
 (the arrival never stops him), the glitch's seam; rods and stones stay
@@ -357,6 +394,15 @@ as BN6 leaves any obstacle. Chosen over leaving everything (the bug: a
 form fighting on under the next) and over clearing every enemy object
 at the swap (a cleaner slate, but it ends objects BN6 never ties to the
 form and takes the seam away). Held by `tests/scenarios/battle_swap_leftovers.py`.
+
+**A form's own field** (25 December 2026). BN6 sets two metal cubes on
+BlastMan's field, the only shelter from his hot wind
+([His field](bosses/guardians.md#his-field)). The copy's forms change on
+one field, so with BlastMan among them the cubes stand from the battle's
+first frame, MegaMan and the first form at the places of his battle
+(`glitch_copy_fight`). The others fight on round them: each of BN6's
+sixteen other Navis was fought twice with the cubes and twice without, up
+to 16,000 frames under the autopilot, and hit MegaMan to the end.
 
 **What it pays** (the owner's call 3): a pick of one of its forms' Navi
 chips, a version above what the act's guardians are fought at (SP at
@@ -373,8 +419,31 @@ words files (`glitch_words.c`, the arrival and the act card in
 `story_words.c`, the pick in `reward_words.c`): the warp's (three boxes
 and the question, its exit's way said as the Undernet's warp says its
 own), the arrival (three), one a stage from 2, the copy's (MegaMan's,
-and its own cut words in a box with no face), the pick's opening. MegaMan
+and its cut words in a box with no face), the pick's opening. MegaMan
 senses, Lan reacts; neither names what they have not seen.
+
+### What is said of it
+
+Built on 24 December 2026, for the owner's wish that the layer stays a
+mystery and gets a bigger part. None of it costs a step or changes a rule.
+All but its own words come once a profile, and only in runs that tell
+[the story](base-camp.md#who-sees-it-and-who-sees-it-again).
+
+| Where | When | Who | Kept in `storynoted` |
+| --- | --- | --- | --- |
+| On the panel before it | The first time | "Lan! That Navi... It keeps changing!" "...d-de...lete... ...us..." | `400000`, once its words are said |
+| ... | Any time after | "Lan! It's that THING again!" and a piece of something a guardian says: the one with "us" in it until the next row, then the seed's of five (`glitch_meets_words`) | |
+| There, its data picked | The first time it's beaten | MegaMan and Lan about that one word | `800000` |
+| The guardian's layer after it, as MegaMan arrives | It has been met in this run, and the profile has a run behind it | Chaud, and MegaMan has something against what he thinks | `4000000` |
+| The exit pad that leads to one, 64 units away | The other MegaMan lives at the lab | He tells them not to take it. The ROUTE screen opens after that as ever | `2000000` |
+| The lab, a friend's scene | "us" has been asked about, and the man has tried his sleeve once | The spot on the glass is gone for that scene | `1000000` |
+| A bystander of the middle layers, in the place of his tip about HPMemory | It has been met | He thinks the pad's a door | |
+
+In the first run of all Chaud doesn't ring. His idea falls over the Navis
+that are back the next day, and nobody has seen that yet. The three on the
+way are `src/director/layer_story.c`'s, their words `call_words.c`'s.
+`tests/test_core.c` holds each of its five pieces against what the
+guardians say, and `tests/scenarios/not_that_one.py` plays the rest.
 
 ## As built (4 November 2026)
 
@@ -481,8 +550,7 @@ the true swap over three forms to the results, and its pick of three;
 the autopilot through Glitch layers on ten seeds to the next layer and
 on (stage 0 at their exits, no data taken).
 
-**Left for later:** its record
-and first meeting as "???", a title's mark, Dad's mail; the theme of the
+**Left for later:** its record, a title's mark, Dad's mail; the theme of the
 look's area played during a flip (a song begun on every flip started the
 layer's own from its top again: the music drags instead, Glitchier); the statistics' choices (Glitch layers
 entered, stage reached, the copy fought and beaten); another net's Navis
@@ -518,6 +586,21 @@ never restarted, a song begun since (a battle's) is left alone, and a
 Glitch layer begun sets the factor back, should a state have been saved
 while it dragged. Measured: the player's clock stands still through a
 stall and runs on slower through the drag.
+
+### Its note
+
+One low note, as each wave leaves the copy's feet (`glitch_note`, every
+128 map frames, like everything of its). It's as loud as MegaMan is
+close: nothing past 14 panels, all of it beside the copy. It stops when
+the glitch settles. A D two octaves under the middle one, a sine and four
+more over it, each a hair out of tune and gone in its own time
+(`src/audio/low_note.c`, made as it is heard, nothing recorded). Beside
+the copy it's as strong down there as the song's own bass and less than
+half as loud as the whole song. The upper four are what a handheld's
+small speaker has of it, and one still hears the lowest.
+
+The story's last evening ends on it: [the picture is
+dark](unknown.md#which-one), and it sounds twice on that beat.
 
 **Its sky** (`glitch_look.c`): a flip loads the look's area's backdrop
 through BN6's own LoadBGAnimData (`BN6_LOAD_BG_ANIM_DATA`), queued onto

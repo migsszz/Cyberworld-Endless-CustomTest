@@ -42,6 +42,7 @@
 #define LOOK_SPENT      rgba(107, 156, 173, 255) /* a used chip on the second screen */
 #define LOOK_SLOT_EDGE  rgba(33, 74, 82, 255)    /* a second screen slot's edge */
 #define LOOK_EXIT       rgba(0, 49, 74, 255)     /* dark ink on the PET frame */
+#define LOOK_WEEK       rgba(231, 173, 255, 255) /* the week's net: its portal's light, its dive's card */
 
 /* The screen in w x h from (x, y): the metal rails round it, the dark
  * band with `title` in heavy capitals and its stripes running off to the
@@ -101,6 +102,10 @@ void look_button(int x, int y, int w, int h);
 SDL_Rect look_panel(int x, int y, int w, int h);
 /* ... a value or a picture: STATUS's slot, navy in a white edge: the field */
 SDL_Rect look_slot(int x, int y, int w, int h);
+/* ... a NaviCust program's block, by BN6's number for its colour (1 to 6:
+ * white, yellow, pink, red, blue, green; black for none of them): its face,
+ * `size` square, its shade a pixel to the right and under it */
+void look_block(int color, int x, int y, int size);
 /* ... and what a screen marks as its own: the ChipFolder's EQUIP corners,
  * orange, round x, y, w, h */
 void look_corners(int x, int y, int w, int h);
@@ -154,10 +159,13 @@ void look_vertical_arrow(int x, int y, bool down);
  * STATUS's pills between the Library's green arrows with L and R at the
  * row's ends, from `left` to `right`, the page `shown` lit as NaviCust's
  * RUN!, each `names`' in a screen's heavy capitals; (x, y) the row's
- * left end, `w` its width (docs/engine/ui.md) */
+ * left end, `w` its width (docs/engine/ui.md). As wide as one another
+ * where every name fits so, else each by its name */
 #define LOOK_TABS_IN 18   /* the pills' row in from the row's ends, between the arrows */
 #define LOOK_TAB_GAP 3
 void look_tabs(int x, int y, int w, int count, int shown, const char *const *names);
+/* ... and the tab at `x` pixels from the row's left end, between its arrows */
+int look_tab_at(int w, int count, const char *const *names, int x);
 /* The PET's small arrow beside a value the d-pad turns (Options' lines, the
  * JACK-IN SETUP's rows), or a section's chevron: `size` pixels long,
  * pointing left or right from (x, y + 2) */

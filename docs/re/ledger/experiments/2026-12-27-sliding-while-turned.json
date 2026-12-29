@@ -1,0 +1,8 @@
+{
+  "feature": "BN5's Liberation Missions",
+  "date": "2026-12-27",
+  "name": "Sliding while turned on a Surrounded field",
+  "result": "Gregar's step calls the enemy direction helper with Thumb return BN6_STEP_DIRECTION_LR. Before the fix each horizontal step onto ice returned a left-facing player to the starting column. Both directions and the plain and vertical controls passed after it.",
+  "meaning": "Preserve the alliance for the movement caller. Keep the existing aim correction for attacks. Recheck with battle-ice and battle-turned.",
+  "link": "../rom/chips-code.md"
+}

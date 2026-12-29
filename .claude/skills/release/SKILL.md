@@ -83,7 +83,9 @@ the last trailer everywhere; the notes open with it.
 
 - Use the exact `dev` commit with its generated files in step. The nightly's
   unit tests alone do not qualify a release. For an optional rehearsal,
-  `gh workflow run CI --ref dev` checks the game platforms without publishing.
+  `gh workflow run CI --ref dev` checks the game platforms without publishing,
+  and `gh workflow run macs.yml --ref dev` the macOS and iOS apps. Where a
+  Mac's code changed, start that one early: it can wait hours for a machine.
 - With the owner's release go-ahead, tag that commit with the annotated
   `vX.Y.Z` tag and fast-forward `main` in the same push
   (`git push --atomic origin SHA:refs/heads/main refs/tags/vX.Y.Z`).
@@ -92,24 +94,37 @@ the last trailer everywhere; the notes open with it.
   automatically. It checks that the tag and `main` both match the run's
   SHA before building and again before publication. It runs the checks,
   game builds, server builds, deployment tests and Flatpak build itself.
+- **Never wait for a Mac** (the owner, 29 December 2026). Release and Pages
+  don't. `macs.yml` adds the macOS app, the IPA and the Mac servers to the
+  release once GitHub has a Mac free, and `macs-again.yml` starts what GitHub
+  dropped over until it gets one (docs/code/platforms.md, The Macs). Go on
+  with section 6 as soon as the release is out.
 - Inspect any failure. Re-run failed jobs for a transient failure. For
   a fix, promote the corrected commit and move only an unpublished tag
   as in [lessons.md](lessons.md).
 
 ## 6. After publication
 
-- Check the release: its title, latest, its assets (the IPA,
-  `altstore-source.json` and, from 0.22.0, `update.json` among them: the
+- Check the release: its title, latest, its assets (`altstore-source.json`
+  and, from 0.22.0, `update.json` among them: the
   game's look for a new version reads the latest release's, so it names
   this one, docs/engine/updates.md), the site's /download/ links, the
   Linux files in a clean `debian:bookworm` container.
-- itch.io (docs/project/itch.md, Each release): `python3 tools/itch.py push`,
+- The Mac files: the note on top of the release's page says which are still
+  being built, and goes with the last one. `gh run list --workflow Macs`
+  shows the run. Report what is open and end there, as they arrive by
+  themselves. Only a run that failed on a Mac, not one GitHub dropped, needs
+  somebody: look at its log.
+- itch.io (docs/project/itch.md, Each release): `python3 tools/itch.py push`
+  (it leaves `mac` and `ios` alone until the release has them; the same
+  command then sends just those, at the latest with the next release),
   the description where `docs/itch/` changed, the devlog post
   (`tools/itch.py devlog`, posted on itch, then `tools/itch.py record --post
   TAG URL`), and `tools/itch.py check`.
 - The Discord announcement goes to `#announcements` automatically
   (`discord-release.yml`, docs/project/discord.md, Releases there). Check
-  the job first. Only recover a missing announcement with
+  the job first. A release published by hand has none: send it at once, the
+  owner looks for it. Only recover a missing announcement with
   `gh workflow run discord-release.yml -f tag=vX.Y.Z`. The owner presses
   **Publish** for following servers. Close fully resolved forum threads
   silently (discord-sweep, section 8). Do not draft or post replies.

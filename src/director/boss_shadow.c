@@ -14,7 +14,6 @@
 #include "cinema.h"
 #include "director_see.h"
 #include "director_state.h"
-#include "flags.h"
 #include "gamecall.h"
 #include "gfx.h"
 #include "guardians.h"
@@ -42,7 +41,7 @@ int ambush_resume(int navi) {
 
 static bool waiting(void) {
 	int navi = D.objs.guardian.navi;
-	return D.echo.rescue.stage == RESCUE_TAKEN && run.depth >= profile_loss().depth + 2 &&
+	return D.echo.rescue.stage == RESCUE_TAKEN && !caller_here() && run.depth >= profile_loss().depth + 2 &&
 		run.mode == RUN_ENDLESS && run.side_kind == LAYER_NORMAL && !layer.dark &&
 		run.biome != BIOME_NEST && navi && !super_grand(navi) && !guardian_legend(navi);
 }
@@ -66,7 +65,7 @@ bool ambush_wait(void) {
 bool ambush_active(void) { return A.active; }
 bool ambush_dark(void) { return A.active && A.dark; }
 bool ambush_face(void) { return A.active && A.face; }
-bool ambush_corrupt(void) { return A.active && A.phase == ARENA_TITLE; }
+bool ambush_corrupt(void) { return A.active && (A.phase == ARENA_TITLE || D.echo.stranger); }
 
 /* Use the scheduled guardian's actual version and clock even when the
  * battle belongs to DarkMegaMan. The reward stays the area's own. */
@@ -74,7 +73,7 @@ int ambush_hp(int scheduled) {
 	if (!A.active) return scheduled;
 	if (A.dark) {
 		const GuardianStage *g = &D.objs.guardian;
-		int hp = guardian_moved(g->navi) ? xguardian_hp_fought(g->navi, g->version, run.depth) : navi_hp(g->navi, g->version);
+		int hp = guardian_moved(g->navi) ? xguardian_hp_fought(g->navi, g->version, run.depth) : navi_hp_fought(g->navi, g->version, run.depth);
 		scheduled = pacing_clock_hp(hp, run.clock);
 	}
 	int base = profile_loss().max > scheduled ? profile_loss().max : scheduled;
@@ -108,7 +107,7 @@ void ambush_stage(int phase, int t) {
 	if (!A.active) return;
 	A.phase = phase;
 	A.t = t;
-	bool face = (phase == ARENA_TITLE || phase == ARENA_AFTER) && flag_get(LAYER_ECHO_FACE_FLAG);
+	bool face = (phase == ARENA_TITLE || phase == ARENA_AFTER) && talk_voice();
 	if (!A.face && face) ++A.voices;
 	A.face = face;
 	if (phase == ARENA_TITLE && !A.dark && A.voices == 3 && !A.borrowed) {
@@ -144,11 +143,11 @@ static int direction(void) {
 	return g->stand_x + g->stand_y <= g->x + g->y ? 1 : -1;
 }
 
-void ambush_picture(uint32_t *pixels) {
+void ambush_picture(void) {
 	if (!A.active || !seen.on_map || A.phase != ARENA_SEAL || A.t < 52 || A.t >= AMBUSH_LAND) return;
 	int d = direction(), x = mark().x - P.core_x + 13 * d;
 	int k = A.t < 72 ? A.t - 52 : A.t > AMBUSH_LAND - 20 ? AMBUSH_LAND - A.t : 20;
-	echo_rift(pixels, x - 30 * d, x + 30 * d, A.t % 64, k * 256 / 20, false, CORE_H);
+	echo_rift(emu_picture_pixels(), x - 30 * d, x + 30 * d, A.t % 64, k * 256 / 20, false, CORE_H);
 }
 
 static void host(SDL_Point p) {

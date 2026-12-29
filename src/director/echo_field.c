@@ -11,6 +11,7 @@
 #include "bn6_fields.h"
 #include "boss_stage.h"
 #include "director.h"
+#include "director_home.h"
 #include "director_state.h"
 #include "gba_tiles.h"
 #include "gfx.h"
@@ -18,14 +19,15 @@
 #include "save.h"
 #include "talk.h"
 
-enum { SAMPLE = 5, DELAY = 24 };
+enum { SAMPLE = 5, DELAY = 24, A_FRAME = 5 };   /* (A_FRAME: how long he shows each of his) */
+enum { AFTER_HIM = 6, HIMSELF = 4, LIGHTER = 4 };   /* BN6's log-out in frames, a little after MegaMan's */
 typedef struct { int x, y, face; } Point;
 static struct {
 	int scene, frame, sample, history, moved, pulse;
 	Point prev, past[DELAY];
 	int x, y, px, py, pose, alpha;
-	int voice, signal, age, call;
-	bool ready, moving, later, connected;
+	int voice, signal, age, call, leaving;
+	bool ready, moving, later, connected, strange;
 } F;
 
 void echo_field_begin(void) { memset(&F, 0, sizeof F); }
@@ -119,15 +121,27 @@ static Point parting(Point p) {
 	return (Point){ p.x + 46 + dir * d, p.y - 14 - d / 2, !d ? 5 : dir > 0 ? 1 : 7 };
 }
 
+/* The way from `q` to `p`, one of the pad's eight: 0 up in the picture, then clockwise */
+static int turned_to(Point q, Point p) {
+	int u = p.x - q.x, v = 2 * (p.y - q.y);
+	if (5 * abs(u) < 2 * abs(v)) return v > 0 ? 4 : 0;
+	if (5 * abs(v) < 2 * abs(u)) return u > 0 ? 2 : 6;
+	return u > 0 ? (v > 0 ? 3 : 1) : v > 0 ? 5 : 7;
+}
+
+/* Where he was stopped, and where he waits for them: he stays */
+static bool at_exit(int scene) { return scene == ECHO_STOP || scene == ECHO_WAITS; }
+
 static Point place(int scene, Point p) {
 	int x = D.start_x, y = D.start_y;
 	Point q = { x + y, (y - x) / 2, profile_loss().face & 7 };
 	F.moving = false;
 	if (F.call) return crossing(p);
 	if (scene == ECHO_TRACE && D.echo.signal >= ECHO_HEARD) return parting(p);
-	if (scene == ECHO_STOP) {
+	if (at_exit(scene)) {
 		q.x = D.objs.exit_x + D.objs.exit_y + 24;
 		q.y = (D.objs.exit_y - D.objs.exit_x) / 2 - 12;
+		if (scene == ECHO_WAITS) q.face = turned_to(q, p);
 	} else if (scene == ECHO_TRACE) {
 		Point d = trace();
 		/* Keep the island clear of the walkway out of the first room. */
@@ -159,7 +173,7 @@ static bool showing(int scene, bool chat) {
 	int limit = F.connected ? 18 : hold ? 150 : 300;
 	if (D.echo.ticks < limit) ++D.echo.ticks;
 	F.frame = D.echo.ticks;
-	return scene == ECHO_STOP || F.frame < 300;
+	return at_exit(scene) || F.frame < 300;
 }
 
 static void locate(Point p, Point q) {
@@ -171,7 +185,7 @@ static void locate(Point p, Point q) {
 	F.x = F.px + q.x - p.x;
 	F.y = F.py + q.y - p.y;
 	F.pose = q.face + (F.moving ? 8 : 0);
-	F.alpha = F.frame < 18 ? F.frame * 12 : F.frame > 276 && F.scene != ECHO_STOP ? (300 - F.frame) * 9 : 216;
+	F.alpha = F.frame < 18 ? F.frame * 12 : F.frame > 276 && !at_exit(F.scene) ? (300 - F.frame) * 9 : 216;
 	F.ready = F.x > 10 && F.x < 230 && F.y >= 36 && F.y < 142 && (abs(p.x - q.x) > 22 || abs(p.y - q.y) > 30);
 }
 
@@ -189,24 +203,21 @@ void echo_field_update(int scene, int voice, int call) {
 	if (!call && D.echo.rescue.stage == RESCUE_TAKEN) return;
 	if (!scene && !call) return;
 	cue(voice, call);
+	F.strange = other_voice() && (!call || call == CALL_OFFER || D.echo.stranger);
 	F.connected = chat && F.signal == ECHO_GROUND && D.echo.ticks <= 18;
 	if (!showing(scene, chat)) return;
 	locate(p, place(scene, p));
 }
 
-/* Source is the game's own animated face in the completed chat box,
- * before LCD correction. Keep the high byte (the core's layer flags).
- * The faint dark rows distinguish the signal even without colour. */
-static uint32_t signal_ink(uint32_t c, bool line, bool dark) {
-	unsigned r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
-	unsigned light = (r + 2 * g + b) / 4;
-	r = (2 * r + light) / 4;
-	g = 32 + (g + light) * 7 / 16;
-	b = 64 + (b + 3 * light) * 3 / 16;
-	if (dark) { r = 28 + (3 * r + light) / 5; g = g * 5 / 8; }
-	if (line) { r = r * 7 / 8; g = g * 7 / 8; b = b * 7 / 8; }
-	return (c & 0xFF000000u) | r | g << 8 | b << 16;
+void echo_field_leaves(void) {
+	int t = F.leaving++ - AFTER_HIM;
+	if (t < 0) return;
+	if (!t) F.pose = BN6_OW_ANIM_LOG_OUT + (F.pose & 7);
+	F.frame = t < HIMSELF ? 0 : A_FRAME;
+	F.ready &= t < HIMSELF + LIGHTER;
 }
+
+bool echo_field_shows(void) { return F.ready && F.y < 96 && F.frame >= 18; }
 
 static bool severed(void) { return F.signal == ECHO_LOST || F.call == CALL_BREAK; }
 
@@ -222,35 +233,27 @@ static bool linked(void) {
 
 static bool transfer(void) { return F.call == CALL_SEND || F.call == CALL_RETURN; }
 
-void director_echo_frame(uint32_t *pixels) {
-	ambush_picture(pixels);
+void director_echo_frame(void) {
+	/* (off the layers nothing tells director_cover of a chat: home_other.c does) */
+	if (D.town) {
+		if (home_other_face()) echo_face_ink(emu_picture_inks(), false, false);
+		return;
+	}
+	ambush_picture();
+	caller_picture();
+	if (D.warping || D.area_card || director_cover() != COVER_CHAT) return;
 	bool stolen = bass_voice(), copy = stolen || echo_copied_face();
 	if (!F.ready && !copy) return;
-	if (D.town || D.warping || D.area_card || director_cover() != COVER_CHAT) return;
 	if (!ambush_active() && linked()) {
 		int strength = F.age < 12 ? F.age * 20 : 256;
 		if (F.voice == ECHO_LIVE || transfer()) strength = 256;
 		if (severed()) strength = remaining();
-		echo_rift(pixels, F.px, F.x, F.pulse, strength, transfer(), 96);
+		echo_rift(emu_picture_pixels(), F.px, F.x, F.pulse, strength, transfer(), 96);
 	}
 	if (!copy) return;
-	/* The frame opens from the middle. Wait for the one-pixel margin
-	 * above and below the face, so no colour lands on the map. */
-	enum { X = 5, Y = 104, W = 40, H = 48 };
-	uint32_t *face = pixels + Y * EMU_W + X;
-	uint32_t paper = face[-EMU_W];
-	if (paper != face[H * EMU_W] || paper != face[-1] || paper == face[-2 * EMU_W]) return;
-	bool dark = stolen || ambush_corrupt();
-	for (int y = 0; y < H; ++y) {
-		uint32_t *row = face + y * EMU_W;
-		for (int x = 0; x < W; ++x) {
-			if (row[x] == paper) continue;
-			row[x] = signal_ink(row[x], y % 4 == 3, dark);
-			/* The same torn gold diagonal as the stone, out of his eyes. */
-			if (stolen && x + y == 56 && (y & 7) != 0)
-				row[x] = (row[x] & 0xFF000000u) | 0x52C4FFu;
-		}
-	}
+	/* (whoever has been met has no other face any more) */
+	if (!stolen && !ambush_active() && echo_strange_face() && caller_face()) echo_face_light(emu_picture_inks(), (int)P.frame);
+	else echo_face_ink(emu_picture_inks(), stolen || echo_strange_face(), stolen);
 }
 
 /* Broken cyan and violet edges distinguish the projection from a real
@@ -347,25 +350,44 @@ static void split_image(Sprite *s, int frame, int x, int y, int spread, const SD
 	gfx_clip(clip);
 }
 
+/* The light that does not quite fit him, and the rows it runs up him in */
+static void edges(const EchoFigure *e, int x, int y) {
+	gfx_obj_alpha = e->alpha;
+	sprite_draw_frame(e->sprite, e->pose, e->frame, x - 1, y - 1, false, SPRITE_WHITE, FX_NO_SHADOW);
+	sprite_draw_frame(e->sprite, e->pose, e->frame, x + (e->pulse < 6 ? 4 : 1), y, false, SPRITE_WHITE, FX_GHOST | FX_NO_SHADOW);
+	gfx_obj_alpha = e->alpha * 4 / 5;
+}
+static void scan(const EchoFigure *e, int x, int y) {
+	SDL_Color light = rgba(e->strange ? 214 : 115, e->strange ? 130 : 255, 255, e->alpha * 2 / 3);
+	for (int i = 0; i < 3; ++i) {
+		int k = (e->pulse / 2 + 11 * i) % 32;
+		fill_rect(x - 12 + i * 9, y - k, 6, 1, light);
+	}
+}
+
+void echo_figure(const EchoFigure *e, int x, int y) {
+	int old = gfx_obj_alpha;
+	edges(e, x, y);
+	sprite_draw_frame(e->sprite, e->pose, e->frame, x, y, false, 0, FX_NO_SHADOW);
+	gfx_obj_alpha = old;
+	scan(e, x, y);
+}
+
 static void image_of(Sprite *s, int x, int y, int a, int spread, const SDL_Rect *clip) {
-	int n = sprite_frame_count(s, F.pose), frame = n ? F.frame / 5 % n : 0;
+	int n = sprite_frame_count(s, F.pose), frame = n ? F.frame / A_FRAME % n : 0;
 	int old = gfx_obj_alpha;
 	if (F.later && F.scene == ECHO_TRACE && F.voice == ECHO_LIVE) {
 		/* A third answer. Leave a second, incomplete figure behind him. */
 		gfx_obj_alpha = a * 3 / 4;
 		split_image(s, frame, x + (F.x < F.px ? 22 : -22), y - 5, F.age < 18 ? 3 : 1, clip);
 	}
-	gfx_obj_alpha = a;
-	sprite_draw_frame(s, F.pose, frame, x - 1, y - 1, false, SPRITE_WHITE, FX_NO_SHADOW);
-	sprite_draw_frame(s, F.pose, frame, x + (F.pulse < 6 ? 4 : 1), y, false, SPRITE_WHITE, FX_GHOST | FX_NO_SHADOW);
-	gfx_obj_alpha = a * 4 / 5;
-	if (spread) split_image(s, frame, x, y, spread, clip);
-	else sprite_draw_frame(s, F.pose, frame, x, y, false, 0, FX_NO_SHADOW);
+	EchoFigure e = { s, F.pose, frame, a, F.pulse, F.strange };
 	gfx_obj_alpha = old;
-	for (int i = 0; i < 3; ++i) {
-		int k = (F.pulse / 2 + 11 * i) % 32;
-		fill_rect(x - 12 + i * 9, y - k, 6, 1, rgba(115, 255, 255, a * 2 / 3));
-	}
+	if (!spread) { echo_figure(&e, x, y); return; }
+	edges(&e, x, y);
+	split_image(s, frame, x, y, spread, clip);
+	gfx_obj_alpha = old;
+	scan(&e, x, y);
 }
 
 static int distortion(bool lost) {
@@ -394,9 +416,9 @@ static void absorbed(Sprite *s, int x, int y, const SDL_Rect *clip) {
 
 void director_draw_echo(void) {
 	bass_field_note();
-	if (ambush_active() || !F.ready || D.town || D.warping || D.area_card) return;
+	if (ambush_active() || !F.ready || D.town || (D.warping && !F.leaving) || D.area_card) return;
 	int cover = director_cover();
-	if (cover != COVER_NONE && !(cover == COVER_CHAT && F.y < 96 && talk_busy())) return;
+	if (cover != COVER_NONE && !F.leaving && !(cover == COVER_CHAT && F.y < 96 && talk_busy())) return;
 	Sprite *s = sprite_get(SPR_NPC, BN6_OW_MEGAMAN);
 	if (!s) return;
 	int x = P.core_x + F.x, y = P.core_y + F.y, a = F.alpha;

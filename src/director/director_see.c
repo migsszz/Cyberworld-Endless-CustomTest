@@ -17,12 +17,14 @@
 #include "director_folder.h"
 #include "director_state.h"
 #include "director_way.h"
+#include "duty_glide.h"
 #include "feel_game.h"
 #include "liberation.h"
 #include "gfx.h"
 #include "net_shapes.h"
 #include "platform.h"
 #include "reward_pick.h"
+#include "run_music.h"
 #include "talk.h"
 
 Seen seen;
@@ -71,16 +73,25 @@ bool md_on_map(int k) {
  * path's pad not until seen, a secret whose navi's hint is its cue. A
  * count of all the layer holds had announced that secret, and made every
  * layer a checklist (the owner's, reasoned with the game-design skill). */
-bool md_known(int k, bool taken) {
-	const NetObj *o = &layer.obj[D.objs.md_obj[k]];
+static bool off_the_path(const NetObj *o) {
 	int x = (int)o->x, y = (int)o->y;
-	if (taken || md_on_map(k) || o->param == MD_PURPLE) return true;
 	for (int p = 0; o->prize && p < layer.npaths; ++p) {
 		const NetGap *g = &layer.path[p];
-		if (x == g->x + dir_dx[g->dir] * (g->len + 2) && y == g->y + dir_dy[g->dir] * (g->len + 2)) return false;
+		if (x == g->x + dir_dx[g->dir] * (g->len + 2) && y == g->y + dir_dy[g->dir] * (g->len + 2)) return true;
 	}
-	return o->prize;
+	return false;
 }
+
+bool md_known(int k, bool taken) {
+	const NetObj *o = &layer.obj[D.objs.md_obj[k]];
+	if (taken || md_on_map(k) || o->param == MD_PURPLE) return true;
+	if (off_the_path(o)) return false;
+	return o->prize || (glide_marked() && md_plain(k));
+}
+
+/* The path's end stays a rumour's, and a red one is a choice MegaMan
+ * makes when he sees it */
+bool md_plain(int k) { return D.objs.md_colour[k] != MYSTERY_RED && !off_the_path(&layer.obj[D.objs.md_obj[k]]); }
 
 /* The layer's Mystery Data MegaMan knows of, taken and known, by colour:
  * the counters on the map's header, and over the picture a few seconds
@@ -108,10 +119,12 @@ static void see_counts(void) {
 	 * said where it lies; a playtester bought one and never found the
 	 * purple data, session 61, the owner's call) */
 	bool key = D.active && !D.town && key_item(SUB_UNLOCKER) > 0;
+	bool told = D.active && !D.town && glide_marked();
+	seen.md_named = told && glide_opened();
 	for (int k = 0; D.active && !D.town && k < D.objs.nmd; ++k) {
 		bool taken = flag_get(MAPSLOT_MD_FLAG + k);
 		if (!md_known(k, taken)) continue;
-		if (!taken && (md_on_map(k) || (key && D.objs.md_colour[k] == MYSTERY_PURPLE))) seen.md_marked |= (uint16_t)(1u << k);
+		if (!taken && (md_on_map(k) || (key && D.objs.md_colour[k] == MYSTERY_PURPLE) || (told && md_plain(k)))) seen.md_marked |= (uint16_t)(1u << k);
 		int c = mystery_index(D.objs.md_colour[k]);
 		seen.md_known[c]++;
 		seen.md_taken[c] += taken;
@@ -174,7 +187,10 @@ static void see_bug_note(void) {
 	seen.bug_note_t = 300;
 }
 
-/* The note over the PET (see_bug_note), wrapped in a box at the top */
+/* The note over the PET (see_bug_note), wrapped in a box at the top (its
+ * lines two pixels apart: the apostrophe of "board's" read as a comma after
+ * the "A bug!" over it) */
+#define NOTE_LINE (TEXT_H + 2)
 void director_draw_bug_note(void) {
 	if (seen.bug_note_t <= 0) return;
 	char lines[4][64];
@@ -193,10 +209,10 @@ void director_draw_bug_note(void) {
 		s += cut;
 		while (*s == ' ') ++s;
 	}
-	int a = seen.bug_note_t < 16 ? seen.bug_note_t * 255 / 16 : 255, h = n * TEXT_H + 6;
+	int a = seen.bug_note_t < 16 ? seen.bug_note_t * 255 / 16 : 255, h = n * NOTE_LINE + 4;
 	fill_rect(x0, y0, w, h, rgba(40, 0, 16, (Uint8)(220 * a / 255)));
 	fill_rect(x0, y0 + h - 1, w, 1, rgba(255, 110, 110, (Uint8)(220 * a / 255)));
-	for (int i = 0; i < n; ++i) text_draw(x0 + 4, y0 + 3 + i * TEXT_H, lines[i], rgba(255, 230, 230, (Uint8)a), TEXT_LEFT);
+	for (int i = 0; i < n; ++i) text_draw(x0 + 4, y0 + 3 + i * NOTE_LINE, lines[i], rgba(255, 230, 230, (Uint8)a), TEXT_LEFT);
 }
 
 void director_see(void) {
@@ -212,6 +228,9 @@ void director_see(void) {
 	seen.custom = seen.battle && emu_read8(BN6_CUSTOM_WINDOW);
 	seen.fade = emu_read8(BN6_FADE_ACTIVE) == 1 || emu_read8(BN6_WARP_PENDING) != 0;
 	seen.chat = emu_read8(BN6_CHATBOX) != 0;
+	talk_see();
+	camp_see();
+	jack_in_see();
 	house_tv_see();
 	home_archive_see();
 	/* (the map's way: what is gone from the floor and the heal's call, both read from the game's flags and MegaMan's HP) */
@@ -224,9 +243,11 @@ void director_see(void) {
 	see_counts();
 	den_arrival_frame();
 	den_music_frame();
+	run_music_frame();
 	see_locks();
 	see_bug_note();
 	lib_see();
+	area_dark_see();
 	feel_game_frame();
 }
 

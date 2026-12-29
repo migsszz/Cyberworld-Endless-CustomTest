@@ -1,4 +1,4 @@
-/* title_summary.h. Reworked two-tab PET summary (docs/engine/summary-screens.md):
+/* game.h's title_summary_*. Reworked two-tab PET summary (docs/engine/summary-screens.md):
  * RESULT showcases the Cause of Defeat (or Victory) with a visual culprit slot
  * (guardian mugshot or 1:1 fatal battle snapshot), fight kind, bold culprit
  * name, area and remaining HP bar, followed by a compact 3-column telemetry
@@ -6,8 +6,6 @@
  * shows Library and Best cards, new unlocks (or run loadout when none) and
  * the next goal with the run's seed on its tag bar. L/R flip tabs freely and
  * A/START step RESULT -> RECORDS -> close. Drawing changes nothing. */
-#include "title_summary.h"
-
 #include <stdio.h>
 #include <string.h>
 
@@ -78,8 +76,10 @@
 static struct {
 	bool up;
 	bool records;
+	bool own_run;   /* a run of the player's own waits on the title */
 	EmblemNotice emblem;
 	int t;
+	int past;     /* layers the best has run on past what it was (title_summary_run_on) */
 	SDL_Texture *snap_tex;
 	bool snap_ready;
 } U;
@@ -89,10 +89,11 @@ static void snap_release(void) {
 	U.snap_ready = false;
 }
 
-void title_summary_open(void) {
+void title_summary_open(bool own_run) {
 	snap_release();
 	memset(&U, 0, sizeof U);
 	U.up = true;
+	U.own_run = own_run;
 }
 
 bool title_summary_shown(void) { return U.up; }
@@ -321,13 +322,7 @@ static void stats_strip_draw(int x0, int y0) {
  * keeping the top band's diagonal stripes completely unobstructed. */
 static void modifiers_tag_draw(int bx, int by, int bw, int used) {
 	char names[64] = "", off[96], s[160] = "";
-	int on = 0, out = extras_off_names(off, sizeof off, run.extras_off, " ");
-	for (int h = 0; h < HELPERS; ++h)
-		if (run.helpers >> h & 1) {
-			size_t m = strlen(names);
-			snprintf(names + m, sizeof names - m, "%s%s", m ? " " : "", meta_helper(h)->name);
-			++on;
-		}
+	int on = meta_helper_names(names, sizeof names, " "), out = extras_off_names(off, sizeof off, run.extras_off, " ");
 	int max_w = bw - used - 22;
 	if (on || out) {
 		summary_band(s, sizeof s, on ? names : NULL, out ? off : NULL);
@@ -367,13 +362,17 @@ static void navigator_note_draw(int x0, int y0) {
 
 /* ---- Page 1: RECORDS ---- */
 
+static void best_words(char *out, size_t n) {
+	int layer = title_dive ? title_dive
+		: run_reached() > profile.best_depth && !profile_run_seeded() ? run_reached() : profile.best_depth;
+	summary_layer(out, n, layer + U.past);
+}
+
 static void records_cards_draw(int x0, int y0) {
 	char lv[24], bv[24];
 	int added = title_dive ? 0 : meta_library_new();
 	summary_library(lv, sizeof lv, meta_library_count(-1), added);
-	int layer = title_dive ? title_dive
-		: run_reached() > profile.best_depth && !profile_run_seeded() ? run_reached() : profile.best_depth;
-	summary_layer(bv, sizeof bv, layer);
+	best_words(bv, sizeof bv);
 	int x = x0 + BOX_X, y = y0 + CARD_Y;
 	stat_cell_draw(x, y, CARD_W, CARD_H, summary_text(SM_LIBRARY), lv, added > 0);
 	stat_cell_draw(x + CARD_W + CARD_GAP, y, BOX_W - CARD_W - CARD_GAP, CARD_H, summary_text(title_dive ? SM_WEEK : SM_BEST), bv,
@@ -407,7 +406,7 @@ static void records_middle_draw(int x0, int y0) {
 	summary_form(form, sizeof form, meta_form_name(run.form), run.cross ? guardian(run.cross)->name : NULL);
 	loadout_row(f, 0, summary_text(SM_FOLDER), meta_folder(run.folder)->name);
 	loadout_row(f, 1, summary_text(SM_FORM), form);
-	loadout_row(f, 2, summary_text(SM_NET), title_dive ? summary_text(SM_DIVE) : summary_net_mode(net, sizeof net, run.mode, run.threat));
+	loadout_row(f, 2, summary_text(SM_NET), title_dive ? summary_text(SM_NET_DEEP) : summary_net_mode(net, sizeof net, run.mode, run.threat));
 }
 
 static void records_note_draw(int x0, int y0) {
@@ -424,11 +423,11 @@ static void records_note_draw(int x0, int y0) {
 	}
 	fill_rect(r.x, r.y, r.w, r.h, LOOK_PAGE);
 	if (U.emblem.count) {
-		emblem_notice_draw(&U.emblem, r.x + (r.w - emblem_notice_width(&U.emblem, false)) / 2,
-			r.y + (r.h - EMBLEM_NOTICE_H) / 2, -1);
+		emblem_notice_draw(&U.emblem, r);
 		return;
 	}
-	const char *next = title_dive ? summary_dive_words(true) : profile_run_seeded() ? summary_text(SM_SEEDED) : meta_next_goal();
+	/* (a dive's: what becomes of what was found there, and where the player's own run is) */
+	const char *next = title_dive ? summary_text(U.own_run ? SM_DIVE_BACK : SM_DIVE_NEW) : profile_run_seeded() ? summary_text(SM_SEEDED) : meta_next_goal();
 	if (next) look_wrapped(next, r.x + 5, r.y + 1, r.w - 10, NOTE_LINES, LOOK_INK, LOOK_INK_SHADE);
 }
 
@@ -446,6 +445,19 @@ void title_summary_draw(int x0, int y0) {
 		records_note_draw(x0, y0);
 	}
 	look_fade_in(x0, y0, CORE_W, CORE_H, U.t);
+}
+
+void title_summary_run_on(int past) { U.past = past; }
+
+/* (where stat_cell_draw has it, over whatever has gone dark: redder the
+ * farther it has run, its shade gone with the panel) */
+void title_summary_best_draw(int x0, int y0) {
+	enum { INSET_X = 5, INSET_Y = 8, REDDEST = 40, DARK = 10 };
+	char bv[24];
+	int red = U.past < REDDEST ? U.past : REDDEST, left = U.past < DARK ? DARK - U.past : 0;
+	best_words(bv, sizeof bv);
+	look_text(x0 + BOX_X + CARD_W + CARD_GAP + INSET_X, y0 + CARD_Y + INSET_Y, bv,
+		rgba(247 + 8 * red / REDDEST, 255 - 119 * red / REDDEST, 247 - 127 * red / REDDEST, 255), rgba(0, 74 * left / DARK, 41 * left / DARK, 255), TEXT_LEFT);
 }
 
 /* The summary in the state's words (capture.c's state; tests/scenarios

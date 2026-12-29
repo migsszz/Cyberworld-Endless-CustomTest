@@ -2,7 +2,8 @@
  * the picture is scaled (screen = auto, whole, fill or stretch), the
  * window or the whole screen (fullscreen, the desktops), smooth motion
  * (smooth_motion) and the GBA's screen (colour_correction,
- * interframe_blending, lcd3x: issue #265), each where the system has it.
+ * interframe_blending, lcd3x: issue #265; second_screen_filter), each where
+ * the system has it.
  * A change applies at once and is kept in settings.ini; the browser
  * player's menu is told (its Smooth motion button), as it tells the game. */
 #ifndef CW_DISPLAY_H
@@ -32,8 +33,9 @@ DisplayScale display_scale_read(const char *word);
  * smooth_motion, the GBA's screen's): true where `key` was one */
 bool display_setting(const char *key, const char *val);
 /* A command line's --colour-correction off|gba|vba|nds|psp,
- * --interframe-blending off|simple|smart|lcd_ghosting|lcd_ghosting_fast or
- * --lcd3x on|off: set, over settings.ini's line; true where `flag` was one */
+ * --interframe-blending off|simple|smart|lcd_ghosting|lcd_ghosting_fast,
+ * --lcd3x on|off, --second-filter on|off or --chip-select main|second: set,
+ * over settings.ini's line; true where `flag` was one */
 bool display_arg(const char *flag, const char *val);
 
 /* What this system offers: the scale (all but the browser's page, which
@@ -44,22 +46,42 @@ bool display_has_window(void);
 bool display_has_smooth(void);
 /* ... and lcd3x (all but the 3DS, whose picture its own GPU shows) */
 bool display_has_lcd3x(void);
+/* ... and a second screen for the two to be on */
+bool display_has_second(void);
 
-/* Voxel mode (docs/engine/voxel.md; settings.ini's voxel, --voxel on|off|debug
- * over it): off as it comes, and not on the 3DS or the Vita, too slow for
- * it. Its camera (--voxel-pitch DEGREES, BN6's 30; --voxel-zoom; --voxel-depth) */
+/* Depth lighting (docs/engine/voxel.md; settings.ini's depth_lighting,
+ * --depth-lighting on|off|debug over it): off as it comes, and not on the
+ * 3DS, the Vita or the PSP, too slow for it */
 enum { DISPLAY_VOXEL_OFF, DISPLAY_VOXEL_ON, DISPLAY_VOXEL_DEBUG };
 int display_voxel(void);
 bool display_has_voxel(void);
-float display_voxel_pitch(void);
-float display_voxel_zoom(void);
-float display_voxel_depth(void);
+/* A film's take (--film on|hud, the trailers' alone: docs/devtools/headless-shot.md):
+ * the capture's pictures are the screen's instead of the canvas's, depth
+ * lighting at the screen's own scale however long a frame takes ... */
+bool display_film(void);
+/* ... and, but for `hud`, bare: the world with none of the HUD over it, a
+ * story scene without START's prompt, a dream without its name under it */
+bool display_film_bare(void);
 /* The 3DS's 3D depth (docs/engine/stereo.md): the same line of Options'
  * Display, settings.ini's depth_3d, on as it comes (the
  * owner's call, 2026-11-14); the 3D slider sets how deep the world goes.
  * The 3DS's alone. */
 bool display_has_stereo(void);
 bool display_stereo(void);
+/* The centre view of the 3DS battle stage on a single screen. */
+bool display_has_tilt(void);
+bool display_tilt(void);
+void display_tilt_keep(bool on);
+/* Options' Chip select (settings.ini's chip_select): the chip window of a
+ * battle on the second screen, where there is one, or over the field as on
+ * a GBA, as it comes (custom_below.h) */
+bool display_has_chips_below(void);
+bool display_chips_below(void);
+void display_chips_below_keep(bool on);
+
+typedef enum { JACK_ENDLESS, JACK_BN6, JACK_BN5, JACK_BN4, JACK_COUNT } JackStyle;
+JackStyle display_jack(void);
+void display_jack_keep(JackStyle style);
 /* The line's own default: on where it is the 3DS's 3D depth, off for depth lighting */
 bool display_depth_default(void);
 /* ... and its key in settings.ini: depth_3d on the 3DS, depth_lighting elsewhere */
@@ -80,10 +102,16 @@ void display_smooth_keep(bool on, bool tell_page);
 /* The GBA's screen's, set and kept (docs/engine/lcd.md): the colour and
  * the blending `dir` from the one in use, in LcdColour's and mGBA's order */
 LcdColour display_colour_next(int dir);
+/* (settings.ini's word for it) */
+const char *display_colour_word(LcdColour c);
 void display_colour_keep(LcdColour c);
 LcdBlend display_blend_next(int dir);
 void display_blend_keep(LcdBlend b);
 void display_lcd3x_keep(bool on);
+/* ... and Options' 2nd screen filter, off as it comes: whether the second
+ * screen takes them too, as far as it can (lcd_second.h) */
+bool display_second_filter(void);
+void display_second_keep(bool on);
 
 /* settings.ini's fullscreen in the data folder, for the window the start
  * opens: 1 on, 0 off, -1 none kept */

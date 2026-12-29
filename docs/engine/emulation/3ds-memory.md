@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "The 3DS's memory"
 description: "How the New 3DS's 96 MB heap holds BN6's ROM, the core's 16 MB copy and both extra ROMs, BN5's and BN4's (`src/core/start_3ds.c`; one of them until 0.24.0), mGBA's ROM buffer given back, one area's learned maps kept, its maps' mirror images and raised views made in place, measured by `tools/heap3ds.py`: the budget per part and the margin a new feature is checked against."
 tags: [engine, emulation]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T17:32:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 ---
 
 # The 3DS's memory
@@ -267,6 +267,7 @@ budget a new feature is counted against.
 | An area's learning: one of its maps at a time | up to 3.5 (11.8 in ARGB) | while it learns (a layer's first making) |
 | The tiles' learning of that map | up to 9 | the same |
 | The installs' log, SDL, mGBA, the game's tables | about 5 | the whole session |
+| The chip window on the bottom screen ([One frame laid out for two screens](redraw.md)): a copy of the video memory, the window's parts and a renderer | 0.13 | from the first battle with Options' Chip select at 2nd screen |
 
 The margin rule: `python3 tools/heap3ds.py --cases bn6,bn5,bn4,all --cap 86`
 over seeds 1-12 refuses nothing, and no crash, so a long run's peak stays

@@ -1,6 +1,6 @@
 ---
 title: Net countries
-summary: The net of far countries of BN4 stands in for Sky Area with either US BN4 ROM beside BN6's: green floors and cream framed platforms, and ThunderMan or WindMan as its guardian in half the runs.
+summary: The net of far countries of BN4 stands in for Sky Area with either BN4 ROM beside BN6's: green floors and cream framed platforms, and ThunderMan or WindMan as its guardian in half the runs.
 categories: Areas, BN4_areas
 sources: docs/multirom/bn4.md, docs/game/bosses/bn4-navis.md, docs/world/level-design/roads.md, docs/world/level-design/identity.md, docs/game/progression/structure.md, src/core/rom.c, src/core/run.c, src/net/net_pieces.c
 image: shots/bn4-countries.png
@@ -9,7 +9,7 @@ infobox:
   Game: Battle Network 4
   Acts: 3; 4 in the [[Endless_Net|endless net]]
   Stands in for: [[Sky_Area]]
-  Needs: The BN6 ROM and BN4 Red Sun or Blue Moon (USA)
+  Needs: The BN6 ROM and BN4 Red Sun or Blue Moon
   Layouts: Hub, Route (Sky Area's)
   Set pieces: Rush's gaps, Link Navi obstacles, purple Mystery Data, arrow lanes, invisible paths
   Guardians' pool: ThunderMan, WindMan; else Sky Area's
@@ -17,7 +17,7 @@ infobox:
   Since: {{v|0.20.0}}
 ---
 
-The **Net countries**, Battle Network 4's net of far countries, stand in for [[Sky_Area]], once *Mega Man Battle Network 4: Red Sun or Blue Moon* (USA) is read beside the BN6 ROM ([[Battle_Network_4]]): in about half the [[Run|runs]] that come there, a quarter where [[SciLab_Area|BN5's SciLab Area]] can stand there too.
+The **Net countries**, Battle Network 4's net of far countries, stand in for [[Sky_Area]], once *Mega Man Battle Network 4: Red Sun or Blue Moon* is read beside the BN6 ROM ([[Battle_Network_4]]): in about half the [[Run|runs]] that come there, a quarter where [[SciLab_Area|BN5's SciLab Area]] can stand there too.
 
 ## In a run
 
@@ -27,7 +27,7 @@ Older nets in the EXTRAS of the run's setup switches the other games' areas off.
 
 ## Layers
 
-The layers are drawn in the tiles of the third map of BN4's countries' nets: green floor in red and yellow rims and cream framed platforms, drawn apart. Layouts, signature rooms and set pieces are [[Sky_Area]]'s. The game names the area "Net countries" and its act's card reads "The nets of far countries".
+BN4 has four maps of its countries' nets, and the run's seed picks the one whose tiles draw the layers. The third is green floor in red and yellow rims and cream framed platforms, drawn apart. The second is pale roads and green rings. Layouts, signature rooms and set pieces are [[Sky_Area]]'s. The game names the area "Net countries" and its act's card reads "The nets of far countries".
 
 ## Set pieces
 
@@ -35,13 +35,14 @@ The [[Set_pieces|set pieces]] are Sky Area's: Rush's gaps, Link Navi obstacles, 
 
 ## Battles
 
-The random battles are BN6's, those of Sky Area: BN4's own battle records are not used yet. They are fought in front of the map's own BN4 background, to BN4's battle music. The bystanders are BN6's. BN4's viruses come as an act's signature family ([[Encounter_groups]]), and BN4's chips are among the finds on its areas and in the deep acts.
+HeelNavis walk their rounds here as in Sky Area, and there are no random battles ([[Area_games#Sky's_patrols]]). The formations are Sky Area's in BN6: BN4's own battle records are not used yet. They are fought in front of the map's own BN4 background, to BN4's battle music. The bystanders are BN6's. BN4's viruses come as an act's signature family ([[Encounter_groups]]), and BN4's chips are among the finds on its areas and in the deep acts.
 
 ## Guardians
 
-In about half the runs it dresses (a coin of its own per area), a Navi BN4's net sets here guards it: ThunderMan or WindMan. His Guardian Data holds his Navi chip, or a BN6 kin's while his own does not play yet, and a power by the run's [[Forms|form]], his own Soul in SOUL BN4. In the other runs the [[Guardians|guardian]] is one of Sky Area's BN6 Navis.
+In about half the runs it dresses (a coin of its own per area), a Navi BN4's net sets here guards it: ThunderMan or WindMan. His Guardian Data holds his own Navi chip and a power by the run's [[Forms|form]], his own Soul in SOUL BN4. In the other runs the [[Guardians|guardian]] is one of Sky Area's BN6 Navis.
 
 ## History
 
 - {{v|0.20.0}}: BN4's five areas join the runs, in their own tiles, music and battle backgrounds.
 - {{v|0.21.0}}: BN4's Navis guard its areas in half the runs.
+- {{v|0.29.0}}: all four countries' maps take their turn, and ThunderMan and WindMan leave Navi chips of their own.

@@ -14,6 +14,8 @@ extern const char home_rebuild_words[];
  * `sealed` a dark way standing shut beside them, `route` a special
  * route's way among them (docs/game/liberation/special-routes.md). */
 const char *home_words(const char *beaten, int ways, bool sealed, bool route);
+/* ... and that they are being said: what they tell a profile once is told. */
+void home_words_said(void);
 /* MegaMan at a portal (docs/world/home/): what he reads through the link of
  * area `biome` (its data, never its name: he has not been there) and of
  * `navi` its guardian (his signal named where MegaMan has battled him);
@@ -27,6 +29,8 @@ const char *home_port_words(int biome, int navi, bool dark, bool sealed, bool ro
 const char *home_hp_words(bool taught);
 extern const char home_spot_keeper[], home_ready[];
 const char *home_keeper_words(bool manual);
+/* Asked again once Lan knows that he sent no gift, before his file opens */
+extern const char home_filed_words[], home_fetched_words[];
 /* L's words at home `words`, then once a visit what it holds besides the
  * way on: `requests` posted (none held), an order `order` AsterLand can
  * still make that the zenny held pays for, and which way AsterLand is

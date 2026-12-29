@@ -8,7 +8,9 @@ PortMaster serves), the Linux desktop release in `cyberworld-linux`
 (bookworm), whose older glibc runs on more distributions.
 
   python3 build.py              host and device binaries
-  python3 build.py host         host binary only
+  python3 build.py host         host binary only; with CYBERWORLD_CORE=gpsp
+                                in the environment on the PSP's GBA core,
+                                build/host-gpsp (docs/devtools/psp-play.md)
   python3 build.py device       aarch64 binary only
   python3 build.py linux        Linux desktop binary (build/linux) and its
                                 release files in build/release: a tar.gz,
@@ -233,7 +235,7 @@ def default_rom_dir():
     return os.environ.get('CYBERWORLD_ROM_DIR', os.path.expanduser('~/.cache/mmbn-ref/roms'))
 
 
-ROM_INSTRUCTIONS = ('Copy your three unmodified US ROMs into this folder.\n'
+ROM_INSTRUCTIONS = ('Copy your three unmodified ROMs into this folder, each the USA or the Japanese version.\n'
                     'Mega Man Battle Network 6: Cybeast Gregar (.gba)\n'
                     'Mega Man Battle Network 5: Double Team DS (.nds)\n'
                     'Mega Man Battle Network 4: Red Sun or Blue Moon (.gba, either edition)\n')
@@ -305,9 +307,11 @@ def docker(*cmd, mounts=(), image=IMAGE, env=()):
     # A capture mounting individual cartridges isolates a recorded route.
     if any(guest == '/rom/bn6.gba:ro' for _, guest in mounts):
         args += ['-e', 'CYBERWORLD_TEST_ROMS=partial']
+    # (SciLab's mail would come after a route's CONTINUE: docs/game/keynote.md)
+    args += ['-e', 'CYBERWORLD_KEYNOTE=off']
     for name, value in env:
         args += ['-e', f'{name}={value}']
-    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
+    for var in ('CYBERWORLD_AUDIO_DUMP', 'CYBERWORLD_SOUND_MUTE', 'CYBERWORLD_SOUND_PHASE', 'CYBERWORLD_SFX_LOG', 'CYBERWORLD_AUDIO_OFFLINE', 'CYBERWORLD_EMU_DEBUG', 'CYBERWORLD_FREE_SPACE', 'CYBERWORLD_WATCH', 'CYBERWORLD_BTRACE', 'CYBERWORLD_AUTOPILOT_BACK', 'CYBERWORLD_AUTOPILOT_ROUTE', 'CYBERWORLD_TILE_AT', 'CYBERWORLD_VOIDS', 'CYBERWORLD_AUTOPILOT', 'CYBERWORLD_TOWN_DEBUG', 'CYBERWORLD_TOWN_STYLE', 'CYBERWORLD_TOWN_VARIANT', 'CYBERWORLD_TOWN_TILE', 'CYBERWORLD_TOWN_START', 'CYBERWORLD_EMU_THREAD', 'CYBERWORLD_SECOND_KEPT', 'CYBERWORLD_XDRAWS', 'CYBERWORLD_XBRACKET_MUTATE', 'CYBERWORLD_XBRACKET_FACES', 'CYBERWORLD_BATTLE_PROBE', 'CYBERWORLD_ARENA_LOOKS_PROBE'):
         if os.environ.get(var):
             args += ['-e', f'{var}={os.environ[var]}']
     args += [image, *cmd]
@@ -337,12 +341,30 @@ def dev_menu():
     return f'DEV_MENU={int(on)}'
 
 
+def gpsp_host():
+    """gpSP, the PSP's GBA core, for this computer: docker/gpsp.sh's host build of the patch as it is now, kept in
+    .build under a name of the two's own. Its folder as the build's container has it."""
+    import hashlib
+    made = hashlib.sha256()
+    for name in ('gpsp.sh', 'gpsp-cyberworld.patch'):
+        with open(os.path.join(ROOT, 'docker', name), 'rb') as f:
+            made.update(f.read())
+    out = f'.build/gpsp-host-{made.hexdigest()[:12]}'
+    if not os.path.exists(os.path.join(ROOT, out, 'LICENSE')):   # (the last it writes)
+        if docker('sh', 'docker/gpsp.sh', 'host', f'/src/{out}', '/src/docker/gpsp-cyberworld.patch') != 0:
+            sys.exit('gpSP was not built')
+    return f'/src/{out}'
+
+
 def build(target):
     image = {'linux': LINUX_IMAGE, 'web': WEB_IMAGE, 'windows': WINDOWS_IMAGE, '3ds': N3DS_IMAGE, 'switch': SWITCH_IMAGE, 'vita': VITA_IMAGE, 'psp': PSP_IMAGE, 'ps4': PS4_IMAGE, 'ps5': PS5_IMAGE,
              'aarch64': PORTMASTER_IMAGE}.get(target, IMAGE)
     ensure_image(image)
     werror = ['WERROR=1'] if os.environ.get('CI') else []
     extra = [f'FILE_VERSION={file_version()}'] if target == 'windows' else []
+    if target == 'host' and os.environ.get('CYBERWORLD_CORE') == 'gpsp':
+        # (the game on the PSP's core, build/host-gpsp/cyberworld: docs/devtools/psp-play.md)
+        extra = ['CORE=gpsp', f'GPSP={gpsp_host()}']
     if docker('make', f'TARGET={target}', f'VERSION={version()}', dev_menu(), f'-j{os.cpu_count() or 4}', *werror, *extra, image=image) != 0:
         sys.exit(f'{target} build failed')
     if target == 'windows':
@@ -700,7 +722,8 @@ PSP_ZIP = 'cyberworld-endless-psp.zip'
 
 def psp_release():
     """build/psp/cyberworld-endless-psp.zip: the memory stick's PSP/GAME/cyberworld-endless/
-    with the EBOOT, a rom/ for the three games, and the licenses; gpSP, which the PSP's
+    with the EBOOT, the TV's opening as a file (read as it plays: the memory is short,
+    src/core/lean.h), a rom/ for the three games, and the licenses; gpSP, which the PSP's
     build links, is GPL-2.0, so the source's place goes with it (psp/README.md)."""
     import zipfile
     out = os.path.join(ROOT, 'build', 'psp')
@@ -720,6 +743,7 @@ def psp_release():
     archive = os.path.join(out, PSP_ZIP)
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         z.write(os.path.join(out, 'EBOOT.PBP'), base + 'EBOOT.PBP')
+        z.write(os.path.join(ROOT, 'src', 'director', 'nt-warrior.ctv'), base + 'nt-warrior.ctv')
         z.writestr(base + 'rom/README.txt', ROM_INSTRUCTIONS)
         z.write(os.path.join(ROOT, 'LICENSE'), base + 'LICENSE.txt')
         for name in ('gpSP.txt', 'mGBA.txt'):
@@ -886,9 +910,9 @@ def deb():
                 'Description: roguelike on Mega Man Battle Network 6\n'
                 ' Every run builds a new net in the style of Mega Man Battle Network 6\n'
                 ' and the game runs it: its battles, chips, Navis and music. It needs the\n'
-                ' player\'s own US ROMs of BN6 Cybeast Gregar, BN5 Double Team DS and BN4\n'
-                ' Red Sun or Blue Moon. No game data is included. Unofficial, not affiliated\n'
-                ' with Capcom.\n')
+                ' player\'s own ROMs (USA or Japan) of BN6 Cybeast Gregar, BN5 Double Team DS\n'
+                ' and BN4 Red Sun or Blue Moon. No game data is included. Unofficial, not\n'
+                ' affiliated with Capcom.\n')
     os.chmod(os.path.join(root, 'DEBIAN', 'control'), 0o644)
     out = os.path.join(RELEASE, DEB_NAME)
     if os.name == 'nt':
@@ -1813,6 +1837,7 @@ N25A_ARRIVE = '150:,' + '4:A,6:,' * 40 + '30:,'
 N25A_PAD = HP_PAGED + '0:place 267 0 1,10:,25:UP+RIGHT,'
 N25A_TOURNEY = ['--scene', 'emu', '--seed', '6', '--run-depth', '7', '--setup', 'short,0,0,0,0,32', '--dev']
 N25A_STUDY = N25A_ARRIVE + '0:by tourney3,60:,6:A,60:,6:A,60:,6:A,100:'
+DEPTH_NET = ['--scene', 'emu', '--run-depth', '1', '--dev', 'quiet', '--net-biome', '2', '--seed', '2', '--size', '720x480', '--depth-lighting']
 SCREENSHOTS = [
     ('title', ['--scene', 'title'], [(80, 'title')], {}),
     # (the setup after NEW GAME at its Folder row, and the title with the
@@ -1822,7 +1847,7 @@ SCREENSHOTS = [
     # (a won short net's summary: the run, then the records and what it opened)
     ('summary', ['--scene', 'summary', '--setup', 'short', '--run-depth', '10', '--input', '100:,4:A,36:'],
      [(90, 'summary'), (139, 'summary-records')], {}),
-    ('marks', ['--scene', 'title', '--marks', '18A'], [(80, 'marks')], {}),
+    ('marks', ['--scene', 'title', '--marks', '1FA'], [(80, 'marks')], {}),
     # (issue #104: the statistics' question at a first start, the data folder fresh)
     ('stats-ask', ['--dev', 'statistics=ask'], [(100, 'stats-ask')], {}),
     # (seed 7's layer 3 walks straight to BlastMan's arena, then the first
@@ -2103,14 +2128,15 @@ SCREENSHOTS = [
     ('title-menu', ['--scene', 'title', '--input', '60:,4:START,50:'], [(110, 'title-menu')], {}),
     ('pet-options', ['--scene', 'town', '--seed', '2', '--input', HOME_PAGED + '6:START,60:'], [(590, 'pet-options')], {}),
     # (SELECT on the title: Options on its Display page, its scene being
-    # staged, then running; R to its Audio page, R to its Game page)
-    ('options', ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:'],
-     [(100, 'options'), (210, 'options-display'), (255, 'options-audio'), (300, 'options-game')], {}),
-    # (SELECT on the title: Options, then its Controls, an Xbox pad attached)
-    ('controls', ['--scene', 'title', '--pad', 'xbox', '--input', '60:,4:SELECT,30:,4:A,40:'], [(134, 'controls')], {}),
+    # staged, then running; R to its Audio page, R twice to its Game page)
+    ('options', ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:R,40:'],
+     [(100, 'options'), (210, 'options-display'), (255, 'options-audio'), (344, 'options-game')], {}),
+    # (SELECT on the title: Options, L to its Game page, then its Controls, an Xbox pad attached; A on its A row)
+    ('controls', ['--scene', 'title', '--pad', 'xbox', '--input', '60:,4:SELECT,40:,4:L,20:,4:A,60:,4:A,40:'],
+     [(180, 'controls'), (228, 'controls-remap')], {}),
     # (0.23.0's: Options' Game page from the title, UP to its last line,
     # Discord, on; A turns it off)
-    ('options-discord', ['--scene', 'title', '--dev', 'discord', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:UP,40:,4:A,40:'],
+    ('options-discord', ['--scene', 'title', '--dev', 'discord', '--input', '60:,4:SELECT,150:,4:L,60:,' + '4:UP,10:,' * 3 + '30:,4:A,40:'],
      [(345, 'options-discord'), (390, 'options-discord-off')], {}),
     # (a Recovery Mr. Prog on an act's middle layer, MegaMan held at 40 HP:
     # half his max back, his one patch; asked again, spent)
@@ -2141,7 +2167,7 @@ SCREENSHOTS = [
     # layer 2, its arrival's chats paged; the Custom screen's chip as a
     # card, the folder editor's whole folder, the NaviCustomizer's program)
     ('second-battle', SECOND_7 + ['--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-battle')], {}, '3ds'),
-    ('second-folder', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,6:A,60:,6:A,60:,6:A,60:,6:DOWN,30:'], [(2080, 'second-folder')], {}, '3ds'),
+    ('second-folder', SECOND_7[:-1] + ['quiet,pack=60', '--input', PAGED_7 + '60:,6:START,40:,6:A,60:,6:A,60:,6:A,60:,6:DOWN,30:'], [(2080, 'second-folder')], {}, '3ds'),
     ('second-navicust', SECOND_7[:-1] + ['quiet,programs=8',
                          '--input', PAGED_7 + '60:,6:START,40:' + ',6:DOWN,8:' * 3 + ',6:A,60:,6:A,90:,6:DOWN,30:'],
      [(2070, 'second-navicust')], {}, '3ds'),
@@ -2157,13 +2183,21 @@ SCREENSHOTS = [
      [(1925, 'second-library')], {}, '3ds'),
     # (issue #83: Dad's Dive report open in E-Mail, his face beside it; the
     # PET's menu over the home panel in Lan's HP, ACCESSING)
-    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,' + '6:DOWN,8:,' * 4 + '6:A,90:,6:A,90:'],
-     [(2050, 'second-mail')], {}, '3ds'),
+    ('second-mail', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,6:RIGHT,8:,6:DOWN,8:,6:A,90:,6:A,90:'],
+     [(2020, 'second-mail')], {}, '3ds'),
     ('second-accessing', ['--scene', 'home', '--run-depth', '4', '--seed', '3', '--setup', 'short,0,0,0', '--dev', 'job=2,jobstate=1',
                           '--input', '600:,' + '6:A,94:,' * 8 + '6:START,60:'], [(1460, 'second-accessing')], {}, '3ds'),
     ('second-shop', ['--scene', 'emu', '--run-depth', '4', '--seed', '3', '--dev', 'quiet', '--talk', 'shop:430',
                      '--input', '500:' + ',4:A,96:' * 8 + ',4:A,56:' * 6 + ',6:DOWN,24:' * 2 + ',60:'], [(1740, 'second-shop')], {}, '3ds'),
     ('second-thor', SECOND_7 + ['--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-thor')], {}, 'second'),
+    # (the same Custom screen with Options' Chip select at Second: the chip window below, on a New 3DS's two screens and on an AYN Thor's lower one)
+    ('second-chips', SECOND_7 + ['--chip-select', 'second', '--second-size', '320x240', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-chips')], {}, '3ds'),
+    ('second-chips-thor', SECOND_7 + ['--chip-select', 'second', '--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'],
+     [(2230, 'second-chips-thor')], {}, 'second'),
+    # (the folder edited by touch on a Thor's lower one: a chip of the pack's carried up to the folder, the place it would go to in gold)
+    ('second-folder-thor', SECOND_7[:-1] + ['quiet,pack=30', '--second-size', '413x360', '--input', PAGED_7 + '60:,6:START,40:' + ',6:A,60:' * 3 +
+                                            ''.join(f',0:sfinger {x} {y},4:' for x, y in ((104, 326), (120, 300), (160, 250), (200, 200), (240, 150), (264, 126))) + ',60:'],
+     [(2060, 'second-folder-thor')], {}, 'second'),
     # (the layer's map on a second screen, the guardian's mark on it)
     ('second-screen', ['--scene', 'emu', '--run-depth', '3', '--seed', '7', '--net-biome', '11', '--guardian', '12'],
      [(1250, 'second-screen')], {'CYBERWORLD_AUTOPILOT': 'weak'}, '3ds'),
@@ -2234,7 +2268,7 @@ SCREENSHOTS = [
     # 0.16.0's notes. (Options' Audio with a DualSense attached: the cursor
     # on Vibration, then on Trigger effects, each explained)
     ('options-feel', ['--scene', 'title', '--pad', 'ps5', '--input', '60:,4:SELECT,6:,40:,4:R,6:,60:,'
-                      '4:DOWN,6:,20:,4:DOWN,6:,20:,4:DOWN,6:,30:,4:DOWN,6:,30:'], [(279, 'options-vibration'), (319, 'options-triggers')], {}),
+                      '4:DOWN,6:,10:,4:DOWN,6:,10:,4:DOWN,6:,10:,4:DOWN,6:,30:,4:DOWN,6:,30:'], [(279, 'options-vibration'), (319, 'options-triggers')], {}),
     # (the Virus Battler: MegaMan by him, the card; then a series)
     ('vb-card', VB_RUN + ['--input', VB_MET + '4:A,6:,110:,' * 4], [(398, 'vb-battler'), (860, 'vb-card')], {}),
     ('vb-series', VB_HELD + ['--input', VB_SERIES],
@@ -2270,6 +2304,7 @@ SCREENSHOTS = [
     # (a won Server pays a pick: seed 8's layer 4, its offer naming the
     # three, Yes, the battle won by the buster down each row, then the pick)
     ('server-pick', SERVER_8 + ['--input', SERVER_PICK], [(546, 'server-offer'), (2556, 'server-pick')], {}),
+    ('server-names', SERVER_8 + ['--input', SERVER_PICK], [(460, 'server-names')], {}),
     # (BugFrags buy programs: seed 3's layer 2, an act's middle layer, 50
     # BugFrags given, Chaud's call paged, MegaMan beside the NaviCust
     # vendor; her greeting, then BN6's shop screen in BugFrags; with BN5's
@@ -2512,7 +2547,7 @@ N22_UPDATE = '240:,6:pad.start,180:,6:pad.dpright,80:,6:pad.b,60:,6:pad.back,160
 # (Options from the PET on seed 4's second layer, its Audio page; the
 # builder with two Mettaurs set, B at FOES; the Jukebox from Lan's room,
 # R from BN6's Towns five sections ahead to BN5's Towns)
-N22_OPTIONS = N22_ARRIVE + '6:START,40:,' + '6:DOWN,6:,' * 6 + '6:A,120:,6:R,60:'
+N22_OPTIONS = N22_ARRIVE + '6:START,40:,' + '6:UP,6:,' * 2 + '48:,6:A,120:,6:R,60:'
 BN5_TOWNS = JUKEBOX_OPEN + '6:R,20:,' * 5 + '6:DOWN,14:,' * 4 + '6:A,80:'
 SCREENSHOTS += [
     ('saves-pages', N22_SAVED + ['--size', '240x160', '--input', N22_SAVES + '70:,6:R,74:,6:DOWN,40:,6:R,120:'],
@@ -2522,7 +2557,7 @@ SCREENSHOTS += [
     ('saves-code', N22_ONLINE + ['--input', N22_SAVES + '60:,6:R,60:,6:A,900:'], [(1800, 'saves-code')], {}),
     ('update-box', ['--scene', 'title', '--pad', 'xbox', '--input', N22_UPDATE],
      [(306, 'update-box'), (500, 'update-box-page'), (560, 'update-hint'), (790, 'options-update')], {}),
-    ('options-touch', ['--scene', 'title', '--touch', '--input', '60:,4:SELECT,100:,4:L,6:,60:,4:DOWN,6:,110:,4:RIGHT,6:,170:'],
+    ('options-touch', ['--scene', 'title', '--touch', '--input', '60:,4:SELECT,100:,4:L,6:,60:,4:DOWN,6:,4:DOWN,6:,100:,4:RIGHT,6:,170:'],
      [(410, 'options-touch')], {}),
     ('options-depth', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:UP,6:,90:,4:RIGHT,6:,170:'], [(310, 'options-depth')], {}),
     ('options-music', ['--scene', 'emu', '--run-depth', '2', '--seed', '4', '--dev', 'quiet', '--input', N22_OPTIONS], [(760, 'options-music')], {}),
@@ -2530,11 +2565,18 @@ SCREENSHOTS += [
     # Area's layer 4 of seed 2, MegaMan up its yellow stair on the terrace)
     ('depth-climb', ['--scene', 'emu', '--run-depth', '4', '--seed', '2', '--net-biome', '3', '--dev', 'quiet', '--size', '720x480',
                      '--depth-lighting', 'on', '--input', N22_ARRIVE + '100:UP+RIGHT,60:'], [(600, 'depth-climb')], {}, 1),
+    # 0.30.0
+    # (its new look, the whole screen at 3x: a room of Sky Area's first layer off and on, and a battle with a
+    # green Mystery Data behind the viruses)
+    ('depth-net-off-30', DEPTH_NET + ['off'], [(600, 'depth-net-off-30')], {'CYBERWORLD_AUTOPILOT': 'weak'}, 1),
+    ('depth-net-30', DEPTH_NET + ['on'], [(600, 'depth-net-30')], {'CYBERWORLD_AUTOPILOT': 'weak'}, 1),
+    ('depth-gem-30', ['--scene', 'emu', '--run-depth', '8', '--seed', '5', '--net-biome', '2', '--setup', 'endless,0,0,4', '--dev', 'quiet,god,hp=1000,game=-1,gem',
+                      '--size', '720x480', '--depth-lighting', 'on', '--input', '419:,0:battle,400:'], [(560, 'depth-gem-30')], {'CYBERWORLD_AUTOPILOT': '1'}, 1),
     ('lab-leave', LAB + ['--input', LAB_METS + '6:B,60:'], [(936, 'lab-leave')], {}),
     ('title-best', N22_SAVED + ['--input', N22_TITLE + '60:,6:START,150:'], [(840, 'title-best')], {}),
     ('jukebox-bn5-towns', JUKEBOX_SHOT + [BN5_TOWNS], [(1080, 'jukebox-bn5-towns')], {}),
 ]
-WHOLE_ROMS_A += ('lab-leave',)
+WHOLE_ROMS_A += ('lab-leave', 'depth-net-off-30', 'depth-net-30', 'depth-gem-30')
 # (the pictures that talk to a server of this machine, started before the
 # run and stopped after it: 'square' a Net Square server from source,
 # 'update' a folder with a release's update.json over HTTP)
@@ -2817,18 +2859,19 @@ CLIPS = [
     # walk into BlastMan's arena and his card; the Undernet on its act's
     # third layer, where no call from Chaud comes)
     ('battle', RUN_7, {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 7800, 8270),
-    ('guardian', RUN_7, {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 1200, 1470),
+    ('guardian', RUN_7, {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 790, 1060),
     ('undernet', ['--scene', 'emu', '--net-biome', '5', '--run-depth', '15', '--seed', '3', '--dev', 'quiet'], {},
      '150:,70:RIGHT,50:UP,70:LEFT,50:DOWN,100:', 150, 480),
     # (the areas walked, layer 1 by the weak autopilot past MegaMan's words;
     # on BN6's ROM alone, but acdc-bn5, with BN5's beside it: docs/multirom/)
-    ('sky', AREA_WALK + ['--net-biome', '2', '--seed', '2'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 300, 620),
-    ('weather', AREA_WALK + ['--net-biome', '14', '--seed', '3'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
+    # (Sky without its area's game, whose lookouts end the walk)
+    ('sky', AREA_WALK + ['--setup', 'endless,0,0,0,0,128', '--net-biome', '2', '--seed', '2'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 590, 910),
+    ('weather', AREA_WALK + ['--net-biome', '14', '--seed', '3'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 340, 660),
     ('central', AREA_WALK + ['--net-biome', '0', '--seed', '11'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
     ('seaside', AREA_WALK + ['--net-biome', '1', '--seed', '11'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
     ('green', AREA_WALK + ['--net-biome', '3', '--seed', '3'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
     ('graveyard', AREA_WALK + ['--net-biome', '4', '--seed', '3'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
-    ('acdc-bn5', AREA_WALK + ['--net-biome', '0', '--seed', '4'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 260, 580),
+    ('acdc-bn5', AREA_WALK + ['--net-biome', '0', '--seed', '4'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 700, 1020),
     # (0.8.0's set pieces, each forced on an act's first layer, its arrival
     # paged with A, MegaMan placed at it: Rush bridging a gap and the walk
     # over him, a teleport pair, an arrow lane's ride, an invisible path)
@@ -2921,7 +2964,7 @@ CLIPS = [
     # copy's first form glitching out and the next arriving on its panel)
     ('bn4-tourney', TOURNEY, {'CYBERWORLD_AUTOPILOT': '1'}, None, 1000, 1560),
     ('bn4-roll-summon', BN4_NAVI, {'CYBERWORLD_AUTOPILOT': '1'}, '460:,0:foes 380@52', 2290, 2550),
-    ('acdc-bn4', BN4_AREA + ['--net-biome', 'x15'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 300, 700),
+    ('acdc-bn4', BN4_AREA + ['--net-biome', 'x15'], {'CYBERWORLD_AUTOPILOT': 'weak'}, None, 360, 760),
     ('glitch-warp', GLITCH_WARP, {}, None, 500, 900),
     ('glitch-layer', GLITCH_LAYER, {}, None, 600, 1300),
     ('glitch-copy', ['--scene', 'emu', '--net-biome', '0', '--seed', '15', '--dev', 'god,onehit,quiet'],
@@ -3005,7 +3048,7 @@ SCREENSHOTS += [
      [(200, 'result-count'), (400, 'records-goal')], {}),
     # (Two menu lines made whole: Options' Fast forward note; the ROMs
     # screen's line on BN4, its slot open and chosen)
-    ('options-fast-note', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:L,40:,4:DOWN,36:'], [(240, 'options-fast-note')], {}),
+    ('options-fast-note', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:L,40:,4:DOWN,6:,4:DOWN,26:'], [(240, 'options-fast-note')], {}),
     ('launcher-bn4-line', ['--scene', 'launcher', '--size', '1280x720', '--input', '40:,6:UP,10:,6:RIGHT,10:,6:RIGHT,40:'],
      [(120, 'launcher-bn4-line')], {}, 2),
     # (Mr.Prog's patch after a CONTINUE: SCREENSHOT_PREP's run continued at 60
@@ -3078,7 +3121,7 @@ N221_LIBRARY = ['--scene', 'town', '--seed', '2', '--dev', 'pack=12', '--input',
 SCREENSHOTS += [
     # (Return to title: the PET's Options in a run, the Game page's last line, and its question, the cursor on No)
     ('options-return-to-title', ['--scene', 'emu', '--seed', '4', '--dev', 'quiet', '--input',
-                                 N221_LAYER + '6:START,6:,40:,' + '6:DOWN,6:,' * 6 + '6:A,6:,60:,6:L,6:,20:,6:UP,6:,10:,6:A,6:,60:'],
+                                 N221_LAYER + '6:START,6:,40:,' + '6:UP,6:,' * 2 + '48:,6:A,6:,60:,6:L,6:,20:,6:UP,6:,10:,6:A,6:,60:'],
      [(860, 'options-return-to-title'), (930, 'options-return-ask')], {}),
     # (A quit as a layer's exit was taken: after SCREENSHOT_PREP's quit in the warp, the title's CONTINUE row,
     # and the CONTINUE on layer 3)
@@ -3524,22 +3567,42 @@ WIKI_SHOTS = [
     n24_run(['launcher-refused'], '--scene launcher --size 1280x720', 'wait 30; drop /src/.build/screenshots/wrong.gba; wait 40; shot') + (2,),
     ('glitch-pick', ['--scene', 'emu', '--seed', '3', '--run-depth', '4', '--dev', 'glitch,quiet,side=4', '--talk', 'copy:800', '--input', WIKI_GLITCH],
      [(3200, 'glitch-pick')], {}),
+    # (the Data Capsule's "Run saved" as MegaMan comes down on a layer; at a guardian's door the lower bar says it)
+    ('layer-saved', ['--scene', 'emu', '--run-depth', '3', '--seed', '7', '--net-biome', '11', '--dev', 'quiet'], [(140, 'layer-saved')], {}),
     # (what players asked for on Discord and got, 29 November 2026: the setup's Seed row with 2F000000 kept, as
     # tests/scenarios/run_seeded.py types it; Options' Game page on Run, turned to Always; the sparring HeelNavi's
     # screen, as home_spar.py reaches it; the archive's Mr.Prog counting twelve kinds; and the first gift's pack of
     # two from thirty archived kinds, as home_archive.py's gift-pack)
     n24_run(['setup-seed'], '--scene setup', 'wait 90; press UP; wait 10; press A; wait 6; press UP; wait 4; press UP; wait 4; '
             'press RIGHT; wait 4; press DOWN; wait 4; press A; wait 40; shot'),
-    n24_run(['options-run'], '--scene title', 'wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
-            'press DOWN; wait 10; press DOWN; wait 10; press RIGHT; wait 40; shot'),
+    n24_run(['options-run'], '--scene title', 'wait 60; press SELECT; wait 150; press L; wait 80; '
+            + 'press DOWN; wait 10; ' * 3 + 'press RIGHT; wait 40; shot'),
     n24_run(['spar-screen'], '--scene home --run-depth 7 --seed 3 --dev viruses=0x10000',
             'wait 520; mash A 300; wait 120; place 144 -188 7; wait 10; ' + 'press A; wait 40; ' * 6 + 'wait 80; shot'),
     n24_run(['archive-prog'], '--scene home --run-depth 7 --seed 3 --dev archive=12',
             'wait 520; mash A 300; wait 270; place -144 84 3; wait 10; ' + 'press A; wait 140; ' * 3 + 'shot'),
     n24_run(['archive-gift'], '--scene emu --seed 3 --dev quiet,archive=30',
             'wait 300; ' + 'press A; wait 20; ' * 12 + 'wait 120; ' + 'press A; wait 30; ' * 5 + 'wait 60; press DOWN; wait 20; shot'),
+    # (the story's opening and the night before the Nest, rehearsed at a reader's pace, and Dream Land with the first
+    # run's six scenes in it, on the third; and Lan's friends: the NetCafe
+    # with three of them in it, and Roll's night phone on layer 1, as netcafe.py and duty_roll.py reach them)
+    n24_run(['story-lab'], '--scene town --seed 2 --dev story=1', 'wait 60; ' + 'press A; wait 96; ' * 4 + 'wait 60; shot'),
+    n24_run(['story-count'], '--scene town --seed 2 --setup short --run-depth 10 --dev story=4', 'wait 60; ' + 'press A; wait 96; ' * 10 + 'wait 35; shot'),
+    n24_run(['story-dream'], '--scene town --seed 2 --dev story=27,storytold=126', 'wait 420; press RIGHT; wait 60; press RIGHT; wait 130; shot'),
+    n24_run(['netcafe'], '--scene home --run-depth 7 --seed 3 --dev friends=3',
+            'wait 300; mash A 900; wait 60; place 144 48 1; wait 10; hold UP+RIGHT 64; hold DOWN+RIGHT 32; hold UP+RIGHT 52; wait 260; '
+            'hold UP+RIGHT 40; wait 60; hold UP+RIGHT 60; wait 60; shot'),
+    n24_run(['friend-roll'], '--scene emu --seed 2 --run-depth 1 --dev quiet,friends=7',
+            'wait 190; mash B 460; wait 100; by patrol; wait 22; press A; wait 80; ' + 'press A; wait 90; ' * 7 + 'press A; wait 144; shot'),
+    # (the Virus Pet: a Swordy V3's call, its sword in a foe of another row, as virus_partner_calls.py deals it; and
+    # Team's page for Mettaur's chip, as virus_partner.py's team-chip opens it)
+    n24_run(['pet-call'], N24_FIRST.replace('hp=2000', 'hp=400'), N24_LAYER + 'chip 788 A 30; foes 87@61; wait 340; press A; wait 14; press START; wait 10; '
+            'press A; wait 260; status paralysis 900; wait 4; press A; wait 48; shot; wait 2'),
+    n24_run(['pet-team'], '--scene home --run-depth 7 --seed 3 --dev viruses=1',
+            'wait 590; mash A 600; wait 60; place 176 118 3; wait 30; press A; wait 175; press L; wait 30; press A; wait 12; press A; wait 60; shot; wait 2'),
 ]
 SCREENSHOTS += WIKI_SHOTS
+WHOLE_ROMS_A += ('story-lab', 'story-count', 'story-dream', 'netcafe', 'friend-roll')
 
 
 # 0.24.2's notes (a hotfix): a guardian's arena on BN5's area 5 at layer 18 (seed 4, issue #932: it had none), AsterLand's
@@ -3748,8 +3811,8 @@ def n26b_frames(steps):
 
 # (Options' Game page from the title, a data folder's settings read (--dev settings: a headless start otherwise keeps
 # Wide): Down to A's reach, BN6 as it comes; Right, Wide)
-N26B_REACH = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; press DOWN; wait 10; press DOWN; wait 10; '
-              'press DOWN; wait 40; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
+N26B_REACH = ('wait 60; press SELECT; wait 150; press L; wait 80; ' + 'press DOWN; wait 10; ' * 4 +
+              'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
 # (seed 5's fifth layer, Oran Area 5 with BN5's ROM beside BN6's: its arrival paged, START, the PET's PLACE)
 N26B_ORAN = '--scene emu --seed 5 --run-depth 5 --dev quiet'
 # (Lan's HP before layer 7 of seed 3, the archive's Mr.Prog spoken to, START held through his talk, as
@@ -3816,9 +3879,9 @@ N26B_PAIRS = [('compare-pet-place', 'pet-place-oran', 0), ('compare-chat-start',
 # Battle Lab Real-Op toggle), New 3DS 3D perspective battles & performance, isometric cyberworld minimap (SELECT & 3DS
 # second screen), reworked two-tab Run Summary (Cause of Defeat), polished title screen, RecompLauncher, zipped ROMs,
 # and fixes (#1096 CopyBot Comp, #1097 Bring ordered chip, #1098 Library tile cache).
-N27_OP_HUD = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
-              + 'press DOWN; wait 10; ' * 4 + 'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
-N27_SAVES_ROMS = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
+N27_OP_HUD = ('wait 60; press SELECT; wait 150; press L; wait 80; '
+              + 'press DOWN; wait 10; ' * 5 + 'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
+N27_SAVES_ROMS = ('wait 60; press SELECT; wait 150; press L; wait 80; '
                   'press UP; wait 10; press UP; wait 30; shot; wait 2')
 N27_REALOP = ('wait 150; mash A 300; wait 30; wait 360; press DOWN; wait 40; '
               'wait 260; press B; wait 120; press B; wait 140; press RIGHT; wait 30; shot; wait 2')
@@ -3849,7 +3912,7 @@ N27_SHOTS = [
             N24_LAYER + 'wait 20; shot; wait 2'),
 ]
 SCREENSHOT_PREP['realop-simple'] = (
-    ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:DOWN,10:,4:DOWN,10:,4:DOWN,10:,4:DOWN,10:,4:RIGHT,20:,4:B,20:'],
+    ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:L,80:,' + '4:DOWN,10:,' * 5 + '4:RIGHT,20:,4:B,20:'],
     {}, 420)
 SCREENSHOTS += N27_SHOTS
 CLIPS += [
@@ -3861,6 +3924,10 @@ README_GIFS.update({'realop-action': (None, 15)})
 README_GIFS.update({name: (None, 15) for name in (
     'den-evolutions-29', 'den-games-29', 'guardians-29', 'glitch-29', 'square-29', 'legends-29', 'gregar-29',
     'den-partner-29')})
+# 0.30.0's come from its takes and the PRs' GIFs, cut by v0_30_0_pictures.py.
+README_GIFS.update({f'{name}-30': (None, 15) for name in (
+    'began', 'jack-in', 'dream', 'roll', 'glide', 'mick', 'tab', 'gutsman', 'areas', 'train', 'capsule', 'song', 'keynote',
+    'partner', 'exit-pad', 'corner')})
 
 # 0.28.0's notes, the net's scenery (the pairs against 0.27.0 are tools/before_after.py's *-28): Robot Control's
 # first layer on seed 3, its gift taken: a white platform's hanging lights and the rows of robots below it
@@ -4158,7 +4225,7 @@ def lint_files():
 
 
 # bn6.h and the headers it includes for the chips', the virus families', the PET's, the panels' and MegaMan's forms' addresses (src/emu/), and the map's buffers' (bn6_map.h)
-BN6_HEADERS = ('bn6.h', 'bn6_attacks.h', 'bn6_chips.h', 'bn6_families.h', 'bn6_pet.h', 'bn6_panels.h', 'bn6_forms.h', 'bn6_navis.h', 'bn6_shop.h', 'bn6_expression.h', 'bn6_sound.h', 'bn6_map.h', 'bn6_battler.h', 'bn6_look.h')
+BN6_HEADERS = ('bn6.h', 'bn6_attacks.h', 'bn6_chips.h', 'bn6_families.h', 'bn6_pet.h', 'bn6_panels.h', 'bn6_forms.h', 'bn6_navis.h', 'bn6_shop.h', 'bn6_expression.h', 'bn6_sound.h', 'bn6_map.h', 'bn6_battler.h', 'bn6_called.h', 'bn6_look.h', 'bn6_field_games.h', 'bn6_train.h', 'bn6_custom.h')
 
 
 def lint_rom_data(update):
@@ -4830,6 +4897,8 @@ def main():
             code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_ui_atlas.py')])
         if code == 0:   # tools/itch.py's download, each file checked against the release's sums before a push
             code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_itch.py')])
+        if code == 0:   # tools/release_macs.py, a release's Mac files added later, on a made-up GitHub
+            code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_release_macs.py')])
         if code == 0:
             code = subprocess.call([sys.executable, '-m', 'unittest', 'discover', '-s', 'server/tests'], cwd=ROOT)
         sys.exit(code)

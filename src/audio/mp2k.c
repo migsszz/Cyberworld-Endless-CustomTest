@@ -6,6 +6,7 @@
 #include "bn6.h"
 #include "gba_sound.h"
 #include "mp2k_state.h"
+#include "mp2k_tune.h"
 #include "rom.h"
 #include "sound_heard.h"
 
@@ -16,7 +17,6 @@ Mp2k M;
  * 0x0093040D): any reverb bits its reverb (13), 4 DirectSound channels, rate
  * 3, which is 176 samples a frame (romlab: docs/rom/sound.md, The sound's mix) */
 #define BN6_PER_FRAME 176
-#define BN6_RING 1584
 #define BN6_MASTER_VOLUME 15
 
 /* the game's ROM copy, as its core holds it (mp2k_game_rom) */
@@ -54,22 +54,27 @@ uint32_t mp2k_lib_u32(uint32_t addr) {
 		(uint32_t)mp2k_lib_u8(addr + 3) << 24;
 }
 
+/* where BN6 would keep the PET's tracks: nowhere, past all of its own, so
+ * no address of the game's is one of them (mp2k_track_at) */
+#define PET_TRACKS_AT 0xF0000000u
+
 /* the players as m4aSoundInit opens them, in BN6_MPLAYS's order (each
- * opened becomes the chain's head, so the first runs first) */
+ * opened becomes the chain's head, so the first runs first), then the PET's */
 static void players_open(void) {
 	int first = 0;
 	for (int p = 0; p < MP2K_PLAYERS; ++p) {
 		uint32_t row = BN6_MPLAYS + (uint32_t)p * 12;
+		bool pet = p == MP2K_PET;
 		Mp2kPlayer *pl = &M.players[p];
 		memset(pl, 0, sizeof *pl);
-		pl->tracks = mp2k_lib_u8(row + 8);
-		pl->check_priority = mp2k_lib_u8(row + 10);
+		pl->tracks = pet ? MP2K_PET_TRACKS : mp2k_lib_u8(row + 8);
+		pl->check_priority = pet ? 0 : mp2k_lib_u8(row + 10);
 		pl->status = (uint32_t)PLAYER_PAUSE;
 		pl->first = first;
 		for (int i = 0; i < pl->tracks && first + i < MP2K_TRACKS; ++i) {
 			memset(&M.tracks[first + i], 0, sizeof M.tracks[0]);
 			M.tracks[first + i].chan = MP2K_NONE;
-			M.tracks[first + i].addr = mp2k_lib_u32(row + 4) + (uint32_t)i * 0x50;
+			M.tracks[first + i].addr = (pet ? PET_TRACKS_AT : mp2k_lib_u32(row + 4)) + (uint32_t)i * 0x50;
 		}
 		first += pl->tracks;
 	}
@@ -93,7 +98,7 @@ bool mp2k_init(void) {
 	if (M.max_chans > MP2K_DS_MAX) M.max_chans = MP2K_DS_MAX;
 	M.master_volume = mode >> 12 & 0xF ? mode >> 12 & 0xF : BN6_MASTER_VOLUME;
 	M.per_frame = BN6_PER_FRAME;
-	M.dma_period = BN6_RING / BN6_PER_FRAME;
+	M.dma_period = MP2K_RING / BN6_PER_FRAME;
 	M.dma_counter = M.dma_period;
 	M.div_freq = (16777216u / 10512u + 1) >> 1;
 	for (int i = 0; i < MP2K_CHANS; ++i) M.chans[i].track = M.chans[i].prev = M.chans[i].next = MP2K_NONE;
@@ -119,7 +124,18 @@ static Mp2kPlayer *player_of(int rom, int song, uint32_t *header) {
 	uint32_t row = (rom ? 0x08000000 + XR[rom - 1].layout->song_table : M.song_table) + (uint32_t)song * 8;
 	unsigned p = mp2k_u8(row + 4);
 	if (header) *header = mp2k_u32(row);
-	return p < MP2K_PLAYERS && rom_is_ptr(mp2k_u32(row)) ? &M.players[p] : NULL;
+	return p < MP2K_PET && rom_is_ptr(mp2k_u32(row)) ? &M.players[p] : NULL;
+}
+
+uint32_t mp2k_header_of(int rom, int song) {
+	uint32_t header = 0;
+	return player_of(rom, song, &header) ? header : 0;
+}
+
+/* (m4aSoundMode with the song's reverb, where it sets one) */
+void mp2k_player_reverb(const Mp2kPlayer *pl) {
+	uint8_t reverb = mp2k_u8(pl->song + 3);
+	if (reverb & 0x80) M.reverb = reverb & 0x7F;
 }
 
 /* MPlayStart: an effects' player keeps a song of higher priority playing */
@@ -138,6 +154,7 @@ void mp2k_player_start(Mp2kPlayer *pl, int rom, uint32_t header) {
 	pl->tempo_u = 0x100;
 	pl->tempo_c = 0;
 	pl->fade_oi = 0;
+	memset(pl->cut, 0, sizeof pl->cut);
 	int count = mp2k_u8(header);
 	for (int i = 0; i < pl->tracks; ++i) {
 		Mp2kTrack *t = &M.tracks[pl->first + i];
@@ -146,9 +163,7 @@ void mp2k_player_start(Mp2kPlayer *pl, int rom, uint32_t header) {
 		t->chan = MP2K_NONE;
 		if (i < count) t->cmd = mp2k_u32(header + 8 + 4 * (uint32_t)i);
 	}
-	/* (m4aSoundMode with the song's reverb, where it sets one) */
-	uint8_t reverb = mp2k_u8(header + 3);
-	if (reverb & 0x80) M.reverb = reverb & 0x7F;
+	mp2k_player_reverb(pl);
 }
 
 void mp2k_song_start_in(int rom, int song) {
@@ -160,29 +175,41 @@ void mp2k_song_start_in(int rom, int song) {
 
 void mp2k_song_start(int song) { mp2k_song_start_in(0, song); }
 
+/* (one under way goes on down from its level: the library's own would
+ * start over, loud again) */
+void mp2k_player_fade(Mp2kPlayer *pl, int speed) {
+	pl->fade_ov = (uint16_t)(pl->fade_oi ? pl->fade_ov & ~3 : 64 << 2);
+	pl->fade_oc = pl->fade_oi = (uint16_t)speed;
+}
+
 void mp2k_song_fade_in(int rom, int song, int speed) {
 	Mp2kPlayer *pl = player_of(rom, song, NULL);
 	mp2k_read(0);
-	if (!pl) return;
-	pl->fade_oc = pl->fade_oi = (uint16_t)speed;
-	pl->fade_ov = 64 << 2;
+	if (pl) mp2k_player_fade(pl, speed);
 }
 
 void mp2k_song_fade(int song, int speed) { mp2k_song_fade_in(0, song, speed); }
 
 /* m4aMPlayStop: the player paused, its tracks' channels off */
+void mp2k_player_stop(Mp2kPlayer *pl) {
+	pl->status |= (uint32_t)PLAYER_PAUSE;
+	for (int i = 0; i < pl->tracks; ++i) mp2k_track_stop(&M.tracks[pl->first + i]);
+}
+
 void mp2k_song_stop_in(int rom, int song) {
 	Mp2kPlayer *pl = player_of(rom, song, NULL);
 	mp2k_read(0);
-	if (!pl) return;
-	pl->status |= (uint32_t)PLAYER_PAUSE;
-	for (int i = 0; i < pl->tracks; ++i) mp2k_track_stop(&M.tracks[pl->first + i]);
+	if (pl) mp2k_player_stop(pl);
+}
+
+void mp2k_music_stop(void) {
+	if (M.ready) mp2k_player_stop(&M.players[MP2K_MUSIC]);
 }
 
 /* (a song begun and not yet ticked is on too: MPlayStart leaves its status
  * 0 till MPlayMain's first tick, which over the held game runs only while
  * the engine is busy) */
-static bool player_on(const Mp2kPlayer *pl) {
+bool mp2k_player_on(const Mp2kPlayer *pl) {
 	if (!pl->song || (pl->status & (uint32_t)PLAYER_PAUSE)) return false;
 	return (pl->status & 0xFFFF) || (pl->tracks && (M.tracks[pl->first].flags & TRK_START));
 }
@@ -190,7 +217,7 @@ static bool player_on(const Mp2kPlayer *pl) {
 bool mp2k_song_playing(int song) {
 	const Mp2kPlayer *pl = player_of(0, song, NULL);
 	mp2k_read(0);
-	return pl && player_on(pl);
+	return pl && mp2k_player_on(pl);
 }
 
 /* the player that plays song `song` of ROM `rom`, where that song is its song */
@@ -198,7 +225,7 @@ static const Mp2kPlayer *player_playing(int rom, int song) {
 	uint32_t header = 0;
 	const Mp2kPlayer *pl = player_of(rom, song, &header);
 	mp2k_read(0);
-	return pl && pl->song == header && pl->rom == rom && player_on(pl) ? pl : NULL;
+	return pl && pl->song == header && pl->rom == rom && mp2k_player_on(pl) ? pl : NULL;
 }
 
 int mp2k_song_loops(int rom, int song) {
@@ -206,9 +233,7 @@ int mp2k_song_loops(int rom, int song) {
 	return pl ? pl->loops : -1;
 }
 
-int mp2k_song_levels(int rom, int song, uint8_t *out, int max) {
-	const Mp2kPlayer *pl = player_playing(rom, song);
-	if (!pl) return 0;
+int mp2k_player_levels(const Mp2kPlayer *pl, uint8_t *out, int max) {
 	int n = pl->tracks < max ? pl->tracks : max;
 	for (int i = 0; i < n; ++i) {
 		const Mp2kTrack *t = &M.tracks[pl->first + i];
@@ -227,9 +252,49 @@ int mp2k_song_levels(int rom, int song, uint8_t *out, int max) {
 	return n;
 }
 
+int mp2k_song_levels(int rom, int song, uint8_t *out, int max) {
+	const Mp2kPlayer *pl = player_playing(rom, song);
+	return pl ? mp2k_player_levels(pl, out, max) : 0;
+}
+
+/* ---- a song taken apart ---- */
+
+/* ... the same, to change something of it */
+static Mp2kPlayer *player_at(int rom, int song) {
+	const Mp2kPlayer *pl = player_playing(rom, song);
+	return pl ? &M.players[pl - M.players] : NULL;
+}
+
+void mp2k_song_part(int rom, int song, int track, int level) {
+	Mp2kPlayer *pl = player_at(rom, song);
+	if (!pl || track < 0 || track >= pl->tracks || track >= MP2K_PART_TRACKS || pl->cut[track] == SOUND_SHARE_ALL - level) return;
+	pl->cut[track] = (uint16_t)(SOUND_SHARE_ALL - level);
+	M.tracks[pl->first + track].flags |= TRK_VOLCHG;
+}
+
+void mp2k_song_pace(int rom, int song, int factor) {
+	Mp2kPlayer *pl = player_at(rom, song);
+	if (!pl || pl->tempo_u == factor) return;
+	pl->tempo_u = (uint16_t)factor;
+	pl->tempo_i = (uint16_t)((pl->tempo_d * (uint32_t)factor) >> 8);
+}
+
+void mp2k_song_from(int rom, int song, int tick) {
+	Mp2kPlayer *pl = player_at(rom, song);
+	if (!pl) return;
+	mp2k_read(rom);
+	mp2k_player_skip((int)(pl - M.players), tick + 1 - (int)pl->clock);
+	mp2k_read(0);
+}
+
+int mp2k_song_place(int rom, int song) {
+	const Mp2kPlayer *pl = player_playing(rom, song);
+	return pl ? ((int)pl->clock - 1) * TUNE_TICK + pl->tempo_c : MP2K_NO_PLACE;
+}
+
 bool mp2k_busy(void) {
 	for (int p = 0; p < MP2K_PLAYERS; ++p)
-		if (player_on(&M.players[p])) return true;
+		if (mp2k_player_on(&M.players[p])) return true;
 	for (int i = 0; i < MP2K_CHANS; ++i)
 		if (M.chans[i].status & CHN_ON) return true;
 	return false;
@@ -242,11 +307,13 @@ static void vsync(void) {
 	if (--M.dma_counter == 0) M.dma_counter = M.dma_period;
 }
 
+/* (SoundMain: the slice a frame mixes at the DMA's count) */
+static int slice_at(int count) { return count > 1 ? M.dma_period - (count - 1) : 0; }
+
 void mp2k_frame(void) {
 	if (!M.ready) return;
 	vsync();
-	/* (SoundMain: the slice this frame mixes, the ring's next) */
-	M.slice = M.dma_counter > 1 ? M.dma_period - (M.dma_counter - 1) : 0;
+	M.slice = slice_at(M.dma_counter);   /* (the ring's next) */
 	mp2k_players_frame();
 	mp2k_cgb_frame();
 	mp2k_mix_frame();
@@ -257,18 +324,38 @@ const int8_t *mp2k_mix_right(void) { return &M.ring[0][M.slice * M.per_frame]; }
 const int8_t *mp2k_mix_left(void) { return &M.ring[1][M.slice * M.per_frame]; }
 int mp2k_per_frame(void) { return M.per_frame; }
 
+/* the ring's place of the slice mixed `back` frames before the one at `slice` */
+static size_t slice_before(int slice, int back) { return (size_t)((slice - back + M.dma_period) % M.dma_period * M.per_frame); }
+
+const int8_t *mp2k_mix_before(int side, int back) { return &M.ring[side][slice_before(M.slice, back)]; }
+
+bool mp2k_ring_in(const int8_t ring[2][MP2K_RING], int count) {
+	if (!M.ready || count < 1 || count > M.dma_period) return false;
+	for (int side = 0; side < 2; ++side) memcpy(M.ring[side], ring[side], MP2K_RING);
+	M.dma_counter = (uint8_t)count;
+	M.slice = slice_at(count);
+	return true;
+}
+
+void mp2k_ring_out(int8_t ring[2][MP2K_RING], int count) {
+	for (int side = 0; side < 2; ++side)
+		for (int back = 0; back < M.dma_period; ++back)
+			memcpy(ring[side] + slice_before(slice_at(count), back), M.ring[side] + slice_before(M.slice, back), (size_t)M.per_frame);
+}
+
+/* (a change of its share: its tracks that play work their volume out again) */
+void mp2k_player_louder(Mp2kPlayer *pl) {
+	for (int i = 0; i < pl->tracks; ++i) {
+		Mp2kTrack *t = &M.tracks[pl->first + i];
+		if (t->flags & TRK_EXIST) t->flags |= TRK_VOLCHG;
+	}
+}
+
 void mp2k_shares_set(int music, int effects) {
 	int cut[2] = { SOUND_SHARE_ALL - music, SOUND_SHARE_ALL - effects };
 	bool changed[2] = { cut[0] != M.cut[0], cut[1] != M.cut[1] };
 	M.cut[0] = cut[0];
 	M.cut[1] = cut[1];
-	/* (a change: the tracks that play of its players work their volume out again) */
-	for (int p = 0; p < MP2K_PLAYERS; ++p) {
-		if (!changed[p == MP2K_MUSIC ? 0 : 1]) continue;
-		Mp2kPlayer *pl = &M.players[p];
-		for (int i = 0; i < pl->tracks; ++i) {
-			Mp2kTrack *t = &M.tracks[pl->first + i];
-			if (t->flags & TRK_EXIST) t->flags |= TRK_VOLCHG;
-		}
-	}
+	for (int p = 0; p < MP2K_PLAYERS; ++p)
+		if (changed[p >= MP2K_MUSIC ? 0 : 1]) mp2k_player_louder(&M.players[p]);
 }

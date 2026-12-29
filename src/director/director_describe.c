@@ -28,19 +28,7 @@
 #include "save_mask.h"
 #include "talk.h"
 
-/* What the game is doing, for a state, and MegaMan's HP there: in a
- * battle the HUD's is his battle object's (in a Virus Battler's, the
- * first virus's: his own, as it stays) */
-void director_megaman_hp(int *hp, int *max) {
-	*hp = emu_read16(BN6_NAVI_HP);
-	*max = emu_read16(BN6_NAVI_MAX_HP);
-	if (on_map() || D.battler) return;
-	for (uint32_t i = 0; i < BN6_T1_COUNT; ++i) {
-		uint32_t o = BN6_T1_OBJECTS + i * BN6_T1_SIZE;
-		if ((emu_read8(o) & 1) && emu_read8(o + BN6_T1_ALLIANCE) == 0) { *hp = emu_read16(o + BN6_T1_HP); *max = emu_read16(o + BN6_T1_MAX_HP); break; }
-	}
-}
-
+/* What the game is doing, for a state, and MegaMan's HP there */
 static const char *state_doing(int *hp, int *max) {
 	director_megaman_hp(hp, max);
 	int mode = main_mode(), sub = emu_read8(BN6_GAMESTATE);
@@ -100,6 +88,8 @@ static void describe_place(FILE *f) {
 }
 
 void director_describe(FILE *f) {
+	camp_describe(f);
+	jack_in_describe(f);
 	/* (off the run's maps, the Net Square's visit: where MegaMan stands, for a tour's walk) */
 	if (!D.active) { fprintf(f, "where none\npos %d %d %d\n", bn6_player_x(), bn6_player_y(), bn6_player_z()); return; }
 	int sub = emu_read8(BN6_GAMESTATE), hp, max;
@@ -108,14 +98,17 @@ void director_describe(FILE *f) {
 		emu_read8(BN6_CHATBOX) ? "open" : "closed", talk_busy() ? "director" : "none");
 	/* (what of BN6 holds him, issue #23: none where Lan or MegaMan stands free) */
 	fprintf(f, "held %s\n", held_names(bn6_held()));
+	leave_describe(f);
+	director_keynote_describe(f);
 	describe_body(f);
-	emblem_popup_describe(f);
+	capsule_describe(f);
 	looks_describe(f);   /* (MegaMan's look and the palettes holding it: docs/game/looks.md) */
 	/* (the game's own count of its main loop's frames: one that stands while
 	 * the engine's frames go on is a game standing still, issue #482;
 	 * tools/old_checkpoint.py watches it) */
 	fprintf(f, "gameframe %u\n", emu_read16(BN6_FRAME_COUNT));
 	describe_place(f);
+	label_describe(f);   /* (the map's corner and the PET's PLACE: director_label.c) */
 	/* (GameState's protected zenny, then its BugFrags) */
 	fprintf(f, "hp %d/%d\nzenny %u\nbugfrags %u\n", hp, max, (unsigned)emu_read32(BN6_ZENNY), (unsigned)emu_read32(BN6_BUGFRAGS));
 	save_mask_describe(f);   /* (BN6's own save's mask: issue #734) */
@@ -160,6 +153,7 @@ void director_describe(FILE *f) {
 	if (D.town) return;
 	fprintf(f, "layer %d\narea %s\nscrtdata %d\n", run.depth, guardian_area_in_text(run.biome, run.side_kind), run.fragments);
 	layer_describe(f);
+	programs_describe(f);   /* (what the board's programs do on the layer, and its bugs) */
 	/* (the run's tally, the card that shows, the rival, the guardian's course: each its own part's) */
 	tally_describe(f);
 	cinema_describe(f);

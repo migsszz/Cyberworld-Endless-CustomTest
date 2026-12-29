@@ -25,6 +25,10 @@ void present3ds_exit(void);
  * none. present3ds_bottom_show(true) puts it on the screen at the next
  * frame, false leaves the screen black. */
 void *present3ds_bottom(int *pitch);
+/* Whether that memory is free now: the frame after a picture was put on, the
+ * GPU may still copy from it, and present3ds_bottom waits for the screen's
+ * next refresh, a frame lost */
+bool present3ds_bottom_free(void);
 void present3ds_bottom_show(bool on);
 
 /* The 3D screen (docs/engine/stereo.md), with Options' 3D depth on: each

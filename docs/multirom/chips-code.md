@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "The chips' code"
 description: "Issue #82's C2 and C3: BN5's chips proved against BN5's own battle frame by frame, and BN5's code for those BN6 lacks moved in as units (`tools/xchiprecipe.py`, `src/emu/xchips_code.c`), DarkInvs and Program Advances among them."
 tags: [multirom, bn5]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T15:35:45Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-26T00:14:00Z }
 ---
 
 # The chips' code
@@ -25,6 +25,113 @@ games agree through the support spawn at t33. Their boost state
 layouts differ from t34. The test checks the object's presence on
 every frame through deletion in each game, separately from that
 initial comparison.
+
+## A chip's power on a card
+
+Two players traded NumbrBl N on the Net Square and both cards read 1021.
+That is what its record holds, and it is no damage: from 1000 on the
+number names the routine that computes the power (Computed powers,
+below). BN6's own card in the PET knows better. It reads the record in
+this order ([the routine](../rom/chips-code.md), What BN6's cards show of a
+chip's power):
+
+| The record | The card shows | Such as |
+| --- | --- | --- |
+| Flag 0x10 | `???` | NumbrBl and Muramasa, whose power MegaMan's HP decides in the battle; BN5's Navi chips DS, CustSwrd and CusVolt; BN4's NumbrBl1 to 3 and DrkCanon |
+| Flag 0x02 not set | nothing, whatever the record holds | AreaGrab (10), RockCube (200), Atk+10, the recovery chips |
+| A power up to 1000 | the number | JustcOne's 220 |
+| 1001 and up | the Navi's power by MegaMan's best time against that Navi, the last of its row where there is none | ProtoMnSP, 190 on a new save |
+
+Every card, list and sort the engine draws asks `src/core/chip_power.c`,
+which reads the record the same way: [Trade Central's two screens](../online/trade-central.md#the-two-screens),
+the [Library](../game/meta/library.md) and every prize to pick, which has the
+Library's card, the second screen, Real Operation's buttons and the
+[Order Service](../world/home/home-shop.md)'s Attack sort.
+
+- MegaMan's best times are the running game's. The update reads them after
+  each of its frames (`xchips_shown_see`), since
+  [nothing drawn reads the game](../engine/emulation/thread.md).
+- BN5's and BN4's Navis have no time in BN6's save, so their chips show the
+  last of their row, and BN4's RedSun and BlueMoon the 100 and 200 their
+  routines start from. That is what the routines moved into BN6 answer in
+  the PET.
+- BN4's NumbrBl1 to 3 and DrkCanon read `0` in Folder Edit until 23 December
+  2026: their routines look for MegaMan in a battle and find none. Their
+  records now carry BN6's flag 0x10. BN4's own PET shows `???` for every
+  computed power, its Navi chips' too. Ours keep the number BN6 would show.
+- BN6's DarkChips show their base chip's power until MegaMan holds a BugFrag.
+  The engine writes that into the game's records and tells the cards
+  (`chip_power_written`).
+- In a battle BN6's Custom screen gives a `???` chip its number of the
+  moment (NumbrBl 47 at 2047 HP). The second screen keeps the card's `???`.
+
+The rolls read no save, so a seed makes the same picks for everybody:
+
+- A Server and Tab's boxes choose by [what a chip is worth](../game/progression/chip-worth.md),
+  not by its power. A Server went by `ChipInfo.power` until 24 December 2026.
+  There a `???` chip kept its record's 1000 and up, so Muramasa, BN4's NumbrBl1
+  to 3 and BN5's Navi chips DS ranked above any number. The DS chips and
+  BlakWing do nothing before a dark power (`xchips_for_dark`, BN5's dark
+  gate) and are in no find since the same day ([Dark
+  victories](../game/meta/darkchips.md#dark-victories)).
+- A chip attacks where its card has a number or `???` (`chip_power_fresh`), or
+  where its record strikes outright (`chip_direct`). Recov200, PoisSeed and
+  Navi+20 hold a power in their record and show none. They help.
+- The Net Dealer's answer to a guardian still goes by damage, among Standard
+  chips alone.
+
+`build.py scenarios trade-chip-power` runs BN6's own routine for the pack's
+Attack sort, which reads a record as the card does, for every chip id, and
+for BN6's 18 Navi chips SP on both sides of each time limit: 1,408 powers,
+and no card says otherwise.
+
+## A chip charged in a Cross
+
+BN6's SpoutCross, which its Falzar version calls AquaCross, charges an Aqua
+chip while A is held. SideBub1 was used as A was pressed instead (Agergo100's
+report, 26 December 2026), and so was every other chip moved in from BN5 and
+BN4, in each Cross that charges chips.
+
+BN6 asks one test about the hand's next chip ([`0x08013236`](../rom/souls.md), A
+Soul's chips). Before it reads the chip's record it refuses every id from 400
+on. In BN6 only eleven pseudo-chips are there, 400 to 410, and their records
+would pass the rest of the test. The registry's chips start at 411.
+`src/emu/xchips_charge.c` rewrites that comparison: the eleven are refused, and
+every other id goes by its record.
+
+What the record must say is BN6's rule, as it was: the chip is of the Cross's
+kind (+6), its card shows a power (+9, 0x02) and it is not one left alone (+9,
+0x01). RainyDay, MetaGel and BigHamr are left alone.
+
+| Cross | Charges | What the full charge does, for BN6's chips and the moved ones |
+| --- | --- | --- |
+| ElecCross | Null | The hit also paralyses |
+| SlashCross | Sword | BN6's long slash takes the place of the chip's own attack |
+| ChargeCross | Fire | None: the power rises by 1 for every 5 frames A is held, after the first 10 |
+| SpoutCross | Aqua | Twice the damage |
+| TomahawkCross | Wood | Twice the damage |
+| GroundCross | Break | Rocks fall on the enemies' panels, then the chip is used |
+
+HeatCross, EraseCross, TenguCross and DustCross charge no chip in BN6.
+
+Beast Out and the Cross Beasts ask the same test, and take every Null chip
+whatever its flags say. A full charge turns the chip into the beast's own attack
+(120 in Beast Out, 100 in SpoutBeast), a moved one now as BN6's own.
+
+A chip that can be charged is used as A is let go. Five of the moved chips work
+only while A is held: GunSol1 to 3 and GunSolEX from BN4, GunDelEX from BN5. In
+a beast's form they would have gone out as they lit up, so the test answers no
+for them, by a hook past the comparison (`0x08013244`), and they are used as A is
+pressed. BN6's GunDelSol shines for its time after one press and is charged.
+
+Slasher waits for a foe while A is held too. It is a Sword chip that shows its
+power, so SlashCross charges it, as ProtoSoul does by BN5's own rule: held to
+the full it is BN6's long slash, let go early it does nothing.
+
+`build.py scenarios battle-cross-charge` holds A on a moved chip in each of the
+six. In SpoutCross it plays one of BN6's own beside it, lets go early, and asks
+that RainyDay is still used as A is pressed. In Beast Out it charges Pulsar1,
+and GunSol1 must shine while A is held.
 
 ## Earlier chip work
 
@@ -79,7 +186,9 @@ of. The registry's ids, records and art stay C1's (above).
   `XREG_PENDING`, now `XREG_MOVED`). BlakWing's and HolyDrem's dark gates
   (their records' +0x15: BN5's chip use lets BlakWing out only to a dark
   MegaMan, the dark meter under 470, and HolyDrem only to a light one)
-  are BN5's own rule and came with the mood port (the Souls track's S7):
+  are BN5's own rule and came with the mood port (the Souls track's S7;
+  since 24 December 2026 a dark power of BN6's or BN4's opens the first
+  kind too, [Dark victories](../game/meta/darkchips.md#dark-victories)):
   both play, their units moved (Their rules in place, below). The
   plus chips stay BN6's rule (one chip per name: Attck+10, Navi+20 and
   Attck+30 are BN6's own ids, merged into the chip before them as BN5's

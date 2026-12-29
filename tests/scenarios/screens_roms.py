@@ -14,6 +14,13 @@ PLAY = [   # PLAY: the game begins on its title
     ('expect', 'title=start|title=summary'),
 ]
 
+HINT = [   # BN5's open spot, its GBA version found: what is needed, then what that one is for
+    ('expect', 'romfocus=bn5'),
+    ('expect', 'romnotekind=info'),
+    ('expect', 'romnote~BN5 Double Team DS (USA) or Twin Leaders DS (Japan)'),
+    ('expect', 'romnote~Your GBA version only adds music'),
+]
+
 
 def beside(game):
     missing = 'bn5' if game == 'bn4' else 'bn4'
@@ -92,6 +99,35 @@ MANY = {
         ('expect', 'romnote~No .gba file'),
         ('expect', 'roms=none'),
         ('expect', 'screen=launcher'),
+    ]),
+    # BN5 is a DS game here: its GBA edition is told which to bring, a card cut short to bring a whole one
+    'bn5-is-a-ds-game': dict(START=LAUNCHER, NEEDS=('bn4',), STEPS=[
+        ('do', 'wait 20; drop {gba5}; wait 20'),
+        ('expect', 'romnotekind=bad'),
+        ('expect', 'romnote~is a GBA game. Use Double Team DS'),
+        ('do', 'drop {short5}; wait 20'),
+        ('expect', 'romnotekind=bad'),
+        ('expect', 'romnote~unmodified copy of BN5 Double Team DS'),
+        ('expect', 'roms=bn6 bn4'),
+        ('expect', 'romfocus=bn5'),
+    ]),
+    # Lying in the folder, that GBA edition is a hint on BN5's open spot and no more. The screen looks again every
+    # three seconds, and said so in yellow on whichever cartridge the cursor was on.
+    'a-gba-bn5-in-the-folder': dict(START='GAMESCOPE_WAYLAND_DISPLAY=1 ' + LAUNCHER, NEEDS=('bn4',), ROMS=('bn6', 'bn4', 'gba5'), STEPS=[
+        ('expect', 'roms=bn6 bn4'),
+        *HINT, ('do', 'wait 200'), *HINT,
+        ('do', 'press LEFT; wait 200'), ('expect', 'romfocus=bn6'), ('expect', 'romnotekind=info'), ('expect', 'romnote~BN6 Cybeast Gregar (USA) verified'),
+        ('do', 'press RIGHT; wait 6'), *HINT,
+        ('do', 'press RIGHT; wait 200'), ('expect', 'romfocus=bn4'), ('expect', 'romnotekind=info'), ('expect', 'romnote~verified. Adds areas'),
+        ('do', 'press DOWN; wait 200'), ('expect', 'romfocus=play'), ('expect', 'romnotekind=info'), ('expect', 'romnote~Your GBA version only adds music'),
+        ('do', 'press A; wait 20'), ('expect', 'romnotekind=bad'), ('expect', 'romnote~is a GBA game. Use Double Team DS'),   # SCAN AGAIN, answered once
+        ('do', 'press UP; wait 200'), ('expect', 'romfocus=bn4'), ('expect', 'romnotekind=info'),
+    ]),
+    # ... and a card cut short says so on that spot alone
+    'a-cut-ds-card-in-the-folder': dict(START=LAUNCHER, NEEDS=('bn4',), ROMS=('bn6', 'bn4', 'gba5', 'short5'), STEPS=[
+        ('do', 'wait 200'), ('expect', 'romfocus=bn5'), ('expect', 'romnotekind=bad'), ('expect', 'romnote~unmodified copy of BN5 Double Team DS'),
+        ('do', 'press LEFT; wait 200'), ('expect', 'romfocus=bn6'), ('expect', 'romnotekind=info'),
+        ('do', 'press RIGHT; wait 6'), ('expect', 'romnotekind=bad'), ('expect', 'romnote~unmodified copy of BN5 Double Team DS'),
     ]),
     # ... and in the ROM folder at the start it is no ROM either
     'a-wrong-file-in-the-folder': dict(START=LAUNCHER, ROMS=('wrong',), STEPS=[

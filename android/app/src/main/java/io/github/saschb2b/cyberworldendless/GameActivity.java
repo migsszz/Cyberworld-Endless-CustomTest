@@ -74,6 +74,7 @@ public class GameActivity extends SDLActivity {
         updateDeveloper();
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WholeScreen.take(getWindow());
         if (!mBrokenLibraries) second = SecondScreen.open(this);
         /* (the activity made again while SAVES' picker was open: its answer
          * still comes here, and an export still has its file to write) */
@@ -83,6 +84,20 @@ public class GameActivity extends SDLActivity {
             savesExport = from == null ? null : new File(from);
             picking = true;
         }
+    }
+
+    /* (a picker, a dialog, sleep or a finger on the other screen can bring
+     * the bars back, and SDL asks for them away only as it starts) */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        WholeScreen.take(getWindow());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) WholeScreen.take(getWindow());
     }
 
     @Override
@@ -348,8 +363,9 @@ public class GameActivity extends SDLActivity {
         else if (data.getData() != null) files.add(data.getData());
         new Thread(() -> {
             RomLook.Look l = r.lookFiles(files);
-            if (l.bits() != 0 && !l.refused.isEmpty()) done(2, l.refused.get(0));
-            else if (l.bits() != 0 && !l.zipped.isEmpty()) done(2, "Extract the .gba first. " + l.zipped.get(0));
+            boolean took = l.bits() != 0 || l.music;
+            if (took && !l.refused.isEmpty()) done(2, l.refused.get(0));
+            else if (took && !l.zipped.isEmpty()) done(2, "Extract the ROM first. " + l.zipped.get(0));
             else done(1, r.words(l));
         }).start();
     }
@@ -468,10 +484,10 @@ public class GameActivity extends SDLActivity {
         if (second != null) second.pick();
     }
 
-    /** The second screen's next picture, w x h in its pixels: second_android.c
-     *  calls it on the game's thread. */
-    public void secondFrame(int w, int h) {
-        if (second != null) second.frame(w, h);
+    /** The second screen's next picture, w x h in its pixels, with LCD 3x over
+     *  it or not: second_android.c calls it on the game's thread. */
+    public void secondFrame(int w, int h, boolean lcd3x) {
+        if (second != null) second.frame(w, h, lcd3x);
     }
 
     /** ... or the second screen black. */

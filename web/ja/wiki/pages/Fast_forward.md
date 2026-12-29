@@ -2,7 +2,7 @@
 title: 早送り
 summary: 早送りは、時間と勝負していない場面（歩き、会話、フェード、バトルの始まりとリザルト）でゲームを2〜4倍の速さで進めます。バトルの最中、エグゼ6自身のメニュー、オンラインでは動きません。
 categories: Setup, Options
-sources: docs/GUIDE.md, src/core/fast_forward.h, src/core/options_text.c
+sources: docs/GUIDE.md, docs/game/shortcuts.md, src/core/fast_forward.h, src/core/options_text.c
 image: shots/fast-forward-mark.png
 caption: 動いているあいだ、右上にオレンジの矢印が2つ
 infobox:
@@ -30,7 +30,7 @@ infobox:
 
 ボタンを押すとオン、もう一度押すとオフです。キーボードでは**Tab**か**Space**、コントローラーでは右トリガーか右スティックの押しこみ、タッチ操作では**▶▶**（縦持ちではMENUの横、横持ちではSTARTの横）。押しっぱなしにすると、押しているあいだだけ動きます。オンのときに押しっぱなしにすると、離すまでエグゼ6の速さに戻るので、通路を慎重に歩きたいときに使えます。
 
-このボタンは、GBAのボタンと同じように操作設定の画面の**FAST**の行で変えられ、割り当てなしにもできます（[[Controls#The_controls_screen|操作設定の画面]]）。DualSenseでは、動かせる場面でそのトリガーにクリック感が出ます（[[Controls#Rumble_and_triggers|振動とトリガー]]）。
+このボタンはOptionsの[[Shortcuts|ショートカット]]の画面で変えられます。4つまで割り当てられ、なしにもできます。DualSenseでは、動かせる場面でそのトリガーにクリック感が出ます（[[Controls#Rumble_and_triggers|振動とトリガー]]）。
 
 ## 速さ
 
@@ -51,3 +51,4 @@ infobox:
 - {{v|0.15.1}}：早送り。バトルの外だけ。
 - {{v|0.16.0}}：DualSenseのトリガーのクリック感。
 - {{v|0.24.0}}：早送り中も音楽は元のテンポのまま。
+- {{v|0.31.0}}：ボタンの割り当てはShortcutsの画面へ。

@@ -25,7 +25,9 @@
 #include "script_kit.h"
 #include "talk.h"
 
-int director_dev_friends; /* --dev friends=1 walk, 2 Roll, 3 both outings, 4 patrol */
+int director_dev_friends; /* --dev friends=1 walk, 2 Roll, 3 both outings, 4 patrol, 5 other jobs, 6 GutsMan's rescues,
+                           * 7 Roll's job past its two meetings, 8 Glide's, 9 Mick's Navi's, 10 Tab's,
+                           * 11 the same with his ideas at once */
 
 #define F friendship
 
@@ -34,16 +36,32 @@ static struct {
 	int who, count, names[3], round[CAFE_GAMES];
 	unsigned beat;
 	bool asking, mail, order;
+	uint8_t washed;           /* 1 the cache flushed, 2 the hands dried */
 } visit;
 
-void director_friends_open(bool enabled) {
-	friends_load(enabled);
-	if (!friends_enabled() || director_dev_friends != 4) return;
+/* As far along as a `--dev friends=` from 4 up asks for */
+static void stage_friends(void) {
 	F.walk = 2;
 	F.visits = FRIEND_CLUB | FRIEND_STORE;
+	if (director_dev_friends != 4 && director_dev_friends != 6) {
+		for (int who = 0; who < FRIEND_COUNT; ++who) {
+			if (who == FRIEND_GUTS) continue;
+			F.close[who] = 4;
+			if (!F.habit[who]) F.habit[who] = 1;
+			if (director_dev_friends > 6 && F.project[who] < DUTY_CAFE) F.project[who] = DUTY_CAFE;
+		}
+		return;
+	}
 	F.close[FRIEND_GUTS] = 4;
 	if (!F.habit[FRIEND_GUTS]) F.habit[FRIEND_GUTS] = CLUB_PARTNERS;
 	if (!F.club || F.club == CLUB_READ) F.club = F.habit[FRIEND_GUTS];
+	if (director_dev_friends == 6 && F.project[FRIEND_GUTS] < CLUB_HOME) F.project[FRIEND_GUTS] = CLUB_HOME;
+}
+
+void director_friends_open(void) {
+	friends_load();
+	if (friends_enabled() && director_dev_friends >= 4 && director_dev_friends <= 11) stage_friends();
+	achievements_refresh(true);
 }
 
 static bool invitation(void) {
@@ -87,7 +105,6 @@ void home_friends_begin(bool fresh) {
 }
 
 void home_friends_restore(bool home) {
-	pet_friend_restore();
 	if (home && friends_invited()) clear_answers();
 }
 
@@ -103,25 +120,32 @@ static bool say(enum FriendScene scene, int who, int value) {
 	FriendTalk a = friend_words(scene, who, value);
 	int n = 0;
 	while (n < 3 && a.option[n]) ++n;
-	if (!n) return talk_start(a.line, a.face);
+	if (!n && (scene != SHOW_UP || who == FRIEND_GUTS)) return talk_start(a.line, a.face);
 	ta_begin(&t);
 	ta_script(&t);
 	bool first = true;
 	if (a.line) ta_pages(&t, a.line, a.face, &first);
-	/* After a sip Mr.Prog takes the counter back for the next order. */
-	ta_mugshot(&t, scene == GAME_END && who == CAFE_BARISTA ? FACE_PROG : a.face);
-	if (first) ta_open(&t);
-	else ta_clear(&t);
-	ta_options(&t, a.option, n);
-	const int scripts[] = { 1, 2, 3 };
-	ta_choose(&t, scripts, n, n + 1);
-	for (int i = 0; i < n; ++i) {
+	if (scene == SHOW_UP) {
+		ta_pages(&t, friend_duty[who].call, a.face, &first);
+		ta_flag_set(&t, FRIEND_FLAG);
+		ta_end(&t);
+		n = 1;
+	} else {
+		/* After a sip Mr.Prog takes the counter back for the next order. */
+		ta_mugshot(&t, scene == GAME_END && who == CAFE_BARISTA ? FACE_PROG : a.face);
+		if (first) ta_open(&t);
+		else ta_clear(&t);
+		ta_options(&t, a.option, n);
+		const int scripts[] = { 1, 2, 3 };
+		ta_choose(&t, scripts, n, n + 1);
+		for (int i = 0; i < n; ++i) {
+			ta_script(&t);
+			ta_flag_set(&t, FRIEND_FLAG + i);
+			ta_end(&t);
+		}
 		ta_script(&t);
-		ta_flag_set(&t, FRIEND_FLAG + i);
 		ta_end(&t);
 	}
-	ta_script(&t);
-	ta_end(&t);
 	if (t.full || !talk_archive(&t, 0)) return false;
 	visit.scene = scene;
 	visit.who = who;
@@ -142,13 +166,28 @@ static void seat_menu(int page) {
 
 /* A confidence waits until Lan follows up in person. Two friends at
  * the same address each get a turn, even if Lan visits them together. */
-static void show_up(int who, int plan) {
+static void save_visit(int who) {
 	F.close[who] = 4;
-	if (who == FRIEND_GUTS) F.club = (uint8_t)plan;
-	if (plan) F.habit[who] = (uint8_t)plan;
 	if (!F.invited && (!F.seat || F.told)) F.invited = (uint8_t)(who + 1);
 	remember();
+}
+
+static void show_up(int who, int plan) {
+	if (who == FRIEND_GUTS) {
+		F.club = F.habit[who] = (uint8_t)plan;
+		save_visit(who);
+	}
 	say(SHOW_UP, who, F.habit[who]);
+}
+
+/* The operator was on the dive too, and has one thing to say about it. */
+static bool after_dive(int who) {
+	static const int face[FRIEND_COUNT] = { FACE_MAYL, FACE_DEX, FACE_YAI, FACE_MICK, FACE_CLERK };
+	const char *line = friend_dive_word(who);
+	if (!line || !talk_start(line, face[who])) return false;
+	friend_dive_said(who);
+	remember();
+	return true;
 }
 
 static void catch_up(int group) {
@@ -157,13 +196,14 @@ static void catch_up(int group) {
 	if (F.close[a] == 3 && a == FRIEND_GUTS) say(SCHOOL_PLAN, a, 0);
 	else if (F.close[a] == 3) show_up(a, 0);
 	else if (F.close[b] == 3) show_up(b, 0);
-	else say(OUTING_AGAIN, group, F.project[a]);
+	else if (!after_dive(a) && !after_dive(b)) say(OUTING_AGAIN, group, F.project[a]);
 }
 
 static void town_event(int event) {
 	if (!friends_day()) return;
 	if (event == FRIEND_BUS) {
 		if (F.close[FRIEND_ROLL] == 3) { show_up(FRIEND_ROLL, 0); return; }
+		if (after_dive(FRIEND_ROLL)) return;
 		if (!F.walk) { F.walk = 1; remember(); }
 		say(HELLO, 0, F.walk);
 	} else if (event == FRIEND_BIRD) {
@@ -237,7 +277,7 @@ static bool practice(bool start) {
 	int foe = F.lost, v = F.version;
 	if (!lab_there() || !foe || v >= 8 || !(lab_navi_versions(foe, false) & (1u << v))) return false;
 	Encounter e;
-	if (!lab_navi_encounter(foe, v, 4, 1, &e)) return false;
+	if (!lab_navi_encounter(foe, v, -1, -1, &e)) return false;
 	if (start) {
 		lab_battle_panels(NULL);
 		lab_battle_ask(&e, -1);
@@ -274,6 +314,15 @@ static void at_counter(int pick) {
 	} else say(CATCH_UP, 0, F.turn);
 }
 
+static void change_plans(int who, int pick) {
+	if (!pick) say(FIRST_GAME, who, 0);
+	else if (pick == 1) {
+		F.invited = (uint8_t)(who + 1);
+		remember();
+		say(RESERVED, who, 0);
+	} else say(HELP, who, 0);
+}
+
 static void answer(int pick) {
 	int who = visit.who;
 	switch (visit.scene) {
@@ -285,6 +334,7 @@ static void answer(int pick) {
 		say(PLANS, 0, pick + 1);
 		break;
 	case SCHOOL_PLAN: show_up(who, pick + 1); break;
+	case SHOW_UP: save_visit(who); break;
 	case BOTH:
 		if (!pick) { F.party = 1; remember(); say(GROUP, 0, 0); }
 		break;
@@ -301,14 +351,7 @@ static void answer(int pick) {
 		if (!pick) cafe_radio_open();
 		else say(QUIET, who, F.close[who]);
 		break;
-	case CHANGE:
-		if (!pick) say(FIRST_GAME, who, 0);
-		else if (pick == 1) {
-			F.invited = (uint8_t)(who + 1);
-			remember();
-			say(RESERVED, who, 0);
-		} else say(HELP, who, 0);
-		break;
+	case CHANGE: change_plans(who, pick); break;
 	case TRUST:
 		if (!pick) {
 			F.close[who] = 3;
@@ -349,6 +392,34 @@ static void letters(void) {
 	}
 }
 
+/* Leaving mid-story keeps it for next time. Backing out of the
+ * menu after reading the greeting counts as hearing it. */
+static void finish_greeting(void) {
+	if (!visit.asking || visit.scene != GREET) return;
+	if (visit.who == FRIEND_GUTS) {
+		if (F.news) { F.news = 0; remember(); }
+		return;
+	}
+	/* (the reunion's story first, a job's news at the next hello) */
+	uint8_t *stage = &F.project[visit.who], *news = &F.duty[visit.who].news;
+	bool reunion = *stage >= DUTY_REUNION && *stage < DUTY_CAFE;
+	if (reunion) *stage += DUTY_CAFE - DUTY_REUNION;
+	else if (*news) *news = 0;
+	else return;
+	remember();
+}
+
+/* The Navi Log keeps who has been beaten at their own game. */
+static void game_won(int who) {
+	if (who == CAFE_BARISTA) {
+		++visit.round[CAFE_BARISTA];
+		achievement_earn(AC_COFFEE);
+	} else if (who < FRIEND_COUNT && !(F.beaten >> who & 1)) {
+		F.beaten |= (uint8_t)(1u << who);
+		friends_save();
+	}
+}
+
 void home_friends_frame(void) {
 	if (!friends_invited()) return;
 	cafe_radio_frame();
@@ -362,11 +433,12 @@ void home_friends_frame(void) {
 		int result = cafe_game_result();
 		if (result) {
 			cafe_game_end();
-			if (visit.who == CAFE_BARISTA && result == WON) ++visit.round[CAFE_BARISTA];
+			if (result == WON) game_won(visit.who);
 			if (result != WALK_AWAY) say(GAME_END, visit.who, result);
 		}
 		return;
 	}
+	finish_greeting();
 	letters();
 	for (int i = 0; i <= FRIEND_SEATS; ++i) {
 		if (!flag_get(FRIEND_FLAG + i)) continue;
@@ -389,14 +461,21 @@ void home_friends_frame(void) {
 	    (home_in_cafe() && hp_cafe_pad(bn6_player_x(), bn6_player_y(), true))) emu_warp_link(LANHP_CAFE_WARP);
 }
 
+static bool wash(enum FriendScene scene) {
+	if (!say(scene, 0, 0)) return false;
+	visit.washed |= scene == WASH_LEFT ? 1 : 2;
+	if (visit.washed == 3) achievement_earn(AC_HANDS);
+	return true;
+}
+
 bool home_friends_check(void) {
 	if (cafe_game_playing() || !home_in_cafe()) return false;
 	int x = bn6_player_x(), y = bn6_player_y();
 	if (home_in_washroom()) {
 		if (abs(x - WASH_START_X) <= 16 && y >= WASH_EXIT_Y - 20) return through_door(false);
 		if (y > WASH_FIXTURE_Y + 40) return false;
-		if (abs(x - WASH_LEFT_X) <= 16) return say(WASH_LEFT, 0, 0);
-		if (abs(x - WASH_RIGHT_X) <= 16) return say(WASH_RIGHT, 0, 0);
+		if (abs(x - WASH_LEFT_X) <= 16) return wash(WASH_LEFT);
+		if (abs(x - WASH_RIGHT_X) <= 16) return wash(WASH_RIGHT);
 		return false;
 	}
 	if (abs(x - CAFE_DOOR_X) <= 16 && y <= CAFE_DOOR_Y + 36) return through_door(true);

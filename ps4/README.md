@@ -13,19 +13,18 @@ cannot be a signed title.
 - Copy `cyberworld-endless.pkg` to a USB drive (or send it over the
   network) and install it from GoldHEN's Package Installer, or on a PS5
   from etaHEN's.
-- The ROM, Mega Man Battle Network 6: Cybeast Gregar (USA), goes in
-  `/data/cyberworld-endless/rom/` on the internal drive (GoldHEN's FTP
-  reaches it), or stays on a USB drive: `/mnt/usb0/roms/gba`,
-  `/mnt/usb0/gba` or the drive's top. Any file name works: the game reads
+- The three ROMs, Mega Man Battle Network 6: Cybeast Gregar, Battle
+  Network 5: Double Team DS and Battle Network 4: Red Sun or Blue Moon, each
+  the USA or the Japanese version, go in `/data/cyberworld-endless/rom/` on
+  the internal drive (GoldHEN's FTP reaches it), or stay on a USB drive:
+  `/mnt/usb0/roms/gba`, `/mnt/usb0/roms/nds`, `/mnt/usb0/gba`,
+  `/mnt/usb0/nds` or the drive's top. Any file name works: the game reads
   the header and checks the contents.
-- Mega Man Battle Network 5: Double Team DS (USA) and Mega Man Battle
-  Network 4: Red Sun or Blue Moon (USA) are required too.
-  Put them beside BN6's ROM or in any of those folders.
 - Saves, `settings.ini`, `keys.ini` and `log.txt` are in
   `/data/cyberworld-endless/`.
 - The GBA's buttons are on the controller's: Cross is A, Circle B, L1 and
-  R1, OPTIONS for START, the D-pad or the left stick; Options' Controls
-  moves them and sets SELECT.
+  R1, OPTIONS for START, the D-pad or the left stick. Triangle opens the
+  Data Capsule. Options' Controls moves them and sets SELECT.
 - Online is as on every system: the gate in Lan's HP, the Net Square,
   NetBattles, trades and the DeepNet. The anonymous statistics are not
   sent from this build, and it never asks.
@@ -81,8 +80,10 @@ run, on a PS4 with GoldHEN:
 - `log.txt` over GoldHEN's FTP: the "ps4:" line, the ROM found, "emu:".
 - The title, NEW GAME to the first layer at full speed (`frame_log = on`
   in `settings.ini`), a layer's making on the main thread's stack, Cross
-  as A, the picture at 6x on a 1080p screen (SDL 2.0.9 may draw it
-  through its software renderer).
+  as A, the picture at 6x on a 1080p screen, and each line of Options'
+  Display at 60 frames a second (its SDL 2.0.9 has the software renderer
+  alone, so the game paints the screen itself, as
+  [on the PS5](../ps5/README.md#building)).
 - A close from the home screen and CONTINUE.
 - Online: the gate in Lan's HP reaches the Net Square, a trade, a
   NetBattle.

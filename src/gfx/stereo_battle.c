@@ -54,7 +54,7 @@ static uint32_t fnv32(uint32_t h, const uint8_t *p, size_t bytes) {
 }
 
 /* Convert the 256-entry GBA BG palette with optional BLDCNT fade and active
- * LCD colour correction into ABGR8888 (R in the low byte, alpha 0xFF). */
+ * the screen's colours (lcd_frame.h) into ABGR8888 (R in the low byte, alpha 0xFF). */
 static void bg_palette(const uint8_t *pal, int fade, unsigned evy, uint32_t out[256]) {
 	for (unsigned n = 0; n < 256; ++n) {
 		unsigned c = gba_rd16(pal, n * 2u);
@@ -71,7 +71,7 @@ static void bg_palette(const uint8_t *pal, int fade, unsigned evy, uint32_t out[
 		uint32_t r8 = r << 3 | r >> 2, g8 = g << 3 | g >> 2, b8 = b << 3 | b >> 2;
 		out[n] = 0xFF000000u | r8 << 16 | g8 << 8 | b8;
 	}
-	if (lcd_colour() != LCD_COLOUR_OFF) lcd_correct_pixels(out, 256);
+	lcd_correct_pixels(out, 256);
 	for (unsigned n = 0; n < 256; ++n) {
 		uint32_t c = out[n];
 		out[n] = 0xFF000000u | (c & 0xFFu) << 16 | (c & 0xFF00u) | (c >> 16 & 0xFFu);
@@ -105,7 +105,7 @@ static uint32_t bg1_hash(const GbaVideo *v, const GbaBg *bg1, const uint8_t *map
 		pal_mask |= (uint16_t)(1u << (e >> 12));
 	}
 	uint32_t h = 2166136261u;
-	h = (h ^ ((uint32_t)v->io[0x0A] | (uint32_t)v->io[0x0B] << 8 | (uint32_t)lcd_colour() << 16)) * 16777619u;
+	h = (h ^ ((uint32_t)v->io[0x0A] | (uint32_t)v->io[0x0B] << 8 | (uint32_t)lcd_colours() << 16)) * 16777619u;
 	h = fnv32(h, map, 2048);
 	for (unsigned bank = 0; bank < 16; ++bank)
 		if (pal_mask >> bank & 1u) h = fnv32(h, v->pal + bank * 32u, 32);
@@ -477,6 +477,13 @@ static void draw_bodies(const StereoBattlePicture *p, int eye, float sep, int sc
 	stereo_battle_bodies(p->base->bodies, p->battle, p->persp, sep, pl, &nb);
 	for (int i = 0; i < nb; ++i) {
 		float dx0 = pl[i].dst_x + (float)eye * pl[i].shift, dy0 = pl[i].dst_y, sc = pl[i].scale;
+		/* A single native-size view loses strokes if the HP digits
+		 * shrink. Keep their projected centre, with one pixel per dot. */
+		if (!eye && scale == 1 && pl[i].mark != 255 && (pl[i].mark & STEREO_PLATE_BIT)) {
+			dx0 += 0.5f * (float)(pl[i].x1 - pl[i].x0) * (sc - 1.0f);
+			dy0 += 0.5f * (float)(pl[i].y1 - pl[i].y0) * (sc - 1.0f);
+			sc = 1.0f;
+		}
 		int ox0 = (int)floorf(dx0 * (float)scale), ox1 = (int)ceilf((dx0 + (float)(pl[i].x1 - pl[i].x0) * sc) * (float)scale);
 		int oy0 = (int)floorf(dy0 * (float)scale), oy1 = (int)ceilf((dy0 + (float)(pl[i].y1 - pl[i].y0) * sc) * (float)scale);
 		if (ox0 < 0) ox0 = 0;

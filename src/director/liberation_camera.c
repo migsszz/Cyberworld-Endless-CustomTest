@@ -54,11 +54,11 @@ static int isqrt(int64_t v) {
 
 /* One frame of the pan to world (wx, wy): true where it is there */
 static bool step_to(int wx, int wy) {
-	int64_t dx = ((int64_t)wx << 16) - C.x, dy = ((int64_t)wy << 16) - C.y;
+	int64_t dx = (int64_t)wx * 0x10000 - C.x, dy = (int64_t)wy * 0x10000 - C.y;
 	/* (on the screen a world step is dx + dy across and (dy - dx) / 2 down) */
 	int64_t sx = (dx + dy) >> 16, sy = ((dy - dx) / 2) >> 16;
 	int len = isqrt(sx * sx + sy * sy);
-	if (len <= 1) { C.x = wx << 16; C.y = wy << 16; }
+	if (len <= 1) { C.x = wx * 0x10000; C.y = wy * 0x10000; }
 	else {
 		int step = len / PAN_PART;
 		if (step > PAN_MAX) step = PAN_MAX;

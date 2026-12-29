@@ -5,6 +5,8 @@
 
 #include <stdio.h>
 
+#include "boss_stage.h"
+#include "camp.h"
 #include "director_folder.h"
 #include "director_jobs.h"
 #include "game.h"
@@ -22,12 +24,13 @@ static void cause(char *out, size_t n, const char *area) {
 	else snprintf(out, n, "in %s", area);
 }
 
+/* (left standing, the next run, begun without the game closed, came onto
+ * its first layer as if back from that battle, and its tally began with the
+ * viruses deleted in it; tests/scenarios/battle_deleted.py) */
+void battle_forget(void) { D.in_battle = D.red_fight = D.challenge = D.gate_fight = D.floor_fight = false; }
+
 void end_run(void) {
-	/* (the battle MegaMan was deleted in ends with the run: left standing,
-	 * the next run, begun without the game closed, came onto its first
-	 * layer as if back from that battle, and its tally began with the
-	 * viruses deleted in it; tests/scenarios/battle_deleted.py) */
-	D.in_battle = D.red_fight = D.challenge = D.gate_fight = D.floor_fight = false;
+	battle_forget();
 	/* what the summary tells: where, and by whom; and with the area's short
 	 * name, for a line the whole does not fit ("by TomahawkMan in Robot
 	 * Control Comp" ran off the summary's panel) */
@@ -58,6 +61,7 @@ void end_run(void) {
 		profile.echo_foe = (uint16_t)title_end.foe_id;
 		profile.echo_hp = (uint16_t)title_end.mm_hp;
 		profile.echo_max = (uint16_t)title_end.mm_max_hp;
+		other_fell(ambush_active());
 	}
 	/* (nor a typed seed's run: docs/game/meta/seeded-runs.md) */
 	if (dive || profile_run_seeded()) meta_run_quiet(); else meta_run_over(false);
@@ -68,7 +72,8 @@ void end_run(void) {
 	run.active = false;
 	D.active = false;
 	title_summary = true;
-	scene_set(&scene_title);
+	/* (the first one, seen from Dad's base camp before the summary) */
+	if (!camp_story_fell()) scene_set(&scene_title);
 }
 
 /* The short net won: its Nest's guardian fell and MegaMan stepped on its
@@ -100,5 +105,6 @@ void win_run(void) {
 	run.active = false;
 	D.active = false;
 	title_summary = true;
-	scene_set(&scene_title);
+	/* (the first won, the exit's warp leads to the base camp: its ending) */
+	if (!camp_story_won()) scene_set(&scene_title);
 }

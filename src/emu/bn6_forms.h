@@ -93,6 +93,8 @@
 #define BN6_SOUL_PRESSES      0x18        /* u8 GutsSoul's B presses counted toward his rapid buster (BN4's AIData +0x12, BN4_GUTS_RAPID_FORM;
                                              soulrapid.c), which BN6's AI data holds others at */
 #define BN6_SOUL_WINDOW       0x19        /* u8 ... the frames left to press again (BN4's AIData +0x11: BN6's there is BN6_AI_POWER_CHAOS) */
+#define BN6_SOUL_WIND         0x1A        /* u8 the frames' ends till WindSoul's wind is spawned, or a Soul's taking of the form run, 0 none (soulwind.c) */
+#define BN6_SOUL_POWER        0x1B        /* u8 1 once any net's dark power ran for the side this battle, where BN6_SOUL_DARK is BN5's DarkChips' alone (soulmood.c) */
 #define BN6_SLOT_EMBLEM       0           /* BN6_SOUL_SLOT: BN6's Beast Out emblem, its own rule */
 #define BN6_SLOT_UNITE        1           /* BN6_SOUL_SLOT: BN5's UNITE, its rule (the last chip picked of a held Soul's kind) */
 #define BN6_STANDS_UNITE      1           /* BN6_SOUL_STANDS: UNITE could stand (Souls held, he neither worried nor dark nor beasted out) */
@@ -128,7 +130,7 @@
 #define BN6_BATTLE_ACTORS     0x80        /* the battle state's +0x80: */
 #define BN6_BATTLE_SIDE_NAVIS (BN6_BATTLE_STATE + BN6_BATTLE_ACTORS) /* each side's four actors' objects, its Navis and viruses (0 none), 0x10
                                              bytes a side (BN5's the same: 0x0810436C; object_getEnemyByNameRange's, 0x0800EBD4) */
-#define BN6_BATTLE_MODE       (BN6_BATTLE_STATE + 0x00) /* u8: BN6_BATTLE_ON while a battle runs, its Custom screen and its fight; BN6_BATTLE_GONE once a NetBattle has ended and left (the Arena, docs/rom/) */
+#define BN6_BATTLE_MODE       (BN6_BATTLE_STATE + 0x00) /* u8: 0 as a battle is set up, BN6_BATTLE_ON while it runs, its Custom screen and its fight; BN6_BATTLE_GONE as it closes and after (the Arena, docs/rom/) */
 #define BN6_BATTLE_ON         0x04
 #define BN6_BATTLE_GONE       0x08
 #define BN6_T1_ANIM           0x10        /* an object's animation (CurAnim, u8: 0x0800F2B6 sets it) */
@@ -143,6 +145,7 @@
 #define BN6_NAVI_MOOD         0x0E        /* a battle NaviStats' +0x0E: its side's mood (BN6_BATTLE_MOOD's), read by BN5's thresholds (BN5_MOOD_WORRIED) */
 #define BN6_NAVI_FORM         0x2C        /* a battle NaviStats' +0x2C: its side's form (BN6_BATTLE_FORM's) */
 #define BN6_NAVI_SIDE_NAVI    0x29        /* a battle NaviStats' +0x29: the Navi it is, 0 MegaMan (the turns count down for him alone, 0x08015A16) */
+#define BN6_AI_WORRY          0x32        /* u16 a player's AI data +0x32: his emotion the getter's 1 while it is not 0 (0xFFFF by the NaviCust's emotion bug, 0x0801443C) */
 #define BN6_AI_ANGER          0x34        /* u16 a player's AI data +0x34: his anger's frames (both games' emotion getters: 3, which UNITE stands in) */
 #define BN6_AI_FLAGS          0x44        /* u32 a player's AI data +0x44: his requests (0x40 to leave his form: 0x08015994; 0x4000 to enter one) */
 #define BN6_AI_MODES          0x48        /* u32 a player's AI data +0x48: flags (0x08010312 sets them; BN5's 0x200, BN5_AI_UNDER, no code of BN6's) */

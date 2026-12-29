@@ -52,6 +52,9 @@ bool emu_battle_unwatch(void);
 /* The battle watched pays nothing, until emu_battle_unwatch: BN6's reward pick gives no entry (0xFFFF, a row's empty
  * one), so its results screen shows no reward and its exit gives none (a test battle's, docs/game/battle-lab.md) */
 void emu_battle_unpaid(void);
+/* As a won RESULT opens, on the run's reward hook or the party's core
+ * (hook_run_on). Bring the picture back after Gregar's last flash. */
+void emu_battle_reveal(void *user);
 /* The next enemy to spawn with `from` HP given `to` instead (a guardian's
  * own, raised by the Net's clock, docs/world/home/), until
  * emu_battle_unwatch; nothing where they are the same. */
@@ -71,6 +74,10 @@ bool emu_battle_forcing(void);
  * map entered again after BN4's screen lifts the game's own flag
  * (BN6_FLAG_NO_ENCOUNTERS) before the director's next frame */
 void emu_encounters_hold(bool hold);
+/* BN6's random battles as they come, every other of them, or none, the
+ * player's choice (assist.h's ASSIST_RANDOM): the forced ones all start */
+enum { ENCOUNTERS_ALL, ENCOUNTERS_HALF, ENCOUNTERS_NONE };
+void emu_encounters_thin(int how);
 /* The shared dive's join-in battles (docs/online/shared-dive.md, As built):
  * while `on` (a crewmate near MegaMan, set between frames) a random battle
  * BN6's roll gives is held back, not begun, MegaMan still on the map, and

@@ -10,7 +10,7 @@ infobox:
   Kind: A layer of its own, the dark layer
   Comes: An act's second layer, behind one way at the fork in [[Lan's_HP]]
   How often: Two forks in three from act 2: acts 2 and 3 of the short net, 2 to 4 of the [[Endless_Net|endless net]]
-  Needs: [[Battle_Network_5|Battle Network 5: Double Team DS]] (USA)
+  Needs: [[Battle_Network_5|Battle Network 5: Double Team DS]]
   Costs: The second layer's Net Dealer, heal, data and duel
   Pays: The Darkloid's chip by the par, or zenny; a special route
   Since: {{v|0.15.0}}
@@ -106,6 +106,8 @@ The board pays by its phases against the par, in BN5's three tiers exactly:
 | Within par | The Darkloid's Navi chip, V1 |
 | Over par | [[Zenny]]: 1000 in act 2 and 250 more an act |
 
+Beaten with [[DarkChips#Dark_victories|dark power]], the Darkloid leaves his DS chip in place of either chip.
+
 BN5's own zenny, 1000 a mission rising to 5000, would pay more than the chip at par is worth, so dawdling would beat racing the par; the run's zenny stays below either chip.
 
 ## The special route
@@ -136,6 +138,7 @@ The route pays in the run's shape, not in power: a way's guardian fits the act l
 - {{v|0.21.0}}: CosmoMan and CloudMan as Darkloids; a board pays its Darkloid's own chip.
 - {{v|0.25.0}}: a dark layer is now a choice at the first exit of an act, in place of its middle layer.
 - {{v|0.26.0}}: DarkMegaMan can lead a dark layer in acts 5 and 6. December favours BlizzardMan.
+- {{v|0.30.0}}: L moves the view over the board, the BonusPanel's roulette shows its prizes, and nobody slips between two dark panels that touch at a corner.
 
 ## Gallery
 

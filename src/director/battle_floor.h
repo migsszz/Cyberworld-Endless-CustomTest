@@ -8,7 +8,8 @@
 
 #include <stdbool.h>
 
-/* Whether the layer still owes its battle (none fought on it yet) */
+/* Whether the layer still owes its battle (none fought on it yet; never
+ * with Options' Random battles on None) */
 bool floor_owed(void);
 /* Once a frame on the map: past the floor's share of the walk with no
  * battle yet, BN6's encounter roll reads its longest walk's odds */

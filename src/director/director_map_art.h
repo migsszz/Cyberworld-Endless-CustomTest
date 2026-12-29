@@ -17,13 +17,14 @@
  * s pixels across and s / 2 down (u = x - y across, v = x + y down). */
 typedef struct {
 	int bx, by, bw, bh;      /* viewport inside its frame */
-	int ox, oy, cu, cv, s;   /* viewport middle, grid point there, step (4, 6, 8) */
+	int ox, oy, cu, cv, s;   /* viewport middle, grid point there, step (4, 6, 8; to 16 on a large second screen) */
+	int u;                   /* a mark's pixel: 2 there, else 1 */
 	int mx, my;              /* MegaMan's panel */
 } MapView;
 
 static inline int map_x(const MapView *m, int x, int y) { return m->ox + (x - y - m->cu) * m->s; }
 static inline int map_y_raw(const MapView *m, int x, int y) { return m->oy + (x + y - m->cv) * (m->s / 2); }
-static inline int map_elev(const MapView *m, bool raised) { return raised ? (m->s >= 8 ? 4 : m->s >= 6 ? 3 : 2) : 0; }
+static inline int map_elev(const MapView *m, bool raised) { return raised ? m->s / 2 : 0; }
 static inline bool map_inside(const MapView *m, int sx, int sy, int pad) {
 	return sx - pad >= m->bx && sy - pad >= m->by && sx + pad < m->bx + m->bw && sy + pad < m->by + m->bh;
 }
@@ -35,6 +36,9 @@ typedef struct {
 	SDL_Color raise_top, raise_hi, raise_seam, raise_rim, raise_side, raise_dark;
 	SDL_Color counter_col;
 } MapPalette;
+
+/* An untaken Mystery Data's crystal there, by its MYSTERY_* colour */
+SDL_Color map_art_mystery(int colour);
 
 /* Marker kinds shown on the map and in its legend. */
 enum { MAP_YOU, MAP_CREW, MAP_DIVER, MAP_EXIT, MAP_HEAL, MAP_SHOP, MAP_TRADER, MAP_BOSS, MAP_EVENT, MAP_RIVAL, MAP_VAULT, MAP_SEALED, MAP_KEYS };
@@ -49,6 +53,8 @@ void map_art_icon(int x, int y, int kind, SDL_Color c, int frame, bool on_map);
 void map_art_sensed(int x, int y, int kind, SDL_Color c, int frame);
 void map_art_megaman(int x, int y, int face, int frame);
 void map_art_crystal(int x, int y, SDL_Color c, bool done, int a, bool sparkle, int frame);
+/* What is in the marked Mystery Data, on a pill beside each (director_map_finds.c) */
+void map_finds(const MapView *m);
 void map_art_pill(int x, int y, int w, int h, SDL_Color edge, SDL_Color fill);
 
 #endif

@@ -3,7 +3,7 @@ type: Engine Mechanism
 title: "Hooks"
 description: "Hooks on BN6's code (`src/emu/hook.c`): a BKPT over an instruction that calls the engine's C mid-frame, event and answer hooks, one table per core, and every address hooked, from battles and maps to BN5's Souls."
 tags: [engine, emulation]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T21:12:57Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 ---
 
 # Hooks
@@ -91,7 +91,8 @@ The hooks in use (`src/director/encounter.c`; [ROM data](../../rom/overview.md))
 | `0x0800A4D2` | the battle's deck dealt from the folder (bn6f `sub_800A3E4` at its end, `src/emu/xchips_install.c`) | answer: the chips that sit out (a chip of BN5's whose code BN6 lacks, a DarkChip of BN5's, every one of BN5's without its ROM: [Other games' ROMs](../../multirom/overview.md)) taken out of the deck, the rest in their order, `0xFFFF` after them; the Regular chip's and the TagChips' marks (BattleState `+0x17`, `+0x44`) cleared where theirs sat out | once a battle |
 | `0x08010D58` | every chip use's DarkChip check (bn6f `sub_8010D58`, `src/director/darkbn6.c`) | answer, posting an event (`hook_post`) where a DarkChip of MegaMan's runs as its base chip, no BugFrag in the battle's count | once a chip used |
 | `0x0800B79A` | a chip's after-effects as it runs (bn6f `sub_800B79A`) | answer, posting an event where a DarkChip's dark power ran for MegaMan (its id 0x11E-0x122 reaches it only then): its price after the battle | once a chip used |
-| `0x0800E2D8` | object_subtractHP | post `EV_MEGAMAN_HIT` only for [player hit damage](../../rom/battle.md) identified by `BN6_PLAYER_HIT_RETURN`. Where a rescue is armed, check every deduction for deletion (`src/director/battle_spare.c`) | once per object per frame in a watched battle |
+| `0x0800E2D8` | object_subtractHP (`src/director/battle_hurt.c`, the one hook for all who ask) | answer: the HP taken scaled where [the player has it so](../../game/accessibility.md), then a Liberation teammate kept alive. In a duel post `EV_MEGAMAN_HIT` only for [player hit damage](../../rom/battle.md) identified by `BN6_PLAYER_HIT_RETURN`. Where a rescue is armed, check every deduction for deletion (`src/director/battle_spare.c`) | on while one of them asks: once per object per frame of a battle |
+| `0x08030234`, `0x0803025A` | the camera's shake added to X and to Y (`src/emu/shake_off.c`) | answer: 0 in its place | with Shaking off: once each a frame of a shake |
 | `0x08008158` | the battle loop's fight frame, no outcome and nothing asked (`battle_spare.c`) | answer: after ProtoMan's sparing blow, the loop set to its draw and the frame left | each fight frame of every battle, idle but in that netbattle |
 | `0x080082FA` | the draw's bl to its DRAW! banner (`battle_spare.c`) | answer: passed by after that blow, the draw on to its result in the same frame | once a draw |
 | `0x08007740` | the enemy spawn (bn6f `sub_800768C`), HP and MaxHP set | answer: the netbattle's ProtoMan held to the act's band | in the rival's netbattle only |
@@ -180,7 +181,7 @@ A Soul's look, abilities and passives (the track's S3-S5, `src/emu/soullook.c`, 
 | `0x08012C7C` | a charged chip's bonus (`BN6_CHARGE_BONUS`) | answer: KnightSoul's and ToadSoul's double (0xFF), none for the rest | once a chip used |
 | `0x0800FBA4` | the release of a charged A, its power attack (`BN6_CHARGED_RELEASE`) | jump: a Soul's empty power attack to the chip used charged (`0x0800FBEC`) | once a release |
 | `0x0801285E` | the chip's damage as its modifier leaves it (`BN6_CHIP_MODIFIED`) | jump: TomahawkSoul's Wood attack chip on grass doubled, to the Thumb that makes the panel plain and plays the modifier's sound | once a chip used |
-| `0x080128E8` | the chip use's end (`BN6_CHIP_USED_END`) | answer: BN5's DarkChip use (dark for the battle), BN5's dark gate (a chip refused made the chip of nothing), KnightSoul's 50 frames unharmed from his front column | once a chip used |
+| `0x080128E8` | the chip use's end (`BN6_CHIP_USED_END`) | answer: BN5's DarkChip use (dark for the battle), any net's dark power noted for the gate, BN5's dark gate (a chip refused made the chip of nothing), KnightSoul's 50 frames unharmed from his front column | once a chip used |
 | `0x080128EE` | the chip's family read (`BN6_CHIP_FAMILY_READ`) | jump: ShadowSoul's charged sword to BN5's sword family, moved | once a chip used |
 | `0x08010340` | the shadow's type by side (`BN6_SHADOW_TYPE_SIDE`) | jump: none for ShadowSoul (BN5's `0x0800E0B6`) | as his shadow is set |
 

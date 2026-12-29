@@ -51,17 +51,23 @@ int chip_copies(int id) {
 	return n;
 }
 
-void holds_describe(FILE *f) {
-	int chips = 0, programs = 0;
-	/* Report the BN4 registry IDs actually in the Pack. A total alone
-	 * cannot distinguish a Navi's regular chip from his SP or DS. */
-	fputs("packbn4", f);
+/* The Pack's chips, how many; those `ours` says are of an older net written by id after `word`: a total alone cannot tell a
+ * Navi's regular chip from his SP or DS */
+static int pack_describe(FILE *f, const char *word, bool (*ours)(int id)) {
+	int chips = 0;
+	fputs(word, f);
 	for (int id = 1; id < PACK_CHIPS; ++id) {
 		int before = chips;
 		for (uint32_t k = 0, e = pack_entry(id); e && k < 4; ++k) chips += emu_read8(e + k);
-		if (chips > before && chips_bn4(id)) fprintf(f, " %d", id);
+		if (chips > before && ours(id)) fprintf(f, " %d", id);
 	}
 	fputc('\n', f);
+	return chips;
+}
+
+void holds_describe(FILE *f) {
+	int chips = pack_describe(f, "packbn4", chips_bn4), programs = 0;
+	pack_describe(f, "packbn5", chips_bn5);
 	for (int v = 0; v < BN6_NCMENU_RUN - BN6_PROGRAM_ITEMS; ++v) programs += key_item(BN6_PROGRAM_ITEMS + v);
 	/* (Reg memory as BN6 sums it, bn6f sub_803CFB0: 4 MB and the RegUPs') */
 	int reg = 4 + key_item(SCRIPTS_REG_UP1) + 2 * key_item(SCRIPTS_REG_UP1 + 1) + 3 * key_item(SCRIPTS_REG_UP1 + 2);
@@ -488,7 +494,7 @@ void folder_describe(FILE *f) {
 	fprintf(f, "folder first %s %c sum %04x\n", ci.name, code == CHIP_CODE_STAR ? '*' : (char)('A' + code % 26), sum & 0xFFFFu);
 	/* (whose picture its card draws: its own, BN6's blank, or another chip's, named; issue #731) */
 	int art = chips_art_of((int)chip_entry_id(folder[0]));
-	char other[24] = "own";
+	char other[ROM_NAME] = "own";
 	if (art >= 0 && art != (int)chip_entry_id(folder[0])) chips_name(art, other, sizeof other);
 	if (!*other) snprintf(other, sizeof other, "%d", art);
 	fprintf(f, "foldercard %s\n", art == CHIPS_ART_BLANK ? "blank" : art < 0 ? "none" : other);

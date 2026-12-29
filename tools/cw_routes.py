@@ -8,7 +8,7 @@ one is lost (docs/devtools/agents-tools.md).
 """
 
 # (Options from the title: SELECT; it opens on its Display page in a fresh
-# game, R turning to Audio, L to Game: Controls, Fast forward, Statistics)
+# game, R turning to Audio, then Accessibility, L to Game: Controls, Shortcuts, Fast forward, Statistics)
 TITLE = ['--scene', 'title']
 OPTIONS = 'wait 60; press SELECT; wait 40'
 # (Lan's room at a new run: Dad's call paged, Lan free from about frame 530)
@@ -41,8 +41,10 @@ ROUTES = {
     'title': (TITLE, 'wait 80', 'title'),
     'options': (TITLE, OPTIONS, 'options-display'),
     'controls': (TITLE, OPTIONS + '; press L; wait 20; press A; wait 40', 'controls'),
+    'shortcuts': (TITLE, OPTIONS + '; press L; wait 20; press DOWN; wait 6; press A; wait 20', 'shortcuts'),
     'options/display': (TITLE, OPTIONS, 'options-display'),
     'options/audio': (TITLE, OPTIONS + '; press R; wait 20', 'options-audio'),
+    'options/access': (TITLE, OPTIONS + '; press R; wait 20; press R; wait 20', 'options-access'),
     'options/game': (TITLE, OPTIONS + '; press L; wait 20', 'options-game'),
     'setup': (['--scene', 'setup'], 'wait 60', 'title'),   # (the title's own: its scene's name)
     'saves': (['--scene', 'saves'], 'wait 60', 'saves'),

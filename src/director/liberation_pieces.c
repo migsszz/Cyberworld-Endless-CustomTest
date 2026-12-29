@@ -6,11 +6,13 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
+#include "bn5_ds.h"
 #include "bn5_liberation.h"
+#include "bn5_liberation_rules.h"
 #include "gfx.h"
+#include "liberation_roulette.h"
 #include "liberation_state.h"
 #include "pet_look.h"
 #include "platform.h"
@@ -47,7 +49,7 @@ bool lib_pieces_on(void) { return bn5(BN5_LIB_HUD_FRAME, 32) != NULL; }
 static const uint8_t hud_piece[BAR_FIRST + BAR_TILES] = { 0, 2, 2, 2, 1, 3, 3, 3, 2, 2, 2, 4, 3, 3, 3, 5, 4, 6, 5, 7, 8, 9, 10, 8, 9, 10 };
 /* ... and its six OBJs (BN5_LIB_HUD_OAM): x, y, width and height in tiles, the first tile */
 static const struct { uint8_t x, y, w, h, tile; } hud_objs[] = {
-	{ 162, 0, 4, 2, 0 }, { 194, 0, 4, 2, 8 }, { 224, 0, 2, 2, 16 },
+	{ LIB_GAUGE_X, 0, 4, 2, 0 }, { 194, 0, 4, 2, 8 }, { 224, 0, 2, 2, 16 },
 	{ 170, 4, 4, 1, BAR_FIRST }, { 202, 4, 2, 1, BAR_FIRST + 4 }, { 216, 4, 2, 1, COUNT_FIRST },
 };
 
@@ -136,34 +138,18 @@ static void lview_arrows(int t) {
 	xtiles_draw(cross, pal, P.core_x + 112, P.core_y + 72, 2, 2, 0);
 }
 
-/* The L view's keys' help at the top right, BN5's eight OBJs (traced: its
- * OAM): x, y, width in tiles (8 high), the first of BN5_LIB_LVIEW_HELP's tiles */
-static const struct { uint8_t x, y, w, tile; } help_objs[] = {
-	{ 140, 16, 4, 0 }, { 172, 16, 4, 15 },
-	{ 124, 24, 2, 19 }, { 140, 24, 4, 0 }, { 172, 24, 2, 13 }, { 188, 24, 4, 9 },
-	{ 140, 32, 4, 5 }, { 172, 32, 1, 4 },
-};
-
-static void lview_help(const uint8_t *pal) {
-	for (size_t i = 0; i < sizeof help_objs / sizeof *help_objs; ++i)
-		xtiles_draw(bn5(BN5_LIB_LVIEW_HELP + 32u * help_objs[i].tile, 32u * help_objs[i].w), pal, P.core_x + help_objs[i].x, P.core_y + help_objs[i].y,
-			help_objs[i].w, 1, 0);
-}
-
 void lib_piece_phases(int phase, int par, int t) {
-	const uint8_t *words = bn5(BN5_LIB_PHASE_TILES, 9 * 32), *pal = bn5(BN5_LIB_PHASE_PAL, 32), *band = bn5(BN5_LIB_PHASE_WORDS_PAL, 32);
-	if (!words || !pal || !band || !bn5(BN5_LIB_LVIEW_HELP, 21 * 32)) return;
+	/* (its words, one sprite of the cartridge's own: the keys at the top right and "PHASE", "TRGT PHASE") */
+	const uint8_t *words = bn5(0x08000000u + BN5_DS_VIEW_LVIEW + 4, 64), *band = bn5(BN5_LIB_PHASE_WORDS_PAL, 32);
+	if (!words || !band) return;
 	/* (the panels behind them: BG0 in WIN1 and WIN0, blended as the banners' band) */
 	uint16_t fill = (uint16_t)(band[2 * BN5_LIB_BAND_COLOUR] | band[2 * BN5_LIB_BAND_COLOUR + 1] << 8);
 	xtiles_blend_rect(P.core_x + BN5_LIB_LVIEW_PANEL_X, P.core_y + BN5_LIB_LVIEW_PANEL_Y, BN5_LIB_LVIEW_PANEL_W, BN5_LIB_LVIEW_PANEL_H, fill, 16, 8);
 	xtiles_blend_rect(P.core_x + BN5_LIB_HELP_PANEL_X, P.core_y + BN5_LIB_HELP_PANEL_Y, BN5_LIB_HELP_PANEL_W, BN5_LIB_HELP_PANEL_H, fill, 16, 8);
-	lview_help(pal);
+	lib_sprite_draw(words, BN5_LIB_LVIEW_KEYS, -1, BN5_LIB_LVIEW_KEYS_X, BN5_LIB_LVIEW_KEYS_Y);
 	lview_arrows(t);
-	/* "PHASE" its five tiles, "TRGT" the four after them */
-	xtiles_draw(words, pal, P.core_x + 54, P.core_y + 124, 5, 1, 0);
+	lib_sprite_draw(words, BN5_LIB_LVIEW_PHASES, -1, BN5_LIB_LVIEW_PHASES_X, BN5_LIB_LVIEW_PHASES_Y);
 	phase_number(phase, 97, 124);
-	xtiles_draw(words + 5 * 32, pal, P.core_x + 22, P.core_y + 136, 4, 1, 0);
-	xtiles_draw(words, pal, P.core_x + 54, P.core_y + 136, 5, 1, 0);
 	phase_number(par, 97, 136);
 }
 
@@ -271,69 +257,7 @@ void lib_piece_cheer(int cheer, int t) {
 
 /* ---- the phases' banners ---- */
 
-/* The words' OBJs as BN5 lays them (traced: their OAM held in place, x
- * from the picture's left, y 64 or 72), each a block of the words' tiles
- * (BN5_LIB_PHASE_WORDS' tile n, OBJ tile 719 + n) */
-typedef struct { uint8_t x, dy, w, h, tile, flip; } WordObj;
-static const WordObj darkloid_phase[] = {
-	{ 14, 0, 2, 2, 30, 0 },
-	{ 30, 0, 1, 1, 9, 0 }, { 30, 8, 1, 1, 10, 0 }, { 38, 0, 1, 1, 9, 1 }, { 38, 8, 1, 1, 10, 1 },
-	{ 46, 0, 1, 2, 19, 0 }, { 54, 0, 1, 2, 17, 0 },
-	{ 62, 0, 2, 2, 34, 0 },
-	{ 78, 0, 2, 2, 38, 0 },
-	{ 94, 0, 1, 2, 42, 1 }, { 102, 0, 1, 2, 42, 0 },
-	{ 112, 0, 1, 1, 44, 0 }, { 112, 8, 1, 1, 45, 0 },
-	{ 120, 0, 2, 2, 30, 0 },
-	{ 146, 0, 2, 2, 21, 0 },
-	{ 162, 0, 1, 1, 25, 0 }, { 162, 8, 1, 1, 10, 0 }, { 170, 0, 1, 1, 25, 1 }, { 170, 8, 1, 1, 10, 1 },
-	{ 178, 0, 1, 1, 9, 0 }, { 178, 8, 1, 1, 10, 0 }, { 186, 0, 1, 1, 9, 1 }, { 186, 8, 1, 1, 10, 1 },
-	{ 194, 0, 2, 2, 26, 0 },
-	{ 210, 0, 2, 2, 13, 0 },
-};
-static const WordObj player_phase[] = {
-	{ 10, 0, 4, 2, 1, 0 },
-	{ 42, 0, 1, 1, 9, 0 }, { 42, 8, 1, 1, 10, 0 }, { 50, 0, 1, 1, 9, 1 }, { 50, 8, 1, 1, 10, 1 },
-	{ 58, 0, 1, 2, 11, 0 }, { 66, 0, 1, 2, 11, 1 },
-	{ 74, 0, 2, 2, 13, 0 },
-	{ 90, 0, 1, 2, 19, 0 }, { 98, 0, 1, 2, 17, 0 },
-	{ 114, 0, 2, 2, 21, 0 },
-	{ 130, 0, 1, 1, 25, 0 }, { 130, 8, 1, 1, 10, 0 }, { 138, 0, 1, 1, 25, 1 }, { 138, 8, 1, 1, 10, 1 },
-	{ 146, 0, 1, 1, 9, 0 }, { 146, 8, 1, 1, 10, 0 }, { 154, 0, 1, 1, 9, 1 }, { 154, 8, 1, 1, 10, 1 },
-	{ 162, 0, 2, 2, 26, 0 },
-	{ 178, 0, 2, 2, 13, 0 },
-};
-/* SUCCESS! as the mission won shows it (BN5_LIB_CLEAR: the same banner's kind 2, PLAYER PHASE's palette) */
-static const WordObj success[] = {
-	{ 60, 0, 2, 2, 26, 0 },
-	{ 76, 0, 1, 2, 46, 0 }, { 84, 0, 1, 2, 46, 1 },
-	{ 92, 0, 1, 2, 42, 1 }, { 100, 0, 1, 1, 48, 0 }, { 100, 8, 1, 1, 49, 0 },
-	{ 108, 0, 1, 2, 42, 1 }, { 116, 0, 1, 1, 48, 0 }, { 116, 8, 1, 1, 49, 0 },
-	{ 124, 0, 2, 2, 13, 0 },
-	{ 140, 0, 2, 2, 26, 0 },
-	{ 156, 0, 2, 2, 26, 0 },
-	{ 174, 0, 1, 1, 44, 0 }, { 173, 8, 1, 1, 50, 0 },
-};
-#define WORDS_Y      64
-#define DIGITS_X     200    /* PLAYER PHASE's two digits, 16 apart */
-#define WORD_TILES   165
-
-/* The words' tiles, decompressed from BN5's ROM once (a u32 of their size first) */
-static const uint8_t *word_tiles(void) {
-	static uint8_t *tiles;
-	static const uint8_t *from;
-	const uint8_t *lz = bn5(BN5_LIB_PHASE_WORDS, 4);
-	if (!lz) return NULL;
-	if (from != lz) {
-		free(tiles);
-		size_t n = 0;
-		tiles = lz77_decompress(lz, ROM_SIZE - (BN5_LIB_PHASE_WORDS - 0x08000000u), &n);
-		if (tiles && n < 4 + WORD_TILES * 32) { free(tiles); tiles = NULL; }
-		from = lz;
-	}
-	return tiles ? tiles + 4 : NULL;
-}
-
-int lib_piece_banner_frames(void) { return lib_pieces_on() && word_tiles() ? BN5_LIB_BANNER_END : 0; }
+int lib_piece_banner_frames(void) { return lib_pieces_on() && lib_words_there() ? BN5_LIB_BANNER_END : 0; }
 
 /* The band's rows as WIN1 shows them: a row at its middle for two frames,
  * then 17, then BN5_LIB_BAND_ROWS; closing through 16 rows and none */
@@ -360,17 +284,12 @@ static bool words_offset(int t, int *dx) {
 	return *dx > -240;
 }
 
-static void word_obj(const uint8_t *tiles, const uint8_t *pal, const WordObj *o, int dx) {
-	int x = o->x + dx;
-	if (x >= 240 || x + o->w * 8 <= 0 || o->tile + o->w * o->h > WORD_TILES) return;
-	xtiles_draw(tiles + o->tile * 32, pal, P.core_x + x, P.core_y + WORDS_Y + o->dy, o->w, o->h, o->flip);
-}
-
-/* The band and its words `w` (`n` of them, on palette `pal_at`), `t`
- * frames since the band opened; PLAYER PHASE's number where `phase` is 0 or more */
-static void banner(const WordObj *w, int n, uint32_t pal_at, int phase, int t) {
-	const uint8_t *tiles = word_tiles(), *pal = bn5(pal_at, 32);
-	if (!tiles || !pal || t < 0 || t >= BN5_LIB_BANNER_END) return;
+/* The band and its words, the sprite's list `words` at `x`, on `pal_at`'s
+ * colours, `t` frames since the band opened; PLAYER PHASE's number where
+ * `phase` is 0 or more */
+static void banner(int words, int x, uint32_t pal_at, int phase, int t) {
+	const uint8_t *pal = bn5(pal_at, 32);
+	if (!pal || t < 0 || t >= BN5_LIB_BANNER_END) return;
 	int top, rows, dx;
 	band_rows(t, &top, &rows);
 	if (rows) xtiles_blend_rect(P.core_x, P.core_y + top, 240, rows, (uint16_t)(pal[2 * BN5_LIB_BAND_COLOUR] | pal[2 * BN5_LIB_BAND_COLOUR + 1] << 8), 16, 8);
@@ -378,24 +297,22 @@ static void banner(const WordObj *w, int n, uint32_t pal_at, int phase, int t) {
 	/* (a letter half past the picture's left edge cut there, as the GBA's screen cuts it) */
 	SDL_Rect core = { P.core_x, P.core_y, 240, 160 };
 	gfx_clip(&core);
-	for (int i = 0; i < n; ++i) word_obj(tiles, pal, &w[i], dx);
+	lib_words_draw(words, -1, x + dx, BN5_LIB_WORDS_Y);
 	if (phase >= 0) {
 		if (phase > 99) phase = 99;
-		WordObj d = { DIGITS_X, 0, 2, 2, (uint8_t)(BN5_LIB_PHASE_DIGIT + 4 * (phase / 10)), 0 };
-		word_obj(tiles, pal, &d, dx);
-		d.x = DIGITS_X + 16;
-		d.tile = (uint8_t)(BN5_LIB_PHASE_DIGIT + 4 * (phase % 10));
-		word_obj(tiles, pal, &d, dx);
+		lib_words_draw(BN5_LIB_WORDS_DIGITS, phase / 10, BN5_LIB_WORDS_DIGITS_X + dx, BN5_LIB_WORDS_Y);
+		lib_words_draw(BN5_LIB_WORDS_DIGITS, 10 + phase % 10, BN5_LIB_WORDS_DIGITS_X + dx, BN5_LIB_WORDS_Y);
 	}
 	gfx_clip(NULL);
 }
 
 void lib_piece_phase_banner(bool darkloid, int phase, int t) {
-	if (darkloid) banner(darkloid_phase, (int)(sizeof darkloid_phase / sizeof *darkloid_phase), BN5_LIB_PHASE_WORDS_PAL + 32u, -1, t);
-	else banner(player_phase, (int)(sizeof player_phase / sizeof *player_phase), BN5_LIB_PHASE_WORDS_PAL, phase < 0 ? 0 : phase, t);
+	if (darkloid) banner(BN5_LIB_WORDS_DARKLOID, BN5_LIB_WORDS_X, BN5_LIB_PHASE_WORDS_PAL + 32u, -1, t);
+	else banner(BN5_LIB_WORDS_PLAYER, BN5_LIB_WORDS_PLAYER_X, BN5_LIB_PHASE_WORDS_PAL, phase < 0 ? 0 : phase, t);
 }
 
-void lib_piece_clear_banner(int t) { banner(success, (int)(sizeof success / sizeof *success), BN5_LIB_PHASE_WORDS_PAL, -1, t); }
+/* SUCCESS! as the mission won shows it (BN5_LIB_CLEAR: the same banner's kind 2, PLAYER PHASE's palette) */
+void lib_piece_clear_banner(int t) { banner(BN5_LIB_WORDS_SUCCESS, BN5_LIB_WORDS_X, BN5_LIB_PHASE_WORDS_PAL, -1, t); }
 
 /* ---- the tally ---- */
 

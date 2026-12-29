@@ -27,7 +27,7 @@
 #define MOOD_CALM 0x80       /* BN5's calm (0x08011A8C), the opening's at full HP */
 #define MOOD_SYNCHRO 0xFF    /* Full Synchro */
 #define MOOD_TOP 0xFE        /* the most a gain raises it (0x08012810) */
-#define WORRIED_HP 4         /* the opening's: worried at a quarter of his HP or less (the run's rule since issue #64) */
+#define WORRIED_HP 4         /* worried at a quarter of his HP or less, at the opening and at each deal (the run's rule since issue #64) */
 #define MOOD_WORRIED_OPEN 0x30
 #define LOW_HP 2             /* the worried rule's low HP: under a quarter (lsrs r1,r1,#2 at 0x08025168) */
 #define SHELF 4              /* the most DarkChips the shelf keeps behind the padding (the run's shelf since issue #64) */
@@ -39,7 +39,8 @@ enum { EMO_CALM, EMO_WORRIED, EMO_SYNCHRO, EMO_ANGER, EMO_FORM, EMO_DARK };
 
 static int breaks;
 static bool done;
-static uint8_t gates[XREG_IDS];   /* the registry's own ids: BN5's dark gate of each (BN5_CHIP_DARK_GATE), read from BN5's ROM */
+static uint8_t gates[XREG_IDS];   /* the registry's own ids: BN5's dark gate of each (BN5_CHIP_DARK_GATE), read from BN5's ROM; */
+#define RUNS_DARK 0x80u           /* ... and any net's chips whose use runs a dark power (xreg_dark_power) */
 
 static int side_of(uint32_t obj) { return hook_read8(obj + BN6_T1_ALLIANCE) & 1; }
 static uint8_t navi8(int side, uint32_t field) { return hook_read8(BN6_BATTLE_NAVI + (uint32_t)side * BN6_BATTLE_NAVI_SIZE + field); }
@@ -83,10 +84,12 @@ static int emotion(int side) {
 	return !m ? EMO_DARK : m == MOOD_SYNCHRO ? EMO_SYNCHRO : m > BN5_MOOD_WORRIED ? EMO_CALM : EMO_WORRIED;
 }
 
+static bool hp_worries(int hp, int max_hp) { return max_hp > 0 && hp * WORRIED_HP <= max_hp; }
+
 /* the battle's opening: side's mood as worried as his HP and max HP say, Full Synchro kept (the run's rule since issue #64) */
 static void soulmood_open(int side, int hp, int max_hp) {
 	if (!done) return;
-	int mood = max_hp <= 0 ? MOOD_CALM : hp * WORRIED_HP <= max_hp ? MOOD_WORRIED_OPEN : 0x40 + 0x40 * hp / max_hp;
+	int mood = max_hp <= 0 ? MOOD_CALM : hp_worries(hp, max_hp) ? MOOD_WORRIED_OPEN : 0x40 + 0x40 * hp / max_hp;
 	if (soulmood_of(side) != MOOD_SYNCHRO) hook_write8(mood_at(side), (uint8_t)mood);
 }
 
@@ -220,7 +223,9 @@ static void after_effect(uint32_t me, int bn5) {
 }
 
 void soulmood_chip_used(uint32_t me, int chip) {
-	if (!done || !bn5_dark_chip(chip)) return;
+	if (!done) return;
+	if (chip > 0 && chip < XREG_IDS && (gates[chip] & RUNS_DARK)) hook_write8(soul_field_of(me, BN6_SOUL_POWER), 1);
+	if (!bn5_dark_chip(chip)) return;
 	/* (his dark: MegaMan's alone, BN5's test of his side's Navi, 0x0801004E; a side's partner's his own NaviStats) */
 	if (!stats8(me, BN6_NAVI_SIDE_NAVI) && !(breaks & SOULMOOD_BREAK_DARK)) {
 		uint32_t ai = hook_read32(me + BN6_T1_AI_DATA);
@@ -241,11 +246,14 @@ void soulmood_dev_dark(bool on) { dev_dark = on; }
 
 /* BN5's dark gate (0x08010110, at its chip use 0x080100DE): a chip of its own whose BN5 record names one is usable only
  * while he is not dark, or only while he is, where his side names no Navi (+0x29); dark is the battle's here (a BN5
- * DarkChip used), where BN5 reads his dark meter (no meter comes into a run: docs/multirom/) */
+ * DarkChip used), where BN5 reads his dark meter (no meter comes into a run: docs/multirom/). One usable only while he is
+ * comes after a dark power of BN6's or BN4's too, which leaves his mood alone: in BN5 a DrkSword made him dark as well, and
+ * a Navi beaten with any of them leaves such a chip (docs/game/meta/darkchips.md, Dark victories) */
 bool soulmood_chip_refused(uint32_t me, uint32_t attack, int chip, uint32_t *record) {
-	int gate = done && chip > 0 && chip < XREG_IDS ? gates[chip] : 0;
-	if (!gate || stats8(me, BN6_NAVI_SIDE_NAVI) || (breaks & SOULMOOD_BREAK_GATE) || soulmood_dark_of(me) == (gate != GATE_NOT_DARK))
-		return false;
+	unsigned gate = done && chip > 0 && chip < XREG_IDS ? gates[chip] & ~RUNS_DARK : 0;
+	if (!gate || stats8(me, BN6_NAVI_SIDE_NAVI) || (breaks & SOULMOOD_BREAK_GATE)) return false;
+	bool dark = soulmood_dark_of(me);
+	if (gate == GATE_NOT_DARK ? !dark : dark || hook_read8(soul_field_of(me, BN6_SOUL_POWER))) return false;
 	/* (BN5's dud, 0x080100E4-0x080100F0: the chip of nothing's spawner, its chip the chip of nothing, its family the
 	 * twin's of 0x1A, read from that chip's record) */
 	hook_write8(attack + BN6_ATTACK_SPAWNER, BN6_SPAWNER_NOTHING);
@@ -261,6 +269,8 @@ static void gates_make(void) {
 	for (int i = 0; rom5 && i < xreg_count; ++i)
 		if (xreg_own(&xreg_rows[i]))
 			gates[xreg_rows[i].bn6] = rom5[BN5_CHIP_RECORDS + (uint32_t)xreg_rows[i].bn5 * BN6_CHIP_RECORD_SIZE + BN5_CHIP_DARK_GATE];
+	for (int id = 1; id < XREG_IDS; ++id)
+		if (xreg_dark_power(id)) gates[id] |= RUNS_DARK;
 }
 
 /* ---- the hand ---- */
@@ -304,9 +314,18 @@ static void worried_rule(uint16_t deck[BN6_DECK_SIZE], int side) {
 	deck[chosen] = t;
 }
 
+/* whether a BN5 DarkChip is dealt to side now: he worries or is dark by his mood, or he is calm and his HP `hp` of
+ * `max_hp` low. The first screen can deal none (deck[5]), and one Cannon landed on it lifts the opening's 0x30 past
+ * 0x40, so by the mood alone who hit what he aimed at never saw his DarkChip (HUB3180's DarkWide, December 2026). The
+ * mood is left as it is: UNITE asks it whether he is calm. A form, anger and Full Synchro keep it away, as in BN5 */
+static bool dark_due(int side, int hp, int max_hp) {
+	int emo = emotion(side);
+	return emo == EMO_WORRIED || emo == EMO_DARK || (emo == EMO_CALM && hp_worries(hp, max_hp));
+}
+
 /* (the deck's compaction as a Custom screen opens, its first instruction; lr its caller) BN5's worried rule before it,
  * then the compaction with the run's shelf (since issue #64): a BN5 DarkChip stays live only in the hand after the
- * battle's first screen, or at the hand's end while he worries or is dark; the others behind the padding, four at most */
+ * battle's first screen, or at the hand's end while one is due (dark_due); the others behind the padding, four at most */
 static HookAct compact(HookRegs *r, void *user) {
 	(void)user;
 	int side = hook_read8(BN6_BATTLE_SIDE) & 1;
@@ -325,8 +344,7 @@ static HookAct compact(HookRegs *r, void *user) {
 		any = any || (deck[i] != 0xFFFF && bn5_dark_chip((int)chip_entry_id(deck[i])));
 	}
 	if (!any) return HOOK_CONTINUE;
-	int emo = emotion(side);
-	bool rule = emo == EMO_WORRIED || emo == EMO_DARK;
+	bool rule = dark_due(side, obj ? hook_read16(obj + BN6_T1_HP) : 0, obj ? hook_read16(obj + BN6_T1_MAX_HP) : 0);
 	if (rule && caller(r) == BN6_COMPACT_CALL && !(breaks & SOULMOOD_BREAK_RULE)) worried_rule(deck, side);
 	bool later = hook_read8(BN6_BATTLE_SCREENS) > 1;
 	int hand = hook_read8(BN6_CUSTOM_HAND), w = 0, nshelf = 0;

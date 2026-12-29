@@ -2,14 +2,16 @@
  * options screen to drive: bn6f searched for config, options and stereo).
  * Opened from the title's menu (OPTIONS; SELECT there too), the PET's in
  * a run (its Comm row made Options: pet_options.h) and the touch
- * controls' menu, over whatever runs, which waits under it (main.c).
+ * controls' menu, over whatever runs, which waits under it
+ * (frame_loop.c).
  * Its lines open a section each: Controls (the controls screen,
  * controls.h; not on the 3DS, whose buttons are the console's own), Display
  * (the fullscreen window, the scale and smooth motion, where the system
  * has them: display.h), Audio (the music's and the effects' levels:
  * sound_heard.h; the output, speakers, headphones or mono, and the sound,
  * gba, soft or mgba: sound_filter.h),
- * each kept in settings.ini at once, and Statistics where the build can
+ * each kept in settings.ini at once, Accessibility (how a run plays and what
+ * the picture does: assist.h), and Statistics where the build can
  * send them (their question,
  * analytics_ask.h); Done closes it. It is the overlay's root: the
  * statistics' question at the first start shows in its place, and the
@@ -36,8 +38,8 @@ bool options_shown(void);
 const char *options_screen(void);
 /* Options in a headless run's state, a line each: on a page the line under
  * the cursor (`line` fullscreen, scale, smooth, colour, blend, lcd3x,
- * depth, music, effects, output, sound, vibration, triggers, update,
- * controls, touch, fast, statistics, updates) and its value as the page
+ * depth, music, effects, output, sound, bn5music, vibration, triggers, update,
+ * controls, touch, fast, statistics, updates, or an assist's key: assist.h) and its value as the page
  * shows it (`value`, "-" for a line that opens a screen), START's question
  * (`defaults` yes or no, the answer under its cursor); and the lines of
  * what shows over it: the controls screen's (controls_describe), the
@@ -57,8 +59,25 @@ void options_finger(uint32_t type, SDL_FingerID id, int x, int y);
  * (touch_takes), the rest to the screen's taps. The controls screen, which
  * moves the buttons, takes every finger. */
 bool options_takes_buttons(void);
+/* A question of a part above this one (another device's for the ROMs,
+ * src/launcher/launcher_ask.c): over everything, Options too, whatever
+ * runs; its frame, picture, Back and taps passed it from here */
+typedef struct {
+	const char *screen;   /* its word (options_screen) */
+	bool (*shown)(void);
+	void (*update)(void);
+	void (*draw)(void);
+	void (*back)(void);
+	void (*tap)(int x, int y);   /* (canvas pixels from the picture's corner) */
+} OptionsQuestion;
+void options_question_set(const OptionsQuestion *q);
+/* It alone is up: nothing of Options' own under it */
+bool options_question_only(void);
 /* The sound set and kept in settings.ini; `tell_page` tells the browser
  * player's menu (its Sound button) as well. */
 void options_sound_keep(SoundFilter f, bool tell_page);
+/* (options_bn5.c) BN5's songs from its GBA version (`gba`, bn5_gba.h) or
+ * from Double Team DS, kept there too: false where the first can't be */
+bool options_bn5_keep(bool gba);
 
 #endif

@@ -5,26 +5,33 @@
 
 #include <SDL.h>
 
+#include "assist.h"
 #include "bn6.h"
 #include "buttons.h"
 #include "cinema.h"
 #include "devtools.h"
 #include "director.h"
 #include "emu.h"
+#include "emu_sound.h"
 #include "fast_forward.h"
 #include "gfx.h"
 #include "online_visit.h"
 #include "pet.h"
 #include "pet_look.h"
 #include "platform.h"
+#include "shortcut_run.h"
 
 /* (a batch keeps to this much of a frame's 16.7 ms, the rest the
  * drawing's: a machine that cannot play 3x plays what it can) */
 #define BUDGET_MS 10.0
+/* (a shortcut's way to its page and back, shortcut_run.h: nothing is drawn over its dark) */
+#define RUSH_MS 14.0
+#define RUSH_MOST 24
 
 static FastButton button;
 static bool can;              /* it could run here: its button does something, the touch controls show it */
 static bool running;          /* the update's batch runs fast: the mark shows */
+static bool rush;             /* ... or as fast as it can, a shortcut's way: no mark */
 static uint64_t updated_at;   /* (P.frame of the last batch: none this frame, no mark) */
 static int planned;           /* the batch's frames at most */
 static uint64_t begun, stamp; /* the batch's start, and its last frame's */
@@ -32,9 +39,9 @@ static double last_ms;        /* a frame's time, the batch's last */
 
 static double ms_since(uint64_t t) { return (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / (double)SDL_GetPerformanceFrequency(); }
 
-static bool allowed(void) {
+static FastScene scene_now(void) {
 	FastScene s = {
-		.run = director_on_layer() || director_in_town() || director_in_hp(),
+		.run = director_on_layer() || director_in_town() || director_in_hp() || director_keynote_on(),
 		.apart = online_visit_active() || pet_holds() || devtools_open(),
 	};
 	if (s.run && !s.apart) {
@@ -44,6 +51,11 @@ static bool allowed(void) {
 		uint32_t settings = emu_read32(BN6_BATTLE_SETTINGS);
 		s.mode = settings >= 0x08000000u && settings < 0x0A000000u ? emu_read8(settings + 3) : 0;
 	}
+	return s;
+}
+
+static bool allowed(void) {
+	FastScene s = scene_now();
 	return fast_scene_allows(&s);
 }
 
@@ -51,36 +63,59 @@ void fast_forward_update(void) {
 	can = fast_speed() > FAST_OFF && allowed();
 	/* (a press where it cannot run does nothing; one held into a fight is let go) */
 	fast_button(&button, can && btn_held(BTN_FAST));
-	running = button.on && can;
-	planned = running ? fast_speed() : 1;
+	running = (button.on && can) || fast_shown();
+	rush = shortcut_run_moving();
+	planned = rush ? RUSH_MOST : !running ? 1 : can ? fast_speed() : FAST_DEFAULT;
 	updated_at = P.frame;
 	begun = stamp = SDL_GetPerformanceCounter();
 	last_ms = 0;
 }
 
+static double budget(void) { return P.headless ? 1e9 : rush ? RUSH_MS : BUDGET_MS; }
+
 bool fast_forward_goes_on(int i) {
 	if (i == 0) return true;
 	last_ms = ms_since(stamp);
 	stamp = SDL_GetPerformanceCounter();
-	double budget = P.headless ? 1e9 : BUDGET_MS;
-	if (!fast_batch_more(planned, i, ms_since(begun), last_ms, budget)) return false;
+	if (!fast_batch_more(planned, i, ms_since(begun), last_ms, budget())) return false;
+	/* (its page is up, or the map: BN6's pace from here) */
+	if (rush) return shortcut_run_moving();
 	/* (the frame before opened a fight or a menu: BN6's pace from here) */
-	if (!allowed()) { running = can = false; return false; }
+	if (!fast_shown() && !allowed()) { running = can = false; return false; }
 	return true;
 }
 
-bool fast_forward_running(void) { return running && updated_at == P.frame; }
+bool fast_forward_running(void) { return (running || rush) && updated_at == P.frame; }
 
 /* (the touch controls draw after a frame or two of smooth motion's) */
 bool fast_forward_available(void) { return can && updated_at + 2 >= P.frame; }
 
 unsigned fast_forward_how(int i) {
 	unsigned how = i > 0 ? EMU_FRAME_UNHEARD : 0;
-	/* (another to follow, by the time the last took: this one not drawn) */
-	double budget = P.headless ? 1e9 : BUDGET_MS;
-	if (fast_batch_more(planned, i + 1, ms_since(begun), 2 * last_ms, budget)) how |= EMU_FRAME_UNSHOWN;
+	/* (another to follow, by the time the last took: this one not drawn, nor any under a shortcut's dark) */
+	if (shortcut_run_moving() || fast_batch_more(planned, i + 1, ms_since(begun), 2 * last_ms, budget())) how |= EMU_FRAME_UNSHOWN;
 	return how;
 }
+
+/* ---- a slower fight ---- */
+
+static SlowFight slow;
+static bool stands;
+
+bool fight_stands(void) {
+	int percent = assist_percent(ASSIST_SPEED);
+	FastScene s = { 0 };
+	if (percent < 100) s = scene_now();
+	bool fights = fast_scene_fights(&s);
+	emu_sound_slow(fights ? percent : 100, percent < 100);
+	if (!fights) slow_fight_ends(&slow);
+	stands = fights && !slow_fight_plays(&slow, percent);
+	return stands;
+}
+
+uint32_t fight_keys(uint32_t keys) { return slow_fight_keys(&slow, keys, !stands); }
+
+bool song_keeps_pace(void) { return slow.on || (fast_forward_running() && fast_music()); }
 
 /* ---- the mark: the PET's orange cursor twice, ▶▶, in the corner ---- */
 
@@ -89,8 +124,9 @@ unsigned fast_forward_how(int i) {
 
 void fast_forward_draw(void) {
 	if (!running || updated_at != P.frame) return;
-	int under = director_counts_bottom();
-	int x = P.core_x + 240 - MARK_W - 3, y = P.core_y + (under ? under + 2 : 3 + cinema_note_height());
+	/* (one of the three stands in its corner at a time) */
+	int under = director_counts_bottom() + director_keynote_hint() + director_camp_hint();
+	int x = P.core_x + 240 - MARK_W - 3, y = P.core_y + (under ? under + 2 : 3);
 	look_cursor(x, y);
 	look_cursor(x + MARK_GAP, y);
 }

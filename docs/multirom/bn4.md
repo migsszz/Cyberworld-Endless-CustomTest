@@ -3,7 +3,7 @@ type: Design
 title: "Battle Network 4 in a run"
 description: "What BN4 Red Sun's ROM lends a run (measured) and where that stands in 0.21.0, what players said of BN4 and what follows from it, the design checked against the core loop (BN4's Navis and viruses first, its tournament as an act's climax), its viruses as visitors in the nets' one-in-four (the encounter groups' signatures since 12 November 2026), BN4 whole in players' runs since 5 November 2026 (its viruses, areas and music: the owner's call 10), and a phased plan with the owner's calls (the tournament an act's climax, areas shared by the seed, BN4's net the older Net, its visitors out once six were proved)."
 tags: [multirom, bn4, design]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T00:02:26Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T20:49:18Z }
 sources:
   - id: bn4-rom
     resource: "Mega Man Battle Network 4: Red Sun (USA), B4WE, SHA-1 a97e96a7da03abd70f7953328e511b9fa29179f1"
@@ -15,12 +15,12 @@ sources:
 
 # Battle Network 4 in a run
 
-Either US edition of Battle Network 4 fills the optional BN4 slot.
-[Blue Moon](../rom/bn4.md#blue-moon) supplies the same content and uses
-the same save ids. Red Sun remains the reference for the measurements
+Red Sun or Blue Moon, the USA or [the Japanese](../rom/japan.md) cartridge,
+fills the BN4 slot. [Blue Moon](../rom/bn4.md#blue-moon) supplies the same
+content and uses the same save ids. Red Sun remains the reference for the measurements
 below and the differential.
 
-Battle Network 4 is a third, optional ROM beside BN6's, lending a
+Battle Network 4 is a third ROM beside BN6's, required as BN5's is, lending a
 run what its data holds as BN5's does ([Other games' ROMs](overview.md)).
 Researched first (3 November 2026), then built phase by phase (The plan,
 below): its tables are in [BN4 Red Sun's tables](../rom/bn4.md),
@@ -39,7 +39,7 @@ its Navis guard its areas in half the runs
 ([BN4's Navis as guardians](../game/bosses/bn4-navis.md)) and twelve enter
 [the tournament](../game/tournament.md). Its chips and Program Advances
 are listed in [BN4's chips in a run](bn4-chips.md). The Jukebox plays
-its 34 songs. Either US edition satisfies the required BN4 slot.
+its 34 songs. Any of the four cartridges satisfies the required BN4 slot.
 Still BN6's on its areas: the random battles' records and the
 bystanders. Its Souls are mapped and not given
 ([BN4's Souls on BN6's proxy form](bn4-souls.md)).
@@ -329,8 +329,8 @@ below), and a BN4 visitor named as the older Net's (call 5), built.
 On 5 November 2026 the owner turned BN4 on for players whole, its
 viruses and its areas with their music at once (call 10, below): "just
 enable everything. no need to held them back". BN4's ROM is offered and
-read as BN5's is: a third cartridge on the ROMs screen (red, Duo's
-face), the phones' pickers, the browser, the desktops' dialogs, the
+read as BN5's is: a third cartridge on the ROMs screen,
+the phones' pickers, the browser, the desktops' dialogs, the
 title's and the PET's found lines, and the New 3DS where BN5's is not
 read. Its layout's `research` mark is gone ([How it is
 built](how-it-is-built.md), 1 and 6), and its five areas' `held` with
@@ -482,7 +482,7 @@ battle frame by frame, as BN5's were.
    November 2026): everything a player needs to bring BN4's ROM, on every
    platform, its research mark the one line that offers it
    ([How it is built](how-it-is-built.md), Platforms): its cartridge on
-   the ROMs screen (red, Duo's face), the phones' pickers, the browser,
+   the ROMs screen, the phones' pickers, the browser,
    the desktops' dialogs, the title's and the PET's found lines, and the
    3DS (the mark gone on 5 November 2026: Its viruses as visitors,
    Turned on, whole), whose heap held one extra ROM beside BN6's then (`tools/heap3ds.py`:
@@ -558,7 +558,8 @@ The PET's Jukebox plays all 34 where BN4's ROM is read (11 November
 battles' records, its code and every script's music command, read from
 the ROM by `tools/bn4_songs.py` ([BN4 Red Sun's tables](../rom/bn4.md), Where BN4 plays its songs; the
 names and how each is known in [The PET](../game/pet.md), The Jukebox). Its 0x00 is
-its title, not silence; nothing in Red Sun starts 0x10, 0x11 or 0x20.
+its title, not silence; 0x10, 0x11 and 0x20 play in its ToyRobo, Meteor
+and Dracky comps, from the chapters that open them.
 
 ## Its sounds
 
@@ -676,7 +677,10 @@ So any two late families fight in one battle, each with its sounds.
 9. **Decided, 5 November 2026: a chip BN6 lacks pays 200 zenny**, BN5's
    visitors' rule (Its viruses' rewards, above), until Phase 4 brings
    BN4's chips; over a missing chip paying its row's best zenny and over
-   a BN6 chip mapped to it by hand.
+   a BN6 chip mapped to it by hand. A Navi's row is read otherwise since
+   23 December 2026: BassSP and BassXX, the two of BN5's and BN4's whose
+   row holds zenny beside a chip that sits out, pay that zenny
+   ([Legends](../game/bosses/legends.md), For the owner).
 10. **Decided, 5 November 2026: enable everything.** "just enable
    everything. no need to held them back": BN4 comes into players' runs
    whole at once, its ROM offered, its six families visiting and its five

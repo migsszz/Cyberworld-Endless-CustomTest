@@ -31,12 +31,16 @@ _Static_assert(offsetof(Profile, snow_year) == 3362, "Profile.snow_year save off
 _Static_assert(offsetof(Profile, story_best) == 3364 && offsetof(Profile, story_round) == 3370, "Story games moved");
 _Static_assert(offsetof(Profile, trip_best) == 3376 && offsetof(Profile, trip_round) == 3382, "Den trips moved");
 _Static_assert(offsetof(Profile, echo_foe) == 3388 && offsetof(Profile, echo_hp) == 3390 && offsetof(Profile, echo_max) == 3392, "Endless loss moved");
-_Static_assert(offsetof(Profile, personal) == 3396 && offsetof(Profile, recent) == 3400 && offsetof(Profile, parked) == 3412, "Run slots moved");
+_Static_assert(offsetof(Profile, personal) == 3396 && offsetof(Profile, keynote) == 3399 && offsetof(Profile, recent) == 3400 && offsetof(Profile, parked) == 3412, "Run slots moved");
 _Static_assert(sizeof(RunNotes) == 52 && offsetof(RunNotes, library_new) == 32 && offsetof(RunNotes, run_open) == 36, "Parked counters moved");
 _Static_assert(offsetof(RunNotes, loss) == 42 && sizeof(RunLoss) == 10, "Run's loss moved");
 _Static_assert(offsetof(Profile, achievements) == 3568 && sizeof(Achievements) == 24, "Achievements moved");
 _Static_assert(offsetof(Profile, arena) == 3592 && sizeof(ArchiveFolder) == 64, "Archive folder moved");
-_Static_assert(offsetof(Profile, archive_target) == 3656 && offsetof(Profile, duel_last) == 3660 && sizeof(Profile) == 3672, "Profile save size changed");
+_Static_assert(offsetof(Profile, archive_target) == 3656 && offsetof(Profile, duel_last) == 3660, "Duel record moved");
+_Static_assert(offsetof(Profile, achievements_more) == 3672 && sizeof(AchievementsMore) == 16, "Achievements past 64 moved");
+_Static_assert(offsetof(Profile, story) == 3688 && offsetof(Profile, story_now) == 3692 && offsetof(Profile, other_home) == 3694, "Profile's story moved");
+_Static_assert(offsetof(Profile, other_rang) == 3696 && offsetof(Profile, other_sent) == 3702 && offsetof(Profile, story_more) == 3704, "Profile's story moved");
+_Static_assert(offsetof(Profile, story_dive) == 3708 && sizeof(Profile) == 3712, "Profile save size changed");
 _Static_assert(offsetof(Profile, archive) == 1152, "Profile.archive save offset changed");
 _Static_assert(offsetof(Profile, crosses_falzar) == 1109, "Profile.crosses_falzar save offset changed");
 _Static_assert(offsetof(Profile, runs) == 0, "Profile.runs save offset changed");
@@ -204,6 +208,7 @@ _Static_assert(offsetof(WeeklyStart, off) == 9, "WeeklyStart.off save offset cha
 _Static_assert(offsetof(WeeklyStart, pack) == 15, "WeeklyStart.pack save offset changed");
 _Static_assert(offsetof(WeeklyStart, kept) == 16, "WeeklyStart.kept save offset changed");
 _Static_assert(offsetof(WeeklyRecord, older_slots) == 34, "WeeklyRecord.older_slots save offset changed");
+_Static_assert(offsetof(WeeklyRecord, told) == 35, "WeeklyRecord.told save offset changed");
 _Static_assert(offsetof(WeeklyRecord, intro_week) == 32, "WeeklyRecord.intro_week save offset changed");
 _Static_assert(offsetof(WeeklyRecord, week) == 0, "WeeklyRecord.week save offset changed");
 _Static_assert(offsetof(WeeklyRecord, running) == 2, "WeeklyRecord.running save offset changed");

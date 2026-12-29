@@ -3,7 +3,8 @@
  * act's last layer takes MegaMan to Lan's HP, BN6's own homepage
  * (lanhp.c), where the next act's ways are portals; the next act's first
  * layer is built for the first way as he leaves, and again for another
- * way when he steps on its portal. The older portals beside them go back
+ * way when he takes that one, each under its warp's black
+ * (director_leave.c). The older portals beside them go back
  * to the areas the run has won, a trip of one layer each, once a visit,
  * each a notch on the Net's clock; its exit leads home again. From Lan's
  * HP he jacks out to Lan's room, as BN6 does, and the PC's jack-in takes
@@ -116,7 +117,7 @@ bool home_go_back(int k) {
 	run.side_kind = LAYER_BACK;
 	run.clock = (uint8_t)home_next_clock();
 	if (emu_debug_on()) fprintf(stderr, "home: back to depth %d area %d, the Net's clock at %d\n", run.depth, biome_for_depth(run.depth), run.clock);
-	if (!new_layer(false)) {
+	if (!new_layer()) {
 		/* (none made: the portal goes on leading home) */
 		run.depth = run.home_depth;
 		run.home_depth = 0;
@@ -172,7 +173,7 @@ bool home_take_way(int k) {
 	run.route_way = (uint8_t)(ways[k].route ? act + 1 : 0);
 	taken = k;
 	if (emu_debug_on()) fprintf(stderr, "home: way %d taken, area %d\n", k, ways[k].biome);
-	if (!new_layer(false)) return false;
+	if (!new_layer()) return false;
 	lanhp_portal(k, D.group, D.number, D.start_x, D.start_y, D.start_face);
 	return true;
 }
@@ -213,6 +214,7 @@ static bool home_install(bool fresh) {
 	/* (what the askers say at this visit, before their scripts are made,
 	 * and their flags as the run's job has them after) */
 	home_jobs_visit();
+	home_mom_visit();
 	bool ok = town_plan(town_seed(run.seed)) && town_install(LANHP_GROUP, LANHP_NUMBER, x, y) &&
 		home_places_install(LANHP_GROUP, LANHP_NUMBER, x, y) && hp_ready();
 	if (ok) {
@@ -223,6 +225,7 @@ static bool home_install(bool fresh) {
 		home_spar_visit();
 		home_den_visit();
 		home_archive_visit();
+		home_other_visit();
 	}
 	return ok;
 }
@@ -236,9 +239,26 @@ void home_order_watch(void) {
 	counted = made;   /* (the flag cleared as a visit begins: the next order counted) */
 }
 
+void home_to_room(void) {
+	int x, y, face;
+	lan_room_start(&x, &y, &face);
+	emu_warp(LAN_HOUSE_GROUP, LAN_ROOM, x, y, face);
+	D.free_x = x;
+	D.free_y = y;
+}
+
+/* MegaMan sent to Lan's HP at once as he comes home: a scene at the base camp was told first */
+static void home_to_hp(void) {
+	int x, y;
+	lanhp_arrival(&x, &y);
+	emu_warp(LANHP_GROUP, LANHP_NUMBER, x, y, ARRIVE_FACE);
+}
+
 bool home_run_start(bool abandoned) {
 	town_after_abandon = abandoned;
+	town_call = camp_story_call();
 	D.home_hp_capped = false;   /* (a run begins at 100) */
+	D.other_comes = false;
 	work_out_ways();
 	town_ways(1);   /* (the town's ports are no ways: docs/world/home/) */
 	if (!home_install(true)) return false;
@@ -248,9 +268,7 @@ bool home_run_start(bool abandoned) {
 	flag_clear(BN6_FLAG_NO_JACK);
 	flag_set(BN6_FLAG_NO_PET_SAVE);
 	flag_set(BN6_FLAG_NAVICUST);
-	int x, y, face;
-	lan_room_start(&x, &y, &face);
-	emu_warp(LAN_HOUSE_GROUP, LAN_ROOM, x, y, face);
+	if (!camp_story_start()) home_to_room();
 	D.town = true;
 	D.home = false;
 	D.hp_said = false;
@@ -260,8 +278,6 @@ bool home_run_start(bool abandoned) {
 	D.intro_said = false;
 	D.port_told = false;
 	D.errands_told = false;
-	D.free_x = x;
-	D.free_y = y;
 	return true;
 }
 
@@ -269,6 +285,8 @@ bool home_run_start(bool abandoned) {
  * ways worked out, the exit's warp to Lan's HP */
 static bool home_arrive(const char *beaten, bool back) {
 	D.home_hp_capped = emu_read16(BN6_NAVI_BASE_MAX_HP) >= BN6_HP_MEMORY_LIMIT;
+	town_call = TOWN_CALL_NONE;
+	if (back) D.other_comes = false;
 	work_out_ways();
 	if (!home_install(true)) return false;
 	if (!back) shop_home_new_act();
@@ -337,7 +355,7 @@ void home_resume(void) {
 	if (g == LANHP_GROUP && (wash || n == 3 || n == 6)) {
 		n = lanhp_cafe_number();
 		if (n < 0) {
-			/* A preview checkpoint remains playable with the flag off. */
+			/* A checkpoint from the cafe stays playable without it. */
 			n = LANHP_NUMBER;
 			/* Changing maps makes BN6 walk off the pad itself. */
 			lanhp_arrival(&x, &y);
@@ -381,14 +399,11 @@ bool director_dev_go_home(void) {
 	run.home_depth = 0;
 	run.depth++;
 	run.side_kind = LAYER_NORMAL;
-	if (!new_layer(true)) return false;
+	if (!new_layer()) return false;
 	director_dev_home();
 	return true;
 }
 
 void director_dev_home(void) {
-	if (!home_begin(NULL)) return;
-	int x, y;
-	lanhp_arrival(&x, &y);
-	emu_warp(LANHP_GROUP, LANHP_NUMBER, x, y, ARRIVE_FACE);
+	if (home_begin(NULL)) home_to_hp();
 }

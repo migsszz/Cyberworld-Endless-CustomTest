@@ -13,7 +13,7 @@ enum {
 	CINEMA_FREE,   /* the player plays */
 	CINEMA_TALK,   /* a locked conversation, including the pad for questions */
 	CINEMA_HOLD,   /* MegaMan holds still */
-	CINEMA_WALK,   /* MegaMan walks where the staging leads him (cinema_walk) */
+	CINEMA_WALK,   /* MegaMan walks where the staging leads him (cinema_walk_to) */
 	CINEMA_LINES,  /* A and B alone, for scripted lines without a question */
 };
 
@@ -32,9 +32,15 @@ void cinema_on_map(bool on_map);
 
 void cinema_input(int mode);
 int cinema_input_mode(void);
-/* The keys MegaMan walks by this frame, in CINEMA_WALK. */
-void cinema_walk(uint32_t keys);
+/* MegaMan's steps in CINEMA_WALK: this frame's towards world (x, y), in
+ * straight legs as BN6's cutscenes walk him, true once he is within `near`
+ * units; and none. */
+bool cinema_walk_to(int x, int y, int near);
+void cinema_walk_stop(void);
 void cinema_letterbox(bool on);
+/* ... on, or still on their way out, or MegaMan held still without them for
+ * something to be seen: no news of the PET's comes into it */
+bool cinema_staged(void);
 void cinema_shake(int frames, int amplitude);
 /* An arrow pointing the way on for `frames` (screen direction 0 right,
  * then clockwise in eighths). */
@@ -65,22 +71,18 @@ void cinema_title_grand(const char *top, const char *name, const char *sub, cons
  * back over `out` (a super boss's reveal, as BN6's own scenes fade): no
  * flashing, one slow fade. */
 void cinema_whiteout(int in, int hold, int out);
+/* The bytes a card keeps of each of its lines (the act's with a foe's name of a Japanese cartridge, ROM_NAME) */
+#define CINEMA_LINE 72
 /* A card between areas: `small` over `big`, then up to two lines.
  * An unidentified guardian carries ROUTE's moving signal on the last line. */
 void cinema_card(const char *small, const char *big, const char *line1, const char *line2, SDL_Color accent, int frames, bool signal);
 /* The card that shows, in the state's words: its kind (title, area,
  * grand) and what it says, its lines in one. */
 void cinema_describe(FILE *f);
-/* A short note in the picture's top right corner on the map.
- * Only a confirmed save carries a check mark. */
-void cinema_note(const char *text, int frames);
+/* The run saved as a guardian's staging begins: told in the lower bar for
+ * `frames`, unseen without the bars. Every other save is the capsule's to
+ * tell (capsule.h). */
 void cinema_saved(int frames);
-/* The height the corner note takes while it shows, its gap below too (a
- * box stacked under it), 0 none. */
-int cinema_note_height(void);
-/* Its box with `text`, `t` frames into its `len` (fading in and out), in
- * the corner of the picture at (x0, y0), also used in the Square. */
-void cinema_note_box(int x0, int y0, const char *text, int t, int len, bool saved);
 /* A title or card is showing. */
 bool cinema_busy(void);
 /* An area's card fades out at once, where a chat has opened under it (an A

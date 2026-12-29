@@ -5,10 +5,9 @@
 
 #include "bn6.h"
 #include "cafe_radio.h"
-#include "cinema.h"
+#include "capsule.h"
 #include "den.h"
 #include "director.h"
-#include "director_folder.h"
 #include "emu.h"
 #include "jukebox.h"
 #include "library.h"
@@ -19,6 +18,7 @@
 #include "pet_text.h"
 #include "platform.h"
 #include "rom.h"
+#include "run_music.h"
 #include "square_pet.h"
 #include "subchip_text.h"
 #include "talk.h"
@@ -84,7 +84,8 @@ void pet_update(void) {
 	if ((director_in_town() || director_in_hp()) && emu_read8(emu_read32(BN6_TOOLKIT)) == BN6_MODE_GAME && !pet_text_items_held())
 		pet_text_items();
 	pet_options_update();
-	pet_screens_update();
+	const char *note = pet_screens_update(online_visit_away());
+	if (note) square_pet_say(note);
 	/* (A on Library: the Library opens over the PET's menu, the game held under it) */
 	if (emu_read8(BN6_PET_MENU_TAKEN) == BN6_PET_ENTRY_LIBRARY) {
 		emu_write8(BN6_PET_MENU_TAKEN, 0);
@@ -109,7 +110,8 @@ void pet_update(void) {
 	}
 	/* the checkpoint taken: the PET's box says so, and takes the next A,
 	 * as BN6's own Save ends on its words (HandleSaveMenu8132B88, bn6f) */
-	if (director_pet_saved() && !talk_start(pet_saved_text(), FACE_NONE)) cinema_saved(150);
+	if (director_pet_saved() && !talk_start(pet_saved_text(), FACE_NONE)) capsule_saved();
+	shortcut_run_frame();
 }
 
 int pet_key_item(void) {
@@ -123,8 +125,25 @@ int pet_key_item(void) {
 	return emu_read8(BN6_KEYITEM_LIST + 2 * at);
 }
 
+/* The Jukebox's frame: what it plays is the run's as it opens and as it
+ * closes, and the cafe's radio waits meanwhile */
+static bool jukebox_holds(void) {
+	static bool up;
+	if (jukebox_shown() && !up) {
+		cafe_radio_break(true);
+		run_music_opened();
+	}
+	up = jukebox_shown();
+	bool holds = jukebox_update();
+	if (up && !jukebox_shown()) {
+		run_music_closed();
+		cafe_radio_break(false);
+	}
+	return holds;
+}
+
 bool pet_holds(void) {
-	bool juke = jukebox_update(), lib = library_update(), forms = pet_screens_holds();
+	bool juke = jukebox_holds(), lib = library_update(), forms = pet_screens_holds();
 	const JukeSong *song = jukebox_take();
 	if (song && !cafe_radio_request(song)) den_music_start(song);
 	return juke || lib || forms;
@@ -132,11 +151,24 @@ bool pet_holds(void) {
 
 bool pet_second_follows(void) { return library_shown() || pet_screens_second(); }
 
-bool pet_plays_music(void) { return jukebox_shown() || den.concert || den.theme || cafe_radio_playing(); }
+bool pet_plays_music(void) { return jukebox_shown() || den.concert || den.theme || cafe_radio_holds_music() || run_music_heard(); }
+
+void pet_held(void) {
+	run_music_held();
+	capsule_held();
+}
+
+void pet_away(void) {
+	run_music_rest();
+	capsule_away();
+}
 
 void pet_leave(void) {
+	shortcut_run_leave();
+	capsule_leave();
 	cafe_radio_leave();
 	jukebox_shut();
+	run_music_leave();
 	library_shut();
 	pet_screens_leave();
 }
@@ -153,7 +185,7 @@ void pet_draw(void) {
 	frame_part_end("forms", t);
 }
 
-unsigned pet_frame_how(void) { return !online_visit_away() && pet_menu_unshown() ? EMU_FRAME_UNSHOWN : 0; }
+unsigned pet_frame_how(void) { return shortcut_run_moving() || (!online_visit_away() && pet_menu_unshown()) ? EMU_FRAME_UNSHOWN : 0; }
 
 uint32_t pet_keys(uint32_t keys) {
 	keys = pet_options_keys(keys);

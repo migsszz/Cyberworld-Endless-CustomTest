@@ -57,23 +57,24 @@ typedef struct {
 	EchoNote echo;
 	uint32_t gift_rerolled;
 } ActNote;
-_Static_assert(sizeof(ActNote) == 148 && offsetof(ActNote, gift_rerolled) == 144 && offsetof(ActNote, echo.third) == 140 &&
+_Static_assert(sizeof(ActNote) == 148 && offsetof(ActNote, gift_rerolled) == 144 && offsetof(ActNote, echo.third) == 140 && offsetof(ActNote, echo.stranger) == 141 &&
 	offsetof(ActNote, echo.rescue) == 136 && offsetof(ActNote, echo) == 52 &&
 	offsetof(ActNote, archive) == 40 && offsetof(ActNote, seed) == 0 && offsetof(ActNote, act) == 4 &&
 	offsetof(ActNote, viruses) == 8 && offsetof(ActNote, frames) == 12 && offsetof(ActNote, dealer) == 16 &&
 	offsetof(ActNote, unknown) == 20 && offsetof(ActNote, heard) == 24 && offsetof(ActNote, where) == 28 &&
 	offsetof(ActNote, battles) == 32 && offsetof(ActNote, capped) == 36, "Act save layout changed");
 _Static_assert(sizeof(int) == 4 && sizeof D.layer_tiles == 4 && sizeof D.seen == 4096, "Layer save layout changed");
-enum { SAVED_START = 1, SAVED_HERE, SAVED_DATA, SAVED_LEFT, SAVED_DOOR, SAVED_HOME, SAVED_HOME_HERE, SAVED_TALK, SAVED_PET };   /* the checkpoint's place (ActNote's where; 0 a note from before) */
+enum { SAVED_START = 1, SAVED_HERE, SAVED_DATA, SAVED_LEFT, SAVED_DOOR, SAVED_HOME, SAVED_HOME_HERE, SAVED_TALK, SAVED_PET, SAVED_RIDE };   /* the checkpoint's place (ActNote's where; 0 a note from before) */
 static bool suspending;   /* the checkpoint being saved is a quit's, where MegaMan stands */
 static int before;        /* ... or the set held back before a talk or the PET opened: its place (SAVED_TALK, SAVED_PET) */
+static int door;          /* ... or the arena's door's, or the train's: SAVED_DOOR, SAVED_RIDE */
 static ActNote act_note, held_note;
 static bool act_note_ok;
 
 static void act_note_save(void) {
 	/* (an act already continued without one has no whole count to keep) */
 	ActNote an = { run.seed, (run.depth - 1) / 3, D.act_viruses, D.act_frames, D.dealer_act, D.act_resumed, D.heard_act,
-		before ? before : suspending ? SAVED_LEFT : D.town ? (D.checkpoint_here ? SAVED_HOME_HERE : SAVED_HOME) : D.checkpoint_door ? SAVED_DOOR : D.checkpoint_here ? SAVED_HERE :
+		before ? before : suspending ? SAVED_LEFT : D.town ? (D.checkpoint_here ? SAVED_HOME_HERE : SAVED_HOME) : door ? door : D.checkpoint_here ? SAVED_HERE :
 		D.checkpoint_data ? SAVED_DATA : SAVED_START, D.battles, D.home_hp_capped, { 0 }, D.echo, D.gift_rerolled };
 	if (D.town && D.home) an.archive = home_archive_report();
 	if (before) held_note = an;
@@ -86,7 +87,7 @@ static bool home_note(ActNote *an, uint32_t seed, int depth) {
 }
 
 static const char *const from[] = { NULL, "From the layer's start", "From where you saved", "From the Guardian Data", "From where you left off",
-	"From the arena's door", "From Lan's HP", "From where you saved", "From before that talk", "From before the PET" };
+	"From the arena's door", "From Lan's HP", "From where you saved", "From before that talk", "From before the PET", "From before the ride" };
 
 /* The title reads the same checkpoint note as CONTINUE, without changing
  * the director's copy. Old saves may predate the note. */
@@ -96,7 +97,7 @@ const char *director_saved_place(uint32_t seed, int depth, bool *home, int *area
 	if (!save_read_blob_upto("run.act", ACT_NOTE_MAGIC, &an, sizeof an) ||
 		an.seed != seed || an.act != (depth - 1) / 3) return NULL;
 	*home = an.where == SAVED_HOME || an.where == SAVED_HOME_HERE;
-	return an.where >= SAVED_START && an.where <= SAVED_PET ? from[an.where] : NULL;
+	return an.where >= SAVED_START && an.where <= SAVED_RIDE ? from[an.where] : NULL;
 }
 
 /* Quitting at home can go back to the arrival checkpoint. Keep the
@@ -120,6 +121,12 @@ static void act_note_read(void) {
 	}
 }
 
+static void say(CapsuleMark mark, const char *text, int frames) {
+	CapsuleLine line = { .mark = mark };
+	SDL_strlcpy(line.text, text, sizeof line.text);
+	capsule_say("saves", &line, frames);
+}
+
 /* CONTINUE's word on where the run goes on from: a playtester's two chips,
  * bought after the layer's checkpoint, were gone with no word why
  * (session 63) */
@@ -127,8 +134,8 @@ static void resume_note(bool restarted) {
 	/* (a layer made otherwise, by this build or without the ROM that drew
 	 * it, starts again: "From where you left off" over the layer's start
 	 * misled a playtester, session 67) */
-	if (restarted) cinema_note(from[SAVED_START], 240);
-	else if (act_note_ok && act_note.where >= SAVED_START && act_note.where <= SAVED_PET) cinema_note(from[act_note.where], 240);
+	if (restarted) say(CAPSULE_PLAIN, from[SAVED_START], 240);
+	else if (act_note_ok && act_note.where >= SAVED_START && act_note.where <= SAVED_RIDE) say(CAPSULE_PLAIN, from[act_note.where], 240);
 	/* (already at the arena's door: MegaMan said his "just ahead" line before the save) */
 	if (!restarted && act_note_ok && act_note.where == SAVED_DOOR) D.last_stop_told = true;
 }
@@ -268,11 +275,15 @@ void save_checkpoint(void) {
 }
 
 bool director_can_suspend(void) {
-	return D.active && !D.town && !D.gameover && !D.warping && boss_idle() && !D.challenge && !D.battler_series && hold_save_ok();
+	return D.active && !D.lab && !D.town && !D.gameover && !D.warping && boss_idle() && !D.challenge && !D.battler_series && hold_save_ok();
 }
 
-/* where the run was last saved, for the quit prompt */
-static const char *saved_where(void) { return D.saved_at ? D.saved_at : "Run saved at the layer's start"; }
+/* where the run was last saved, for the quit prompt; the week's dive by its own name: its save is not the run's */
+static const char *saved_where(const char *place) {
+	static char s[64];
+	snprintf(s, sizeof s, "%s %s", capsule_saved_words(), place);
+	return s;
+}
 
 /* the PET's Save's checkpoint taken, its box still to open (pet.c) */
 static bool pet_said;
@@ -291,33 +302,42 @@ bool director_save_here(void) {
 	 * 70) */
 	if (!D.active) return false;
 	if (D.town && D.home) { D.home_save_due = true; return true; }
-	if (D.town) { cinema_note("Saves begin on layer 1", 150); return false; }
+	if (D.town) { say(CAPSULE_WARN, "Saves begin on layer 1", 150); return false; }
 	D.checkpoint = true;
 	D.checkpoint_here = true;
 	return true;
 }
 
-/* The arena's door (the owner's: bigger RPGs save before a boss): the run
- * saved on the last frame MegaMan is free before the guardian's staging,
- * so a quit in the fight goes on from the door with the HP he walked in
- * with, where it went back to the layer's start before (a playtester's
- * free retry, session 64) */
-void arena_door_save(void) {
-	if (!hold_save_ok() || D.warping) return;
-	D.checkpoint_door = true;
+/* The run saved on the last frame MegaMan is free before what no quit can
+ * keep: `place` SAVED_DOOR or SAVED_RIDE, `where` as the quit prompt says it */
+static bool door_save(int place, const char *where) {
+	if (!hold_save_ok() || D.warping) return false;
+	door = place;
 	save_checkpoint();
-	D.checkpoint_door = false;
-	D.saved_at = "Run saved at the arena's door";
-	cinema_saved(66);   /* in the lower bar, clear by the login beam */
+	door = 0;
+	D.saved_at = where;
+	return true;
 }
 
-/* (the PET's Save says so in its own box, pet.c; the others in the
- * corner's note) */
+/* The arena's door (the owner's: bigger RPGs save before a boss): a quit
+ * in the fight goes on from the door with the HP he walked in with, where
+ * it went back to the layer's start before (a playtester's free retry,
+ * session 64) */
+void arena_door_save(void) {
+	if (door_save(SAVED_DOOR, "at the arena's door")) cinema_saved(66);   /* in the lower bar, clear by the login beam */
+}
+
+/* The exit pad as the train is boarded: a quit in the ride goes on from
+ * there, the ROUTE panel up again */
+void ride_save(void) { door_save(SAVED_RIDE, "before the ride"); }
+
+/* (the PET's Save says so in its own box, pet.c; the others on the
+ * capsule) */
 static void home_save(bool pet) {
 	save_checkpoint();
-	D.saved_at = "Run saved at home";
+	D.saved_at = "at home";
 	if (pet) pet_said = true;
-	else cinema_saved(150);
+	else capsule_saved();
 }
 
 /* Home's saves once MegaMan (or Lan) is free: its checkpoint in Lan's HP,
@@ -353,10 +373,9 @@ void checkpoint_update(void) {
 	save_checkpoint();
 	/* (said: a playtester who plays in short sessions asked where it is
 	 * safe to stop) */
-	D.saved_at = D.checkpoint_here ? "Run saved where you saved it" : D.checkpoint_data ? "Run saved at the Guardian Data" :
-		"Run saved at the layer's start";
+	D.saved_at = D.checkpoint_here ? "where you saved it" : D.checkpoint_data ? "at the Guardian Data" : "at the layer's start";
 	if (D.checkpoint_here) pet_said = true;
-	else cinema_saved(150);
+	else capsule_saved();
 	D.checkpoint_data = D.checkpoint_here = false;
 	if (D.nest_cleared) { D.nest_cleared = false; profile.nest_clears++; profile_save(); }
 }
@@ -382,20 +401,21 @@ bool director_suspend(void) {
 
 /* the quit prompt's line on where the run goes on from */
 const char *director_quit_where(void) {
-	if (director_quit_keeps()) return "Your run is saved right here";
-	if (held_stands()) return held_kind == SAVED_PET ? "Run saved before the PET" : "Run saved before this talk";
-	return saved_where();
+	if (director_quit_keeps()) return save_slot_weekly() ? "Your dive is saved right here" : "Your run is saved right here";
+	if (held_stands()) return saved_where(held_kind == SAVED_PET ? "before the PET" : "before this talk");
+	return saved_where(D.saved_at ? D.saved_at : "at the layer's start");
 }
 
 /* For a state: what a quit now would keep, in a word (here: where MegaMan
  * stands; after: where a won battle or a layer's exit leaves him, the
  * game run on; talk, pet: the run as it stood before the box; checkpoint:
- * the last one saved), and the checkpoints this start has saved. The fuzz
- * of quits reads them (tools/scenarios_fuzz.py; docs/devtools/scenarios.md,
- * A quit at any frame). */
+ * the last one saved), what the quit prompt says of it, and the
+ * checkpoints this start has saved. The fuzz of quits reads them
+ * (tools/scenarios_fuzz.py; docs/devtools/scenarios.md, A quit at any
+ * frame). */
 void director_quit_describe(FILE *f) {
-	fprintf(f, "quit %s\nsaves %d\n", director_can_suspend() ? "here" : director_settles() ? "after" :
-		!held_stands() ? "checkpoint" : held_kind == SAVED_PET ? "pet" : "talk", saves);
+	fprintf(f, "quit %s\nquitsays %s\nsaves %d\n", director_can_suspend() ? "here" : director_settles() ? "after" :
+		!held_stands() ? "checkpoint" : held_kind == SAVED_PET ? "pet" : "talk", director_quit_where(), saves);
 }
 
 /* Whether the layer just rebuilt is the one the checkpoint saved: made by
@@ -458,16 +478,37 @@ static bool resume_home(void) {
 	return true;
 }
 
+/* Another build's layer: its flags and Mystery Data picks forgotten, and in
+ * from the start. (A gift taken stays taken, and a guardian beaten stays
+ * beaten, his Guardian Data shown or taken, his exit open: they are the
+ * run's, not the layer's; a playtester's run saved beside ElementMan's open
+ * exit would have met him again, his Guardian Data twice) */
+static void forget_layer(void) {
+	static const int flags[] = { LAYER_VAULT_FLAG, LAYER_OFFICIAL_FLAG, LAYER_DUEL_CALLED_FLAG, LAYER_PCODE_FLAG, LAYER_NUMBER_SEALED_FLAG,
+		LAYER_SERVER_WON_FLAG, LAYER_SERVER_TAKEN_FLAG, LAYER_RESCUE_WON_FLAG, LAYER_RESCUE_PAID_FLAG };
+	for (int f = MAPSLOT_MD_FLAG; f <= LAYER_HEAL_TOLD_FLAG; ++f)
+		if (f != LAYER_GIFT_FLAG && (f < LAYER_BOSS_GONE_FLAG || f > LAYER_EXIT_OPEN_FLAG)) flag_clear(f);
+	for (unsigned k = 0; k < sizeof flags / sizeof *flags; ++k) flag_clear(flags[k]);
+	for (int k = 0; k < LAYER_DUTY_FLAGS; ++k) flag_clear(LAYER_DUTY_FLAG + k);
+	/* (a tournament on it not entered, as he is in from the start) */
+	for (int f = LAYER_TOURNEY_IN_FLAG; f <= LAYER_TOURNEY_LOST_FLAG; ++f) flag_clear(f);
+	for (int f = LAYER_RELAY_IN_FLAG; f <= LAYER_RELAY_TAKEN_FLAG; ++f) flag_clear(f);
+	for (int f = LAYER_TOLD_BASE; f <= LAYER_TOLD_FLAME; ++f) flag_clear(f);
+	for (int i = 0; i <= LAYER_GIFT_FLAG - MAPSLOT_MD_FLAG; ++i) { uint8_t z[2] = { 0, 0 }; emu_write(BN6_MYSTERY_PICKS + 2 * (uint32_t)i, z, 2); }
+	emu_write32(BN6_PLAYER_X, (uint32_t)D.start_x << 16);
+	emu_write32(BN6_PLAYER_Y, (uint32_t)D.start_y << 16);
+}
+
 bool director_resume(void) {
 	drop_events();
 	held_forget();
 	/* (a checkpoint resumed is saved already: a save asked for before it,
 	 * on the map a Net Square visit left, would write the new map's state) */
-	D.checkpoint = D.checkpoint_here = D.checkpoint_data = D.checkpoint_door = false;
+	D.checkpoint = D.checkpoint_here = D.checkpoint_data = false;
 	D.home_save_due = pet_said = false;
 	off_board_load();
 	forget_heard();
-	D.saved_at = "Run saved where you continued";
+	D.saved_at = "where you continued";
 	folder_made_load();
 	act_note_read();
 	dark_load(run.seed);
@@ -475,7 +516,7 @@ bool director_resume(void) {
 	folder_souls_load();
 	runlog_tally_load(run.seed);
 	/* the layer's tables live in the ROM copy, which a state does not hold */
-	if (!new_layer(false)) return false;
+	if (!new_layer()) return false;
 	/* (saved at home: the town's too, the layer behind its port) */
 	bool home = act_note_ok && (act_note.where == SAVED_HOME || act_note.where == SAVED_HOME_HERE) && home_rebuild();
 	char path[600];
@@ -512,31 +553,7 @@ bool director_resume(void) {
 		 * after a CONTINUE said the rest at once, a dozen boxes with no
 		 * word of where they were (session 64) */
 		flag_clear(LAYER_TOLD_FLAG);
-		if (!same) {
-			/* another build's layer: its flags and Mystery Data picks
-			 * forgotten, and in from the start */
-			/* (a gift taken stays taken, and a guardian beaten stays
-			 * beaten, his Guardian Data shown or taken, his exit open:
-			 * they are the run's, not the layer's; a playtester's run
-			 * saved beside ElementMan's open exit would have met him
-			 * again, his Guardian Data twice) */
-			for (int f = MAPSLOT_MD_FLAG; f <= LAYER_HEAL_TOLD_FLAG; ++f)
-				if (f != LAYER_GIFT_FLAG && (f < LAYER_BOSS_GONE_FLAG || f > LAYER_EXIT_OPEN_FLAG)) flag_clear(f);
-			flag_clear(LAYER_VAULT_FLAG);
-			flag_clear(LAYER_OFFICIAL_FLAG);
-			flag_clear(LAYER_DUEL_CALLED_FLAG);
-			flag_clear(LAYER_PCODE_FLAG);
-			flag_clear(LAYER_NUMBER_SEALED_FLAG);
-			flag_clear(LAYER_SERVER_WON_FLAG);
-			flag_clear(LAYER_SERVER_TAKEN_FLAG);
-			/* (a tournament on it not entered, as he is in from the start) */
-			for (int f = LAYER_TOURNEY_IN_FLAG; f <= LAYER_TOURNEY_LOST_FLAG; ++f) flag_clear(f);
-			for (int f = LAYER_RELAY_IN_FLAG; f <= LAYER_RELAY_TAKEN_FLAG; ++f) flag_clear(f);
-			for (int f = LAYER_TOLD_BASE; f <= LAYER_TOLD_FLAME; ++f) flag_clear(f);
-			for (int i = 0; i <= LAYER_GIFT_FLAG - MAPSLOT_MD_FLAG; ++i) { uint8_t z[2] = { 0, 0 }; emu_write(BN6_MYSTERY_PICKS + 2 * (uint32_t)i, z, 2); }
-			emu_write32(BN6_PLAYER_X, (uint32_t)D.start_x << 16);
-			emu_write32(BN6_PLAYER_Y, (uint32_t)D.start_y << 16);
-		}
+		if (!same) forget_layer();
 		/* a state saved while the jack-in still held MegaMan (runs from
 		 * before the checkpoint waited for him): the game's own release
 		 * would never come, so it is done here */
@@ -549,6 +566,7 @@ bool director_resume(void) {
 		tourney_resume();
 		relay_resume();
 		crosstalk_resume();
+		patrol_resume();
 		/* (a liberation's board as it stood: its panels, units and phase) */
 		if (same) lib_resume();
 		else lib_camera_mend();
@@ -561,6 +579,7 @@ bool director_resume(void) {
 		hold_watch_arm();
 		/* where they are, again; the arrival's words were said before */
 		begin_area(false);
+		D.dive_card = save_slot_weekly();   /* (and which of the player's nets this is) */
 		act_note_apply();
 		/* (the layer's battles fought before it count on: its next is
 		 * rolled by them, as it would have been without the quit) */

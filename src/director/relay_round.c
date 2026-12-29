@@ -53,8 +53,7 @@ void relay_round_fight(int rank, int *out_navi, int *out_ver) {
 	*out_navi = navi;
 	*out_ver = ver;
 	bool moved = guardian_moved(navi);
-	Encounter e = moved ? xguardian_encounter(navi, ver) : make_boss(run.depth, run.biome, navi);
-	if (!moved) e.foes[0].version = ver;
+	Encounter e = moved ? xguardian_encounter(navi, ver) : make_boss_at(run.depth, run.biome, navi, ver);
 	int own = moved ? xguardian_hp(navi, ver) : navi_hp(e.foes[0].family, e.foes[0].version);
 	int fought = pacing_clock_hp(moved ? b.hp[slot] : own, run.clock);
 	emu_battle_hp(own, fought);
@@ -70,7 +69,7 @@ static bool offer_has_chip(const PickOffer *o, int id) {
 }
 
 static void add_chip(PickOffer *o, int id, uint8_t code) {
-	if (o->n >= PICK_MOST || id <= 0) return;
+	if (o->n >= PICK_CHIPS || id <= 0) return;
 	PickChoice *c = &o->c[o->n++];
 	memset(c, 0, sizeof *c);
 	c->what = PICK_CHIP;
@@ -120,7 +119,7 @@ void relay_round_offer(int rank, int navi, int ver, PickOffer *out) {
 		int pa_code = 26;
 		int pa_id = op_find_pa_missing(folder, BN6_FOLDER_ENTRIES, &pa_code);
 		if (pa_id > 0) add_chip(out, pa_id, (uint8_t)pa_code);
-		while (out->n < PICK_MOST) add_rolled_chip(out, run.depth + 1, 2);
+		while (out->n < PICK_CHIPS) add_rolled_chip(out, run.depth + 1, 2);
 		return;
 	}
 	if (rank == 1) {
@@ -135,7 +134,7 @@ void relay_round_offer(int rank, int navi, int ver, PickOffer *out) {
 		int c = 26, id = bracket_chip(navi, ver, run.depth, false, &c);
 		if (id > 0) add_chip(out, id, (uint8_t)c);
 	}
-	while (out->n < PICK_MOST) add_rolled_chip(out, run.depth + 4, 5);
+	while (out->n < PICK_CHIPS) add_rolled_chip(out, run.depth + 4, 5);
 }
 
 bool relay_round_give(const PickChoice *c, bool full_heal, int taken_flag) {

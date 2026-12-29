@@ -19,15 +19,21 @@
 #include <stdint.h>
 
 #include "free_space.h"
+#include "rom_text.h"
 #include "xchips_registry.h"
 
 /* The call's one-cell version mark, after the five native marks.
  * The letters come from the resident fonts in the player's ROM. */
-#define CHIPS_VP_MARK '\x06'
+#define CHIPS_RV_MARK 1
+#define CHIPS_SP_MARK 4
+#define CHIPS_VP_MARK TEXT_MARK_VP
 void chips_vp_mark(uint8_t *out, bool chat);
 
 #define CHIPS_CALL_DESC 64
 int chips_call_drop(int ai, int form);
+/* A family's distinct damaging drops in form order, at most PARTNER_FORMS. */
+typedef struct { uint16_t chip, power; } PartnerDrop;
+int chips_call_attacks(int ai, PartnerDrop *out);
 /* Change the registry's one active call. Returns its live description
  * to copy into the core at the same offset. */
 const uint8_t *chips_call(int id, int code, int hp, int max);

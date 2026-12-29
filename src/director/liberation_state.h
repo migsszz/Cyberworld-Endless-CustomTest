@@ -101,6 +101,7 @@ typedef struct {
 	int npops;             /* ... while the words of them run */
 	int prize;             /* the par's prize: 0 two under, 1 at par, 2 over */
 	bool prize_given;
+	bool dark_win;         /* the Darkloid deleted in a battle a dark power ran in: his DS chip in place of either chip */
 	int finds[LIB_FINDS];  /* chips' and zenny's finds due: their scripts (layer_objs.c's) */
 	int nfinds;
 	bool route_found;      /* the sealed region's route taken (lib_route_found) */
@@ -131,6 +132,9 @@ bool lib_quiet(void);
 /* ... whether no Navi is in play and each shows his HP under him, as
  * BN5 shows them: the Darkloids' phase (its banner's too) */
 bool lib_megaman_hp_shown(void);
+/* ... and whether BN5's view is open: L held in MegaMan's phase, the
+ * D-pad moving the camera (its panels, its keys and the units' reach shown) */
+bool lib_viewing(void);
 /* (liberation_turn.c) Unit u's turn in the Darkloids' phase as BN5 plays
  * it, a frame at a time: true once over */
 bool lib_turn(int u);
@@ -161,6 +165,8 @@ void lib_darkloid_dress(void);
 Encounter lib_darkloid_battle(void);
 /* ... and he deleted: the version beaten noted in the profile, where he is BN5's own */
 void lib_darkloid_beaten(void);
+/* The script the board's prize is given by (LayerObjs.lib_prize), -1 none */
+int lib_prize_script(void);
 /* ... and his HP on the board as it begins: his battle's, `hp` lowered by
  * --dev libhp=N */
 void lib_darkloid_hp(int *hp, int *max);

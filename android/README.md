@@ -12,6 +12,12 @@ game's C, built by the NDK as `libmain.so` with SDL2 and the GBA core.
   arguments; it keeps the screen on. Where a display stands beside the
   game's, such as the AYN Thor's lower screen, `SecondScreen` shows the
   PET beside the game on it ([below](#the-second-screen)).
+- `WholeScreen` gives both windows their whole display: the system's bars
+  away, and no strip in a theme's colour where one would be. The Thor's
+  firmware hides the status bar and still has the window paint its strip,
+  55 black rows over the top of the picture, so its colour is clear. It is
+  taken again whenever the game comes back or has the focus, as SDL asks
+  for the bars away only once.
 - The ROMs screen (`src/launcher/`, which every desktop and phone build
   shows at its first start: docs/GUIDE.md, The ROMs screen) calls into
   `GameActivity` from the game's thread (`src/launcher/pick_android.c`):
@@ -39,8 +45,10 @@ game's C, built by the NDK as `libmain.so` with SDL2 and the GBA core.
   `HttpURLConnection` on an executor of their own (one at a time, eight
   waiting at most, none after three failures in a row; `statsDrop` drops
   what waits at a no), called from the game's thread
-  (`src/analytics/analytics_net.c`). They, the Net Square and the look
-  for a new version are why the app asks for the `INTERNET` permission.
+  (`src/analytics/analytics_net.c`). They, the Net Square, the look
+  for a new version and the ROMs copied from a computer on the same network
+  ([ROM sharing](../docs/engine/rom-sharing.md)) are why the app asks for
+  the `INTERNET` permission.
 - With Updates on, `Updater` reads up to 64 KiB of release metadata
   (`update.json`) at startup. **Open site** sends the project's fixed
   download page to the browser. The app never downloads or installs an APK.
@@ -75,8 +83,9 @@ game's C, built by the NDK as `libmain.so` with SDL2 and the GBA core.
 
 ## The second screen
 
-On a handheld with a second display, above all the AYN Thor (1240 x 1080
-below its 1920 x 1080 screen), the second one is the PET beside the game,
+On a handheld with a second display, such as the AYN Thor (1240 x 1080
+below its 1920 x 1080 screen) or the Retroid Pocket Duo (1280 x 960 below
+the same), the second one is the PET beside the game,
 as the 3DS's bottom screen is: framed like BN6's PET screens, with HP,
 Zenny and BugFrags, on the net the layer's map, always open (the floor
 MegaMan has seen, the way on, what he has come near or senses), in the
@@ -85,6 +94,13 @@ the fight, in the NaviCustomizer the program under the cursor and what
 RUN would bring, in the Library the chip under the cursor, in E-Mail the
 mail's sender, in a shop the entry under the cursor, and in the town and
 on the title the PET at home with MegaMan's face. A phone without a second display plays as before.
+
+These displays are larger than the 3DS's, so each panel has a layout with
+more on it there. Options' **Chip select** can put BN6's own chip window on
+them, a finger picking the chips, and in the folder editor a finger moves
+chips between the folder and the pack (docs/engine/second-screen.md).
+**2nd screen filter** has them take the game's Colour correction and LCD 3x
+(docs/engine/lcd.md, On the second screen).
 
 - **The display:** one of Android's presentation displays, in the order
   the system lists them (wireless, cabled, overlay, virtual, then
@@ -96,9 +112,21 @@ on the title the PET at home with MegaMan's face. A phone without a second displ
   under that name (Azahar's pull request #1667), and some name their real
   second screen so. A display added, removed or changed is chosen again,
   the map moving with it; with none left the game plays on alone.
+- **The screens swapped:** on some handhelds Android's own display is the
+  lower of the two, and most can move a game across. A `Presentation` can
+  go anywhere but there, so with the game on the other display
+  `SecondActivity` shows the same picture on Android's own (Android 10 and
+  later, and not under a monitor on a cable). It has the focus for a
+  moment as it opens, which hides that display's bars, then none; put away
+  by the player, it stays away until the game comes back. The game itself
+  goes on through the move: `GameActivity` takes every change of a display
+  itself (`configChanges`), as one left out has Android make the activity
+  again, and SDL ends the game with the old one.
 - **The window** is a `Presentation`, never focusable: the controller,
-  Back and the touch controls stay with the game, and a touch on the map
-  does nothing (the map has no use for one, on the 3DS either). It hides
+  Back and the touch controls stay with the game. A finger on the picture
+  goes to the game at its pixel, and a tap as it is let go
+  (`second_android.c`), for the panels with a use for one: BN6's chip
+  window, the folder and the Net Square's emotes. A touch on the map does nothing. The window hides
   the system's bars on its display (the Thor's lower screen otherwise
   keeps a band for its navigation bar, tmc-android found) and comes and
   goes with the game's thread, as SDL runs and pauses it: at `onStart` and
@@ -111,12 +139,15 @@ on the title the PET at home with MegaMan's face. A phone without a second displ
   may; a battle's or the folder's panel only with the game's state, and
   once a second all the same), and at once when its panel changes, the
   game draws the second screen (`src/second/`, the 3DS's own) into
-  memory at the display's size at the largest whole scale that still fits
-  the 3DS's 320 x 240 (the Thor's lower screen: 413 x 360, shown at 3x),
+  memory at the display's size at the largest whole scale that leaves the
+  larger layout its room, else the 3DS's 320 x 240 (the Thor's lower
+  screen: 413 x 360, the Duo's 426 x 320, both shown at 3x),
   turns it into Android's byte order and hands it over in a direct
   `ByteBuffer` (`src/core/second_android.c`). Java's main thread copies it
   into a `Bitmap` and shows it with sharp pixels, black round it; the next
-  picture waits for that copy, and none allocates anything. In the
+  picture waits for that copy, and none allocates anything. With LCD 3x
+  asked for and a scale of two or more, Java multiplies one pixel's stripes
+  over it, a small `Bitmap` tiled across the picture. In the
   emulator, on a desktop's core, drawing took 0.15 ms, the hand-over 0.1
   ms and Java's copy 0.1 ms.
 
@@ -182,9 +213,10 @@ device and open it (Android asks once to allow installs
 from the file manager or browser), or with a cable: `adb install -r
 cyberworld-endless.apk`. The first start opens the ROMs screen, whose BN6
 slot asks for the folder the ROMs are in: Mega Man Battle Network 6:
-Cybeast Gregar (USA),
-Mega Man Battle Network 5: Double Team DS (USA) and Mega Man
-Battle Network 4: Red Sun or Blue Moon (USA).
+Cybeast Gregar,
+Mega Man Battle Network 5: Double Team DS and Mega Man
+Battle Network 4: Red Sun or Blue Moon, each the USA or the Japanese
+version.
 
 To try it in the emulator, push copies of the ROMs into its storage, for
 instance `adb push bn6g.gba /sdcard/Download/ROMs/`, then choose

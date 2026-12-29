@@ -13,6 +13,8 @@
  * Collection): WASD moves, J and K are A and B, Q and E are L and R, Enter
  * is Start and R is Select. The arrows with X and Z also work, as on most
  * GBA emulators, and fast forward is on Tab, as mGBA has it, and Space.
+ * The capsule is on I, over the right hand's keys, and the other
+ * shortcuts are on no key.
  * Keys are positions (scancodes), not letters, so an AZERTY keyboard moves
  * with ZQSD. keys.ini in the data folder changes them. */
 static const struct { const char *name; uint32_t bit; const char *keys; } key_defaults[KEYS_ROWS] = {
@@ -27,6 +29,12 @@ static const struct { const char *name; uint32_t bit; const char *keys; } key_de
 	{ "START", BTN_START, "Return, Keypad Enter" },
 	{ "SELECT", BTN_SELECT, "R, Backspace" },
 	{ "FAST", BTN_FAST, "Tab, Space" },
+	{ "CAPSULE", BTN_CAPSULE, "I" },
+	{ "FOLDER", BTN_FOLDER, "" },
+	{ "SUBCHIP", BTN_SUBCHIP, "" },
+	{ "NAVICUST", BTN_NAVICUST, "" },
+	{ "OPTIONS", BTN_OPTIONS, "" },
+	{ "TILT", BTN_TILT, "" },
 };
 static KeyMap in_play;                         /* each button's keys in order, the first its MAIN */
 static uint32_t key_map[SDL_NUM_SCANCODES];    /* (per key its buttons, made from in_play) */
@@ -83,7 +91,6 @@ void keymap_default(void) {
 }
 
 void platform_keys_get(KeyMap *k) { *k = in_play; }
-void platform_keys_default(KeyMap *k) { defaults_into(k); }
 
 bool platform_key_free(int sc) {
 	if (sc <= SDL_SCANCODE_UNKNOWN || sc >= SDL_NUM_SCANCODES || sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_F11 || sc == SDL_SCANCODE_AC_BACK) return false;
@@ -130,7 +137,7 @@ int platform_keys_set_slot(KeyMap *k, int gba, int slot, int sc) {
 		}
 	int old = slot < n ? row[slot] : 0;
 	/* a GBA button whose only key it is gives it up for the one replaced,
-	 * or, with none replaced, keeps it (fast forward's may go) */
+	 * or, with none replaced, keeps it (the engine's own may go) */
 	for (int g = 0; g < KEYS_FAST; ++g)
 		if (g != gba && count_of(k, g) == 1 && k->slot[g][0] == sc && !old) return KEYS_REFUSED;
 	int from = KEYS_ALONE;
@@ -144,21 +151,59 @@ int platform_keys_set_slot(KeyMap *k, int gba, int slot, int sc) {
 }
 
 bool platform_keys_clear_slot(KeyMap *k, int gba, int slot) {
-	if (gba < 0 || gba >= KEYS_ROWS || slot < 0 || slot >= count_of(k, gba) || (count_of(k, gba) < 2 && gba != KEYS_FAST)) return false;
+	if (gba < 0 || gba >= KEYS_ROWS || slot < 0 || slot >= count_of(k, gba) || (count_of(k, gba) < 2 && gba < KEYS_FAST)) return false;
 	take_key(k->slot[gba], k->slot[gba][slot]);
 	return true;
 }
 
+/* Shortcut `own`'s keys that a button before it has too, taken from it (a
+ * file from before the shortcut, or one that gave its keys away) */
+static void own_apart(KeyMap *k, int own) {
+	for (int g = 0; g < own; ++g)
+		for (int i = 0; i < KEYS_PER && k->slot[g][i]; ++i) take_key(k->slot[own], k->slot[g][i]);
+}
+
+static int on_row(const KeyMap *k, int sc, int first, int end) {
+	for (int g = first; g < end; ++g)
+		for (int i = 0; i < KEYS_PER; ++i)
+			if (sc && k->slot[g][i] == sc) return g;
+	return -1;
+}
+
+bool platform_key_on_gba(const KeyMap *k, int sc) { return on_row(k, sc, 0, KEYS_FAST) >= 0; }
+int platform_key_shortcut(const KeyMap *k, int sc) { return on_row(k, sc, KEYS_FAST, KEYS_ROWS); }
+
+bool platform_key_shortcut_set(KeyMap *k, int sc, int own) {
+	if (!platform_key_free(sc) || platform_key_on_gba(k, sc)) return false;
+	if (platform_key_shortcut(k, sc) == own) return true;
+	int n = own < 0 ? 0 : count_of(k, own);
+	if (n >= KEYS_PER) return false;
+	for (int g = KEYS_FAST; g < KEYS_ROWS; ++g) take_key(k->slot[g], sc);
+	if (own >= KEYS_FAST) k->slot[own][n] = (uint16_t)sc;
+	return true;
+}
+
+void platform_keys_default_half(KeyMap *k, bool shortcuts) {
+	KeyMap came;
+	int first = shortcuts ? KEYS_FAST : 0, end = shortcuts ? KEYS_ROWS : KEYS_FAST;
+	defaults_into(&came);
+	memcpy(k->slot[first], came.slot[first], (size_t)(end - first) * sizeof *k->slot);
+	for (int own = KEYS_FAST; own < KEYS_ROWS; ++own) own_apart(k, own);
+}
+
 static const char keys_header[] =
 	"# Cyberworld Endless: the keyboard. Each line gives a Game Boy Advance\n"
-	"# button its keys, separated by commas, the first its main one; FAST is\n"
-	"# fast forward's, which may have none. Keys are\n"
+	"# button its keys, separated by commas, the first its main one. Below\n"
+	"# them stand the shortcuts, which may have none: FAST is fast forward's,\n"
+	"# CAPSULE opens the capsule at the picture's top, FOLDER, SUBCHIP and\n"
+	"# NAVICUST open those pages of the PET from the map, OPTIONS the\n"
+	"# settings, and TILT turns Battle tilt on and off. Keys are\n"
 	"# named as on a US keyboard (A-Z, 0-9, Up, Down, Left, Right, Space, Return,\n"
 	"# Backspace, Tab, Left Shift, Right Shift, Left Ctrl, Keypad 8, Keypad\n"
 	"# Enter...) and mean that position: on an AZERTY keyboard W is the key\n"
 	"# marked Z. Escape (quit) and F11 (fullscreen) are taken. Options'\n"
-	"# Controls (the title's menu, or the PET's in a run) sets them too. Delete\n"
-	"# this file for the defaults.\n\n";
+	"# Controls and Shortcuts (the title's menu, or the PET's in a run) set\n"
+	"# them too. Delete this file for the defaults.\n\n";
 
 /* keys.ini as the map in play has them */
 static void keys_write(void) {
@@ -210,10 +255,7 @@ void platform_load_keys(const char *path) {
 		bind_keys(&in_play, (int)i, eq + 1, where);
 	}
 	fclose(f);
-	/* (a file from before fast forward, or one that gave its keys to a GBA
-	 * button: they stay the GBA button's) */
-	for (int g = 0; g < KEYS_FAST; ++g)
-		for (int i = 0; i < KEYS_PER && in_play.slot[g][i]; ++i) take_key(in_play.slot[KEYS_FAST], in_play.slot[g][i]);
+	for (int own = KEYS_FAST; own < KEYS_ROWS; ++own) own_apart(&in_play, own);
 	rebuild();
 }
 

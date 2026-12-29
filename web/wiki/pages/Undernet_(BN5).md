@@ -10,7 +10,7 @@ infobox:
   Game: Battle Network 5
   Acts: 5 of the [[Endless_Net|endless net]]; 3 by the short net's dark way; side layers
   Stands in for: [[Undernet]]
-  Needs: The BN6 ROM and BN5 Double Team DS (USA)
+  Needs: The BN6 ROM and BN5 Double Team DS
   Layouts: Web, Catwalks, Crosses (the Undernet's)
   Set pieces: Purple Mystery Data, Rush's gaps, number and skull doors, arrow lanes, invisible paths
   Guardians' pool: Colonel, DarkProto; else the Undernet's
@@ -18,7 +18,7 @@ infobox:
   Since: {{v|0.9.0}}
 ---
 
-The **Undernet** of Battle Network 5 stands in for BN6's [[Undernet]] in about half the [[Run|runs]] that come there, once *Mega Man Battle Network 5: Double Team DS* (USA) is read beside the BN6 ROM ([[Battle_Network_5]]): in the endless net's act 5, on the short net's dark way and as the risked layer at an act's first exit pad.
+The **Undernet** of Battle Network 5 stands in for BN6's [[Undernet]] in about half the [[Run|runs]] that come there, once *Mega Man Battle Network 5: Double Team DS* is read beside the BN6 ROM ([[Battle_Network_5]]): in the endless net's act 5, on the short net's dark way and as the risked layer at an act's first exit pad.
 
 ## In a run
 
@@ -36,7 +36,7 @@ The [[Set_pieces|set pieces]] are the Undernet's: purple Mystery Data, Rush's ga
 
 ## Battles
 
-The random battles are BN5's own formations for the area, fought in BN6's engine, where every Cross, chip and Soul of the run works. BN5's viruses are taken up their families as far as the act allows (to V1EX where the act allows V1) and the formations that fit the act's band are the pool ([[Battles]]). The battles stand in front of the area's own BN5 background. The bystanders are BN5's purple HeelNavis, half the chips its [[Mystery_Data]], shops and traders hand out are BN5's, and its flame of darkness is BN5's, offering BN5's [[DarkChips]].
+BN5's own HeelNavis stand watch here, as BN6's do in the Undernet, and there are no random battles ([[Area_games#The_Undernet's_lookouts]]). The formations are BN5's own for the area, fought in BN6's engine, where every Cross, chip and Soul of the run works. BN5's viruses are taken up their families as far as the act allows (to V1EX where the act allows V1) and the formations that fit the act's band are the pool ([[Battles]]). The battles stand in front of the area's own BN5 background. The bystanders are BN5's purple HeelNavis, half the chips its [[Mystery_Data]], shops and traders hand out are BN5's, and its flame of darkness is BN5's, offering BN5's [[DarkChips]].
 
 ## Guardians
 
@@ -46,3 +46,4 @@ In about half the runs it dresses (a coin of its own per area), the Navi BN5 set
 
 - {{v|0.9.0}}: BN5's area joins the runs, in its own tiles and music.
 - {{v|0.12.0}}: its battles and its guardians are fought in BN6's engine.
+- {{v|0.30.0}}: lookouts in place of its random battles.

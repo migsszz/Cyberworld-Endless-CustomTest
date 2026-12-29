@@ -26,6 +26,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "assist.h"
+#include "battle_hurt.h"
 #include "bn6.h"
 #include "bn6_battle_loop.h"
 #include "bn6_forms.h"
@@ -61,7 +63,6 @@ static int foe_hp, foe_left;
 static bool foe_given;
 static int hp_seen;            /* ... and MegaMan's HP in it, as last seen (BN6's return to the map works his NaviStats afresh) */
 static int ran_on;             /* ... and the frames its fight ran on, unpaused, under the draw's banners (issue #794: none) */
-static bool soul_guarded;      /* the teammate's guard's hook in (soul_guard) */
 
 
 /* ---- the hooks ---- */
@@ -89,6 +90,13 @@ static void closing(int pass) {
 	draw_pass = pass;
 }
 
+/* L and R turn MegaMan round on a Surrounded field, so no key is left to
+ * ask for the Custom screen: a full gauge does, off a dark layer too */
+static bool surrounded(void) {
+	uint32_t settings = hook_read32(BN6_BATTLE_SETTINGS);
+	return settings && hook_read8(settings + BN6_SETTINGS_SIDES) == BN6_SIDES_SURROUNDED;
+}
+
 /* The fight's frame, nothing decided yet: BN5's ask as the gauge fills
  * (both sides standing, the battle not held): the Custom screen below the
  * final turn; in it, the time is up, and the loop is set to its draw; a
@@ -100,12 +108,13 @@ static HookAct fight_ask(HookRegs *r, void *user) {
 		r->r[12] = BN6_FIGHT_RETURN | 1;
 		return HOOK_JUMP;
 	}
-	if (!arm.on || !arm.turns || r->r[0] != 0xFF) return HOOK_CONTINUE;
+	bool turns = arm.on && arm.turns;
+	if (r->r[0] != 0xFF || (!turns && !surrounded())) return HOOK_CONTINUE;
 	unsigned flags = hook_read16(BN6_BATTLE_STATE + BN6_STATE_FLAGS);
 	if (!(flags & BN6_FLAG_GAUGE_FULL) || (flags & BN6_FLAG_HELD) || !hook_read8(BN6_BATTLE_STATE + BN6_STATE_SIDE0_LEFT) ||
 		!hook_read8(BN6_BATTLE_STATE + BN6_STATE_SIDE1_LEFT) || hook_read8(BN6_BATTLE_STATE + BN6_STATE_ENDING))
 		return HOOK_CONTINUE;
-	if (hook_read8(BN6_BATTLE_SCREENS) < arm.turns) {
+	if (!turns || hook_read8(BN6_BATTLE_SCREENS) < arm.turns) {
 		r->r[12] = BN6_FIGHT_CUSTOM | 1;
 		return HOOK_JUMP;
 	}
@@ -147,14 +156,10 @@ static HookAct draw_shown(HookRegs *r, void *user) {
 /* object_subtractHP: in a teammate's battle, the blow that would delete
  * MegaMan in his Soul or Cross leaves him 1 HP, and the battle ends at the
  * fight's next frame */
-static HookAct soul_guard(HookRegs *r, void *user) {
-	(void)user;
-	if (!arm.on || !r->r[0]) return HOOK_CONTINUE;
-	if ((arm.soul || arm.cross) && r->r[5] == hook_read32(BN6_BATTLE_PLAYERS)) {
-		uint32_t hp = hook_read16(r->r[5] + BN6_T1_HP);
-		if (r->r[0] >= hp) { r->r[0] = hp > 1 ? hp - 1 : 0; down = true; }
-	}
-	return HOOK_CONTINUE;
+static void soul_guard(Blow *b) {
+	if (!arm.on || (!arm.soul && !arm.cross) || b->object != hook_read32(BN6_BATTLE_PLAYERS) || b->taken < b->hp) return;
+	b->taken = b->hp - 1;
+	down = true;
 }
 
 /* OK's hand built: on a teammate's battle's first Custom screen, his Soul
@@ -209,9 +214,8 @@ void lib_battle_arm(int turns) {
 	turn_seen = hp_seen = ran_on = 0;
 	lib_cue_battle(turns > 0);   /* (won in the first turn: BN5's jingle, liberation_cues.c) */
 	down = false;
-	/* (a teammate's: the hook on the HP taken while it runs; the duel's
-	 * watch holds the same instruction, never on a dark layer) */
-	if ((arm.soul || arm.cross) && !soul_guarded) soul_guarded = emu_hook(BN6_SUBTRACT_HP, soul_guard, NULL);
+	/* (a teammate's: every blow looked at while it runs) */
+	if (arm.soul || arm.cross) battle_hurt_guard(soul_guard);
 }
 
 int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
@@ -237,7 +241,10 @@ bool lib_battle_soul_armed(void) { return arm.on && (arm.soul || arm.cross); }
 
 bool lib_battle_down(void) { return down; }
 
-int lib_battle_hp(void) { return hp_seen; }
+int lib_battle_hp(int max) {
+	if (assist_now(ASSIST_HP) == ASSIST_HP_FULL) return max;
+	return hp_seen ? hp_seen : emu_read16(BN6_NAVI_HP);
+}
 
 int lib_battle_ran_on(void) { return ran_on; }
 
@@ -245,8 +252,7 @@ void lib_battle_disarm(void) {
 	arm.on = false;
 	arm.turns = 0;
 	arm.soul = arm.cross = 0;
-	if (soul_guarded) emu_unhook(BN6_SUBTRACT_HP);
-	soul_guarded = false;
+	battle_hurt_guard(NULL);
 	lib_cue_battle(false);
 }
 

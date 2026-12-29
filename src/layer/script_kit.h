@@ -28,13 +28,19 @@ void ta_take_zenny(TextArchive *t, int zenny, int paid, int broke);
 void ta_got(TextArchive *t, const char *thing, bool *first);
 void ta_got_hp(TextArchive *t, int count, bool *first);
 void ta_got_chip(TextArchive *t, const char *chip, int code, bool *first);
+/* ... and MegaMan's word on a chip `id` that waits for a DarkChip (xchips_for_dark: BlakWing, a DS chip of BN5's), a page
+ * after its box; none for any other (service_words.c) */
+void ta_got_dark(TextArchive *t, int id, const char *chip, bool *first);
 void ta_jump(TextArchive *t, int to);
 void ta_options(TextArchive *t, const char *const *labels, int n);
 /* Reopen a column on a particular row (zero based). */
 void ta_choose_at(TextArchive *t, const int *scripts, int n, int b, int row);
 void ta_choose(TextArchive *t, const int *scripts, int n, int b);
 void ta_end_or(TextArchive *t, int next);
-void ta_program_name(TextArchive *t, int program);
+/* NaviCust program `program` (its number * 4) of colour `color` given, and BN6's box that says so */
+void ta_got_program(TextArchive *t, int program, int color, bool *first);
 void ta_flag_clear(TextArchive *t, int flag);
+/* The NaviCust vendor's workbench asked for, a screen of ours (reward_pick.h, PICK_WORKSHOP), and the script's end */
+void ta_workshop(TextArchive *t);
 
 #endif

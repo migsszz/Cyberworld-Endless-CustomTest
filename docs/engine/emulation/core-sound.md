@@ -1,9 +1,9 @@
 ---
 type: Engine Mechanism
 title: "The core's sound"
-description: "How the core's sound reaches the device: `audio_pace.c` nudges mGBA's resampling by the ring's averaged fill, settings.ini's `sound` and `output` shape it, and a hook on TrkVolPitSet (`sound_quiet.c`) makes the quieter of music and effects quieter or silent."
+description: "How the core's sound reaches the device: `audio_pace.c` nudges mGBA's resampling by the ring's averaged fill and fills the ring again after a hitch and makes a slower fight's frames last, settings.ini's `sound` and `output` shape it, and a hook on TrkVolPitSet (`sound_quiet.c`) makes the quieter of music and effects quieter or silent."
 tags: [engine, emulation]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T01:21:47Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 ---
 
 # The core's sound
@@ -24,12 +24,75 @@ cents from one frame to the next in a model of those reads (40 with
 the old way). A ring past `LAT_MAX` is still cut to its target, the
 average with it.
 
+On a display a little off 60 Hz a frame lasts as long as its refresh
+([The loop's pacing](../frame-pacing.md)) and makes as much more or less
+sound: `P.slow` is multiplied on, 0.1% at 59.94 Hz. The nudge alone holds
+the ring at 59.94, but in the model it ran dry nine times a second at
+59.5. `test_audio_pace` runs 59.1, 59.94 and 60.9 Hz too.
+
 On 3DS the ring targets 2,336 stereo frames at 48 kHz. The extra 800
 frames give a late update one refresh of room. The device reads 1,024
 frames at once. In `test_audio_pace` one update misses a refresh every
 121 frames and catches up on the next. The old 1,536 target ran dry
 six times in a minute of those reads. The 3DS target held throughout.
 Longer stalls can still drain it.
+
+**After a hitch.** The device plays on while the game stands. Where a frame
+took longer, or the display held a picture for a refresh more, the ring is
+as much emptier, and a read that finds it dry is a crack. The loop used to
+make up for that time with a frame nobody saw, whose sound filled the ring
+again. It lets the time go now ([The loop's pacing](../frame-pacing.md),
+What is let go), and the nudge alone takes a second or two to fill the
+ring, in which each frame a little late was another crack. So the next
+frame is heard longer: by what the hitch took, or by all the ring lacks
+once a read has found it dry, up to half a read over its target
+(`audio_pace_lacks`). Its end is heard twice, joined by a crossfade of 5 ms
+where it is most like what came before (`audio_longer`), and the frame
+after it goes on where that one ends. No frame is played for it and no
+silence added.
+
+Cracks a minute in a simulation of the loop, the display and the device's
+reads at 59.94 Hz, something standing still for 4 to 40 ms about every five
+seconds (23 December 2026, 80 minutes each):
+
+| The ring | What stands still | The loop before | The time let go, no more | Now |
+| --- | --- | --- | --- | --- |
+| 1024, read 512 at a time (a desktop) | the display | 10.4 | 32.8 | 10.7 |
+| | the game | 7.8 | 9.6 | 8.1 |
+| 1536, read 1024 at a time (a handheld) | the display | 6.4 | 17.2 | 4.9 |
+| | the game | 6.2 | 7.7 | 5.1 |
+| 2336, read 1024 at a time (the 3DS) | the display | 1.2 | 2.0 | 0.6 |
+
+A game of 18 ms a frame, too slow for its pace, was silent for 4.6 seconds
+of each minute, and is now for half a second. `tests/test_frame_pace.c`
+(`test_holes`) holds the cracks to that and fails without either part.
+
+A ring that is merely low starts none of it: a sound server that reads in
+bursts leaves it low 18 to 20 times a minute. Nor does a hitch where the
+clock paces the loop (75, 90, 144 Hz). The frames after it come the sooner
+there and fill the ring by themselves; made longer as well, they saved no
+crack and put the pitch over 15 cents off for 14% of the time.
+
+**A slower fight.** At [60% of BN6's pace](fast-forward.md#a-fight-slower-than-bn6s)
+the core makes 36 frames of sound for 60 of the device's. Each is made
+longer by what the game is behind (`emu_sound_slow`, `audio_pace_owes`), the
+way a frame after a hitch is: its end heard twice, joined where it is most
+like what came before. So the effects last longer and keep their pitch.
+The crossfade is 160 samples there for 240, as a frame is longer by up to
+its own length. The place is looked for from the length asked for outwards.
+Before that a frame of silence, where every place is as good, came out 120
+samples short each time and the ring ran dry. The song is the engine's and
+is mixed over the frame after it was made longer, a frame of the GBA's
+sound at a time, so nothing stretches it.
+
+While Battle speed is under 100% the ring holds 1,200 samples more
+(`AUDIO_ROOM_SLOW`, 25 ms), for the update that has no frame. It is filled
+at once, with the sound itself, as the line is turned. Measured on
+29 December 2026: 45 seconds of a fight dumped at 60% and at 90% have no gap
+(`CYBERWORLD_AUDIO_DUMP`). In the simulation above, nothing standing still,
+no crack at any pace, and after stalls fewer than at the GBA's pace: 43
+against 237 in half an hour on a desktop's ring at 60%, 4 against 136 on a
+handheld's (`test_slow_holes`). How it sounds is not checked by ear yet.
 
 What the device hears then goes through settings.ini's `sound`
 (`src/audio/sound_filter.c`, the engine's own sound too): `gba` as it is,
@@ -66,11 +129,45 @@ volume out again before the next frame; so does a state's load, whose
 tracks hold what the setting was when it was saved. The engine's own MP2K
 does the same in its C (`mp2k_shares_set`), but for the song the Jukebox
 plays, which was asked for and plays at the game's own level where the
-music is off; with both off the device hears nothing at all. The Arena's
-and the stands' cores take no hook: each player's system runs both GBAs
-and hashes their states whole, sound and all (`arena_pair.c`), so a
-NetBattle is heard at the louder of the two levels. Proved on the
-core's sound dumped (`CYBERWORLD_AUDIO_DUMP`, a Central layer, `--seed 2`):
+music is off; with both off the device hears nothing at all.
+
+**One song silenced.** Where [a song from the Jukebox](../../game/pet.md#the-song-on-a-run)
+plays in place of a layer's own, the hook gives the music's tracks none
+only while the game's music player holds that song's header
+(`sound_quiet_song_away` takes two: the song of the layer MegaMan stands
+on, and the one still sounding as he leaves it). The player is asked at
+each call, so a battle's theme or a jingle begun there is heard from its
+first note.
+
+**A cartridge's songs silenced.** The copies of
+[Double Team DS's songs](../../multirom/music.md#the-dss-own-sound) are
+silent the same way (`sound_quiet_songs_own`): the engine plays those
+songs on the DS's own driver, over the core's sound, and the copy only
+keeps the game's time. The hook asks whose song the player holds at each
+of its tracks' volumes, so the first note is silent too.
+
+**A sound beside the core's.** That cartridge's
+[effects](../../multirom/music.md#the-sound-effects) never reach BN6's
+sound engine. They are added to each frame's sound as it is taken from the
+core (`emu_sound_beside`), before fast forward shortens it or the ring
+takes it, on the core's thread where it has one. A frame that isn't heard
+still counts for them, and a state loaded drops them.
+
+A silenced note on the PSG ticked all the same. CgbSound starts a note
+with an attack at volume 0 and lets the PSG's own envelope step up. At
+64 Hz it reached 1 of 15 on the right before the next frame held the
+note at the volume worked out, none: a peak of 768 at every note in the
+dump. A second hook as CgbSound begins (`BN6_M4A_CGB_SOUND`) takes the
+attack from the notes a silenced player has just begun
+(`BN6_CHAN_ATTACK`), and the dump is silent to the sample (22 December
+2026). Options' levels at Off and fast forward's music go through the
+same two hooks.
+
+The Arena's and the stands' cores take no hook: each player's system runs
+both GBAs and hashes their states whole, sound and all (`arena_pair.c`),
+so a NetBattle is heard at the louder of the two levels.
+
+The levels were proved on the core's sound dumped (`CYBERWORLD_AUDIO_DUMP`, a Central layer, `--seed 2`):
 with the music off nothing from the moment the net's song begins, the
 jack-in's effects alone before it; with the effects off nothing in the
 jack-in's sound, and the song at the same level (within 0.02 dB) and

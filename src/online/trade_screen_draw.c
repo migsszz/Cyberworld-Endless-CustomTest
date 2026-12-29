@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include "chip_power.h"
 #include "chips.h"
 #include "data.h"
 #include "minifont.h"
@@ -60,23 +61,17 @@ static void picture(int id, int x, int y, SDL_Color edge) {
 	second_chip_art(id, x + 1, y + 1, 1);
 }
 
-/* the chip's power as its card shows it, "" none */
-static void power_words(const ChipInfo *ci, char *out, size_t n) {
-	if (ci->power > 0) snprintf(out, n, "%d", ci->power);
-	else if (n) out[0] = 0;
-}
-
 /* the strip under a card's picture, as the Library's: the code, the
- * element's icon and the power on the dark, 58 x 16 from (x, y) */
+ * element's icon and the power on the dark, 58 x 16 from (x, y). A power
+ * that is MegaMan's to say, a Navi chip SP's, is so on both cards, the
+ * other player's chip as it would be here (docs/online/trade-central.md). */
 static void card_strip(int id, int code, int x, int y) {
-	ChipInfo ci;
-	chip_info(id, &ci);
 	fill_rect(x, y, 58, 16, LOOK_CARD_DARK);
 	char c[2] = { code_char((uint8_t)code), 0 }, power[12];
 	text_draw(x + 3, y + 4, c, LOOK_GOLD, TEXT_LEFT);
 	int el = second_chip_element(id);
 	if (el >= 0) second_element_icon(el, x + 14, y + 1);
-	power_words(&ci, power, sizeof power);
+	chip_power_words(id, power, sizeof power);
 	text_draw(x + 55, y + 4, power, LOOK_TEXT, TEXT_RIGHT);
 }
 
@@ -99,7 +94,7 @@ static void list_card(int x, int y, TradeChip c) {
 static void row(int x, int y, int w, const TradeRow *r, bool lit) {
 	if (lit) look_cursor(x - 7, y + 4);
 	second_chip_icon(r->chip.id, x + 2, y);
-	char name[24], code[2] = { code_char(r->chip.code), 0 }, count[8];
+	char name[ROM_NAME], code[2] = { code_char(r->chip.code), 0 }, count[8];
 	chips_name(r->chip.id, name, sizeof name);
 	text_draw(x + 19, y + 2, name, LOOK_TEXT, TEXT_LEFT);
 	text_draw(x + w - 20, y + 2, code, LOOK_GOLD, TEXT_CENTER);
@@ -123,9 +118,9 @@ static void list_panel(int x, int y, const TradeScreenView *v) {
 }
 
 static void list_bar(int x, int y, const TradeScreenView *v) {
-	char theirs[32] = "";
+	char theirs[ROM_NAME_CODE] = "";
 	if (v->theirs.id) {
-		char name[24];
+		char name[ROM_NAME];
 		chips_name(v->theirs.id, name, sizeof name);
 		snprintf(theirs, sizeof theirs, "%s %c", name, code_char(v->theirs.code));
 	}
@@ -168,7 +163,7 @@ static void deal_card(int x, int y, TradeChip c, bool come) {
 
 /* a chip's name and code as MegaMan says them ("MrkCan1 M") */
 static void chip_words(TradeChip c, char *out, size_t n) {
-	char name[24];
+	char name[ROM_NAME];
 	chips_name(c.id, name, sizeof name);
 	snprintf(out, n, "%s %c", name, code_char(c.code));
 }
@@ -211,7 +206,7 @@ static void cards(int x, int y, const TradeScreenView *v) {
 static void navigator(int x, int y, const TradeScreenView *v) {
 	SDL_Rect pg = look_navigator(x + 2, y + NAV_Y, W - 4, trade_text_navigator, FACE_MEGAMAN);
 	int tx = pg.x + 4, ty = pg.y + 4;
-	char mine[32], get[32];
+	char mine[ROM_NAME_CODE], get[ROM_NAME_CODE];
 	chip_words(v->mine, mine, sizeof mine);
 	chip_words(v->get, get, sizeof get);
 	const char *say = v->stage == TRADE_ASK ? trade_text_ask(mine, v->partner, get)

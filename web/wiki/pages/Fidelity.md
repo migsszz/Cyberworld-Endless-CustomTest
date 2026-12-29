@@ -57,7 +57,7 @@ These are the engine's own, for what BN6 has no screen or text for.
 | Part | What it is |
 | --- | --- |
 | The [[Run|run]]'s structure | The acts, the short and the [[Endless_Net|endless net]], [[Threat|threat]], what [[Unlocks|carries over]] |
-| The story | The Endless Net's premise, Dad's call, Lan's and MegaMan's words, the guardians as copies: written for the run, told in BN6's chat box with its mugshots |
+| The [[Story|story]] | The Endless Net's premise, the scenes at SciLab, Lan's and MegaMan's words, the guardians as copies: written for the run, told in BN6's chat box with its mugshots and BN5's of Dr. Hikari. The lab is put together from rooms of BN5's and BN4's |
 | What people say | Every line of a bystander, a shop Navi, a guardian or a townsperson, written in the game's text script |
 | The run's setup and summary | Screens of the engine's in the look of BN6's PET screens, measured from the game pixel by pixel |
 | The layer map | Drawn by the engine: the floor MegaMan has seen and marks for what he senses |
@@ -90,7 +90,7 @@ A few things differ from BN6 by the developer's decision, each named so that a p
 
 ## Notes
 
-- All the game's text is English, the US ROM's and the run's alike.
+- The lines the run adds are English. What a ROM says is in its own language: English from the USA releases, Japanese from [[ROMs#The_Japanese_releases|Japan's]].
 - Only Sky and Undernet layers raise rooms: their maps are the only ones with a stair two panels square.
 - What the originals draw in front of their floors on the second tile layer (bridges, ornaments, overlapping corners) is left out of generated floors.
 - Lan's house is empty of his family, and most of the town's doors lead nowhere.

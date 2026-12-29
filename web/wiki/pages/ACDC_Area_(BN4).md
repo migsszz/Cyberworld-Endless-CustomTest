@@ -1,6 +1,6 @@
 ---
 title: ACDC Area (BN4)
-summary: BN4's ACDC Area stands in for Central Area with either US BN4 ROM beside BN6's: white walkways and framed squares, BN4's music and battle backgrounds, and GutsMan or AquaMan as its guardian in half the runs.
+summary: BN4's ACDC Area stands in for Central Area with either BN4 ROM beside BN6's: white walkways and framed squares, BN4's music and battle backgrounds, and GutsMan or AquaMan as its guardian in half the runs.
 categories: Areas, BN4_areas
 sources: docs/multirom/bn4.md, docs/game/bosses/bn4-navis.md, docs/world/level-design/roads.md, docs/world/level-design/identity.md, docs/game/progression/structure.md, src/core/rom.c, src/core/run.c, src/net/net_pieces.c
 hatnote: This page is about Battle Network 4's ACDC Area. For Battle Network 5's, see [[ACDC_Area_(BN5)]].
@@ -10,7 +10,7 @@ infobox:
   Game: Battle Network 4
   Acts: 1 and 2
   Stands in for: [[Central_Area]]
-  Needs: The BN6 ROM and BN4 Red Sun or Blue Moon (USA)
+  Needs: The BN6 ROM and BN4 Red Sun or Blue Moon
   Layouts: Trail, Field, Comb (Central Area's)
   Set pieces: Rush's gaps, purple Mystery Data, security cubes
   Guardians' pool: GutsMan, AquaMan; else Central Area's
@@ -18,7 +18,7 @@ infobox:
   Since: {{v|0.20.0}}
 ---
 
-**ACDC Area** of Battle Network 4 stands in for [[Central_Area]], once *Mega Man Battle Network 4: Red Sun or Blue Moon* (USA) is read beside the BN6 ROM ([[Battle_Network_4]]): in about half the [[Run|runs]] that come there, a quarter where [[ACDC_Area_(BN5)|BN5's ACDC Area]] can stand there too.
+**ACDC Area** of Battle Network 4 stands in for [[Central_Area]], once *Mega Man Battle Network 4: Red Sun or Blue Moon* is read beside the BN6 ROM ([[Battle_Network_4]]): in about half the [[Run|runs]] that come there, a quarter where [[ACDC_Area_(BN5)|BN5's ACDC Area]] can stand there too.
 
 ## In a run
 
@@ -40,10 +40,11 @@ The random battles are BN6's, those of Central Area: BN4's own battle records ar
 
 ## Guardians
 
-In about half the runs it dresses (a coin of its own per area), a Navi BN4's net sets here guards it: GutsMan or AquaMan. His Guardian Data holds his Navi chip, or a BN6 kin's while his own does not play yet, and a power by the run's [[Forms|form]], his own Soul in SOUL BN4. In the other runs the [[Guardians|guardian]] is one of Central Area's BN6 Navis.
+In about half the runs it dresses (a coin of its own per area), a Navi BN4's net sets here guards it: GutsMan or AquaMan. His Guardian Data holds his own Navi chip and a power by the run's [[Forms|form]], his own Soul in SOUL BN4. In the other runs the [[Guardians|guardian]] is one of Central Area's BN6 Navis.
 
 ## History
 
 - {{v|0.20.0}}: BN4's five areas join the runs, in their own tiles, music and battle backgrounds.
 - {{v|0.21.0}}: BN4's Navis guard its areas in half the runs.
 - {{v|0.21.1}}: its rooms and ways are drawn as BN4 draws them.
+- {{v|0.29.0}}: AquaMan leaves a Navi chip of his own, as GutsMan did.

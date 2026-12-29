@@ -5,9 +5,11 @@
 
 #include <string.h>
 
+#include "bn6_field_games.h"
 #include "net_shapes.h"
 #include "netmap_learn.h"
 #include "netmap_paste.h"
+#include "tiles_parts.h"
 
 static void add_extra(int s, CoordCell c);
 
@@ -110,6 +112,22 @@ void nm_blocks_place(int area) {
 	}
 }
 
+/* The EvilSpirits' walls (net_spirits.h), as BN6's own stand: a ring of
+ * cells round the panel, their middles on its edges, off once the one it
+ * holds is gone (spirits.c). Its types are those of a floor's outer
+ * corners and edges, seen from outside. */
+void nm_spirits_place(void) {
+	static const uint8_t type[3][3] = { { 5, 3, 6 }, { 1, 0, 2 }, { 7, 4, 8 } };   /* [along y][along x] */
+	for (int i = 0; layer.game.kind == GAME_SPIRITS && i < layer.game.n; ++i) {
+		int wx, wy;
+		netmap_world(layer.game.spot[i].x, layer.game.spot[i].y, &wx, &wy);
+		for (int k = 0; k < 25; ++k) {
+			int c = k % 5, r = k / 5, t = type[r == 0 ? 0 : r == 4 ? 2 : 1][c == 0 ? 0 : c == 4 ? 2 : 1];
+			if (t) add_extra(0, (CoordCell){ (int16_t)(wx - 20 + 8 * c), (int16_t)(wy - 20 + 8 * r), 0, (uint8_t)(BN6_SPIRITS_WALLS + i), 8, (uint8_t)t });
+		}
+	}
+}
+
 /* Rush's near record (0x30 + 2g). At the wall BN6's A probe (8 ahead)
  * lands on the row centred on the mouth itself (issue #1129). Wide (24
  * ahead) reaches into the first panel. Start at the mouth in either
@@ -205,7 +223,12 @@ CoordExtra nm_extra;
 
 NetmapTimes netmap_times;
 
-void netmap_times_begin(void) { memset(&netmap_times, 0, sizeof netmap_times); }
+void netmap_make_begin(void) {
+	memset(&netmap_times, 0, sizeof netmap_times);
+	tiles_keep_begin(false);
+}
+
+void netmap_make_end(void) { tiles_keep_end(); }
 
 bool nm_coords_timed(uint32_t slot, const CoordPad *pads, int n) {
 	bool ok;

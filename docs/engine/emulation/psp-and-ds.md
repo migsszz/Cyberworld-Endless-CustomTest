@@ -3,7 +3,11 @@ type: Measurement
 title: "The PSP and the DS, measured"
 description: "How gpSP runs the game on PSP, what changed to fit three ROMs and all 39 areas, and why a Nintendo DS has too little memory."
 tags: [engine, emulation, platforms]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:07:48Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T12:50:00Z }
+sources:
+  - id: gbatek
+    resource: "https://problemkaputt.de/gbatek-gba-unpredictable-things.htm"
+    title: "GBATEK, GBA Unpredictable Things, Reading from Unused Memory: which two opcodes THUMB code in the 32K-WRAM reads there, and on which half of the bus"
 ---
 
 # The PSP and the DS, measured
@@ -91,7 +95,8 @@ dynarec written for that CPU.
   (the harness's EBOOT, as `psp_bench.py` builds it, with the ROM beside
   it in `ms0:/PSP/GAME/cwgpsp/`).
 - **Memory** is the PSP's harder limit, below. A PSP-2000, 3000 or Go
-  gives homebrew about 52 MB with large memory; a PSP-1000 about 24.
+  gives homebrew [51 MB](small-handhelds.md#the-psps-memory) with large
+  memory; a PSP-1000 about 24.
 - **Making a layer** took about 20 seconds on the New 3DS for a run's
   first layer ("Building the net...", `3ds/README.md`); a PSP's CPU at
   333 MHz with no L2 cache would take two to three times that, not
@@ -148,10 +153,49 @@ with mGBA's copy still in it). The rest came with gpSP as the PSP's core
   hooked BN6's `main_awaitFrame` once a frame on both: every frame of
   1500 the picture the plain run drew, as when the hook sent the CPU
   back to its own instruction every other time.
+- **A frame ends with its picture**, as on mGBA. gpSP ended it with the
+  blank after it, 68 lines on. BN6 does its next frame's work from that
+  blank's start, so on a PSP all that the engine writes between two frames
+  fell into the middle of that work, and so did every state it saved. Two
+  faults came of it. DarkMegaMan kept his record's 800 HP, not the run's, as
+  BN6 was still setting him up when they were written. And a CONTINUE could
+  end the game. BN6 was taken up again in the middle of its work, most often
+  in `RenderMapName`, before the engine had written the map's name into the
+  new start's copy of the ROM, and the 0xFF it read there is a command, which
+  jumps through a table. The state stays what it is, so that run was lost. Of
+  60 runs that 0.29.2 saved at frames a dice names, six were: five in the
+  map's name, one in an NPC's work. On 24 December 2026 the patch moved the
+  frame's end (`main.c`). A button is answered in the third picture after it
+  now, as on mGBA, and was in the fourth, and BN6's sounds are heard 11.7 ms
+  sooner.
+- **A state from before that day** is told by the video's line, 160 in every
+  one since. Its half-done work is let go and BN6 waits at the top of its
+  main loop instead (`let_half_a_frame_go`, `src/emu/emu_gpsp.c`). All 60 of
+  those runs go on. (A state inside an interrupt is left as it is: BN6's
+  sound engine works in one, and would stay locked. None of the 60 was.)
+- **A read past the memory** finds what a GBA's bus still holds. For THUMB
+  code in the IWRAM, which is 32 bits wide, that is the opcode fetched last
+  on its own half and the one before it on the other (GBATEK). gpSP gave the
+  last one on both. BN6 needs the other: its look at a sprite's pieces (bn6f
+  `sub_30061E8`, the loop at `0x03006258`) ends at a piece that begins with
+  0xFF. Told an animation the sprite lacks, it reads far past the memory, and
+  a GBA gets out within four pieces, at the 0xFF of the loop's own `cmp`. A
+  PSP never did. The other MegaMan's stand has two animations, its lamp on
+  and off, and was told a person's fourth, so from his first evening at
+  [the lab](../../game/base-camp.md) on BN6 stood still there: nobody in the
+  room, no word, and no run after it. It was found on 24 December 2026,
+  before any release had it. The stand now begins with its own animation, and
+  the patch's `open_thumb` answers as a GBA does: seven reads from each of two
+  instructions there, asked of gpSP and of mGBA in a debugger, are the same.
 - **States** are gpSP's own with the cart's save RAM after them, so a
   checkpoint saved on another system does not load on a PSP; one core
   alone, so no NetBattles, no Arena and no second core for Options'
   scene; gpSP skips BN6's wait for VBlank itself, the idle hook off.
+- **A Japanese BN6** runs at the USA build's addresses
+  ([The Japanese cartridges](../../rom/japan.md)), so gpSP's table of
+  games (`gba_over.h`) has the same wait for its code `BR5J`, added by
+  the patch. Its states carry a mark of their own (`STATE_MAGIC_J`,
+  `src/emu/emu_gpsp.c`): neither cartridge loads the other's.
 
 With Gregar alone, measured in PPSSPP at 333 MHz on 14 November 2026,
 the autopilot from a
@@ -207,6 +251,14 @@ just the composite image on the heap until the visit ends.
 
 The PSP build leaves out desktop reports and the online game's extra
 cores. It builds for size and reuses a single frame buffer for uploads.
+[Double Team DS's songs](../../multirom/music.md#the-dss-own-sound) take
+1.65 MB of the heap and 106 to 145 ms for each second of music in PPSSPP
+at 333 MHz, 1.8 to 2.4 ms of a frame (23 December 2026). Its
+[effects](../../multirom/music.md#the-sound-effects) take 0.2 MB, and 1.0
+to 1.1 ms of a frame while any sounds. On gpSP such an effect is heard
+6 to 7 ms before one of BN6's own asked for in the same frame, on mGBA
+within 0.3 ms of it. The PSP has left both out since, and BN6's own sound
+engine plays them ([Small handhelds](small-handhelds.md#what-is-left-out)).
 The music player needs mGBA's PSG, sync, timing and blip buffer only.
 The engine supplies the PSG sequencer, so that library can be built
 without the second emulator. gpSP keeps its 2 MiB ROM translation
@@ -224,7 +276,9 @@ available. A host check on the verified US DS view with all nine
 [Liberation boards](../../rom/bn5-ds.md) and the [DS Crosses](../../rom/bn5-ds.md#double-team-ds-crosses)
 walked all 73 pages (2,336 KiB)
 and checked each byte against the reserved ranges and all previous
-pages. No file on the memory stick is modified by this reuse.
+pages. The [story's art](../../rom/bn5-ds.md#people) leaves 65 of them
+(2,080 KiB), walked the same way on both editions. No file on the memory
+stick is modified by this reuse.
 
 A second probe ran gpSP under PPSSPP with the PSP application's 52 MiB
 budget on 20 December 2026. All 39 area fingerprints and a second visit
@@ -235,6 +289,110 @@ Skipping writes of unchanged bytes also kept gpSP from discarding its
 translated code each frame. Of 508 samples, 19 fell below 50 fps
 including loads and none below 21. These are emulator measurements.
 Hardware timing still needs checking.
+
+Bytes that change every frame and are never run go in with
+`emu_write_data` (`src/emu/emu.h`), which leaves the translations
+standing. SciLab's [keynote](../../game/keynote.md) moves its cast by NPC
+scripts written anew each frame. With the plain write BN6's frame took
+20 to 42 ms of PPSSPP's count on 23 December 2026, 14 to 59 frames a
+second were shown and the sound broke up. With this one the whole show,
+on a layer with all three ROMs and Double Team DS's sound, takes 8.7 to
+14.2 ms a frame and keeps its pace: 55 to 61 frames shown in 59 of its
+112 seconds, 28 to 54 in the others, with a slide moving over the stage.
+The sound is short by 1.5 seconds in all, most of it where the show fast
+forwards and where MegaMan changes his colours.
+
+On such a layer 36.2 of the heap's 37.1 MB are in use and the hall finds
+no room in the rest. `hall_map_install` then gives back what the layer's
+area learned (`netmap_forget`, some 2 MB) and tries once more. The next
+layer learns the area again, as after a change of area. During the show
+35.5 MB are in use.
+
+Those are the 56 MB PPSSPP gives a program that asks for a PSP-2000's
+memory. A PSP itself gives 51, and there that build stayed black where the
+run's first layer should be. [Small handhelds](small-handhelds.md) has what
+was left out and made smaller to fit. With PPSSPP held to 51 MB the same
+session now makes its layer, saves, continues and plays the whole show,
+with 33.9 of the heap's 36.4 MB held at most, 1.3 of them the test's own
+script. No PSP has tried it yet.
+
+### A frame in the PSP's own pixels
+
+The GBA has five bits a channel, and so has every texture with an alpha
+that SDL makes on a PSP (ABGR1555). Between the two, each of gpSP's frames
+was made 32 bits a pixel for the engine and 16 again for the screen, the
+second in a loop of SDL's that takes 70 instructions a pixel. Since 23
+December 2026:
+
+- **gpSP keeps the GBA's own pixels**, red in the low bits
+  (`USE_XBGR1555_FORMAT` in `docker/gpsp-cyberworld.patch`). A frame nothing
+  is drawn into goes to its texture two pixels at a time, only the alpha
+  bit set: SDL's renderer draws no pixel without it. The town's hour is a
+  table of 32 values a channel.
+- **32 bits are made when something asks for them**: `emu_video` for the
+  frame as the core left it, `emu_picture_pixels` for the picture that is
+  drawn into. Both kinds share one buffer and turn into each other in
+  place. Making the 32 bits takes 1.7 ms of a frame, so what has nothing to
+  draw must not ask. The way back took 1.9 and takes 0.4 since the PSP's
+  vector unit does it, which has an instruction for four such pixels
+  (`vt5551.q`). What paints all of the picture over, as the way into the
+  Net does, takes the buffer unfilled (`emu_picture_blank`).
+- **What lays whole colours on the picture** asks for the PSP's own pixels
+  instead (`emu_picture_inks`, `src/emu/picture_ink.h`): Lan's footprints
+  and his TV, a Crosstalk layer, a Glitch layer, Dr. Hikari's scenes.
+  `emu_video_inks` is the core's own frame in them, where BN6's chat box is
+  found by its outline and kept as it is (`chat_box.c`). On mGBA's builds
+  an ink is the 32 bit pixel it always was.
+- **A room's light is two looks into tables** (`camp_light.c`). Each colour
+  met has a number, and each light of the frame a table of what the numbers
+  come to in it: few of either fall into one room. It takes 96 KB while a
+  scene is lit. Blocks side by side in one light are gone over as one
+  stretch since 24 December 2026. What only a few pixels have is laid on
+  after it: the stars over the city are asked of the window's pixels alone
+  (`lay_stars`, `camp_wall.c`), not of each the room's light falls on.
+- **SDL's own way to 1555** is a short loop now (`docker/sdl2-psp.patch`),
+  for the textures the engine still makes from 32 bits. The title went from
+  52 to 55 frames a second to 60 with it.
+
+The rest of a frame's gain is work nobody needed: the GBA's sound chip was
+asked for each of a frame's 1,097 slots and is asked now when one of its
+channels steps (`src/audio/gba_sound.c`), a Crosstalk layer's lines are
+drawn panel by panel along them, not by asking each pixel of the floor
+(`crosstalk_field.c`), a field's mask is marked four pixels at a time
+(`gba_layers.c`), and gpSP's translator looks a hook up in its bucket alone
+(`hook_gpsp.c`). The way into the Net looks at a floor's columns only where
+no nearer floor has filled them (`net_picture.c`), and at MegaMan's pose
+only where it can be (`jack_in_diver.c`). A floor at its whole size is read
+a tile's row at a time, its colours in the dark worked out once a frame. A
+map has the same few hundred tiles over and over, and each is made smaller
+once.
+
+[The short net's end](../../game/base-camp.md) was the slowest scene of the
+story. As the other MegaMan aims, how far each of his pixels is from the
+light at the muzzle is counted on by additions (`camp_aim.c`): a root for
+each took half a frame. The name he falls past is read at four places a
+pixel at its letters' edges alone (`camp_fall.c`).
+
+The program is compiled for size. What every frame's sound runs in, what a
+layer is made with, and what paints the story's scenes and the way into the
+Net are compiled for speed (the Makefile's list), 46 KB more when that was
+measured. A root is the one instruction the PSP has for it and not a call
+(`-fno-math-errno`), and a drawing's minimum, maximum and next whole number
+are its own (`jack_in_art.h`): the library asks first what kind of number it
+was given.
+
+gpSP drops all its translations when the engine writes into the ROM, and
+making them anew takes two frames' time. What the game only reads there is
+written as data, which leaves them standing (`emu_write_data`). A Glitch
+layer's copy wrote its script as code, each frame of its mosaic: 226 of the
+244 times gpSP started over in that session, where the other layers have
+10 to 17.
+
+A texture is 512 pixels wide and high at most. SDL refuses a larger one,
+draws nothing in its place and says so in a log nobody read: the engine's
+two fonts lay on strips of 2,048 pixels, so **none of its own words was ever
+drawn on a PSP** until 23 December 2026. They lie in rows of 32 letters
+now, and SDL's errors are lines of `log.txt` (`psp: SDL:`).
 
 ## The DS
 

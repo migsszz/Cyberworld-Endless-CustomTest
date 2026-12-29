@@ -3,7 +3,7 @@ type: Feature
 title: "Stage 1, as built"
 description: "Stage 1 as built: the dark layer behind an act's fork (`run_dark_area`), its board made from the seed (`liberation_board.c`), the phases' course, fences, BN5's look, camera and music, and `run.lib` across a CONTINUE."
 tags: [game, liberation, bn5]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-06T10:20:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-25T23:55:11Z }
 ---
 
 # Stage 1, as built (23 October 2026)
@@ -67,22 +67,57 @@ MegaMan name the board ("Like Nebula's dark areas,Lan!", its DarkHoles and
 par), then PLAYER PHASE. MegaMan walks the clean panels as BN6 walks him,
 as BN5's Navis walk its board (AGENTS.md: no movement of the engine's):
 every panel not walked as the board is made (dark, an item's, a
-DarkHole, the Darkloid's ring and his panel) is fenced with walls of BN6's
-own on its cells that meet another panel's floor (`liberation_fence.c`).
-A wall whose value has bit 7 set is skipped while event 0x1640 + its low
-bits is set (Rush's gaps' walls, [ROM data](../../../rom/overview.md)), and the fence's walls
+DarkHole, the Darkloid's ring and his panel), and each clean one a Bladia
+may darken, is fenced with walls of BN6's own on its cells that meet
+another panel's floor (`liberation_fence.c`). A wall whose value has bit
+7 set is skipped while event 0x1640 + its low bits is set (Rush's gaps' walls, [ROM data](../../../rom/overview.md)), and the fence's walls
 name one of two: 0x16A0, never set, where the wall stands, or 0x16A1, set
 each frame (entering a map clears it), where it is skipped (the Link Navi
 obstacles' walls take 0x1640-0x1647 and Rush's gaps' 0x16BE-0x16BF). As a panel is
 liberated, or darkened again, its walls are switched between the two in
 BN6's coordinate data in RAM (`BN6_MAP_COORDS`, which BN6 reads in place
 and decompresses again at each map entry, after a battle too), as BN5
-raises and lowers its border cells' heights per panel
+lays its border cells' walls again per panel
 (`BN5_LIB_EDGES`): no board has more fences than BN6's events allow,
 however many of its panels are dark. (A panel the map left without floor
 at its middle, netmap's legal.c, was off the board; the board is made on
-the map's floor since.) A beside the panel he faces (the one
-his facing points at, a little ahead of him) opens the command menu on it: **Liberation** (a battle of BN6's: its
+the map's floor since.)
+
+Two walked panels that meet at a corner alone are no way, as
+[on BN5's boards](../bn5/look-and-motion.md). BN6's walls push a walker
+round a corner, so the fences of two dark panels that touch there led
+MegaMan between them onto the clean panel across (HUB3180's report, 22
+December 2026). Each of the two walked panels has BN5's wall across half
+of its own corner cell while both panels beside the corner are held, and
+the way opens as either is liberated.
+
+A Bladia's steps darken clean panels, and one that had no fence of its
+own could still be walked, with the Bladia on it too. The clean panels
+nearest the Bladias are fenced as the board is made, up to 1500 walls
+round panels, what BN6's coordinate data has room for. That covers 95 to
+100% of the panels they darkened in the planner's plays, and 53% on the
+largest board measured (329 panels), where the farthest stay open.
+
+**Where he stands.** BN6's walls are 8 units a cell and the panels, 32
+wide, lie 4 off them: coming at a held panel from its right or from above
+a Navi gets 4 units into it, from the other two sides he stops 5 short.
+The panel under his feet is therefore not always his. His is the nearest
+one he can stand on within 8 units of his feet (`lib_stand`,
+`liberation_rules.c`): a clean one, or a dark one for BombLiberation's
+flier, never one a unit stands on nor a BonusPanel. The fence holds him
+off every other by the same rule (`lib_stood`). Until 26 December 2026 a
+clean, bonus or flown panel under his feet was his. From those two sides a
+flier pressed into a guardian stood on the guardian's panel and bombed it
+lit from under it, and the guardian then blocked the way for good, since
+nobody pressed into it faced it (HUB3180's report). A BonusPanel opened no
+window from them, and a Navi who slid along the dark was still on the
+panel he had left. A CONTINUE on a board left so sets each Navi on the
+panel he stands on, and the guardian can be fought again. Held by
+`tests/scenarios/liberation_board.py`'s `fence/guardian`, `fence/bonus-right`,
+`fence/bonus-above`, `fence/slid-right` and `fence/slid-above`.
+
+A beside the panel he faces (the one his facing points at, a little ahead
+of him) opens the command menu on it: **Liberation** (a battle of BN6's: its
 virus battles' easier half with two dark panels round it or fewer, the
 band with three to six, the next act's band one version up with seven or
 eight, a DarkHole or its guardian; won, the panel is liberated, and the
@@ -150,7 +185,10 @@ frames, then three frames down and up, 216 frames round; the DarkHoles'
 back. BN6 reads the tile map in place and builds each BG's
 screen map in IWRAM, copied to VRAM every frame (`src/emu/bn6_map.h`): a
 look goes into the map's layer 1, and BG2's screen map is made from it for
-the picture a while after the looks change (the map's layer 1 and BG2
+the picture a while after the looks change (`src/map/screen_maps.c`, round
+the tile [BN6 last drew it round](../../../rom/net-maps.md): a window taken
+from the scroll was a tile behind, and left a strip of the wrong floor at
+the right of a moving picture; the map's layer 1 and BG2
 cleared first, as BN5's BG2 holds the looks alone; again after a battle,
 whose return loads the tile map afresh). A panel freed blinks as BN5's
 do (traced): its old look while the board fades back in (27 frames), then
@@ -173,7 +211,8 @@ and red every 16 frames) no longer runs there. BN5's own pieces are drawn over i
 gauge at the top right (its six OBJs, the frame's tiles from its pieces,
 the bar masked by the count as BN5 masks it, filling from the right),
 the L view while L is held ("PHASE" and "TRGT PHASE" with their numbers,
-without BN5's corner arrows: BN6's camera stays on MegaMan), the command
+BN5's arrows and cross, the D-pad moving the camera: [The board's words
+and banners](words-and-banners.md)), the command
 window in BN5's frame on BG0's place with its cursor (its words in BN6's
 menu font, white, a command not to be taken in the paler colour of
 BN5's letters' edges), "LIBERATE SUCCESS!" or "1 TURN LIBERATE!" squashed in and out

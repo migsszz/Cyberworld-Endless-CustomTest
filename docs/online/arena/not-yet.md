@@ -3,7 +3,7 @@ type: Status
 title: "Not yet"
 description: "What the Arena has not yet done or tried: two a side's open points, teams of three, battle sound, NaviCust effects, rollback between devices, the stands on phones, Battle mode, the browser with a screen."
 tags: [online, arena]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:23:15Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T20:55:42Z }
 ---
 
 # Not yet
@@ -43,11 +43,16 @@ generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:23:15Z }
 - Each player's own delay ([Each player's own
   delay](own-delay.md)): down to 0 seen on one machine, through a local
   server and the local link; not between two devices or through the
-  deployed server, and not yet asked of players.
+  deployed server, and not yet asked of players. Between two players far
+  apart every press of the other's is put right as many frames late as the
+  trip takes, seven on America's east coast ([Late keys](late-keys.md)): a
+  least delay of two or three frames would halve that for a slower own
+  hand, the owner's call.
 - Keys over UDP ([Keys over UDP](keys-over-udp.md)): seen through a
-  local server on one machine; not yet over a real network's loss, from
-  behind a router's NAT, or through the deployed server (its host's UDP
-  port to open in Coolify). The consoles build it (the Switch, the Vita,
+  local server on one machine and a modelled network's loss; not yet over a
+  real one's, from behind a router's NAT, or through the deployed server
+  (its host's UDP port to open; `/health` says whether any player's
+  datagrams come through). The consoles build it (the Switch, the Vita,
   the PS4 and the PS5) but are untried; the browser, the 3DS and the PSP
   keep the WebSocket alone.
 - The battle's sound: the scene plays the player's core only where the
@@ -55,7 +60,9 @@ generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T17:23:15Z }
 - The NaviCust's programs are written as the board; BN6 makes HP from
   the base HP and the board again in the menus (seen: the max HP alone
   was put back to 100), but the other programs' effects in a NetBattle
-  are not yet checked one by one.
+  are not yet checked one by one. Rush, Beat and Tango act nowhere else
+  ([The NaviCust](../../game/navicust.md), 12): with them seen here, a
+  way to have them has its reason.
 - After the battle the engine stops once both cores have left it; the
   game's own way back to the Comm menu is not shown (the result card
   rises from BN6's fade instead).

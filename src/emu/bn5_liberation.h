@@ -55,11 +55,12 @@
                                          /* ... +7 E SE S, +6 W SW S; a neighbour counts where its flags +1 lack 0x10 and its kind's bit */
                                          /* ... is in the Navi's unit record +0x0C (MegaMan's 0x1001: clean and start) */
 #define BN5_LIB_EDGES        0x0804F204u /* a panel's borders in the map's collision: its four look bytes (+4-+7), one a corner, each */
-#define BN5_LIB_EDGE_TABLES  0x0804FB94u /* ... indexing that corner's table: lists of height modifiers (0x8800 + n at cell dx, dy; 0xFF ends) */
-#define BN5_LIB_Z_LIST       0x02030804u /* ... gathered here (u16 cell y * 0xFE + x, u16 value; the count at -4), from the panel's corner */
+#define BN5_LIB_EDGE_TABLES  0x0804FB94u /* ... indexing that corner's table: lists of walls (0x8800 + a wall's type at cell dx, dy; 0xFF ends), */
+                                         /* ... look 2's (the diagonal walkable, neither side) one across half of the corner's own cell, types 9-0xC */
+#define BN5_LIB_WALL_LIST    0x02030804u /* ... gathered here (u16 cell y * 0xFE + x, u16 value; the count at -4), from the panel's corner */
                                          /* ... cell ((px - 0x80) * 4 + 0x7F + record +2, (py - 0x80) * 4 + 0x7F + record +3), 8 units a cell */
-#define BN5_LIB_Z_INSTALL    0x080315D4u /* ... handed to the map (its state 0x02013770), read by the height check 0x080320EA (bn6f */
-                                         /* ... checkZCoordModifiers_8031612) through 0x080315F8: so a Navi stops at a panel he cannot walk */
+#define BN5_LIB_WALL_INSTALL 0x080315D4u /* ... handed to the map (its state 0x02013770; bn6f sub_8030B0C), read by the wall test 0x08031644 */
+                                         /* ... through 0x080315F8 (bn6f sub_8030B1E): so a Navi stops at a panel he cannot walk */
 #define BN5_LIB_PTR_LOOK     0           /* the record's look (the same in all nine): +0 the overlay tiles' source, +4 their VRAM, +8 their size, */
                                          /* ... +0x10 the looks' pointers (BN5_LIB_LOOKS; past the twelve the start's, 0x0C, all blank, */
                                          /* ... then two on palette 7 no record's kind takes) */
@@ -131,7 +132,6 @@
 #define BN5_LIB_PHASE_LOAD   0x08052FF4u /* ... this load list's entry (0x887E5A10: compressed), copied to OBJ tile 719 on */
 #define BN5_LIB_PHASE_WORDS_PAL 0x087E5500u /* ... OBJ palette 15 and BG palette 14 for the band: PLAYER PHASE's (its digits'
                                          ... colours 11-15 its own), DARKLOID PHASE's the next (0x087E5520) */
-#define BN5_LIB_PHASE_DIGIT  65          /* ... "0" the block's tile 65, a 16x16 OBJ, each digit 4 tiles on */
 #define BN5_LIB_BAND_COLOUR  3           /* the band: BG0 filled with one tile of this colour of BN5_LIB_PHASE_WORDS_PAL, shown */
 #define BN5_LIB_BAND_TOP     56          /* ... in WIN1 from this row, BN5_LIB_BAND_ROWS high, blended over the board (BLDCNT */
 #define BN5_LIB_BAND_ROWS    32          /* ... 0x3F41, BLDALPHA 0x0810: the band whole, the board at half) */
@@ -250,9 +250,16 @@
 #define BN5_LIB_LVIEW_BLINK  0x100       /* ... and their second look this far on, shown 8 frames of every 32 */
 #define BN5_LIB_LVIEW_CROSS  0x087E4F24u /* the cross at the camera's middle, a 16x16 OBJ at (112, 72) */
 #define BN5_LIB_UNIT_HOLD    15          /* frames the camera rests on a unit in the Darkloids' phase before its move, after its pan */
-/* The L view's keys' help: eight OBJs at the picture's top right (OBJ palette 13, BN5_LIB_PHASE_PAL; read in its OAM), "+ MoveCam",
- * "B+ + MoveCam(F)", "L Back", on the band's fill in WIN0 */
-#define BN5_LIB_LVIEW_HELP   0x087E4294u /* ... their 21 tiles, uncompressed, OBJ tiles 960-980 */
+/* The L view's words: one uncompressed sprite, two sub-animations of its only frame, on OBJ palette 13 (read in its OAM). The DS
+ * cartridges' own, longer, is at BN5_DS_VIEW_LVIEW (bn5_ds.h) */
+#define BN5_LIB_LVIEW_SPRITE 0x087E4274u /* ... from its 4-byte header on, */
+#define BN5_LIB_LVIEW_KEYS   0           /* ... the keys' help at the picture's top right, eight OBJs: "+ MoveCam", "B+ + MoveCam(F)", "L Back", */
+#define BN5_LIB_LVIEW_KEYS_X 172         /* ... its origin on the screen, across */
+#define BN5_LIB_LVIEW_KEYS_Y 28          /* ... and down, */
+#define BN5_LIB_LVIEW_PHASES 1           /* ... "PHASE" and "TRGT PHASE", */
+#define BN5_LIB_LVIEW_PHASES_X 92        /* ... its origin on the screen, across */
+#define BN5_LIB_LVIEW_PHASES_Y 135       /* ... and down */
+#define BN5_LIB_LVIEW_HELP   0x087E4294u /* ... its tiles: the help's 21 (OBJ tiles 960-980), then BN5_LIB_PHASE_TILES; the help stands on the band's fill in WIN0 */
 #define BN5_LIB_HELP_PANEL_X 123         /* ... WIN0: x 123-219 */
 #define BN5_LIB_HELP_PANEL_Y 12          /* ... y 12-42 */
 #define BN5_LIB_HELP_PANEL_W 97          /* ... its width */

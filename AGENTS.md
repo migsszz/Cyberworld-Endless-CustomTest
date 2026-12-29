@@ -1,9 +1,11 @@
 # Cyberworld Endless
 
-C11 and SDL2 direct the player's BN6 Gregar (USA) ROM on mGBA. PortMaster
-handhelds are the primary target. Work autonomously through merge. Ask
-before gameplay decisions (rules, balance, caps), reversing an owner call,
-risky changes or public actions outside the PR workflow.
+C11 and SDL2 direct the player's BN6 Gregar ROM on mGBA. BN5 (Double Team DS)
+and BN4 are required beside it, each USA or Japan. Take maps, art, music and
+code from all three, not from BN6 alone. PortMaster handhelds are the primary
+target. Work autonomously through merge. Ask before gameplay decisions (rules,
+balance, caps), reversing an owner call, risky changes or public actions
+outside the PR workflow.
 
 ## Start here
 
@@ -49,7 +51,9 @@ and decisions briefly. Avoid repeating plans, logs, code or unchanged results.
   for docs, site and PRs. Keep the online reference engine unnamed everywhere.
 - C changes read `code engine`. Build warning-free. Lint baselines only
   shrink. Read input once in `platform_poll`. Drawing cannot change state.
-  No movement assist. Adapt tiles to layouts. Read `seeds` for saves or
+  No movement assist. Never drop a handheld for being old or small: cut
+  fluff there, behind `src/core/lean.h`'s gates, and nowhere else
+  (docs/engine/emulation/small-handhelds.md). Adapt tiles to layouts. Read `seeds` for saves or
   generation. Keep generation independent of RAM. Bump `RUN_MAGIC` for
   `Run` changes and add a `LAYER_MAKE` file for changed seed results.
 - Read `rom` before ROM work. Use the reverse-engineering skill before new
@@ -79,5 +83,5 @@ media, `merge` for conflicts and cleanup, `multi` for several PRs. Bring in
 dev only for a conflict or dependency. Resolve review threads, finish local
 checks, then merge the ready PR at its pushed SHA and delete the branch.
 CI is advisory. Do not wait on Actions or dispatch builds for merge. Full
-checks and platform builds must pass before publication. Hand off the change
-and what ran.
+checks and platform builds must pass before publication, but nothing waits
+for a Mac (docs/code/platforms.md, The Macs). Hand off the change and what ran.

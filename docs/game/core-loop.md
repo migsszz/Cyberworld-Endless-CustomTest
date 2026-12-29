@@ -3,7 +3,7 @@ type: Design
 title: "The core loop, reviewed"
 description: "The core loop reviewed in October 2026 with the game-design skill, a team of six analysts, a devil's advocate and the players' own statistics: what works, what it lacks, what has grown, the next evolution's phases, what it freezes and the owner's decisions."
 tags: [game, core-loop]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-15T14:07:08Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:50:00Z }
 sources:
   - id: umami
     resource: "umami.saschb2b.com, site Cyberworld Endless: run-start, run-end, guardian and online events"
@@ -63,6 +63,8 @@ Every source agrees on one small core:
   staircase, helpers as the first exception. On 15 December 2026 the
   owner chose a second one. A [virus partner](virus-partner.md) keeps
   its earned form and full strength in the same single Mega slot.
+  A third followed on 22 December 2026. [A friend's thanks](last-one-back.md#what-its-worth)
+  for a real fight is a chip for that dive alone.
   Hades II is the warning
   for the other road: its most cited friction was gathering, many
   currencies and features behind recipes, and Supergiant spent patches
@@ -172,7 +174,12 @@ The opt-in statistics ([the player's guide](../GUIDE.md), Anonymous statistics) 
 October (0.11.2) to 26 October 2026, read on Umami: 119 players started
 251 runs and ended 125, with 561 guardian battles and 66 visits to the
 Square. Players are Umami's monthly hash, so one on two devices counts
-twice. Release builds and the browser page's builds alike; the owner's
+twice. Up to 0.29.2 the hash held the version, so one who updated
+counted again with each release, some ten in these weeks: there were
+likely fewer than 119, and fewer of them who started one run only or
+never left threat 0 than the table says
+([Statistics](../devtools/statistics.md), What Umami counts as a
+player). Release builds and the browser page's builds alike; the owner's
 own runs are among them. The guardian figures stand on hundreds of
 battles; the economy's on seven won runs.
 
@@ -394,7 +401,11 @@ seen; the opening plan of 21 October is still unplayed by a person.
   the riskiest optional fight pays a decision, not a roll. Built 26
   October 2026 ([the structure](progression/structure.md), Risk the player
   chooses): three chips named in the offer, the pick after the win, B
-  leaving them at the Server; no skip that pays.
+  leaving them at the Server; no skip that pays. A NaviCust program stands
+  beside the three since 23 December 2026 ([the NaviCust](navicust.md), 2).
+  Since 24 December one of the three attacks, one helps and one is of either
+  kind, each there for [what it is worth](progression/chip-worth.md) and not
+  for its power.
 - **MegaMan reads the next layer at a fork** (an exit pad beside a dark
   flame, a Liberation way): a strong virus signal, someone selling
   programs. Hades' doors, with no new screen. Built 26 October 2026

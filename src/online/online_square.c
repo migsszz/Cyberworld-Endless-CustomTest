@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
 #include "bn6.h"
 #include "bn6_fields.h"
 #include "bytes.h"
@@ -31,10 +32,10 @@
 #include "square_plan.h"
 #include "xnavi.h"
 
-#define PROG_SPRITE 61     /* list 6's Mr.Prog */
+#define PROG_SPRITE 60     /* list 6's Mr.Prog */
 #define RETURN_OBJECT 0xAF  /* OverworldMapObjects: list 7, 0x81, animation 0, priority 3 */
 #define SQUARE_WRITER "online square"
-#define PROG_TEXT 1024
+#define PROG_TEXT 1536
 #define DESK_SPRITE 0x78   /* list 7's reception desk, two robot clerks at it: Trade Central */
 #define DESK_ANIM 0        /* its one animation: the clerks at work */
 #define DESK_RADIUS 28     /* walked into and spoken to as far from its middle */
@@ -294,8 +295,11 @@ bool online_square_build(uint32_t seed, uint32_t player_id) {
 	/* Face the plinth. Start a step out so the automatic walk
 	 * finishes on the chosen panel, clear of the pedestal. */
 	emu_warp(group, number, x + (face == 5 ? ARRIVE_STEP : 0), y + (face == 7 ? ARRIVE_STEP : 0), face);
+	assist_rest(ASSIST_REST_SQUARE, true);
 	return true;
 }
+
+void online_square_leave(void) { assist_rest(ASSIST_REST_SQUARE, false); }
 
 bool online_square_arrived(void) {
 	return emu_read8(emu_read32(BN6_TOOLKIT)) == BN6_MODE_GAME &&

@@ -12,6 +12,7 @@
 
 #include "audio_pace.h"
 #include "emu.h"
+#include "platform.h"
 
 #define RING 16384 /* stereo frames of buffered sound */
 /* The GBA runs at 59.73 Hz and frames are paced at 60, so the core makes a
@@ -33,7 +34,13 @@ static SDL_mutex *ring_lock;
  * and played since the start, and those of a rollback's sound still to be
  * skipped, as they were played already (issue #167) */
 static uint64_t ring_written, ring_played, ring_debt;
-static AudioPace pace;   /* (the ring's averaged fill: the output rate's nudge) */
+static AudioPace pace;   /* (the ring's averaged fill: the output rate's nudge; what it lacks after a hole) */
+static bool hole;        /* a read since the core's last frame heard found the ring dry */
+static bool stands;      /* the core stands still on purpose: none is one */
+static int block;        /* how much the device reads at once */
+/* (a game slower than the GBA, emu_sound_slow: its pace in hundredths, and
+ * how much more the ring holds for an update without a frame) */
+static int percent = 100, more_room;
 /* (for the frame log, emu_sound_dry: the device's reads the ring could not
  * fill, the silence they were padded with, and the least it held as a read
  * began; a read padded is a crack heard) */
@@ -41,11 +48,88 @@ static int dry_reads, dry_frames, least_fill = RING;
 
 bool emu_sound_ready(void) { return ring_lock != NULL; }
 
-static void (*volatile mixer)(int16_t *frames, int n);
-void emu_sound_mixer(void (*mix)(int16_t *frames, int n)) { mixer = mix; }
-void emu_sound_mix(int16_t *frames, int n) {
-	void (*mix)(int16_t *, int) = mixer;
-	if (mix) mix(frames, n);
+static void (*volatile mixer)(int16_t *frames, int n, int gba);
+void emu_sound_mixer(void (*mix)(int16_t *frames, int n, int gba)) { mixer = mix; }
+static int16_t under[EMU_SOUND_JOIN * 2];
+static int under_n, under_at;
+void emu_sound_join(const int16_t *frames, int n) {
+	if (under_at < under_n) return;   /* (one waits: what was heard last is its) */
+	under_n = n < EMU_SOUND_JOIN ? n : EMU_SOUND_JOIN;
+	under_at = 0;
+	memcpy(under, frames, (size_t)under_n * 4);
+}
+
+static void join_in(int16_t *frames, int n) {
+	for (int i = 0; i < n && under_at < under_n; ++i, ++under_at)
+		for (int ch = 0; ch < 2; ++ch)
+			frames[i * 2 + ch] = (int16_t)((under[under_at * 2 + ch] * (under_n - under_at) + frames[i * 2 + ch] * under_at) / under_n);
+}
+
+static void mix_in(int16_t *frames, int n, int gba) {
+	void (*mix)(int16_t *, int, int) = mixer;
+	if (mix) mix(frames, n, gba);
+}
+
+void emu_sound_slow(int to, bool room) {
+	if (!ring_lock) return;
+	SDL_LockMutex(ring_lock);
+	int more = room ? AUDIO_ROOM_SLOW : 0;
+	/* (the room filled at once, with the sound itself: the nudge took seconds) */
+	if (more > more_room) pace.owed += more - more_room;
+	more_room = more;
+	percent = to;
+	SDL_UnlockMutex(ring_lock);
+}
+
+void emu_sound_stands(bool on) {
+	if (!ring_lock) return;
+	SDL_LockMutex(ring_lock);
+	stands = on;
+	SDL_UnlockMutex(ring_lock);
+}
+
+void emu_sound_heard(int16_t *frames, int n) {
+	static uint64_t last;   /* P.frame at the last */
+	static unsigned before; /* ... and P.lost */
+	static int16_t longer[1024 * 2 * 2];
+	const int gba = n;
+	join_in(frames, n);
+	if (!ring_lock) { mix_in(frames, n, gba); return; }
+	SDL_LockMutex(ring_lock);
+	const bool slow = percent < 100;
+	/* (a game held under a screen for a while has nothing to make up for) */
+	bool on = P.lets_go && P.frame - last <= (slow ? 2 : 1);
+	int lost = on ? (int)(P.lost - before) * 48 : 0;
+	last = P.frame;
+	before = P.lost;
+	int more = audio_pace_owes(&pace, n, percent);
+	more += audio_pace_lacks(&pace, on && hole, lost, (ring_w - ring_r + RING) & (RING - 1), n + more, LAT_TARGET + more_room, block);
+	hole = false;
+	SDL_UnlockMutex(ring_lock);
+	/* (a hole is filled with all that is heard; a slower game's frame is
+	 * made longer first, its music then played over it as it is) */
+	if (!slow) mix_in(frames, n, gba);
+	if (more && n <= 1024) {
+		int now = audio_longer(longer, frames, n, more, slow ? AUDIO_JOIN_SLOW : AUDIO_JOIN);
+		audio_pace_gave(&pace, now - n);
+		frames = longer;
+		n = now;
+	}
+	if (slow) mix_in(frames, n, gba);
+	emu_sound_put(frames, n);
+}
+
+static void (*beside)(int16_t *frames, int n);
+static void (*beside_loaded)(void);
+void emu_sound_beside(void (*mix)(int16_t *frames, int n), void (*loaded)(void)) {
+	beside = mix;
+	beside_loaded = loaded;
+}
+void emu_sound_beside_mix(int16_t *frames, int n) {
+	if (beside) beside(frames, n);
+}
+void emu_sound_beside_loaded(void) {
+	if (beside_loaded) beside_loaded();
 }
 
 void emu_sound_put(const int16_t *frames, int n) {
@@ -75,14 +159,17 @@ double emu_sound_settle(void) {
 	if (!ring_lock) return 1.0;
 	SDL_LockMutex(ring_lock);
 	int fill = (ring_w - ring_r + RING) % RING;
+	const int target = LAT_TARGET + more_room;
 	if (fill > LAT_MAX) {
-		ring_played += (uint64_t)(fill - LAT_TARGET);
-		ring_r = (ring_w - LAT_TARGET + RING) % RING;
-		fill = LAT_TARGET;
+		ring_played += (uint64_t)(fill - target);
+		ring_r = (ring_w - target + RING) % RING;
+		fill = target;
 		audio_pace_reset(&pace, fill);
 	}
 	SDL_UnlockMutex(ring_lock);
-	return audio_pace(&pace, fill, LAT_TARGET);
+	/* (and a frame longer or shorter than the clock's, on a display that is
+	 * a little off 60 Hz, takes as much more sound or less) */
+	return audio_pace(&pace, fill, target) * (1.0 + P.slow);
 }
 
 uint64_t emu_audio_mark(void) {
@@ -127,9 +214,10 @@ int emu_audio_read(int16_t *out, int frames) {
 	int n = 0;
 	if (ring_lock) SDL_LockMutex(ring_lock);
 	int fill = (ring_w - ring_r + RING) & (RING - 1);
-	if (fill < least_fill) least_fill = fill;
+	if (fill < least_fill && !stands) least_fill = fill;
 	/* (dry once it has played: not the silence before the game's first sound) */
-	if (fill < frames && ring_played) { ++dry_reads; dry_frames += frames - fill; }
+	if (fill < frames && ring_played && !stands) { ++dry_reads; dry_frames += frames - fill; hole = true; }
+	block = frames;
 	n = fill < frames ? fill : frames;
 	if (n > 0) {
 		int first = RING - ring_r;

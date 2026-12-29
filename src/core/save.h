@@ -125,9 +125,7 @@ typedef struct {
 	 * many that mail showed when last marked NEW */
 	uint8_t codes_entered[8];
 	uint8_t codes_mailed;
-	/* MegaMan has said what Reg memory is for (the first RegUp found) and
-	 * what the TagChip system Chaud's first clearance brings does (issue #51) */
-	uint8_t reg_taught, tag_taught;
+	uint8_t reg_taught, tag_taught;   /* MegaMan has said what Reg memory (the first RegUp found) and Chaud's TagChip system are for (issue #51) */
 	uint8_t bbs_seen;         /* the Endless Net BBS's posts when its mail was last marked NEW (rumors) */
 	uint8_t pack_taught;      /* (unused: the Pack is BN6's own, unexplained for its players; kept for the profile's layout) */
 	uint8_t guest_taught;     /* (unused since the guest core left runs, issue #82: what an older net's battle on it was; kept for the profile's layout) */
@@ -167,10 +165,9 @@ typedef struct {
 	 * older net's Navis fight our way now, to a profile told they fought
 	 * the old way (issue #82, the guest core gone from runs) */
 	uint8_t soul_form_taught, navis_ours_told;
-	/* the Virus Battler (docs/world/level-design/virus-battler.md): the
-	 * BtlrCard held (BTLR_*), given by the first Battler met, and the
-	 * virus families' data on it, a bit per AI index (BN6's flag
-	 * BN6_FLAG_VIRUS_DATA + AI each, set in every run's game from here) */
+	/* the Virus Battler (docs/world/level-design/virus-battler.md): the BtlrCard
+	 * (BTLR_CARD_*) the first Battler met gives, and the virus families' data on it,
+	 * a bit per AI index (BN6's flag BN6_FLAG_VIRUS_DATA + AI, set in every run's game) */
 	uint8_t btlr_card;
 	uint32_t btlr_data;
 	/* the designed folders' milestones reached in any run (FEAT_*,
@@ -254,8 +251,7 @@ typedef struct {
 	 * which its arrows bring back; the run begun on a typed seed (its seed)
 	 * and whether the run begun last was one; a profile saved before reads
 	 * them 0 */
-	uint32_t last_seed;
-	uint32_t seeded_run;
+	uint32_t last_seed, seeded_run;
 	uint8_t seeded_on;
 	/* In the three bytes previously reserved here. The last personal
 	 * Endless loss leaves a facing and a depth for its echo. */
@@ -277,7 +273,7 @@ typedef struct {
 	uint8_t realop_best;
 	PartnerHistory den[PARTNER_FAMILIES + 1];
 	uint8_t last_partner, partner_code;
-	uint8_t archive_manual, den_pad;  /* first reserved byte, zero keeps automatic collection on */
+	uint8_t archive_manual, mom;  /* once reserved: zero keeps automatic collection on; what Lan's mother has said once (home_mom.c) */
 	/* One layer seed per recording, in cartridge and song order.
 	 * Zero is uncollected. The den keeps its projects between runs. */
 	uint32_t songs[192];
@@ -293,11 +289,11 @@ typedef struct {
 	/* Slot zero keeps the original unprefixed files. A confirmed removal
 	 * is recorded with its credit before deleting any checkpoint files. */
 	uint16_t echo_pad;
-	uint8_t personal, removing, gave_up, slots_pad;
+	uint8_t personal, removing, gave_up, keynote;  /* keynote: SciLab's, seen and how often its mail was told of (keynote_mail.c), formerly slots_pad */
 	uint32_t recent[PERSONAL_RUNS];
 	RunNotes parked[PERSONAL_RUNS];
-	/* Shared by all personal slots, including discoveries made before
-	 * the last checkpoint. A shorter profile reads these bytes as zero. */
+	/* Shared by all personal slots, including discoveries made before the last
+	 * checkpoint. A shorter profile reads these bytes as zero. */
 	Achievements achievements;
 	ArchiveFolder arena;
 	uint16_t archive_target;  /* Missing chip to follow on returns to Lan's HP, or 0 */
@@ -305,10 +301,18 @@ typedef struct {
 	 * result across slots, separate from each checkpoint's duel_beat. */
 	uint8_t archive_pad[2];
 	DuelFinish duel_last;
+	AchievementsMore achievements_more;
+	uint32_t story;                    /* the base camp's scenes told, a bit each (story.h) */
+	uint8_t story_now, story_count;    /* ... the one begun and not over, and the count on its wall */
+	uint8_t other_home, other_calls;   /* the other MegaMan (other_mega.h): how he came home, how often he has rung since, */
+	uint16_t other_rang, other_dark, other_left, other_sent;   /* ... last in which run; whether MegaMan fell to him; MegaMan's HP as he called, how much he sent */
+	uint32_t story_more, story_dive;   /* what else of the story has been, a bit each (story.h); the seed of the run its last step was told in, one a dive (camp_story.c) */
 } Profile;
 
 enum { DARK6_FLAME_TAUGHT = 1, DARK6_PRICE_TAUGHT = 2 };
-enum { BTLR_CARD_HELD = 1 };
+enum { MOM_TOLD = 1, MOM_DINED = 2, MOM_FIVE = 4, MOM_COPIES = 8, MOM_RANG = 16, MOM_LETTER = 32, MOM_SIX = 64, MOM_NAP = 128 };   /* Profile.mom: of her husband's keynote, which Lan has seen; the night all of them had dinner, and with a fifth plate; who copies everything he sees; that he rang her, which he didn't; that a letter came to the right house; the sixth plate; and that he could take a nap */
+enum { BTLR_CARD_HELD = 1, BTLR_CARD_TOLD = 2 /* a run's end or the setup has said that a partner can be brought (meta.c's open_partner) */,
+	BTLR_CARD_LENT = 4 /* a Battler's own on a weekly dive, for his series alone (partner_card) */, BTLR_CARD_HOME = 8 /* a dive's profile: the player's own waits at home */ };
 enum { HEARD_CHAUD = 1, HEARD_DEALER = 2, HEARD_FIRST_DIVE = 4, HEARD_SPAR = 8 /* the sparring HeelNavi in Lan's HP, spar.c */,
 	HEARD_ARCHIVE = 16 /* the archive Mr.Prog in Lan's HP, archive_prog.c */, HEARD_REALOP = 32 /* Dad's Link Relay call, relay.c */,
 	HEARD_BASS = 64 /* Lan answered Bass in his own voice, at the stone */, HEARD_KEPT = 0x80 /* the byte is kept: a profile of before is judged once */ };
@@ -319,7 +323,6 @@ enum { FEAT_HEAT_GUARDIAN = 0x20 /* a guardian deleted in HeatCross: Ember */,
 	FEAT_THIN_GROUND = 0x40 /* a battle won with three enemy panels or fewer standing: Breaker */ };
 #define RUN_OPEN 0xA5
 enum { BEAST_OPEN = 1, BEAST_TAUGHT = 2, BEAST_OLD_TOLD = 4 /* (unused since the guest core left runs) */ };
-
 enum { MARK_SERVER = 1, MARK_WARP = 2, MARK_GATE = 4, MARK_NAVI_GATE = 8, MARK_VAULT = 16, MARK_COUNTS = 32 /* the Mystery Data counters */ };
 
 extern Profile profile;
@@ -336,11 +339,8 @@ static inline RunLoss profile_loss(void) {
  * ProtoMan himself has been beaten (the third rung, a third win). */
 static inline int rival_clearance(void) { return profile.duel_won >= 3 ? 2 : profile.duel_won >= 1 ? 1 : 0; }
 
-/* Whether MegaMan has battled virus family `fam` in any run; noted as a
- * battle with it ends. */
-/* Whether NaviCust program `program`'s compression code has been entered
- * in any run, and how many have (issue #50); noted as the NaviCust
- * compresses it. */
+/* Whether NaviCust program `program`'s compression code has been entered in
+ * any run, and how many have (issue #50); noted as the NaviCust compresses it. */
 bool profile_code_entered(int program);
 int profile_codes_entered(void);
 void profile_code_note(int program);

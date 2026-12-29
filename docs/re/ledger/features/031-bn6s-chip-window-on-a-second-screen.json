@@ -1,0 +1,8 @@
+{
+  "name": "BN6's chip window on a second screen",
+  "state": "works",
+  "now": "With Options' Chip select at 2nd screen the Custom screen's window leaves the game's picture and stands on the second screen as BN6 draws it, drawn from a copy of the frame's video memory (src/emu/custom_below.c, src/emu/emu_redraw.c). Six battles were played with the window in each place and compared frame by frame, the core on its own thread and not: 1,889 frames with the window and 997 around them equal BN6's, but for L's and R's text boxes, which BN6 lays over the window, and the one column Beast Out's shake uncovers. A finger moves BN6's cursor by BN6's own keys, along the ways its elements name (src/emu/custom_touch.c).",
+  "left": "Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. On a New 3DS the option's cost is counted, not timed: 6% fewer instructions of the main core than BN6's own layout.",
+  "updated": "2026-12-27",
+  "link": "../engine/emulation/redraw.md"
+}

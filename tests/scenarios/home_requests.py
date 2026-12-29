@@ -178,15 +178,17 @@ MANY = {
     'counted-kept-paid': dict(
         GUARDS="A request's whole course: taken, its battles counted in the Net until it is done, home after the act's guardian, kept through a quit and CONTINUE there, and paid by its asker in class 6-1.",
         # Three short fights before the guardian, however few encounters
-        # the walk across the layer rolls. The pilot has to win each one.
+        # the walk across the layer rolls. The pilot has to win each one,
+        # and in one turn: 12 frames on he does, as at any from 3 to 24.
         START='CYBERWORLD_AUTOPILOT=1 --scene emu --seed 3 --dev job=2,god,onehit,quiet',
         STEPS=[
             ('expect', 'request~quick taken got 0 of 3'),
             ('until', 'chat=open', 1200),
             ('until', 'held=none', 1200),
             *[step for win in range(1, 4) for step in (
-                ('do', 'foes 01@52'),
+                ('do', f'wait {12 if win == 3 else 1}; foes 01@52'),
                 ('until', f'request~got {win} of 3', 6000),
+                *([('until', f'capsulesays=Speed Busting! {win}/3', 900)] if win < 3 else []),   # (the last one is MegaMan's to say)
             )],
             ('expect', 'request~quick done got 3 of 3'),
             ('until', 'where=town', 12000),
@@ -207,24 +209,25 @@ MANY = {
             ('expect', 'request~settled 1'),
         ]),
     'emblem-shortcut': dict(
-        GUARDS="The notice waits for Request Clear. Hold Start to inspect this emblem and return directly to the field.",
+        GUARDS="The Emblem waits for Request Clear. The capsule's button opens the Navi Log on it, and B returns directly to the field.",
         START=home(7, 10, 'job=3,jobstate=2'),
         STEPS=ARRIVED + COURIER + [
             PAGED, ('repeat', 'wait 4', 'requestfx=clear', 35), ('expect', 'emblemnotice=off'),
             ('until', 'emblemnotice=First request', 180), ('expect', 'requestfx=off'),
-            ('do', 'hold START 12'), ('expect', 'emblemhold=12'), ('expect', 'screen=town'),
-            ('do', 'hold START 15'), ('expect', 'screen=navi-log'), ('expect', 'award=First request'),
+            ('expect', 'capsule~news emblem'), ('do', 'press CAPSULE; wait 15'),
+            ('expect', 'screen=navi-log'), ('expect', 'award=First request'),
             ('expect', 'category=Requests'), ('expect', 'awards~new 1'),
             ('do', 'press B; wait 40'), ('expect', 'emblemnotice=off'), ('expect', 'screen=town'),
             ('expect', 'zenny=1000'), ('do', 'press START; wait 40'), ('expect', 'screen=pet'),
         ]),
-    'emblem-tap-start': dict(
-        GUARDS="Tapping Start during the notice still opens the usual PET, and the notice stays dismissed.",
+    'emblem-under-the-pet': dict(
+        GUARDS="Start during the Emblem's news opens the usual PET at once. Cut short before it was read, it is told again once the PET closes, and is then gone for good.",
         START=home(7, 10, 'job=3,jobstate=2'),
         STEPS=ARRIVED + COURIER + [
             PAGED, ('until', 'emblemnotice=First request', 240), ('do', 'press START; wait 40'),
             ('expect', 'screen=pet'), ('expect', 'petmenu~at ChipFolder'),
-            ('do', 'press B; wait 60'), ('expect', 'emblemnotice=off'), ('expect', 'screen=town'),
+            ('do', 'press B; wait 60'), ('expect', 'screen=town'), ('expect', 'capsule~news emblem'),
+            ('until', 'emblemnotice=off', 260), ('do', 'press START; wait 40; press B; wait 60'), ('expect', 'emblemnotice=off'),
         ]),
     'clear-ribbon': dict(
         GUARDS="The paid post gets a single clear ribbon. It leaves on its own with no input, extra pay or replay on reload.",
@@ -234,7 +237,7 @@ MANY = {
             ('expect', 'clearedpost=Data Readings'), ('expect', 'zenny=1000'),
             ('repeat', 'wait 4', 'requestfx=out', 30), ('until', 'requestfx=off', 30),
             ('expect', 'zenny=1000'), ('expect', 'request=none held 0 settled 1'),
-            ('until', 'emblemnotice=First request', 60), ('until', 'emblemnotice=off', 200),
+            ('until', 'emblemnotice=First request', 60), ('until', 'emblemnotice=off', 260),
             ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'),
             ('do', 'press A; wait 60'), ('until', 'where=town', 1200),
             ('do', 'wait 60'), ('expect', 'requestfx=off'), ('expect', 'emblemnotice=off'),

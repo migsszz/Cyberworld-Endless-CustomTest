@@ -48,6 +48,21 @@ int town_triggers(const CoordCell **cells);
 /* The run before this one was left unfinished (NEW GAME over CONTINUE):
  * the town's first words do not speak of how it ended. */
 extern bool town_after_abandon;
+/* Dad's call, where the base camp's story has one (camp_story.c): the one
+ * down into the endless net after its ending, as a run begins; or the
+ * first of all, told by its opening, and it is the morning after the
+ * lights went out all over town (town_lines.h); none once Lan comes home,
+ * or his call to Lan's mother, on the evening its scene is told. In the
+ * endless net who waits where MegaMan fell last: Dad's word of him, and
+ * from then on MegaMan's (docs/game/both-of-them.md). And in either net
+ * what he knows of the one who has that voice since, and that it has come
+ * up another act and stands there; and then what MegaMan thinks its raised
+ * hand was; nobody's on the morning Dad has made breakfast, all of his
+ * house and the town with it; and then the other MegaMan's two, about who
+ * is at work down there (docs/game/unknown-caller.md). */
+enum { TOWN_CALL_NONE, TOWN_CALL_DEEPER, TOWN_CALL_MORNING, TOWN_CALL_HOME, TOWN_CALL_SOMEONE, TOWN_CALL_WAITS, TOWN_CALL_SCARED, TOWN_CALL_CLOSER, TOWN_CALL_WAVED,
+	TOWN_CALL_FED, TOWN_CALL_GOING, TOWN_CALL_BED };
+extern int town_call;
 /* Whether world position (x, y) is a jack-in cell (R jacks in there). */
 bool town_on_port(int x, int y);
 /* The middle of the jack-in cell nearest (x, y), in world units; its

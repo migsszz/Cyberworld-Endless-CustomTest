@@ -5,19 +5,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
 #include "bn6_fields.h"
 #include "bn6_forms.h"
 #include "boss_actor.h"
 #include "boss_stage.h"
+#include "capsule.h"
 #include "emu.h"
 #include "fork_panel.h"
 #include "gfx.h"
 #include "minifont.h"
+#include "pad_walk.h"
 #include "pet_look.h"
 #include "pixfont.h"
 #include "platform.h"
 
-#define NOTE_H     (PIXFONT_CAP + 6)
 #define BAR_H      18   /* letterbox bars at full height */
 #define BAR_FRAMES 12
 #define EASE_IN    16   /* frames a card's parts take to slide in */
@@ -47,13 +49,14 @@ static struct {
 	bool b_latch;   /* a B held as a talk took the keys: kept from it until let go */
 	bool b_prev, b_fresh;   /* B down the last frame; B pressed while the staging held MegaMan, held since */
 	uint32_t walk;
+	int leg;                 /* the way the leg of his steps keeps, WAY_NONE none yet */
 	bool bars;
 	int bar;                 /* 0 .. BAR_FRAMES */
 	int white_t, white_in, white_hold, white_out;   /* a slow fade to white and back, its frame and its parts */
 	int shake, shake_amp;
 	int card, card_t, card_len;
 	bool signal;
-	char top[48], name[48], line1[48], line2[48];
+	char top[CINEMA_LINE], name[CINEMA_LINE], line1[CINEMA_LINE], line2[CINEMA_LINE];
 	SDL_Color accent;
 	int arrow_dir, arrow_t, arrow_len;   /* the way-on arrow: screen direction 0-7, frames shown, of */
 	bool arrow_heal;                     /* it leads to the Recovery Mr. Prog: green, the map's Heal */
@@ -62,9 +65,7 @@ static struct {
 	int arrow_mx, arrow_my;              /* MegaMan's feet on the picture (megaman_feet) */
 	bool arrow_box;                      /* a chat box open at the picture's foot */
 	int arrow_push, arrow_vis;           /* pixels it stands farther out, clear of him; its opacity, 0-255 */
-	char note[24];
-	bool saved;
-	int note_t, note_len;                /* a corner note: frames shown, of */
+	int note_t, note_len;                /* the lower bar's word of a save: frames shown, of */
 } C;
 
 void cinema_reset(void) {
@@ -81,11 +82,27 @@ void cinema_reset(void) {
 void cinema_input(int mode) {
 	if ((mode == CINEMA_TALK || mode == CINEMA_LINES) && C.input != mode) C.b_latch = !C.b_fresh;
 	if (mode == CINEMA_FREE) C.b_fresh = false;
+	if (mode == CINEMA_WALK) C.leg = WAY_NONE;
 	C.input = mode;
 }
 int cinema_input_mode(void) { return C.input; }
-void cinema_walk(uint32_t keys) { C.walk = keys; }
+
+/* A leg keeps its way (pad_walk.h) while the place still lies ahead along
+ * it, and only then turns; one ended within twice `near` is there. */
+bool cinema_walk_to(int x, int y, int near) {
+	int dx = x - bn6_player_x(), dy = y - bn6_player_y();
+	long left = (long)dx * dx + (long)dy * dy;
+	bool ahead = way_ahead(C.leg, dx, dy);
+	C.walk = 0;
+	if (left <= (long)near * near || (!ahead && C.leg != WAY_NONE && left <= 4L * near * near)) return true;
+	if (!ahead) C.leg = way_best(dx, dy);
+	C.walk = way_keys(C.leg);
+	return false;
+}
+
+void cinema_walk_stop(void) { C.walk = 0; }
 void cinema_letterbox(bool on) { C.bars = on; }
+bool cinema_staged(void) { return C.bars || C.bar > 0 || C.input == CINEMA_HOLD; }
 void cinema_whiteout(int in, int hold, int out) { C.white_t = 0; C.white_in = in; C.white_hold = hold; C.white_out = out; }
 void cinema_shake(int frames, int amplitude) { C.shake = frames; C.shake_amp = amplitude; }
 bool cinema_busy(void) { return C.card != CARD_NONE; }
@@ -98,24 +115,15 @@ void cinema_arrow_heal(bool heal) { C.arrow_heal = heal; }
 int cinema_arrow_dir(void) { return C.arrow_dir; }
 void cinema_arrow_quiet(bool quiet) { C.arrow_quiet = quiet; }
 
-void cinema_note(const char *text, int frames) {
-	snprintf(C.note, sizeof C.note, "%s", text);
+void cinema_saved(int frames) {
 	C.note_t = 0;
 	C.note_len = frames;
-	C.saved = false;
-}
-
-void cinema_saved(int frames) {
-	cinema_note("Run saved", frames);
-	C.saved = true;
 }
 
 /* Off the map, or under BN6's fade: a jack-in's white, a warp's, a
  * jack-out's (a playtester saw the way-on arrow over the jack-in's white,
  * session 76). What shows on the map waits it out unseen. */
 static bool unseen(void) { return C.off_map || C.faded; }
-
-int cinema_note_height(void) { return C.note_len && !unseen() ? NOTE_H + 2 : 0; }
 
 /* The arrow's way on the picture, a unit (0 right, then clockwise in
  * eighths; a diagonal along the isometric floor's, as a walkway runs) */
@@ -242,10 +250,14 @@ void cinema_on_map(bool on_map) {
 }
 
 /* The card that shows, in the state's words (director_describe's; tests/
- * scenarios reads them): its kind, and its lines in one. Reads alone. */
+ * scenarios reads them): its kind, none without one, and its lines in one.
+ * Reads alone. */
 void cinema_describe(FILE *f) {
 	static const char *const kinds[] = { "none", "title", "area", "grand", "title" };
-	if (C.card == CARD_NONE) return;
+	if (C.card == CARD_NONE) {
+		fputs("card none\n", f);
+		return;
+	}
 	fprintf(f, "card %s\ncardsays %s / %s / %s / %s / %s\n", kinds[C.card], C.top, C.name, C.line1, C.line2, "");
 }
 
@@ -288,13 +300,13 @@ void cinema_update(void) {
 	if (C.card && !C.off_map && ++C.card_t >= C.card_len) C.card = CARD_NONE;
 	if (C.arrow_len && ++C.arrow_t >= C.arrow_len) C.arrow_len = 0;
 	arrow_settle();
-	/* (and a note waits out a menu or a fade, unseen) */
+	/* (and a save's word waits out a menu or a fade, unseen) */
 	if (C.note_len && !unseen() && ++C.note_t >= C.note_len) C.note_len = 0;
 }
 
 void cinema_offset(int *dx, int *dy) {
 	*dx = *dy = 0;
-	if (C.shake <= 0) return;
+	if (C.shake <= 0 || assist_still()) return;
 	/* a hard jolt that settles */
 	int a = C.shake_amp * C.shake / (C.shake + 8) + 1;
 	*dx = (C.shake & 2) ? a : -a;
@@ -574,47 +586,19 @@ static void draw_arrow(int x0, int y0) {
 	}
 }
 
-/* A tucked PET tag opposite HP. The check settles once, then the
- * confirmation stays quiet even if it shares a frame with an arrival. */
-void cinema_note_box(int x0, int y0, const char *text, int t, int len, bool saved) {
-	int left = len - t;
-	int a = t < 8 ? t * 255 / 8 : left < 16 ? left * 255 / 16 : 255;
-	if (!a) return;
-	platform_detail_begin();
-	int w = pixfont_width(text, 1) + 12 + (saved ? 11 : 0);
-	int x = x0 + CORE_W - w - 3, y = y0 + 3;
-	/* The slim PET box, with the rim fading along with its face. */
-	SDL_Color light = with_alpha(LOOK_EDGE_HI, a), shade = with_alpha(LOOK_EDGE_LO, a);
-	fill_rect(x + 1, y + 1, w - 2, NOTE_H - 2, with_alpha(LOOK_NAVY_LO, a));
-	fill_rect(x + 1, y, w - 2, 1, light);
-	fill_rect(x, y + 1, 1, NOTE_H - 2, light);
-	fill_rect(x + 1, y + NOTE_H - 1, w - 2, 1, shade);
-	fill_rect(x + w - 1, y + 1, 1, NOTE_H - 2, shade);
-	if (saved) {
-		int in = ease(t, 2);
-		pixfont_draw(x + 5, y + 3 - (255 - in) * 2 / 255, PIXFONT_CHECK,
-			rgba(173, 255, 189, a * in / 255), (SDL_Color){ 0 }, PIXFONT_LEFT, 1);
-	}
-	pixfont_draw(x + w - 6, y + 3, text, with_alpha(LOOK_TEXT, a), (SDL_Color){ 0 }, PIXFONT_RIGHT, 1);
+static void draw_saved(int x0, int y0) {
+	int a = C.note_len ? ease(C.note_t, 9) * ease(C.note_len - C.note_t, 0) / 255 : 0;
+	if (a && C.bars && !C.card && C.bar == BAR_FRAMES && !unseen())
+		text_draw(x0 + CORE_W / 2, y0 + CORE_H - BAR_H + 2, capsule_saved_words(), rgba(200, 236, 255, a), TEXT_CENTER);
 }
 
-static void draw_note(int x0, int y0) {
-	if (!C.note_len || unseen()) return;
-	if (C.bars) {
-		int a = ease(C.note_t, 9) * ease(C.note_len - C.note_t, 0) / 255;
-		if (!C.card && C.bar == BAR_FRAMES && a)
-			text_draw(x0 + CORE_W / 2, y0 + CORE_H - BAR_H + 2, C.note, rgba(200, 236, 255, a), TEXT_CENTER);
-		return;
-	}
-	cinema_note_box(x0, y0, C.note, C.note_t, C.note_len, C.saved);
-}
-
-/* The slow white: up over its `in`, held, down over its `out` */
+/* The slow white: up over its `in`, held, down over its `out`; black where
+ * the player has flashes soft */
 static void draw_white(int x0, int y0) {
 	int in = C.white_in, hold = C.white_hold, out = C.white_out, t = C.white_t;
 	if (in + hold + out <= 0) return;
 	int a = t < in ? 255 * t / (in ? in : 1) : t < in + hold ? 255 : 255 * (in + hold + out - t) / (out ? out : 1);
-	fill_rect(x0, y0, CORE_W, CORE_H, rgba(255, 255, 255, a < 0 ? 0 : a > 255 ? 255 : a));
+	fill_rect(x0, y0, CORE_W, CORE_H, with_alpha(assist_soft() ? BLACK : WHITE, a < 0 ? 0 : a > 255 ? 255 : a));
 }
 
 void cinema_draw(void) {
@@ -630,7 +614,7 @@ void cinema_draw(void) {
 	/* A giant reaches beyond the bars until they carry his name. */
 	if (C.wipe || !unseen()) boss_stage_draw(CHAT_TOP, C.card == CARD_GRAND ? bar * ease(C.card_t, 0) / 255 : 0);
 	draw_arrow(x0, y0);
-	if (C.card != CARD_GUARDIAN && C.card != CARD_GRAND) draw_note(x0, y0);
+	draw_saved(x0, y0);
 	if ((C.card == CARD_GUARDIAN || C.card == CARD_GRAND) && !unseen()) draw_guardian(x0, y0);
 	if (C.card == CARD_TITLE && !unseen()) draw_title(x0, y0);
 	if (C.card == CARD_AREA && !unseen()) draw_area(x0, y0);

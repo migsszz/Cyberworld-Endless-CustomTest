@@ -208,7 +208,7 @@ void lib_begin(void) {
 	LB.tx = LB.ty = -1;
 	LB.face = 0;
 	LB.words[0] = 0;
-	LB.briefed = LB.holes_told = LB.prize_given = LB.route_found = false;
+	LB.briefed = LB.holes_told = LB.prize_given = LB.dark_win = LB.route_found = false;
 	LB.tour = LB.tour_t = 0;
 	LB.nfinds = 0;
 	LB.effect.sprite = -1;
@@ -698,20 +698,17 @@ static void enemy_update(void) {
 static bool quiet(void) { return !talk_busy() && !emu_read8(BN6_CHATBOX) && !D.area_card && !cinema_busy() && !D.beat[0] && on_map(); }
 bool lib_quiet(void) { return quiet(); }
 
-/* Where MegaMan stands and what he faces, as BN6 walks him: his panel (a
- * walked one: the fence keeps him to them), and the panel beside it his
- * facing points at, a little ahead of him (a diagonal one is none) */
+/* Where MegaMan stands and what he faces, as BN6 walks him: his panel (one
+ * he can stand on, pressed into another's fence or not: lib_stand), and the
+ * panel beside it his facing points at, a little ahead of him (a diagonal
+ * one is none) */
 static const int fwx[8] = { 7, 10, 7, 0, -7, -10, -7, 0 }, fwy[8] = { -7, 0, 7, 10, 7, 0, -7, -10 };
 
 static void track_update(void) {
 	int px = bn6_player_x(), py = bn6_player_y(), x, y;
-	bool flier = lib_mate_command(LB.in_play) == LIB_DO_BOMB;
-	if (netmap_panel(px, py, &x, &y) && x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && (lib_walkable(&LB.b, x, y) || (flier && lib_flown(&LB.b, x, y))) &&
-	    (x != LB.mx || y != LB.my)) {
-		LB.mx = x; LB.my = y;
-		LB.b.mate[LB.in_play].x = (uint8_t)x;
-		LB.b.mate[LB.in_play].y = (uint8_t)y;
-	}
+	lib_mate_track(LB.in_play);
+	LB.mx = LB.b.mate[LB.in_play].x;
+	LB.my = LB.b.mate[LB.in_play].y;
 	int f = emu_read8(BN6_PLAYER_FACING) & 7;
 	LB.tx = LB.ty = -1;
 	for (int d = 12; d <= 40; d += 4) {
@@ -755,7 +752,8 @@ static void prize_update(void) {
 	 * the switch puts him in play halfway, its pan home after, issue
 	 * #1016) */
 	if ((LB.in_play || LB.switch_t) && !lib_team_switch_frame(0)) return;
-	if (!LB.prize_given && D.objs.lib_prize[LB.prize] >= 0 && !talk_script(D.objs.archive, D.objs.lib_prize[LB.prize])) return;
+	int prize = lib_prize_script();
+	if (!LB.prize_given && prize >= 0 && !talk_script(D.objs.archive, prize)) return;
 	LB.prize_given = true;
 	say(lib_exit_words(), LIB_STEP_DONE);
 }
@@ -886,6 +884,8 @@ static void hp_roll(void) {
 
 bool lib_megaman_hp_shown(void) { return LB.step == LIB_STEP_ENEMY || (LB.step == LIB_STEP_BANNER && LB.enemy_banner); }
 
+bool lib_viewing(void) { return viewing && LB.step == LIB_STEP_MOVE; }
+
 void lib_update(void) {
 	if (!LB.on || !D.active || D.town || !on_map()) return;
 	if (LB.step != LIB_STEP_DONE) flag_set(BN6_FLAG_NO_ENCOUNTERS);
@@ -901,7 +901,7 @@ void lib_update(void) {
 	 * in its next frame) */
 	units_show();
 	/* (the L view's camera, and back on MegaMan once L is let go) */
-	if (viewing && LB.step == LIB_STEP_MOVE) lib_camera_nudge(nudge_x, nudge_y);
+	if (lib_viewing()) lib_camera_nudge(nudge_x, nudge_y);
 	else if (LB.step == LIB_STEP_MOVE || LB.step == LIB_STEP_MENU) lib_camera_home();
 }
 
@@ -943,8 +943,11 @@ uint32_t lib_keys(uint32_t keys) {
 	static uint32_t pick_held;
 	pick_held &= keys;
 	keys &= ~pick_held;
-	uint32_t pressed = keys & ~LB.held;
+	uint32_t pressed = keys & ~LB.held, held = keys;
 	LB.held = keys;
+	/* (L is the board's alone: BN6's own word on it stood MegaMan under a chat box) */
+	keys &= ~(uint32_t)KEY_L;
+	viewing = false;
 	/* (a chat box's: its pages, its questions) */
 	if (talk_busy() || emu_read8(BN6_CHATBOX)) return keys;
 	/* his phase: he walks as BN6 walks him, and A beside what he can
@@ -952,7 +955,7 @@ uint32_t lib_keys(uint32_t keys) {
 	if (LB.step == LIB_STEP_MOVE) {
 		/* (L held, BN5's view: the D-pad moves the camera, B faster, and
 		 * MegaMan stands) */
-		viewing = (keys & KEY_L) && lib_look_on();
+		viewing = (held & KEY_L) && lib_look_on();
 		if (viewing) {
 			int s = keys & KEY_B ? BN5_LIB_CAMERA_FAST : BN5_LIB_CAMERA_STEP;
 			nudge_x = (keys & KEY_RIGHT ? s : 0) - (keys & KEY_LEFT ? s : 0);
@@ -981,10 +984,9 @@ uint32_t lib_keys(uint32_t keys) {
 		}
 		return keys;
 	}
-	viewing = false;
 	if (LB.step == LIB_STEP_PICK) {
 		lib_pick_step(pressed);
-		if (LB.step != LIB_STEP_PICK) pick_held = keys;
+		if (LB.step != LIB_STEP_PICK) pick_held = held;
 		return 0;
 	}
 	if (LB.step == LIB_STEP_MENU) menu_keys(pressed);

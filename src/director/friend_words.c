@@ -80,6 +80,7 @@ static FriendTalk classmates(int who, int value) {
 		who == FRIEND_CLUB ? "Let's go see Tab at AsterLand!" : "Let's stop by class 6-1!");
 	if (value == 1) return who == FRIEND_CLUB ? LINE(FACE_MICK, "Club's full!|@X Then get another desk!|That's what I meant! Help me lift it!") :
 		LINE(FACE_CLERK, "It's a window on the Net!|@A I can see the back of your head.|Oops. Wrong way!");
+	if (who == FRIEND_CLUB && F.rescues) return LINE(FACE_DEX, friend_rescue_count());
 	if (who == FRIEND_CLUB && value >= CLUB_FRONT)
 		return LINE(FACE_DEX, "Check the board,Lan!|@L That's the way back up!|@K I made a map!|@L For next time?|@K For the next Navi that gets lost!|I gave him the chalk.");
 	if (who == FRIEND_CLUB && F.close[FRIEND_GUTS] < 4)
@@ -136,10 +137,15 @@ static FriendTalk booking(int page, int count) {
 
 static const char *greeting(int who, bool saved) {
 	if (who != FRIEND_GUTS) {
+		if (F.project[who] >= DUTY_REUNION && F.project[who] < DUTY_CAFE)
+			return friend_duty[who].cafe[F.project[who] - DUTY_REUNION];
+		const char *news = friend_dive_news(who);
+		if (news) return news;
 		if (F.close[who] == 4) return "Saved you a seat!";
 		if (who == FRIEND_ROLL) return "@M What'd you bring,Roll?|A head start!|@M For me?|For me!";
 		return who == FRIEND_GLIDE ? "Good to see you,MegaMan." : "Hey,MegaMan!";
 	}
+	if (F.news) return friend_rescue_news();
 	if (F.project[who] >= CLUB_HOME)
 		return F.habit[who] == 2 ? "@M You waited for me.|Yeah!|@M Thanks.|...Don't make me say it again." :
 			"That was a tie!!|@M We were linked,GutsMan.|That's why it was a tie!!";
@@ -287,6 +293,11 @@ const char *friend_wind(enum WindCall call) {
 	return report[call];
 }
 
+const char *friend_unknown_words(int who) {
+	return who == FRIEND_ROLL ? "It said UNKNOWN,so I picked up!|It asked if I had a minute!|@L What did you say?|I said sure!|...It was so happy it hung up."
+		: "@L Dad forgot to change our address.|An ADDRESS!? That's THREE!|@L You're COUNTING them!?|Somebody has to!";
+}
+
 const char *friend_crew(enum CrewCall call) {
 	static const char *const hose[] = {
 		[CREW_READY] = "I'll pump!",
@@ -304,14 +315,14 @@ const char *friend_crew(enum CrewCall call) {
 static FriendTalk games(enum FriendScene scene, int who, int value) {
 	static const char *const invite[][2] = {
 		{ "I'm it! No,wait. YOU are!|@M Roll!!|Pick a crossing!|@M Your hearts give you away!|Oh,yeah? See if you can catch me!", "Net Tag" },
-		{ "Dex wants a rematch!|@M Against me?|Against the FLOOR!|Dodge all five,Guts!!", "Guts Quake" },
+		{ "They play my song at the Den Dome!|GUTS! BAM! Rocks come down!|@M WHAT comes down!?|You step,THEN they crash!|All five,Guts!!", "Guts Quake" },
 		{ "Miss Yai put me on patrol.|@M On your day off!?|It's a game,MegaMan!|Wind pushes one Catack back three panels.|The others advance one. Shall we?", "Wind Patrol" },
 		{ "The Bot's on fire!|@M Another drill for Mick?|Hmph! I'll run the pump.|Face a fire and spray it!", "Fire Crew" },
 		{ "Tab left me the keys!|Pack orders from memory? Or try the arcade?", "Rush Order" }
 	};
 	static const char *const done[][2] = {
 		{ "You fell for it!|@M You looked RIGHT at me!|I know!", "Hey! When did you get so fast!?" },
-		{ "Gotcha,Guts!!|@M Hey! Who's keeping score?|Dex!|@M Figures!", "All five!?|@M You always yell before you swing!|Next time I'll whisper.|...guts." },
+		{ "GUTS! BAM!|@M Ow!|That's not the third beat!", "All five!?|@M You always yell before you swing!|Next time I'll whisper.|...guts." },
 		{ "I let one through...|@M Glide,it's a game!|A rematch,please. Immediately!", "A clean sweep!|@M Glide,what are you writing?|Miss Yai's schedule.|I just penciled in a rematch." },
 		{ "I'll take the other side!", "I hardly helped!|@M Then who ran the pump?|...|@M You're soaked!|Don't tell Mick!" }
 	};

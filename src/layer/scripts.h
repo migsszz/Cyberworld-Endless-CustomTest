@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 
+#include "rom_text.h"   /* ROM_NAME */
 #include "text.h"
 
 /* The ScrtData key item: three open the Secret Area's gate. */
@@ -47,6 +48,9 @@ int ta_heal(TextArchive *t, int variant, int told_flag, int full_flag, int amoun
  * the HP said into `got` ("70HP!" and spaces), as ta_heal writes them at
  * its HealSpot. */
 void ta_heal_bytes(int amount, uint8_t a[2], uint8_t got[HEAL_GOT_LEN]);
+/* ... given and said in a box of its own, into the script under way (the
+ * box opened with it); where both lie. */
+HealSpot ta_heal_given(TextArchive *t, int amount);
 /* A choice's two event flags: `flag`, set on Yes (the director acts on
  * it), and `told`, set by its first talk on the layer as the question
  * comes, after which a talk there is a box and the question, as the Net
@@ -65,6 +69,12 @@ int ta_duel(TextArchive *t, ScriptsChoice c, int face, const char *terms);
  * (the flag set) and `again` after; `sold_out` instead of both, and no
  * screen, once nothing is left to buy. */
 int ta_shop(TextArchive *t, int shop, int face, const char *greeting, const char *again, const char *sold_out, int told_flag);
+/* The NaviCust vendor's (vendor_words.c): his greeting, which names the
+ * programs MegaMan used in earlier runs that lead his list (`names`, `n` of
+ * them, two at most), then the list; where MegaMan has a program he can
+ * compress (LAYER_WORKSHOP_FLAG), a choice of the list or his workbench,
+ * and on the layer again that choice alone. */
+int ta_vendor(TextArchive *t, char names[][16], int n);
 /* A counter: `greeting`, then shop `shop`'s screen; while event flag
  * `closed_flag` is set (-1 never), `closed` instead and no screen (home's
  * one order a visit); `sold_out` instead, and no screen, once nothing is
@@ -111,7 +121,7 @@ typedef struct {
 	const char *power;       /* a power's words before the items (a Cross kept, a Soul, the Nest's call, a super boss's), ta_talk's boxes; NULL for none */
 	int chip, code;          /* his navi chip, 0 for none; its code A=0 .. *=26 */
 	const char *chip_name;
-	int ds_chip, ds_code;   /* a BN4 guardian's chip for a dark win instead, 0 where none */
+	int ds_chip, ds_code;   /* his DS chip, a dark win's instead (xguardian_ds_chip), 0 where he has none */
 	const char *ds_name;
 	bool last;               /* the run's last guardian: only what carries over */
 	bool heal_at_home;       /* after an act, the full heal waits for Lan's HP */
@@ -128,12 +138,16 @@ typedef struct {
  * last the way on. The run's last guardian gives only what carries over:
  * his chip, for the Library. */
 int ta_guardian_reward(TextArchive *t, const ScriptsReward *r);
-/* A flame of darkness holding a DarkChip BN5's rule plays (docs/game/meta/darkchips.md,
+/* A flame of darkness holding a DarkChip of BN5's rule or BN4's (docs/game/meta/darkchips.md,
  * DarkChips): MegaMan names it, what it does (`does`, pages apart by '|',
  * "" or NULL none: DarkPlus's, DarkInvs's), when it comes (BN5's
- * worried rule) and its price (all of it the `first` time); then asks,
- * starting on Yes; Yes sets event flag `flag`, which it leaves by. */
-int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, bool first);
+ * worried rule) and its price, all of it where `says` is DARK_FLAME_FIRST;
+ * then asks, starting on No; Yes sets event flag `flag`, which it leaves
+ * by. DARK_FLAME_ANY_TIME is a chip of BN4's, which comes like any other,
+ * so nothing is said of when. DARK_FLAME_LATE is a chip with no price that
+ * waits for a DarkChip (BlakWing, DjangoDS), and he says that. */
+enum { DARK_FLAME_AGAIN, DARK_FLAME_FIRST, DARK_FLAME_LATE, DARK_FLAME_ANY_TIME };
+int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, int says);
 /* A flame of darkness holding one BN6's own rule plays (docs/game/meta/bn6-darkchips.md): its
  * DarkChip, its base chip BN6 plays it as without a BugFrag, what its dark
  * power does in MegaMan's words, and whether he says all of its price (a
@@ -174,22 +188,24 @@ int ta_cube_number(TextArchive *t, int present, int sealed, int answer, unsigned
 /* A Navi gate's win: his SP chip. */
 int ta_gate_reward(TextArchive *t, const char *navi, int chip, const char *chip_name, int code);
 /* A collector's vault (docs/game/meta/phase-two.md, gates): its three chips (`code`
- * A=0 .. *=26), named; the pick's screen shows the rest (reward_pick.h). */
+ * A=0 .. *=26), named; the pick's screen shows the rest (reward_pick.h).
+ * A Server's: a NaviCust program beside them, its number and colour (0 none). */
 typedef struct {
 	int chip[3], code[3];
-	char name[3][20];
+	char name[3][ROM_NAME];
+	int program, color;
 } ScriptsVault;
 /* A glass capsule. Level 0 is the collector's vault, 1 Chip Order,
  * 2 the official vault. The native receipt sets `flag` and retires it. */
 int ta_vault(TextArchive *t, int flag, int level, const ScriptsVault *v);
 /* A Server's challenge (docs/game/core-loop.md, Phase 2): its signal and
- * the three chips `v` it holds, then Yes sets `c.flag` (cleared again where
+ * what it holds, `v`, then Yes sets `c.flag` (cleared again where
  * MegaMan ran from the battle: the signal stands, and asks again). Once
  * `won_flag` is set (the director sets it as the battle is won), its talk
  * is the pick, `pick` (ta_server_pick). */
 int ta_challenge(TextArchive *t, ScriptsChoice c, int won_flag, int pick, const ScriptsVault *v, const char *navi);
-/* A won challenge's own reward: its three chips, one to take (event flag
- * `taken_flag` set as it is, after which the signal is quiet; B leaves
+/* A won challenge's own reward: its three chips and its program, one to
+ * take (event flag `taken_flag` set as it is, after which the signal is quiet; B leaves
  * them, for the Server's talk to open again). */
 int ta_server_pick(TextArchive *t, int taken_flag, const ScriptsVault *v);
 /* A Glitch layer's copy deleted (docs/game/glitch-layer.md): the glitch
@@ -217,10 +233,9 @@ int ta_relay(TextArchive *t, int asked, int won, int taken, int lost);
  * and the copy at that layer's heart (glitch_words.c): what MegaMan
  * senses, what the copy's data holds (`v`, its three chips named), the
  * question, Yes setting `flag`; once `won_flag` is set the copy's talk is
- * its pick, `pick`, once `taken_flag` a quiet line; `met` the copy met in
- * an earlier run. */
+ * its pick, `pick`, once `taken_flag` a quiet line. */
 int ta_glitch_pad(TextArchive *t);
-int ta_copy(TextArchive *t, ScriptsChoice c, int won_flag, int taken_flag, int pick, const ScriptsVault *v, bool met);
+int ta_copy(TextArchive *t, ScriptsChoice c, int won_flag, int taken_flag, int pick, const ScriptsVault *v);
 /* What a dark layer's item panel held (docs/game/liberation/): a chip, its
  * code (0-25, 26 '*'), or zenny, given as BN6 gives them and said */
 int ta_lib_find_chip(TextArchive *t, int chip, const char *chip_name, int code);

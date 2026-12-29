@@ -878,6 +878,12 @@ IMMS = {
     0x080EC796: dict(form='THUMB_MOVS', rd=1, rn=0, was=0x23, now=0x29,
                      why="the battle NaviStats' Navi, 0 MegaMan (his arm's animation by it): BN4 +0x23 (BN4_NAVI_NAVI), BN6 +0x29 "
                          "(BN6_NAVI_SIDE_NAVI)"),
+    # The spread shot (the third kind's 0x12) flies as a feeler, region 0, and is given its hit where it meets something. BN6
+    # hides an object of flag 0x20 (a floating Navi: Bass) from whatever is without bit 0x80 in its word, and gives its own
+    # twin of this shot region 0x3D, that bit alone (0x080C8202); left at 0 the shot flew through Bass and never burst
+    0x080CF46C: dict(form='THUMB_MOVS', rd=1, rn=0, was=0x00, now=0x3D,
+                     why="the region the spread shot flies as: BN4's 0, no bits; BN6's own twin's 0x3D (0x080C8202: BN6_COLL_MASKS' word "
+                         "0x80), without which a floating object (BN6_OBJ_FLOATS: Bass) is never met"),
     0x080EC788: dict(form='THUMB_MOVS', rd=0, rn=0, was=0x0E, now=0x0B,
                      why="MegaMan's animation as he fires a spread chip: BN4's 0x0E, BN6's 0x0B of its own sprite of him (BN6's twin "
                          "family 0x25 sets it at 0x080EDF14, through 0x0800F2B6, which stores it and 0xFF as BN4's state does)"),

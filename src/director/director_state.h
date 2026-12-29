@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "area_game.h"   /* (the game the layer's floor plays) */
 #include "camera.h"   /* (BN6's camera, whose it is: the state's line, the checkpoint's guard) */
 #include "director_echo.h"
 #include "layer_objs.h"
@@ -18,6 +19,7 @@
 typedef struct {
 	bool active;
 	int group, number;
+	int song;              /* the layer's map's song in BN6 (mapslot_music), 0 none */
 	int frame;
 	bool gift_rerolled;    /* opening gift replaced, kept in the checkpoint note */
 	bool checkpoint;       /* save once MegaMan has arrived */
@@ -80,6 +82,7 @@ typedef struct {
 	int astray;            /* frames MegaMan has spent on another map */
 	bool warping;          /* the exit pad's warp is under way */
 	bool area_card;        /* show the area's title card once MegaMan is in */
+	bool dive_card;        /* ... the week's dive's own in its place: on its first layer and wherever it is continued */
 	bool arrival_hold;     /* MegaMan held for the arrival's cards and the words after them */
 	int arrived;           /* frames on the layer's map since the warp ended */
 	int act_viruses;       /* viruses deleted when the act began */
@@ -91,6 +94,7 @@ typedef struct {
 	bool portal_taken;     /* ... a portal's way is under way */
 	const char *home_beaten;   /* ... guardian's name until the greeting and heal */
 	bool home_back;        /* ... home from a trip back (docs/world/home/going-back.md), not an act */
+	bool other_comes;      /* ... and with the other MegaMan, from an act's last exit until their words at home (home_other.c) */
 	bool home_saved;       /* ... and the run saved there */
 	bool home_hp_capped;   /* ... MegaMan's HPMemory at BN6's cap as the visit began: a vow pays zenny (director_jobs.c; kept across a CONTINUE: act_note) */
 	bool home_save_due;    /* the PET's Save at home, waiting for MegaMan (or Lan) free */
@@ -135,8 +139,7 @@ typedef struct {
 	bool pet_refreshed;    /* the layer's PET words, items and mail made (once on the map: a warp's frames go by unseen) */
 	bool checkpoint_data;  /* the checkpoint due is the Guardian Data's ... */
 	bool checkpoint_here;  /* ... or the PET's Save's, where MegaMan stands */
-	bool checkpoint_door;  /* the checkpoint being saved is the arena's door's */
-	const char *saved_at;  /* where the run was last saved, for the quit prompt */
+	const char *saved_at;  /* where the run was last saved ("at home"), for the quit prompt */
 	int lost_to;           /* the guardian MegaMan was deleted by, 0 none */
 	bool nest_cleared;     /* the Nest's guardian fell; the profile counts it at the checkpoint */
 	uint8_t bugs[NAVICUST_BUGS];   /* the NaviCust's bug counts MegaMan last spoke of */
@@ -163,7 +166,21 @@ bool run_won_here(void);
 int main_mode(void);
 bool on_map(void);
 int key_item(int id);
+/* What the base camp's drawing (director.h's director_camp_picture and
+ * director_draw_camp) reads of the game, each frame (camp.c) */
+void camp_see(void);
+/* The way into the Net (jack_in.c): its frame read for the drawing, its
+ * maps made while Lan throws the plug, and let go with the scene */
+void jack_in_see(void);
+void jack_in_frame(void);
+void jack_in_shut(void);
+/* ... in a state's words: `jackin` BN6's frame of the tunnel ours is drawn
+ * over, 0 outside it, and `jackinfloors` the floors MegaMan falls past */
+void jack_in_describe(FILE *f);
 void end_run(void);
+/* The battle MegaMan was deleted in, over with him (director_end.c): left
+ * standing, the next run began as if back from it */
+void battle_forget(void);
 /* The short net won: its Nest's guardian fell and MegaMan stepped on its
  * exit (director_end.c, as end_run) */
 void win_run(void);
@@ -175,6 +192,13 @@ void drop_events(void);
 void tally_battle_start(void);
 void tally_battle_frame(void);
 int tally_deleted(bool won, int foes);
+/* The last battle's time and Busting Level (battle_clock.c), begun with
+ * it and read each of its frames: its frames as BN6 counts them
+ * (DeleteTime), and 1-10 or 11 for S, 0 where BN6 gave none */
+void battle_clock_start(void);
+void battle_clock_frame(void);
+int battle_clock_time(void);
+int battle_clock_level(void);
 /* The closing fight's facts for the summary's Cause of Defeat showcase
  * (battle_defeat.c -> game.h's title_end): culprit, remaining HP, fight
  * kind, and a 1:1 battle crop centred on the culprit before GAME OVER. */
@@ -186,6 +210,14 @@ void defeat_record(bool won);
 /* ... and in the state's words: the run's viruses and Navis deleted, the
  * layer's battles, a battle's enemies and those down */
 void tally_describe(FILE *f);
+/* Options' Accessibility in the run (assist_run.c, assist.h): each frame;
+ * the director stopped, its hooks off; back from a battle of MegaMan's; and
+ * MegaMan deleted, whether the run goes on from its last save, the game on
+ * its way there */
+void assist_run_frame(void);
+void assist_run_stop(void);
+void assist_run_battle_over(void);
+bool assist_run_goes_back(void);
 /* A battle in the state's words (battle_state.c): what it is, its phase,
  * how it ended and what it paid, MegaMan's form, its enemies' statuses */
 void battle_state_describe(FILE *f);
@@ -219,6 +251,31 @@ void relay_battle_over(bool won, bool spared);
 bool op_battle_active(void);
 uint32_t op_battle_keys(uint32_t keys);
 void op_battle_update(void);
+
+/* Mystery Data k's content, its eight copies in the ROM copy, made `c`
+ * where it is not, and what the run counts of it (director_hp_cap.c) */
+void md_hold(int k, const uint8_t c[8]);
+
+/* BN6's NaviCust programs that work on the net, carried on a run's layers
+ * (director_programs.c; docs/game/navicust.md, 12): the element (data.h's
+ * ELEM_*) whose viruses the board's OilBody, Fish, Battery or Jungle
+ * brings, 0 none, for the layer's own rolls (loot.h's loot_lure); L asked
+ * again after its briefing with Humor or Poem on the board, BN6's own
+ * words of it by the map, true where they began (asked once more before
+ * the arrow has gone, the briefing's); each frame on the map, the next
+ * battle rolled again as the lure changes and the green Mystery Data as
+ * Millions has them; and the state's words of them and of the board's
+ * bugs (docs/devtools/scenarios.md). */
+int programs_lure(void);
+bool programs_talk(void);
+void programs_frame(void);
+void programs_describe(FILE *f);
+/* The NaviCust vendor's workbench (workshop.c): LAYER_WORKSHOP_FLAG kept on
+ * his layer and the work paid for done (each frame on the map); its screen,
+ * as his talk asks for it; and the board in the state's words. */
+void workshop_frame(void);
+void workshop_open(void);
+void workshop_describe(FILE *f);
 
 /* The shared dive (director_crew.c, docs/online/shared-dive.md): whether a
  * dive is under way, and the layer's random battle `index` as every

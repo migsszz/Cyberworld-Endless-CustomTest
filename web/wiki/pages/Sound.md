@@ -2,7 +2,7 @@
 title: Sound
 summary: Cyberworld Endless plays BN6's own music and sounds as a GBA plays them; Options' Audio page sets the music's and effects' levels, the output (speakers, headphones, mono) and a filter (GBA, Soft, mGBA).
 categories: Setup, Options
-sources: docs/GUIDE.md, docs/engine/sound-out.md, docs/engine/emulation/engine-sound.md, src/core/options_text.c, src/core/options.c
+sources: docs/GUIDE.md, docs/engine/sound-out.md, docs/engine/emulation/engine-sound.md, docs/multirom/music.md, src/core/options_text.c, src/core/options.c
 redirects: Audio
 image: shots/options-audio.png
 caption: Options' Audio page
@@ -52,6 +52,17 @@ The **Sound** line chooses what is done with the GBA's highs. Left, Right or A c
 
 The mGBA filter's level is `low_pass` in `settings.ini`, 5 to 95, mGBA's own default 60. This game runs it at 48 kHz, where today's RetroArch core's 60 sounds like 50 here. The [[Browser|browser]] player's menu has a **Sound** button too.
 
+## BN5's music from the GBA
+
+BN5's songs come from [[Battle_Network_5|Double Team DS]] and play as on a DS. The GBA games, *Team Colonel* and *Team ProtoMan*, have their own versions of the same songs. A player who likes those better can add one of the two as an unmodified `.gba` beside the three ROMs. Double Team DS is still needed for everything else.
+
+- On a PC or a Mac, drop the file on the title or on the [[ROMs_screen|ROMs screen]].
+- On a phone or a tablet, press BN5's cartridge on the ROMs screen, then press it again to pick the file.
+- In the [[Browser|browser]], drop it on the player's page before Play.
+- On a handheld or a console, copy it into the folder of the other ROMs and set **BN5 music** to **GBA**.
+
+**BN5 music** is a line of the Audio page, **DS** or **GBA**, and is there only while such a file is. It changes the song that plays, and is kept (`bn5_music = gba` in `settings.ini`). On GBA those songs play on the [[Layers|layers]], in battles and in the [[Jukebox]]. The DS's five extra battle themes and its sound effects stay the DS's.
+
 ## In a NetBattle
 
 In a [[NetBattles|NetBattle]] the music and the effects play at the louder of the player's two levels: both GBAs of a NetBattle run alike on both players' systems, and the music is part of what they run. Output and Sound stay each player's own there.
@@ -65,8 +76,9 @@ The music plays on at its own pace while [[Fast_forward|fast forward]] runs the 
 - {{v|0.14.1}}: Soft, the Legacy Collection's balance.
 - {{v|0.15.0}}: Music and Effects, each on or off.
 - {{v|0.19.0}}: Music and Effects in ten steps, Output, and the mGBA filter.
+- {{v|0.30.0}}: BN5's music and sounds play as on a DS, from the player's cartridge.
 
 ## Gallery
 
 ![Output](shots/options-output.png)
-![The music turned off](shots/options-music.png)
+![The Audio page, opened from the PET in a run](shots/options-music.png)

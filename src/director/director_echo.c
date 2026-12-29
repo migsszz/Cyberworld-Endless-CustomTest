@@ -9,6 +9,7 @@
 #include "bn6_fields.h"
 #include "boss.h"
 #include "boss_stage.h"
+#include "camp.h"
 #include "cinema.h"
 #include "data.h"
 #include "director_save.h"
@@ -24,12 +25,12 @@
 #include "talk.h"
 
 static struct {
-	bool here, rebuilt, playing, copied;
+	bool here, rebuilt, playing, copied, strange, greeted;
 	const char *opening;
 	int scene, beat, signature, voice;
 	Rebuild plan;
 	EndlessRoll roll;
-	char front[24], ground[24];
+	char front[ROM_NAME], ground[ROM_NAME];
 } E;
 
 static int foe_id(const GroupFam *pool, const GroupFill *g) { return pool[g->fam[0]].ver[g->ver[0]].id; }
@@ -52,11 +53,13 @@ void echo_begin(void) {
 	echo_field_begin();
 	rescue_begin();
 	if (run.mode != RUN_ENDLESS || run.side_kind != LAYER_NORMAL || dive_battles() || profile_run_seeded()) return;
+	/* (whoever came up has this one to themselves: boss_caller.c) */
+	if (caller_here() || caller_ahead()) return;
 	E.here = true;
 	int pos = (run.depth - 1) % CYCLE_LAYERS;
 	if (D.echo.count > ECHO_STEPS || D.echo.signal > ECHO_GROUND) D.echo = (EchoNote){ 0 };
 	if (D.echo.depth != run.depth) {
-		if (pos == 15 || pos == 16) D.echo = (EchoNote){ .rescue = D.echo.rescue };
+		if (pos == 15 || pos == 16) D.echo = (EchoNote){ .rescue = D.echo.rescue, .stranger = D.echo.stranger };
 		D.echo.ticks = 0;
 		D.echo.defeated = 0;
 		D.echo.depth = run.depth;
@@ -102,6 +105,7 @@ static void transmission(void) {
 		flag_clear(LAYER_ECHO_FLAG);
 		E.playing = false;
 		E.voice = ECHO_QUIET;
+		if (run.depth == ECHO_PROMISE && !other_voice()) camp_story_promised();
 	} else if (flag_get(LAYER_ECHO_FLAG)) E.voice = ECHO_REPLAY;
 	else if (E.voice == ECHO_REPLAY) E.voice = ECHO_LIVE;
 }
@@ -142,6 +146,9 @@ static bool call_due(void) {
 
 bool echo_pending(void) { return call_due() || (E.here && rescue_pending()); }
 
+bool echo_calls(void) { return E.here && rescue_calls(); }
+bool echo_quiet(void) { return !E.here || (E.scene == ECHO_HIDDEN && !E.rebuilt && !echo_calls()); }
+
 /* The two warn each other. When the signal gets through he can cover
  * MegaMan's side. The first fight already decided whether he heard. */
 static void answer(void) {
@@ -158,36 +165,68 @@ bool echo_core(void) {
 }
 
 bool echo_copied_face(void) { return E.copied || ambush_face(); }
+bool echo_strange_face(void) { return E.strange || ambush_corrupt(); }
 
-void echo_update(void) {
-	E.copied = false;
-	if (!E.here || D.warping || D.area_card || cinema_busy() || boss_cinematic() || lib_on()) return;
-	transmission();
-	if (call_due()) answer();
-	if (E.scene != ECHO_CORE && echo_core() && boss_done() && !D.after_call) {
-		E.scene = ECHO_CORE;
+/* At an act's last exit, its guardian down and all said: he walks out of
+ * the second Nest with them, or waits there where this run got him back
+ * (docs/game/both-of-them.md), and comes home with them. */
+static void way_home(void) {
+	if (!boss_done() || D.after_call) return;
+	bool back = rescue_saved() || D.echo.rescue.stage == RESCUE_FREED;
+	int scene = echo_core() ? ECHO_CORE : back && other_waits() && guardian_leads_home() ? ECHO_WAITS : E.scene;
+	if (scene != E.scene) {
+		E.scene = scene;
 		D.echo.ticks = 0;
 	}
+	D.other_comes = other_waits() && scene >= ECHO_CORE;
+}
+
+static void greets(void) {
+	if (E.scene != ECHO_WAITS || E.greeted || !echo_field_shows() || emu_battle_forcing() || !talk_due_now()) return;
+	E.greeted = talk_start(other_exit_words(D.echo.rescue.stage == RESCUE_FREED), FACE_MEGAMAN);
+}
+
+void echo_leaves(void) {
+	if (E.here && D.warping && E.scene == ECHO_WAITS) echo_field_leaves();
+}
+
+void echo_update(void) {
+	/* (the story's calls come on any layer, layer_story.c; on a Glitch layer
+	 * that flag is its copy's) */
+	int who = talk_busy() && run.side_kind == LAYER_NORMAL ? talk_voice() : 0;
+	E.strange = who == 'V';
+	E.copied = who != 0;
+	if (D.warping || D.area_card || cinema_busy() || boss_cinematic() || lib_on()) return;
+	layer_story_parts();
+	if (!E.here) return;
+	transmission();
+	if (call_due()) answer();
+	way_home();
+	greets();
 	/* Let the first meeting finish first. A dark layer gives the player
 	 * back after the mission. On a Nest the rescue precedes its guardian. */
 	bool wait = D.beat[0] || (D.after_call && boss_done()) || (E.scene == ECHO_TRACE && floor_owed());
 	int call = rescue_update(wait);
 	/* A recording from home plays both sides of the call. When Lan
 	 * gets through to the other MegaMan, only his replies are copies. */
-	if (talk_busy() && (E.rebuilt || E.scene == ECHO_CORE || call))
-		E.copied = (E.scene == ECHO_TRACE && E.voice == ECHO_REPLAY) || flag_get(LAYER_ECHO_FACE_FLAG);
+	if (talk_busy() && (E.rebuilt || E.scene >= ECHO_CORE || call)) {
+		bool recorded = E.scene == ECHO_TRACE && E.voice == ECHO_REPLAY;
+		E.strange = who == 'V' || (recorded && other_voice());
+		E.copied = E.strange || recorded || who;
+	}
 	echo_field_update(E.scene, E.voice, call);
 }
 
 void echo_describe(FILE *f) {
-	static const char *const scene[] = { "none", "trace", "near", "together", "stop", "step", "core" };
+	static const char *const scene[] = { "none", "trace", "near", "together", "stop", "step", "core", "waits" };
 	static const char *const signal[] = { "none", "broken", "heard", "lost", "front", "ground" };
-	if (!E.here || D.town) return;
+	if (D.town) return;
+	fprintf(f, "echoface %s\n", E.strange ? "voice" : E.copied ? "copy" : "normal");
+	if (!E.here) return;
 	fprintf(f, "echo %s\nechosteps %d\nechosignal %s\n", scene[E.scene], D.echo.count, signal[D.echo.signal]);
 	static const char *const voice[] = { "none", "recorded", "live" };
 	fprintf(f, "echovoice %s\n", voice[E.voice]);
 	rescue_describe(f);
-	fprintf(f, "echoface %s\n", E.copied ? "copy" : "normal");
 	if (D.echo.met[0]) fprintf(f, "remembered %u+%u+%u\n", D.echo.met[0], D.echo.met[1], D.echo.third);
 	if (E.roll.fill.n) fprintf(f, "formation %s\nformationcount %d\n", group_template_name(E.roll.fill.template), E.roll.fill.n);
 	if (E.rebuilt) fprintf(f, "echoescorts %s / %s\n", E.front, E.ground);

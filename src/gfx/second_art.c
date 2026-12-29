@@ -4,7 +4,6 @@
  * screen's chip pictures). */
 #include "second_art.h"
 
-#include <stdbool.h>
 #include <stddef.h>
 
 #include "bn6.h"
@@ -33,14 +32,29 @@ int second_chip_element(int chip) {
 	return r && r[BN6_CHIP_ELEMENT] < ELEMENTS ? r[BN6_CHIP_ELEMENT] : -1;
 }
 
-void second_chip_icon(int chip, int x, int y) {
+/* its icon's offset where the core's copy holds it (past the player's ROM
+ * for one of BN5's, which gfx.c's tiles read through chips_offset_bytes),
+ * 0 none */
+static uint32_t icon_at(int chip) {
 	const uint8_t *r = record(chip);
-	if (!r) return;
-	/* (its icon where the core's copy holds it: past the player's ROM for
-	 * one of BN5's, which gfx.c's tiles read through chips_offset_bytes) */
-	uint32_t at = get32(r + BN6_CHIP_ICON_PTR);
-	if (!chips_bytes(at, ICON_BYTES)) return;
-	rom_tiles(at - 0x08000000u, R.layout->chip_icon_pal, x, y, 2, 2, 0);
+	uint32_t at = r ? get32(r + BN6_CHIP_ICON_PTR) : 0;
+	return chips_bytes(at, ICON_BYTES) ? at - 0x08000000u : 0;
+}
+
+void second_chip_icon(int chip, int x, int y) {
+	uint32_t at = icon_at(chip);
+	if (at) rom_tiles(at, R.layout->chip_icon_pal, x, y, 2, 2, 0);
+}
+
+void second_chip_icon_large(int chip, int x, int y, int scale) {
+	uint32_t at = icon_at(chip);
+	if (at) rom_tiles_scaled(at, R.layout->chip_icon_pal, x, y, 2, 2, scale);
+}
+
+/* (a record with none has the blank picture, whose palette is at its own address: src/core/chips.c, art_take) */
+bool second_chip_pictured(int chip) {
+	const uint8_t *r = record(chip);
+	return r && get32(r + BN6_CHIP_IMAGE_PTR) != get32(r + BN6_CHIP_PALETTE_PTR);
 }
 
 void second_chip_art(int chip, int x, int y, int scale) {

@@ -109,11 +109,14 @@ void partner_equip(void) {
 void partner_start_battle(void) {
 	const PartnerRun *p = partner_run();
 	int chip = partner_current();
-	partner_call_begin(chip, chip ? p->family[p->active].hp : 0);
+	PartnerPlace place = chip && !save_slot_weekly() ? partner_place() : (PartnerPlace){ 0 };
+	bool equipped = place.in_use && chip_entry_id(place.entry) == (unsigned)chip;
+	partner_call_begin(chip, chip ? p->family[p->active].hp : 0, equipped);
 }
 
 void partner_end_battle(bool won, bool guardian) {
 	PartnerResult r = partner_call_result();
+	partner_call_end();
 	if (!r.calls || r.chip != partner_current()) return;
 	int result = won ? FEAT_WIN : 0;
 	if (won && guardian) result |= FEAT_BOSS | (r.navi ? FEAT_LAST : 0);

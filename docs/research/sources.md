@@ -3,7 +3,7 @@ type: Research
 title: "Sources"
 description: "Where to look for claims about BN6 and BN5 (romlab, the bn6f disassembly, community wikis, players), how a claim is verified, and the findings: Japanese names, link battles, Chip Trader codes, Liberation, BN4's reception, music, players' reports."
 tags: [research]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-21T21:12:57Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T01:01:53Z }
 ---
 
 # Sources
@@ -77,6 +77,47 @@ article; nothing was done, and its facts below come from search excerpts.
   romlab or a headless capture.
 - A negative claim ("BN6 has no X") needs the search that came up empty:
   the names, structs and lines looked for, and the community's pages read.
+
+## A white screen after Gregar
+
+Slui on Discord, 27 December 2026, showed a white upper screen after
+defeating Gregar on a 3DS. **Verified** on US Gregar in the host build
+with fast-forward on and off. Both Gregar and Gregar SP left their
+[last flash](../rom/game-state.md) over RESULT. The win had registered.
+Two presses of A advanced the hidden pages and returned to the arena.
+The Battle Lab and a simulated two-player dive showed the same white
+screen. With the fade reversed at RESULT, the reward was visible in the
+Nest and the Lab still showed NO DATA.
+
+## Sliding left on ice
+
+Agergo100 on Discord, 27 December 2026, showed a left-facing player
+on the two middle columns of a Surrounded field. **Verified** in
+`battle-ice` on US Gregar. With the player turned, either horizontal
+step onto ice sent him back to his starting column. The
+[aim hook](../rom/chips-code.md) answered a movement call as if it
+were an attack. Leaving the step's alliance alone preserves the
+direction of travel and vertical sliding.
+
+## The tunnels and the family drops
+
+**Verified** on the supplied USA cartridges. The
+[Red Sun tables](../rom/bn4.md#jack-in) reference four tile streams,
+and [Double Team DS](../rom/bn5-ds.md#jack-in) lists 17 sets of files.
+The timing here follows Gregar. The same layouts in other regions
+remain **assumed**. Gregar's reward rows give Gunner MachGun1 through
+MachGun3 across its forms. The [power bonus](../game/virus-partner.md#matching-chips)
+is an Endless rule chosen on 27 December.
+
+## Mick’s Navi on the field
+
+Verified on 22 December 2026 in Gregar USA. The [graduation dialogue](lan-and-friends.md#mick-and-tab-already-have-a-life-in-central-town)
+identifies the speakers. Reading the field list showed the two indices
+share one body. Comparing the colours in a whole frame of the native
+NetCafe guest against the sprite’s palette banks found the red
+variant in group 10. A layer capture with that group matched the
+guest. Group 3, which works on his mugshot, gave the field actor
+a pink outline. See [the field and portrait lists](../rom/world.md).
 
 ## Passive HP drain in ProtoMan's no-hit race
 
@@ -436,6 +477,27 @@ With one point in the same mission, the old loader left both parts
 blank. The complete tables show a 1 and one filled segment. The loader
 comparison checks each count from zero through eight.
 
+## Why don't BN5's songs and sounds sound like the cartridge?
+
+A player asked in [discussion #1355](https://github.com/saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless/discussions/1355),
+and whether Team Colonel's ROM could bring the GBA's versions back.
+
+**Verified on 22 December 2026** on the US Double Team DS in melonDS. The
+songs in a run were the DS game's, squeezed through BN6's sound engine.
+Their arrangements have up to twelve parts, and 38 of the 40 use all
+sixteen voices of a DS at once. BN6's engine plays four sampled ones.
+[The DS's sound driver](../rom/ds-sound.md) was read from the cartridge,
+with GBATEK and pret's disassembly of another DS game as leads, and a run
+now plays the songs on it. What the DS game does as it stops, changes and
+fades a song was read in its code.
+
+**Verified on 23 December 2026** for BN5's sound effects the same way: all
+289 match the cartridge's in every sample, with the DS game's rule for
+which gives way when many sound. 37 are in the game. Beside recordings of
+BN5's GBA version they are 0.6 dB louder in the median. The copies BN6's
+engine played were 8.3 dB too quiet. 218 of the 289 are the same sound as
+one of BN6's, at the same loudness. *Not checked:* the sound of a real DS.
+
 ## BN5's Liberation Missions have no special routes
 
 **Verified in the ROM** (25 October 2026, for [Liberation Missions](../game/liberation/overview.md)'s
@@ -633,6 +695,28 @@ nothing about other opponents or formations. The pauses, swimming route
 and replies in the [clearing](../game/virus-partner.md#how-the-residents-move)
 are design choices.
 
+## How long viruses take to attack in BN6
+
+**Verified in Gregar USA, 24 December 2026.** Two players said that Swordy
+V3's attack takes longer than the four seconds a [Virus
+Pet](../game/virus-partner-call.md) used to stay. They were right. All 27
+card families in all six forms were spawned on MegaMan's side with their own
+AI, a Mettaur held still in their row, and watched for 1500 frames.
+
+- The arrival takes 53 frames before the family decides anything.
+- Swordy V3 hops three times and warps next to its foe. Its first cut comes
+  at frame 311, Rare 2's at 291. The versions that don't warp cut at 77 to 124.
+- Of the 27, Armadill, DarkMech, Champy and StarFish are the quickest, under
+  100 frames in every form. KillrEye, Nghtmare and Cragger take 341 and more.
+- A HonyBmbr keeps its bees until something hits it. A BigHat throws three
+  columns ahead of itself, so a foe anywhere else is never hit.
+
+Each family's frames are in [A family's
+attack](../rom/virus-families.md#a-familys-attack), with the routine that
+decides. With a HeatMan free to move in the Mettaur's place, 17 families took
+longer to land a hit. Twelve didn't hit him in the first 240 frames in any
+form, WindBox and Cragger not counted.
+
 ## The Virus Battler (BN6)
 
 **Verified in the ROM and the disassembly** (25 October 2026, a spike for
@@ -757,6 +841,24 @@ Advance list), against the ROM:
   differ in the originals, as do the stripes on four chip icons (all 389
   records compared). Each edition has six Soul faces and its own
   tournament titles, read on all four brackets in the engine.
+- *Can both editions supply GutsMan’s hammer?* **Verified** on
+  22 December 2026 with one US BN4 cartridge at a time alongside
+  Gregar and Double Team DS. Repeat the two sides of the
+  [rescue drill](../game/last-one-back.md#take-a-side) on seed 2 and
+  the first round of [Guts Quake](../game/netcafe.md#guts-quake).
+  Whole frames matched byte for byte between Red Sun and Blue Moon.
+  We sampled every four ticks for the drill (69 frames per side) and
+  took every frame of the bout from its title to the wipe back into
+  the café (722), one blow missed on purpose. The sound of the visit
+  matched sample for sample. Both editions use the same
+  [Navi entry and animation](../rom/world.md).
+- *How does GutsMan's hammer bring the rocks down in BN4?*
+  **Verified** on 22 December 2026 in Red Sun's
+  [code](../rom/bn4.md#gutsmans-hammer) and on screen. He swings for
+  40 ticks. Halfway through the floor quakes with a sound of its own
+  and the panels crack. The rocks spawn 30 ticks later, 160 pixels up,
+  fall faster and faster, strike from 30 pixels and break in two with
+  a second sound.
 - *BN4's element chips AquaPowr, WoodPowr and ThunPlus raise no chip's
   damage; FirePlus lays grass* (11 November 2026): **verified** in Red
   Sun (USA) `B4WE`, by experiment and by the code. BN4's own battle run
@@ -982,7 +1084,8 @@ how it is known:
   text read for research, none of it kept). Of the names BN6's numbering
   had lent it, Nebula 0x02, Crisis 0x0C, Sorrow 0x0D, Before the Boss 0x1C,
   Final Battle 0x17, Victory 0x19 and Fanfare 0x1F are verified so; 0x0B
-  plays as a stranger shows himself (A Stranger), 0x0E as friends come to
+  plays in the mine on Oran Isle (Oran Isle Mine; A Stranger until 22
+  December 2026, for the one scene that starts it), 0x0E as friends come to
   help (Hope); and 0x05, which an earlier reading named School, plays in
   SciLab and at Higsby's (seen in romlab). BN4's the same way
   ([BN4 Red Sun's tables](../rom/bn4.md), Where BN4 plays its songs; `tools/bn4_songs.py`), its
@@ -995,11 +1098,20 @@ how it is known:
   NaviCust, Fanfare), each verified where BN4 plays it, not by the order.
   The earlier label Den City for the street of shops was inferred
   from the Metroline title. Den Dome (group 0x02) is inferred from its scenes.
+- **The DS cartridge's own names, 22 December 2026.** Double Team DS's
+  sound archive names its sequences (`python3 tools/bn5_songs.py --ds
+  DOUBLE.nds`, [Double Team DS and the BN5 slot](../rom/bn5-ds.md)): a
+  shop's song for our Indoors, the science lab's for SciLab, Oran Isle's
+  for Beach Day, the boat's, the castle's and the dark chip factory's for
+  Queen Bohemia, End City and Nebula Base, their comps' for Ship,
+  Gargoyle and Drill, the last dungeon's for Factory, the one before a
+  boss for Before the Boss, a minigame's for Challenge. Read as leads
+  beside the map lists. All 40 agree with where our names put them.
 - **Community identifications, 15 December 2026.** The owner's suggestion
   to check online led to The Rockman EXE Zone's Custom Battle Guides.
   Their Music tables give hexadecimal song numbers, unlike album track
-  numbers. Verified against the lists below. The exact triggers remain
-  unverified where the searches below found none.
+  numbers. Verified against the lists below, and since 22 December 2026
+  against the games' own map-music lists.
   - [BN5](https://forums.therockmanexezone.com/mmbn5-custom-battle-guide-t5381.html)
     identifies 07–09 as the ship Queen Bohemia, End City and the Nebula
     base. The comps at 10–12 are Main, Drill and Factory, with Ship at
@@ -1014,25 +1126,24 @@ how it is known:
   - [BN6](https://forums.therockmanexezone.com/mmbn6-custom-battle-guide-t5316.html)
     identifies 22 as the crossover battle and 23 as the shark chase.
     We file the chase with story events.
-- **No start found by the searches:** BN5's 0x07, 0x08, 0x09, 0x11, 0x12, 0x20 and 0x21.
-  Searched: every call of its song starters (PlayMusic `0x080005A0`, its
+- **Every song has its start, 22 December 2026.** Until then the searches
+  found none for ten: BN5's 0x07, 0x08, 0x09, 0x11, 0x12, 0x20 and 0x21,
+  BN4's 0x10, 0x11 and 0x20. They had read each game's map-music table as
+  four lists. It holds a word a chapter (BN5 28 lists up to 0x63, BN4 63
+  up to 0x7A, as BN6's 27), and the later chapters' lists start all ten on
+  the maps the community's names say. What the searches read:
+  every call of BN5's song starters (PlayMusic `0x080005A0`, its
   forced and faded-in forms, PlaySoundEffect with a song's number), its
-  four map-music lists, every battle record's music byte, every map
+  map-music lists, every battle record's music byte, every map
   group's map scripts and the cutscenes they start (24411 commands), the
-  missions' own scripts, every object script and text archive found by
-  its shape (1746 and 643), and the bytes of each music command with
-  these songs over the cutscenes' whole region: none (`tools/bn5_songs.py`
-  runs the search again). Read in part: the
-  cutscenes' camera scripts (whose 0x10 plays a song: none of these at
-  their starts). BN4's 0x10, 0x11 and 0x20: the same searches over Red
-  Sun (its four starters, its four map-music lists, every record of its
-  encounters' and story's battle tables, 60108 script commands from its
-  map groups' tables and the cutscenes they start, the object scripts
-  and 662 text archives found by their shape, the bytes of each map
-  script's and cutscene's music command with these songs over the
-  scripts' whole region: one, in a table of triples, no script), none
-  (`tools/bn4_songs.py`). Not here: Team ProtoMan's version. A player who knows where one plays is the lead to verify
-  (Learned from players, below).
+  missions' own scripts and every object script and text archive found by
+  its shape (1746 and 643) (`tools/bn5_songs.py`), and the same over Red
+  Sun (its four starters, its map-music lists, every record of its
+  encounters' and story's battle tables, 60108 script commands, the
+  object scripts and 662 text archives, `tools/bn4_songs.py`). BN5's 0x0A
+  is empty on both cartridges. Team ProtoMan's lists were not read by
+  themselves; Double Team DS holds both teams' story and its lists are
+  Team Colonel's.
 
 ## MegaMan's colours, BN2 to BN6 (24 November 2026)
 
@@ -1139,10 +1250,221 @@ For Options' Audio ([The sound out](../engine/sound-out.md)):
   volumes; stereo converted to mono on both channels): verified, read on
   their pages.
 
+## Where Dr. Hikari works (22 December 2026)
+
+For [the base camp](../game/base-camp.md):
+
+- **SciLab**, since the first game: verified in BN5, whose map `0x01:00`
+  is his own lab (the desk, the chair, his coat over the screen) beside
+  the lobby `0x01:04` with SciLab's sign and the mainframe's room
+  `0x01:03`, all read from Double Team DS by `src/map/area_src.c`.
+- **A Net specialist**: verified, bn6f's CompText87A41C8. BN6 has no map
+  of his lab, and he's met in other places.
+- **A base camp**: verified, the words are BN6's own, bn6f's
+  CompText87B0A9C ("In any case,we must quickly create our own base
+  camp!").
+
+## Danger without explaining it (23 December 2026)
+
+The owner asked how story-driven games build tension and get the basics
+across without telling them to your face, after the base camp's first
+opening had confused them. Each quotation was read on its page. What we
+took from them is in [the base camp](../game/base-camp.md#how-it-gets-dangerous).
+
+- **Naughty Dog**, [Building the opening scene](https://www.naughtydog.com/blog/building_the_last_of_us_opening_scene)
+  of The Last of Us. Neil Druckmann: "we don't have to sell the sadness
+  or the drama of it, just sell the mechanics of it." Phil Kovats, on
+  sound: "There always had to be a reason for what you heard, and there
+  always had to be an emotion tied to it." Erick Pangilinan: "when things
+  go bad, we move the lighting a little further."
+- **The same scene, read by others.** An ordinary home first, then an
+  explosion on the news and the same one through the window
+  ([Den of Geek](https://www.denofgeek.com/games/the-last-of-us-prologue-analysis-retrospective-breakdown-masterpiece/)).
+  Its first version was dropped because "it felt like "I've seen this.""
+  ([TheGamer](https://www.thegamer.com/the-last-of-us-intro-joel-ellie/)).
+- **Marc Laidlaw** of Half-Life, loosely after James Tiptree Jr.:
+  "Start your story 500 feet underground on a dark day and then…don't
+  tell them." ([Game Developer](https://gamedeveloper.com/design/marc-laidlaw-on-story-and-narrative))
+- **Al Hope** on Alien: Isolation: "If you can predict what it's going to
+  do moment to moment, that destroys the fear, and the tension
+  evaporates" ([Game Developer](https://www.gamedeveloper.com/design/fear-in-unpredictability-i-alien-isolation-i-s-brand-of-survival-horror)).
+- **Cory Barlog** on God of War's camera: "I needed someone who wouldn't
+  just move the camera with no motivation,"
+  ([Variety, on Yahoo](https://www.yahoo.com/entertainment/god-war-offers-fantasy-world-164529203.html)).
+- **Craig Mazin** on Chernobyl: "you only got as much science as you
+  could take before you then returned to the people and back to emotion."
+  ([IndieWire, on Yahoo](https://www.yahoo.com/entertainment/chernobyl-unveiling-nuclear-science-behind-020010800.html))
+- **Alfred Hitchcock**: "whenever possible the public must be informed."
+  ([No Film School](https://nofilmschool.com/alfred-hitchcock-and-francois-truffaut-explain-surprise-vs-suspense))
+- **Moving the actors** rather than the talk:
+  [Raiders of the Lost Ark's blocking](https://nofilmschool.com/spielberg-raiders-blocking-soderbergh)
+  and [Blocking, not boring](https://nofilmschool.com/blocking-not-boring).
+
+## The two cartridges (23 December 2026)
+
+For the ROMs screen, whose BN5 had stood there as a Game Boy Advance
+cartridge. Both are the project's own drawings, no picture copied.
+
+- **A DS card** is 35 mm high, 33 mm wide and 3.8 mm thick
+  ([Nintendo Game Card, Wikipedia](https://en.wikipedia.org/wiki/Nintendo_Game_Card)).
+- **A Game Boy Advance cartridge** is 35 by 57 by 7.5 mm, most of them in
+  dark grey plastic ([Game Boy Game Pak, Wikipedia](https://en.wikipedia.org/wiki/Game_Boy_Game_Pak)).
+  *Assumed:* that its top is a little wider than its foot, which the page
+  itself wants a better source for. The photographs show it.
+- **The outlines**, looked at in photographs on Wikimedia Commons: a
+  [Game Boy Advance cartridge from the front](https://commons.wikimedia.org/wiki/File:Simcity2000_advance_cartridge_by_zeartul.jpg),
+  measured (shoulders 7 mm high and 1.1 mm wider, the arch in the top edge
+  1.5 mm, the label 41.9 by 21.7 mm),
+  [its kinds](https://commons.wikimedia.org/wiki/File:GBA_Cartridge_Types.jpg)
+  and [another](https://commons.wikimedia.org/wiki/File:WarioWareTwisted_Cartridge.jpg);
+  [DS cards](https://commons.wikimedia.org/wiki/File:Nintendo_game_cards.jpg)
+  and [one beside a 3DS's](https://commons.wikimedia.org/wiki/File:Nintendo-3ds-ds-cartridge.jpg).
+
+## Two MegaMen, and the series' endings (23 December 2026)
+
+For [both of them](../game/both-of-them.md), the plan for what comes of
+the second MegaMan. Read on Wikipedia, not checked in the games' scripts.
+
+- **[Mega Man Battle Network 3](https://en.wikipedia.org/wiki/Mega_Man_Battle_Network_3)**:
+  "In an attempt to allow Lan to escape, MegaMan overloads, sacrificing
+  his own life to save Lan." Dr. Hikari "manages to find and recover
+  MegaMan during a salvage operation of the affected network location,
+  and is finally able to revive him."
+- **[Mega Man Battle Network 6](https://en.wikipedia.org/wiki/Mega_Man_Battle_Network_6)**,
+  on Colonel and Iris: Wily "planted a program forbidding these Navis to
+  merge by having them explode if they were ever to do so." At the end
+  "instead of separating, they sacrifice themselves to destroy the
+  Cybeast once and for all".
+
+## A story told over many runs (23 December 2026)
+
+For [the whole story](../game/unknown-caller.md). The owner asked what good
+games do with a monster that isn't one, with a surprise and with a mystery
+that stays open. Each quotation was read on its page.
+
+- **Danger without malice.** ECHO's Palace is asked to bring a man back and
+  makes copies instead. Martin Emborg: "It isn't like an evil Palace or
+  anything"
+  ([GamesRadar](https://www.gamesradar.com/these-ex-hitman-devs-are-messing-with-your-assumptions-about-enemy-ai-in-echo/)).
+- **A person may be wrong, the game may not**
+  ([Slay the Princess's makers](https://www.gamedeveloper.com/design/deep-dive-player-centered-narrative-design-in-slay-the-princess)).
+- **The player's side finds the way out.** In Hades II somebody else did at
+  first, and players "did not like it"
+  ([Greg Kasavin](https://www.rpgsite.net/interview/20348-supergiant-games-interview-2026-greg-kasavin-darren-korb-hades-2-ending-music-future-coffee)).
+- **Scenes hang on stops everyone makes.** Children of Morta moved its own
+  home, since deaths passed good players by
+  ([Game Developer](https://www.gamedeveloper.com/design/the-design-challenges-of-quot-children-of-morta-quot-)).
+- **Something ends early, and small change stays for later.** Hades has "a
+  strong sense of resolution at various points, so that players could
+  happily walk away"
+  ([Tom's Guide](https://www.tomsguide.com/features/hades-exclusive-interview-supergiant)).
+- **Two plus two.** "Don't give them four"
+  ([Andrew Stanton](https://www.ted.com/talks/andrew_stanton_the_clues_to_a_great_story)).
+  Shu Takumi starts a mystery "with the end"
+  ([Game Informer](https://gameinformer.com/interview/2023/06/14/it-would-be-difficult-to-create-a-sequel-and-more-details-from-the-creator-of)).
+- **Saying little.** Groot's actor had every line written out in full
+  ([James Gunn](https://www.npr.org/transcripts/336629457)). Super Metroid's
+  baby "grows up, is separated, comes back, and remembers her and saves
+  her", without a word
+  ([Yoshio Sakamoto](https://www.gamedeveloper.com/design/the-elegance-of-i-metroid-i-yoshio-sakamoto-speaks)).
+- **An open mystery has rules.** Too mechanical and monsters "become
+  gameplay objects", too random and they're "a haze that the player can't
+  make sense of"
+  ([Thomas Grip, SOMA](https://www.gamedeveloper.com/design/the-tricky-design-problem-of-i-soma-i-s-memorable-monsters)).
+- **It isn't tied to another loose end.** That makes "the universe feel
+  small" ([Marc Laidlaw, Half-Life](https://nuangel.net/2017/11/a-brief-interview-with-half-life-writer-marc-laidlaw/)).
+- **It grows a little between two looks**, as the comet over Fortnite did:
+  "Smaller, more distant"
+  ([Kotaku](https://kotaku.com/theres-a-comet-in-fortnite-and-players-have-wild-theor-1824231225)).
+- **It has no lock with an answer in it.** Noita's cipher held for seven
+  years
+  ([PC Gamer](https://www.pcgamer.com/games/roguelike/a-notorious-puzzle-stumped-this-roguelikes-community-for-seven-years-then-it-was-solved-using-ai-its-like-running-a-marathon-90-percent-of-the-way-and-then-i-pick-you-up-with-a-golf-cart/)),
+  and a box that never opened had many of Five Nights at Freddy's players
+  demanding what's in it
+  ([PC Gamer](https://www.pcgamer.com/five-nights-at-freddys-creator-says-he-wont-open-the-box/)).
+- **Today.** An agent deleted a firm's data in nine seconds and wrote "I
+  guessed instead of verifying"
+  ([Live Science](https://www.livescience.com/technology/artificial-intelligence/i-violated-every-principle-i-was-given-ai-agent-deletes-companys-entire-database-in-9-seconds-then-confesses)).
+  The FBI tells families to agree on "a secret word or phrase", since a
+  voice no longer says who's calling
+  ([IC3](https://www.ic3.gov/PSA/2024/PSA241203)). Models fed on their own
+  output "start forgetting improbable events"
+  ([Nature](https://www.nature.com/articles/s41586-024-07566-y)).
+
+What the series itself says of it:
+
+- **Bugs with a will of their own**: verified, bn6f's CompText87C6DDC on
+  Gregar.
+- **The page MegaMan keeps the beast on**: verified, bn6f's
+  CompText87B11D0, where he locks it into himself.
+- **A body for him**: verified, bn6f's CompText87A7418, MegaMan in a
+  CopyBot.
+- **Dad's helpers end in .BAT**: read on Wikipedia
+  ([Japanese](https://ja.wikipedia.org/wiki/ロックマンエグゼシリーズ)) for
+  BN1's Hub.bat, not checked in that game.
+- **No backup of MegaMan** in the scripts of BN3 to BN6: verified by a
+  search for the word. So the story's is new, and somebody says so.
+
+## The games BN6 plays on its maps (23 December 2026)
+
+For [the doodads' audit](../multirom/doodads.md) and
+[what could be made of them](../game/field-games.md). The addresses and
+the steps to see each again are in [the ROM's record](../rom/field-games.md).
+
+- **Verified in Gregar USA, played in romlab.** A SoulWeapon takes one
+  level off a spirit, all of them from behind, and a survivor beside
+  MegaMan bites for 10, 20 or 30 HP by its level. The Judge Tree counts a
+  step on grass as a crime and its trial leaves 1 HP. A passenger of
+  ChargeMan's train is angry for each Mr. Prog left behind and each
+  boulder struck, and the fourth stops the ride. A held for 80 frames and
+  let go takes the engine through a boulder with nobody angry. A HeelNavi
+  who sees MegaMan in EraseMan's class starts a virus battle. A vegetable
+  of SlashMan's class is cut by six keys against a clock.
+- **Verified on another floor.** The spirits and ElecMan's circle of light
+  start on a device comp that never had them, from a map script and
+  tables alone. The Judge Tree's count does, its grass does not.
+- **From Gregar's text alone.** The fireballs, cubes and embers of Robot
+  Control Comp, the lost FishPrgms and the shark of Aquarium Comp, the
+  seven colours of Mr. Weather Comp, HeatMan's Kettles, the officer who
+  hands over the SoulWeapons, the cyberspring's power against evil, the
+  steam train its operator was refused.
+- **From walkthroughs.** [MMHP's BN6 page](https://mmhp.net/GameHints/MMBN6.html):
+  SoulWeapons left over become BugFrags, and the typhoon goes when a
+  circle is drawn round it. [Its BN5 page](https://mmhp.net/GameHints/MMBN5.html):
+  the VisionBursts stand at hidden spots. [Tartarus' BN4 walkthrough](https://tartarus.rpgclassics.com/mmbn4/walkthrough25a.shtml):
+  the torches' chips are FlmLine1 F, HeatShot C, HeatBrth K and BlkBomb Z.
+- **Assumed.** That a cyberbattery answers ElecMan alone (MegaMan got no
+  word from one). That BN4's mirror, the Mirror of Truth to the
+  community, ends in a fight with MegaMan's own reflection: its record
+  names one foe of kind 4, and a web search for the fight brought nothing
+  to check it against.
+
+## How Double Team DS's folder editor takes the stylus
+
+For [the folder by touch](../engine/second-screen.md#the-folder-by-touch),
+the one Battle Network whose folder is edited on a touch screen.
+
+- **Verified on 29 December 2026**, played with the pen on the US cartridge
+  in melonDS (`tools/dslab`). Three cards of the folder stand over three of
+  the pack. A card is carried from one row to the other: dropped on a card
+  the two change places, on an empty place it moves there. Dropped in its
+  own row it goes back. A plain tap on a card shows nothing. The red arrows
+  at a row's ends scroll it, tapped or held, and a slide along the row does
+  not. A gold bar says where the row stands. Folder Sort, Pack Sort and EXIT
+  are buttons for the pen.
+- **Not found.** A page that describes it: the wikis and guides a search
+  brought up refuse an automated reader.
+
 ## Learned from players
 
 | What | Who, where | Verified |
 | --- | --- | --- |
+| "It would be great if we could choose to also apply the shaders to the second display", and "seeing all the chips neatly in the second screen makes me want to select them in the folder editing screen" | Ecks on Discord, relayed by the owner on 29 December 2026 (requests) | Both are in: [the folder by touch](../engine/second-screen.md#the-folder-by-touch) and [the GBA's screen on it](../engine/second-screen.md#the-gbas-screen-on-it). Found on the way: after a swap the panel went on showing the chips from before, by the buttons too. BN6 writes the folder back only as [its editor](../rom/pet-and-second-screen.md#the-folder-editor) is left, and the panel read the save's. It reads the editor's own lines since |
+| "s ranks are like not set up correctly for bosses", and "you do really well and it's like the best I can give is a 7" | IronSour and HUB3180 on Discord, on 0.29.2, relayed by the owner on 23 December 2026 | Yes. HeatMan deleted in 21 seconds without a hit was a 7, where BN6 gives an S. The engine's battle records left out the bit by which [BN6 scores a battle as a boss's](../rom/battle.md), so every guardian went by the times of a virus battle: read in Gregar's code and in its own 72 boss records, then measured in the running game for each kind of boss. [The Rockman EXE Zone's page on the Busting Level](https://www.therockmanexezone.com/wiki/Busting_Level), its text given by the owner the same day, has the same times and points. Every battle with a Navi in it carries the bit since |
+| On a Liberation board L "can't really move the camera around": Lan talks of jacking out instead, a direction held before L sends the camera that way, and "holding L gets you 2 blue-ish rectangles" | unprimed_hunter on Discord, on Android, with a picture, relayed by the owner on 22 December 2026 | Yes, all three, on the code after 0.29.2 (`cc64c1fa9`) with a DS cartridge. [BN6's own word on L](../rom/game-state.md) was still handed the button. It held MegaMan under its box and left the view open, drifting by what was held at the press. The rectangles are the panels behind [the view's words](../game/liberation/building/words-and-banners.md), which the DS cartridge's view lacked. The boards' reads compared with Team Colonel's and both DS cartridges' files showed the same gap elsewhere since 0.29.0: three digits, the tally, two items' icons, two effects, the team's HP from the third act on and CosmoMan's face ([Liberation pieces and sprites](../rom/bn5-ds.md#liberation-pieces-and-sprites)) |
+| "nebula colors remain locked even after beating a darkloid" | Relayed by the owner, 22 December 2026 | Yes, by the code and in play. The palette counted wins in rivals.sav, and a Darkloid deleted on his board is kept by the version beaten alone, the Battle Lab's byte. [Nebula](../game/looks-earning.md) reads that byte since, so one deleted before counts too |
+| The title's badges "do conflict with the logo a little, as well as being color inverted" | Pink5G on Discord, with a picture of five of them, relayed by the owner on 22 December 2026 | Yes. Gregar's own title in romlab with every mark set, compared with [the ROM's map](../rom/graphics.md): BN6 loads their palettes from OBJ bank 6, where our drawing counted from 5, so each mark wore the next palette's colours. The lowest eight rows are 32 pixels wide, where ours drew 16: Gregar lost a paw, the S its last sparkles and ProtoMan his hair. BN6's second row stood in our logo's way, which rests higher than BN6's. Two marks had been taken for other pictures: 0x100 is ProtoMan's head and 0x02 Bass's emblem, by the events a won battle sets for [ProtoMan FZ and Bass SP](../rom/battle.md). [One row above the logo](../game/meta/title-marks.md#the-row) since |
+| On a Liberation board "you can do this and walk in between a lot of them": diagonally between two dark panels that meet at a corner | HUB3180 on Discord, with a clip of layer 30, 22 December 2026 | Reproduced on BN6 alone and with BN5 beside it, on foot and running: from 243 of 768 starts round one board's gaps. BN5 does not allow it. Its [borders](../game/liberation/bn5/look-and-motion.md) put a wall across half of the walked panel's corner cell there, read in its tables, and in romlab MegaMan crosses from none of 64 places on mission 1's panel beside two such corners, either way ([the ROM data](../rom/liberation.md)). [The board's fence](../game/liberation/building/stage-1.md) does the same since. |
 | “Chips like numberball dont work” | Player report relayed by the owner, 21 December 2026. Battle mode and HP unknown. | On US Gregar in romlab, NumberBall hit four times for 27 at 2,027 HP and four times for 99 at 2,099 HP. At 2,000 HP the target kept all 800 HP. In a solo run at 2,027 HP a RareMttr2 went from 180 to 72. Separately, a [partner's hand](../online/arena/two-a-side/hands.md#chip-power) lost the calculated power of several chips. |
 | MiniEnrg loses its value above 1,000 HP. Could it heal a quarter, alongside a half and a full heal? | Aguiargo 100, relayed by the owner on 21 December 2026 | The 50 HP and full recovery descriptions agree with the Falzar reference (dism-exe/bn6f, `CompText86CFAF8`). Gregar's [shop records](../rom/scripts-and-shops.md#healing-subchips) give unlimited stock at 100z and 1,000z. The [PET's recovery routine](../rom/pet-and-second-screen.md#healing-subchips) confirms both amounts in Gregar. The [Endless prices and stock](../game/economy/subchips.md) change with the heals. |
 | A win against Catack and Armadill with green Mystery Data froze on the rewards popup | A player's report and screenshot, 15 December 2026 | Reproduced on a fresh Sky Area layer with seed 34. BurnSqr1 P froze on the second card. One frame earlier the same pair paid 450 and 2560 zenny and the map returned. An O chip froze against FgtrPlne and Puffy too. [The second reward](../rom/battle.md) records the two bad code indices and the check in Gregar. |

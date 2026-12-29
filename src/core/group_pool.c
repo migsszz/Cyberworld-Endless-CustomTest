@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "data.h"
+#include "footing.h"
 #include "formations.h"
 #include "group_endless.h"
 #include "loot.h"
@@ -23,6 +24,7 @@ static struct {
 	int n;
 	unsigned nets;
 	GroupFam fam[GROUP_POOL_MAX];
+	uint8_t start[256];   /* by battlefield, MegaMan's panel in BN6's own battles on it; 0 none is fought there */
 } P;
 
 /* (net `net`'s family `family` into the pool, unless its game binds it to
@@ -62,12 +64,26 @@ static void add(int net, int family) {
 	++P.n;
 }
 
+/* (where records of one field differ, column 2, row 2 is as safe as the
+ * other: some of them keep him off it for a virus's sake, never a panel's) */
+static void starts_make(void) {
+	memset(P.start, 0, sizeof P.start);
+	for (int b = 0; b < BIOME_COUNT; ++b) {
+		const Formation *list;
+		for (int i = 0, n = formations_of(b, &list); i < n; ++i) {
+			uint8_t *at = &P.start[list[i].battlefield];
+			if (!*at || list[i].player == FOOTING_START) *at = list[i].player;
+		}
+	}
+}
+
 static void make(void) {
 	P.rom6 = R.data;
 	P.installed = xvirus_count();
 	++P.made_n;
 	P.n = 0;
 	P.nets = 0;
+	starts_make();
 	if (!R.data) return;
 	for (int ai = 1; ai <= 29; ++ai)
 		if (enemy_id(0, ai, 0) >= 0) add(VISIT_BN6, ai);
@@ -112,14 +128,20 @@ static bool plain_or_cracked(const Encounter *e, int col, int row) {
 	return panel == 2 || panel == 3;
 }
 
-/* whether every foe of `e` stands on a plain or a cracked panel of field
- * `field` (BN6's) */
-static bool stands_plain(Encounter *e, int field) {
+/* `e` on BN6's field `field`, MegaMan where BN6's own battles there have him:
+ * whether that is fair to both sides. Its foes all stand on plain or cracked
+ * panels, he begins on one that neither hurts nor moves him, and none of
+ * them lays traps he would slide into (footing.h) */
+static bool set_on(Encounter *e, int field) {
 	e->field = field;
+	e->player = P.start[field];
 	for (int i = 0; i < e->nfoes; ++i)
 		if (!plain_or_cracked(e, e->foes[i].col, e->foes[i].row)) return false;
-	return true;
+	return footing_sound_at(e, footing_start(e)) && !footing_traps(e);
 }
+
+/* ... on the plain field, MegaMan at column 2, row 2 */
+static void set_plain(Encounter *e) { e->field = e->player = 0; }
 
 /* December's snowed-in fields (docs/game/seasons/december.md): BN6's own
  * battlefields with Ice panels on both sides alike, each one of the fields
@@ -127,32 +149,31 @@ static bool stands_plain(Encounter *e, int field) {
 static const uint8_t snow_fields[] = { 0x3D, 0x3E, 0x3F, 0x42, 0x45, 0x47, 0x48, 0x4C, 0xDF };
 
 void group_snowed_in(Encounter *e, uint32_t layer_seed, int index) {
-	if (run_season() != SEASON_DECEMBER || e->xrecord || e->nobj || e->sides || e->player) return;
-	for (int i = 0; i < e->nfoes; ++i)
-		if (e->foes[i].kind != FOE_VIRUS) return;
+	if (run_season() != SEASON_DECEMBER || !e->group || e->nobj) return;
 	uint32_t k = mix(mix(layer_seed ^ (uint32_t)index * 0x9E3779B9u) ^ 0x534E4F57u);   /* ("SNOW") */
 	if (k % 3) return;
-	int was = e->field, n = (int)(sizeof snow_fields / sizeof *snow_fields);
+	int was = e->field, player = e->player, n = (int)(sizeof snow_fields / sizeof *snow_fields);
 	for (int i = 0; i < n; ++i) {
 		int f = snow_fields[(k / 3 + (uint32_t)i) % (uint32_t)n];
-		if (group_field_fair(f) && stands_plain(e, f)) return;
+		if (group_field_fair(f) && set_on(e, f)) return;
 	}
 	e->field = was;
+	e->player = player;
 }
 
 /* The group's field: one of area `biome`'s own battles' fields that is
- * fair to a group (groups.h's group_field_fair) and its foes all stand
- * plain or cracked on, each such field as likely as any, by `roll`; else
- * the plain field */
+ * fair to any group (groups.h's group_field_fair) and to this one (set_on),
+ * each such field as likely as any, by `roll`; else the plain field */
 static void field_of(Encounter *e, int biome, uint32_t roll) {
 	const Formation *list;
 	int n = formations_of(biome, &list), fields[64], m = 0;
 	for (int i = 0; i < n && m < 64; ++i) {
 		bool again = false;
 		for (int k = 0; k < m && !again; ++k) again = fields[k] == list[i].battlefield;
-		if (!again && group_field_fair(list[i].battlefield) && stands_plain(e, list[i].battlefield)) fields[m++] = list[i].battlefield;
+		if (!again && group_field_fair(list[i].battlefield) && set_on(e, list[i].battlefield)) fields[m++] = list[i].battlefield;
 	}
-	e->field = m ? fields[mix(roll ^ 0x4649454Cu) % (uint32_t)m] : 0;   /* ("FIEL") */
+	if (m) set_on(e, fields[mix(roll ^ 0x4649454Cu) % (uint32_t)m]);   /* ("FIEL") */
+	else set_plain(e);
 }
 
 /* How many ways the pool fills each template under `l`, counted once for
@@ -171,7 +192,7 @@ static const int *counts_under(const GroupFam *pool, int n, const GroupLimits *l
 }
 
 /* Battle `e` made the group `g`'s: its foes on the panels, the area's own
- * battle's objects and record let go, its field (field_of), and what the
+ * battle's objects and record let go, its field and MegaMan's panel on it (field_of), and what the
  * repeat rule keeps of it once fought (loot_battle_fought: no formation's
  * number, its families and its viruses) */
 static void battle_of(const GroupFam *pool, const GroupFill *g, int biome, uint32_t roll, Encounter *e) {
@@ -179,7 +200,6 @@ static void battle_of(const GroupFam *pool, const GroupFill *g, int biome, uint3
 	out.xrecord = 0;
 	out.nobj = 0;
 	out.gem_own = false;
-	out.player = 0;
 	out.sides = 0;
 	out.arc_beat = out.signature = 0;
 	for (int i = 0; i < MAX_FOES; ++i) out.foes[i] = (Foe){ FOE_VIRUS, 0, 0, 0, 0, -1 };
@@ -270,14 +290,37 @@ static int signature_foe(const GroupFam *pool, const GroupArc *arc, const Encoun
 	return 0;
 }
 
+/* The beat's group with the lure's element beside the signature
+ * (group_arc_lured), kept for the layer and the element once found: the
+ * layer's battle is rolled again every few seconds; NULL where the beat
+ * holds the element already, or none fits it */
+static const GroupFill *lured_beat(const GroupFam *pool, int n, const GroupArc *arc, uint32_t run_seed, int depth, int biome, int beat) {
+	static struct { uint32_t seed; int depth, biome, elem, made_n, territory; bool ok; GroupFill fill; } kept;
+	if (loot_lure <= 0 || group_fill_holds(pool, &arc->beat[beat], loot_lure)) return NULL;
+	if (kept.elem != loot_lure || kept.seed != run_seed || kept.depth != depth || kept.biome != biome || kept.made_n != P.made_n ||
+		kept.territory != loot_arc_territory) {
+		ArcRules r = rules_at(group_arc_depth(depth), biome);
+		kept.seed = run_seed;
+		kept.depth = depth;
+		kept.biome = biome;
+		kept.elem = loot_lure;
+		kept.made_n = P.made_n;
+		kept.territory = loot_arc_territory;
+		const ArcLure want = { arc->signature, beat, loot_lure, mix(run_seed ^ (uint32_t)depth * 0x9E3779B9u) };
+		kept.ok = group_arc_lured(pool, n, beat == ARC_ALONE ? &r.eased : &r.plain, &want, &kept.fill);
+	}
+	return kept.ok ? &kept.fill : NULL;
+}
+
 bool group_arc_battle(uint32_t run_seed, int depth, int biome, bool challenge, Encounter *e) {
 	const GroupFam *pool;
 	GroupArc arc;
-	group_pool(&pool);
+	int n = group_pool(&pool);
 	if (!group_arc_at(run_seed, depth, biome, &arc) || (challenge && !arc.has_challenge)) return false;
 	/* (the Nest's one layer is its constellation's) */
 	int beat = pacing_act(depth) == 6 ? ARC_CONSTELLATION : ((depth - 1) % CYCLE_LAYERS) % 3;
-	battle_of(pool, challenge ? &arc.challenge : &arc.beat[beat], biome, mix(run_seed ^ (uint32_t)depth * 0x9E3779B9u), e);
+	const GroupFill *lured = challenge ? NULL : lured_beat(pool, n, &arc, run_seed, depth, biome, beat);
+	battle_of(pool, challenge ? &arc.challenge : lured ? lured : &arc.beat[beat], biome, mix(run_seed ^ (uint32_t)depth * 0x9E3779B9u), e);
 	e->arc_beat = 1 + (challenge ? ARC_BEATS : beat);
 	e->signature = signature_foe(pool, &arc, e);
 	return true;
@@ -304,7 +347,7 @@ void group_rebuild_battle(const Rebuild *plan, bool swap, int beat, Encounter *e
 	for (int i = 0; i < e->nfoes; ++i)
 		if (e->foes[i].family == family) { e->signature = i + 1; break; }
 	if (beat == ARC_ALONE) {
-		e->field = 0;
+		set_plain(e);
 		loot_add_gem(e);
 	} else group_snowed_in(e, run.layer_seed, 0);
 	screen_artillery(e);
@@ -332,12 +375,12 @@ void group_endless_battle(int index, const GroupFill *promised, EndlessRoll *rol
 	int id = rare ? rare->id : -1;
 	LootMemory m;
 	loot_memory(&m);
-	if (!roll->fill.n || roll->index != index || roll->signature != family || roll->escort != escort || roll->rare != id ||
+	if (!roll->fill.n || roll->index != index || roll->signature != family || roll->escort != escort || roll->rare != id || roll->lure != loot_lure ||
 		memcmp(&roll->last, &m.families, sizeof m.families) || memcmp(&roll->before, &m.families_before, sizeof m.families_before)) {
-		EndlessFight fight = { run.seed, run.depth, index, -1, group_nets(), m.families, m.families_before, promised, rare };
+		EndlessFight fight = { run.seed, run.depth, index, -1, group_nets(), m.families, m.families_before, promised, rare, loot_lure };
 		for (int i = 0; i < n; ++i)
 			if (pool[i].family == family) fight.signature = i;
-		*roll = (EndlessRoll){ .index = index, .signature = family, .escort = escort, .rare = id,
+		*roll = (EndlessRoll){ .index = index, .signature = family, .escort = escort, .rare = id, .lure = loot_lure,
 			.last = m.families, .before = m.families_before };
 		if (!group_endless_pick(pool, n, &fight, &roll->fill)) return;
 	}
@@ -349,7 +392,7 @@ void group_endless_battle(int index, const GroupFill *promised, EndlessRoll *rol
 	for (int i = 0; i < e->nfoes; ++i)
 		if (e->foes[i].family == family) e->signature = i + 1;
 	if (gem) {
-		e->field = 0;
+		set_plain(e);
 		e->gem_own = own;
 		loot_add_gem(e);
 	} else group_snowed_in(e, run.layer_seed, index);

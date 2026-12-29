@@ -7,8 +7,8 @@
 #include <string.h>
 
 #include "bn6_chips.h"
+#include "chip_power.h"
 #include "chips.h"
-#include "data.h"
 #include "gfx.h"
 #include "library_text.h"
 #include "pet_look.h"
@@ -139,12 +139,9 @@ static void card_picture(int x, int y, int id, int right) {
 	second_chip_art(id, x, y, 1);
 	int el = second_chip_element(id);
 	if (el >= 0) second_element_icon(el, x + 12, y + 48);
-	ChipInfo ci;
-	chip_info(id, &ci);
-	/* (a power the game computes, 1001 and up, is none to show) */
 	char power[8];
-	int digits = snprintf(power, sizeof power, "%d", ci.power);
-	if (ci.power > 0 && ci.power <= 1000) text_draw_cells(right - 8 * digits, y + 49, power, rgba(231, 231, 231, 255), LOOK_CARD_DARK);
+	chip_power_words(id, power, sizeof power);
+	if (power[0]) text_draw_cells(right - 8 * (int)strlen(power), y + 49, power, rgba(231, 231, 231, 255), LOOK_CARD_DARK);
 }
 
 void library_card_compact(int x, int y, int id) {
@@ -293,12 +290,12 @@ static void row(int x, int y, const LibSlot *s, bool seen, int lit_t) {
 		return;
 	}
 	second_chip_icon(s->chip, x + 120, y - 1);
-	char name[24];
+	char name[ROM_NAME];
 	chips_name(s->chip, name, sizeof name);
 	text_draw_cells(x + 136, y + 1, name, LOOK_TEXT, LOOK_SHADE);
 	const uint8_t *rec = chips_record(s->chip);
 	/* (a name past BN6's eight letters leaves the stars no room) */
-	if (rec && strlen(name) <= 8) stars(x + 201, y + 7, rec[BN6_CHIP_RARITY] > 4 ? 4 : rec[BN6_CHIP_RARITY]);
+	if (rec && text_count(name) <= 8) stars(x + 201, y + 7, rec[BN6_CHIP_RARITY] > 4 ? 4 : rec[BN6_CHIP_RARITY]);
 }
 
 /* the page's count in its pill, as the Library's 12/200: right-ended at x, 12 tall, gold where the class is whole */

@@ -7,10 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
+#include "bn5_gba.h"
 #include "display.h"
 #include "fast_forward.h"
 #include "feel_out.h"
 #include "field_buttons.h"
+#include "options_assist_text.h"
 #include "options_text.h"
 #include "platform.h"
 #include "sound_filter.h"
@@ -18,14 +21,16 @@
 #include "touch.h"
 
 /* one line of settings.ini, its `key` and `val`, set where it is a line of
- * the sound, fast forward, the run, A's reach, the feel, the touch controls or the frame log */
+ * the sound, fast forward, the run, A's reach, the feel, the touch controls, the Accessibility page or the frame log */
 static void setting_read(const char *key, const char *val) {
+	if (assist_read_line(key, val)) return;
 	if (!strcmp(key, "sound")) sound_filter_set(sound_filter_read(val));
 	if (!strcmp(key, "low_pass")) sound_low_pass_set(atoi(val));
 	if (!strcmp(key, "output")) sound_output_set(sound_output_read(val));
 	bool on = strcmp(val, "off") && strcmp(val, "no") && strcmp(val, "0");
 	if (!strcmp(key, "music")) sound_heard_set(sound_heard_read(val), sound_heard_effects());
 	if (!strcmp(key, "effects")) sound_heard_set(sound_heard_music(), sound_heard_read(val));
+	if (!strcmp(key, "bn5_music")) bn5_gba_want(!strcmp(val, "gba"));
 	if (!strcmp(key, "fast_forward")) fast_speed_set(fast_speed_read(val));
 	if (!strcmp(key, "fast_music")) fast_music_set(on);
 	if (!strcmp(key, "run")) run_always_set(run_read(val));
@@ -46,7 +51,7 @@ void settings_unread(void) { reach_wide_set(true); }
  * the controller's vibration and trigger effects (feel_out.h), the touch
  * controls kept away or not (touch.h, written once Options sets it), the
  * run held or always (field_buttons.h), A's reach on the Net (field_buttons.h), the
- * frame log */
+ * Accessibility page's lines (assist.h), the frame log */
 void settings_load(const char *path) {
 	FILE *f = fopen(path, "r");
 	if (!f) {
@@ -59,6 +64,9 @@ void settings_load(const char *path) {
 			options_output_note(), options_music_note(), SOUND_LEVELS, options_effects_note(), SOUND_LEVELS,
 			options_fast_note(), fast_speed_word(FAST_DEFAULT), options_fast_music_note(), options_run_note(), run_word(false), options_reach_note(), reach_word(false), options_realop_hud_note(), realop_hud_word(false), options_vibration_note(), feel_level_word(FEEL_DEFAULT), options_triggers_note(),
 			options_colour_note(), options_blend_note(), options_lcd3x_note(), options_voxel_note(), display_depth_key(), display_depth_default() ? "on" : "off");
+		if (display_has_tilt()) fprintf(f, "%sbattle_tilt = off\n", options_tilt_note());
+		fprintf(f, "%sjack_in = endless\n", options_jack_note());
+		for (int a = 0; a < ASSIST_COUNT; ++a) fprintf(f, "%s%s = %s\n", assist_setting_note((Assist)a), assist_key((Assist)a), assist_word((Assist)a, 0));
 		fclose(f);
 		platform_persist();
 		return;

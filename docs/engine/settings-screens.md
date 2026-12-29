@@ -3,7 +3,7 @@ type: Research
 title: "Settings screens elsewhere: what Options can take"
 description: "How well-regarded games, the accessibility guidelines, emulator frontends and retro collections show a setting's effect while it is chosen (live preview, a still frame behind the menu, a picture per setting, a one-press look), describe, confirm, reset and lay out their settings, researched on 2 November 2026 for Options' Display, what of it fits a PET panel at 240x160, and what Options was rebuilt with: pages on L and R, START's defaults, and BN6's own battle looping beside Display's lines."
 tags: [engine, ui, options, research]
-generated: { by: codex/gpt-6.3-astra, at: 2026-12-20T01:30:18Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 sources:
   - id: xag
     resource: "https://learn.microsoft.com/en-us/gaming/accessibility/guidelines"
@@ -228,7 +228,7 @@ research offers, held against it:
 | The game frozen behind the menu, the setting drawn on it | RetroArch | The game already waits under Options with its last frame, but from the PET it is BN6's PET menu, and a still frame shows no blending or motion |
 | The game running behind a panel | Nixxes's ports | The game cannot run under Options: a battle would go on unplayed |
 | A preview beside the list, a description over it | Valhalla, Resident Evil Village, God of War Ragnarök, Fenyx (XAG 114) | The list over the foot, the note and a picture side by side at the foot: about 109 by 66 of the game's pixels at their own size |
-| A sample made for the setting | Fortnite's plates, Forza's subtitle preview | BN6's own battle, staged for the line: flicker for Frame blending, motion for Smooth motion, colour for the rest |
+| A sample made for the setting | Fortnite's plates, Forza's subtitle preview | BN6's own battle, staged for the line: flicker for Frame blending, motion for Smooth motion, colour for the rest. Beside [Colour filter](../game/accessibility.md#the-colour-filter) the blocks and crystals BN6 tells by colour alone |
 | One press shows the preview | Forza Horizon 4 (XAG 104) | A key's hint on the band ([The PET's screens](ui.md), Keys); a single press, not a hold (XAG 107) |
 | Help text for the line under the cursor | Forza Horizon 4, Valhalla, Lyra | Already Options' INFORMATION box |
 | Sections on the shoulder buttons | Forza Horizon 4, Valhalla, Apple | L and R under green arrows, as the Library turns its pages |
@@ -246,9 +246,10 @@ three down for Valhalla's: a running scene beside the setting and its
 description, a mocked fight in a loop, a scene for each setting that
 shows its impact. Built so ([The PET's screens](ui.md), Ours):
 
-- Three pages turned by L and R (Display, Audio, Game), no hub above
+- Pages turned by L and R (Display, Audio, Game, and since 29 December
+  2026 [Access](../game/accessibility.md) before Game), no hub above
   them, Options opening again on the page and line it was left on. All
-  three are tabs over the list (STATUS's pills, the shown one lit as
+  are tabs over the list (STATUS's pills, the shown one lit as
   RUN!), L and R in small capitals by the green arrows at the row's ends,
   as Valhalla's tab row and its Q and E (the owner's call after trying
   it: one page's name between the arrows hid the others and the keys).
@@ -272,6 +273,23 @@ shows its impact. Built so ([The PET's screens](ui.md), Ours):
   as KeyItem's, three lines at most (the owner's call: two frames side by
   side read below the rest's finish), the Display page's notes cut to
   fit.
+
+## Field and jack-in choices
+
+[Battle tilt](stereo.md#battle-tilt-on-a-single-screen) shows the
+whole field in the sample so both far corners are visible. The note
+says what changes on the field. The 3DS keeps its existing depth row.
+[Jack-in](../world/home/jack-in.md#choosing-the-animation) selects
+the picture for the next throw. Both choices are saved immediately.
+[Chip select](second-screen.md#the-chip-window-below) stands between them
+where a second screen is there to put the chips on, and nowhere else: a
+line that does nothing is not shown. Its values are the two screens by
+name and its note what each gives, beside the battle most lines have.
+[2nd screen filter](lcd.md#on-the-second-screen) follows LCD 3x by the
+same rule: one switch for that screen, as what it shows is what the lines
+above it are set to.
+The `screens-options/display-reset` scenario checks cancelling and
+confirming a reset of the two rows.
 
 ## Return to title
 

@@ -1,6 +1,6 @@
 ---
 title: PortMaster
-summary: Cyberworld Endless as a PortMaster port, for handhelds whose firmware runs PortMaster (AmberELEC, ArkOS, Knulli, muOS, ROCKNIX and others): a folder in ports, the ROM in its rom folder.
+summary: Cyberworld Endless as a PortMaster port, for handhelds whose firmware runs PortMaster (AmberELEC, ArkOS, Knulli, muOS, ROCKNIX and others): a folder in ports, the ROMs in its rom folder or beside ports.
 categories: Systems
 sources: docs/GUIDE.md, port/README.md, docs/code/platforms.md, docs/code/builds.md, docs/engine/updates.md
 image: shots/portmaster.png
@@ -9,7 +9,7 @@ infobox:
   Kind: Handheld
   File: `cyberworld-endless-portmaster.zip`
   Needs: A firmware that runs PortMaster: AmberELEC, ArkOS, Knulli, muOS, ROCKNIX and others
-  ROMs: `ports/cyberworld/rom/` or `gba/`
+  ROMs: `ports/cyberworld/rom/`, or `gba/` and `nds/`
   Saves: `ports/cyberworld/savedata/`
   Online: All of it
   Updates: Installs them itself
@@ -21,14 +21,14 @@ The **PortMaster** port of Cyberworld Endless is for a handheld whose firmware r
 
 1. Download `cyberworld-endless-portmaster.zip` from the [download page](site:download/) and unpack it.
 2. Copy `cyberworld/` and `Cyberworld Endless.sh` into the handheld's `ports` folder, where PortMaster keeps its ports (on ROCKNIX, for one: `/storage/roms/ports/`).
-3. Leave the ROMs in the `gba` folder beside `ports` or copy them into `ports/cyberworld/rom/`. The game checks both folders, starting with its own. File names do not matter.
+3. Leave the ROMs in the `gba` and `nds` folders beside `ports` or copy them into `ports/cyberworld/rom/`. The game checks its own folder first, then those two. File names do not matter.
 4. Refresh the game list and start **Cyberworld Endless**.
 
 The first start records the game's boot once, which takes a few seconds. After that the game starts straight away.
 
 ## ROMs and saves
 
-There is no [[ROMs_screen|ROMs screen]] here. The game looks for ROMs at startup. The [[Saves|saves]] go to `ports/cyberworld/savedata/`, `settings.ini` is in `ports/cyberworld/`, and the last start's output is in `ports/cyberworld/log.txt`.
+There is no [[ROMs_screen|ROMs screen]] here. The game looks for ROMs at startup. Where it lacks some, its ROM CHECK can copy them from a computer on the same network that has the game open: press A and answer Yes there ([[ROMs_screen#From_another_computer]]). The [[Saves|saves]] go to `ports/cyberworld/savedata/`, `settings.ini` is in `ports/cyberworld/`, and the last start's output is in `ports/cyberworld/log.txt`.
 
 ## Differences
 
@@ -51,3 +51,4 @@ The [[Anonymous_statistics|anonymous statistics]] are asked for only where the f
 - {{v|0.7.0}}: named for every firmware that runs PortMaster; the file is `cyberworld-endless-portmaster.zip`.
 - {{v|0.22.0}}: the port updates itself.
 - {{v|0.29.0}}: The port also checks the `gba` folder next to `ports`.
+- {{v|0.30.0}}: ROM CHECK copies the ROMs from a computer on the same network.
