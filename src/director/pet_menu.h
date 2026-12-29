@@ -37,6 +37,8 @@ int pet_menu_bn6_row(int entry);
 void pet_menu_place(int entry, int *col, int *row);
 /* The player's keys while it takes input: moved on ours, the rest BN6's (pet_keys) */
 uint32_t pet_menu_keys(uint32_t keys);
+/* The cursor held on an entry, the player's pad left out (shortcut_run.h), or his again (-1) */
+void pet_menu_lead(int entry);
 /* Whether START was among the keys pet_menu_keys last passed on to the game */
 bool pet_menu_start(void);
 /* After each frame of the game outside the Net Square, never as one is

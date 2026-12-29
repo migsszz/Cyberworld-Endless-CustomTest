@@ -10,6 +10,7 @@
 #include "capsule.h"
 #include "director_steps.h"
 #include "duel_record.h"
+#include "shortcut_run.h"
 #include "story.h"   /* (how far it is told, in a headless run too) */
 
 /* The Net Square the gate leads to, as it calls it (--dev online's, else

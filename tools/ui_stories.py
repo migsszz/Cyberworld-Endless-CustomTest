@@ -3,6 +3,7 @@ the real screen at regular intervals. A story may serve several concepts."""
 from dataclasses import dataclass
 from pathlib import Path
 import runpy
+import sys
 from types import SimpleNamespace
 from typing import Sequence
 
@@ -28,6 +29,8 @@ class Story:
 
 def scenario(name):
     path = Path(__file__).resolve().parents[1] / 'tests' / 'scenarios' / (name + '.py')
+    if str(path.parent) not in sys.path:   # (one may import another)
+        sys.path.append(str(path.parent))
     return SimpleNamespace(**runpy.run_path(str(path)))
 
 
@@ -46,6 +49,7 @@ def keynote(scene, box):
 def stories():
     hp = scenario('home_hp')
     controls = scenario('screens_controls')
+    spare = scenario('shortcuts')
     swap = scenario('home_forms').MANY['swap']
     songs = scenario('home_pet').MANY
     jukebox, run_song = songs['jukebox-pictures'], songs['jukebox-run-song']
@@ -166,6 +170,8 @@ def stories():
         Story('keys', 'Keyboard', 'controls', 'device=keyboard', device='Keyboard'),
         Story('pad', 'Controller', controls.PAD, 'device=controller',
               ['wait 60; press PAD.dpup; wait 6', *controls.OPEN], device='Xbox'),
+        Story('spare', 'Shortcuts · controller', controls.PAD, 'device=controller', spare.PAD, device='Xbox'),
+        Story('spare-keys', 'Shortcuts · keyboard', 'shortcuts', 'device=keyboard', device='Keyboard'),
         Story('pet', 'PET menu', 'pet', 'screen=pet'),
         Story('library', 'Library', 'pet/library', 'screen=library'),
         Story('forms', 'Forms · empty', 'pet/forms', 'screen=forms'),

@@ -1,4 +1,5 @@
-/* Options' words (options_text.c): its pages, its lines, their notes,
+/* Options' words (options_text.c), and those of the Shortcuts screen over
+ * it (shortcuts.h): its pages, its lines, their notes,
  * the Display and Audio pages' choices, START's hint and question, settings.ini's notes for the display's
  * lines, the sound, mGBA's filter's level, the output, the music, the
  * effects, fast forward and the
@@ -58,6 +59,11 @@ typedef enum {
 	OW_CHIPS, OW_MAIN, OW_SECOND, OW_CHIPS_MAIN_NOTE, OW_CHIPS_SECOND_NOTE,   /* the Display page's Chip select, with a second screen */
 	OW_JACK, OW_ENDLESS, OW_BN5, OW_BN4,
 	OW_ENDLESS_NOTE, OW_BN6_NOTE, OW_BN5_NOTE, OW_BN4_NOTE,
+	OW_SHORTCUTS, OW_SHORTCUTS_NOTE,   /* the Game page's Shortcuts, a screen of its own (shortcuts.h) */
+	OW_NONE, OW_CAPSULE, OW_FOLDER, OW_SUBCHIP, OW_NAVICUST,   /* ... what a button does there, beside OW_FAST, OW_TITLE and OW_TILT */
+	OW_NONE_DOES, OW_FAST_DOES, OW_CAPSULE_DOES, OW_FOLDER_DOES, OW_SUBCHIP_DOES, OW_NAVICUST_DOES, OW_OPTIONS_DOES, OW_TILT_DOES,
+	OW_NO_SPARE, OW_NO_PAD, OW_FIND_BUTTON, OW_FIND_KEY,   /* ... no button left over; right of its tabs */
+	OW_ASK_SHORTCUTS,   /* ... START's question, for the tab shown */
 	OW_COUNT
 } OptionsWord;
 const char *options_word(OptionsWord w);

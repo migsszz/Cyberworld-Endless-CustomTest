@@ -50,7 +50,8 @@ typedef struct {
 	CapsuleLine line;
 } CapsuleNews;
 
-/* News, after those that wait; again under a waiting one's name: in its place */
+/* News, after those that wait; again under a waiting one's name, or that of
+ * a line that shows: in its place */
 void capsule_post(const CapsuleNews *news);
 /* ... a line of it for `frames`, and the run's save, the commonest */
 void capsule_say(const char *name, const CapsuleLine *line, int frames);

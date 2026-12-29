@@ -84,15 +84,15 @@ void platform_load_keys(const char *path);
  * defaults, put in play and written to keys.ini; a button's keys in words
  * ("J, X"; NULL: the map in play), and its key in a slot (0 none). Escape
  * and F11 are no button's. The GBA's ten buttons in buttons.h's order,
- * then the engine's own, which may have no key: fast forward's (KEYS_FAST,
- * BTN_FAST) and the capsule's (KEYS_CAPSULE, BTN_CAPSULE). */
+ * then the shortcuts, which may have no key: fast forward (KEYS_FAST,
+ * BTN_FAST), the capsule (KEYS_CAPSULE, BTN_CAPSULE) and the rest
+ * (BTN_FOLDER to BTN_TILT). */
 #define KEYS_PER 4
 #define KEYS_FAST 10
 #define KEYS_CAPSULE 11
-#define KEYS_ROWS 12
+#define KEYS_ROWS 17
 typedef struct { uint16_t slot[KEYS_ROWS][KEYS_PER]; } KeyMap;
 void platform_keys_get(KeyMap *k);
-void platform_keys_default(KeyMap *k);
 void platform_keys_set(const KeyMap *k);
 void platform_keys_label(const KeyMap *k, int gba, char *out, size_t n);
 int platform_keys_slot(const KeyMap *k, int gba, int slot);
@@ -106,6 +106,12 @@ bool platform_key_free(int scancode);
 enum { KEYS_ALONE = -1, KEYS_REFUSED = -2 };
 int platform_keys_set_slot(KeyMap *k, int gba, int slot, int scancode);
 bool platform_keys_clear_slot(KeyMap *k, int gba, int slot);
+/* The Shortcuts screen's, a key at a time, as padmap.h's padmap_on_gba,
+ * padmap_shortcut, padmap_shortcut_set and padmap_default_half */
+bool platform_key_on_gba(const KeyMap *k, int scancode);
+int platform_key_shortcut(const KeyMap *k, int scancode);
+bool platform_key_shortcut_set(KeyMap *k, int scancode, int own);
+void platform_keys_default_half(KeyMap *k, bool shortcuts);
 /* This frame's keys pressed (scancodes, at most `most`): "press a key"
  * on the controls screen. */
 int platform_keys_pressed(int *out, int most);

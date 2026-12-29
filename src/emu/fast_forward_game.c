@@ -17,14 +17,19 @@
 #include "pet.h"
 #include "pet_look.h"
 #include "platform.h"
+#include "shortcut_run.h"
 
 /* (a batch keeps to this much of a frame's 16.7 ms, the rest the
  * drawing's: a machine that cannot play 3x plays what it can) */
 #define BUDGET_MS 10.0
+/* (a shortcut's way to its page and back, shortcut_run.h: nothing is drawn over its dark) */
+#define RUSH_MS 14.0
+#define RUSH_MOST 24
 
 static FastButton button;
 static bool can;              /* it could run here: its button does something, the touch controls show it */
 static bool running;          /* the update's batch runs fast: the mark shows */
+static bool rush;             /* ... or as fast as it can, a shortcut's way: no mark */
 static uint64_t updated_at;   /* (P.frame of the last batch: none this frame, no mark) */
 static int planned;           /* the batch's frames at most */
 static uint64_t begun, stamp; /* the batch's start, and its last frame's */
@@ -52,33 +57,36 @@ void fast_forward_update(void) {
 	/* (a press where it cannot run does nothing; one held into a fight is let go) */
 	fast_button(&button, can && btn_held(BTN_FAST));
 	running = (button.on && can) || fast_shown();
-	planned = !running ? 1 : can ? fast_speed() : FAST_DEFAULT;
+	rush = shortcut_run_moving();
+	planned = rush ? RUSH_MOST : !running ? 1 : can ? fast_speed() : FAST_DEFAULT;
 	updated_at = P.frame;
 	begun = stamp = SDL_GetPerformanceCounter();
 	last_ms = 0;
 }
 
+static double budget(void) { return P.headless ? 1e9 : rush ? RUSH_MS : BUDGET_MS; }
+
 bool fast_forward_goes_on(int i) {
 	if (i == 0) return true;
 	last_ms = ms_since(stamp);
 	stamp = SDL_GetPerformanceCounter();
-	double budget = P.headless ? 1e9 : BUDGET_MS;
-	if (!fast_batch_more(planned, i, ms_since(begun), last_ms, budget)) return false;
+	if (!fast_batch_more(planned, i, ms_since(begun), last_ms, budget())) return false;
+	/* (its page is up, or the map: BN6's pace from here) */
+	if (rush) return shortcut_run_moving();
 	/* (the frame before opened a fight or a menu: BN6's pace from here) */
 	if (!fast_shown() && !allowed()) { running = can = false; return false; }
 	return true;
 }
 
-bool fast_forward_running(void) { return running && updated_at == P.frame; }
+bool fast_forward_running(void) { return (running || rush) && updated_at == P.frame; }
 
 /* (the touch controls draw after a frame or two of smooth motion's) */
 bool fast_forward_available(void) { return can && updated_at + 2 >= P.frame; }
 
 unsigned fast_forward_how(int i) {
 	unsigned how = i > 0 ? EMU_FRAME_UNHEARD : 0;
-	/* (another to follow, by the time the last took: this one not drawn) */
-	double budget = P.headless ? 1e9 : BUDGET_MS;
-	if (fast_batch_more(planned, i + 1, ms_since(begun), 2 * last_ms, budget)) how |= EMU_FRAME_UNSHOWN;
+	/* (another to follow, by the time the last took: this one not drawn, nor any under a shortcut's dark) */
+	if (shortcut_run_moving() || fast_batch_more(planned, i + 1, ms_since(begun), 2 * last_ms, budget())) how |= EMU_FRAME_UNSHOWN;
 	return how;
 }
 

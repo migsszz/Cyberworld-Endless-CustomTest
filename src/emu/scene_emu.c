@@ -147,7 +147,7 @@ static uint32_t frame_keys(void) {
 	/* (BN6's save holding the RAM masked: the player's keys as they are,
 	 * none of ours read from it, save_mask.h) */
 	if (save_masked()) return autopilot_on() ? 0 : keys_from_buttons();
-	uint32_t keys = autopilot_on() ? autopilot_keys() : second_keys(capsule_keys(keys_from_buttons()));
+	uint32_t keys = shortcut_run_keys(autopilot_on() ? autopilot_keys() : second_keys(capsule_keys(keys_from_buttons())));
 	/* (in the Net Square the run's own keys rest: docs/online/) */
 	if (online_visit_away()) return field_run(online_visit_keys(keys));
 	if (director_keynote_on()) return director_keynote_keys(keys);
@@ -355,6 +355,9 @@ static bool panel_frame(void) {
 	return true;
 }
 
+/* A press the capsule or a shortcut takes: its own frame, before the game's */
+static bool press_ours(void) { return !autopilot_on() && !devtools_open() && (capsule_input() || shortcut_run_update(online_visit_active())); }
+
 static void update(void) {
 	emu_drawing = false;
 	director_fork_tick();
@@ -375,7 +378,7 @@ static void update(void) {
 		}
 		return;
 	}
-	if (!autopilot_on() && !devtools_open() && capsule_input()) { held(); return; }
+	if (press_ours()) { held(); return; }
 	/* (the second screen first, from what the last update saw: the GBA's
 	 * frame runs on beside it, where the reads below would wait for it) */
 	TIMED("second screen", platform_second_screen_draw());
@@ -406,8 +409,9 @@ static void update(void) {
 	music_carry_resume();
 	fast_step(dev_fast);
 	for (int i = 0; frame_goes_on(i, speed); ++i) {
-		/* (the way into BN6's folder editor is pressed a frame at a time, run through at once: its keys each frame) */
-		if (i && director_lab_editing()) keys = frame_keys();
+		/* (the way into BN6's folder editor, or to a shortcut's page, is pressed a frame at a time, run through
+		 * at once: its keys each frame) */
+		if (i && (director_lab_editing() || shortcut_run_moving())) keys = frame_keys();
 		emu_frame_as(cinema_keys(keys), dev_fast ? 0 : fast_forward_how(i) | director_frame_how() | emu_picture_how());
 		TIMED("director", after_frame());
 	}
@@ -451,13 +455,15 @@ static void draw(void) {
 	emu_drawing = true;   /* (until the frame is shown, frame_log_drawn: the second screen's too) */
 	if (!emu_ready()) return;
 	if (online_visit_held()) { online_visit_draw(); return; }
+	if (shortcut_run_black()) { fill_rect(P.core_x, P.core_y, EMU_W, EMU_H, BLACK); return; }
 	int dx = 0, dy = 0;
 	cinema_offset(&dx, &dy);
 	if (dx || dy) gfx_clip(&(SDL_Rect){ P.core_x, P.core_y, EMU_W, EMU_H });
 	TIMED("picture", emu_picture_draw(P.core_x + dx, P.core_y + dy));
 	if (dx || dy) gfx_clip(NULL);
 	if (!revealed) { fill_rect(P.core_x, P.core_y, EMU_W, EMU_H, BLACK); return; }
-	if (revealed < REVEAL_FRAMES) { P.fx_fade = REVEAL_FRAMES - revealed; P.fx_fade_color = BLACK; }
+	int fade = revealed < REVEAL_FRAMES ? REVEAL_FRAMES - revealed : shortcut_run_dark();
+	if (fade) { P.fx_fade = fade; P.fx_fade_color = BLACK; }
 	if (director_archive_shown()) { director_archive_draw(); return; }
 	if (online_visit_away()) { TIMED("square", online_visit_draw()); return; }
 	if (director_keynote_shown()) fast_forward_draw();

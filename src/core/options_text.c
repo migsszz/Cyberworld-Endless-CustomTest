@@ -44,8 +44,8 @@ static const char *const words[] = {
 	"The sounds of menus, chips and battles play",   /* OW_EFFECTS_ON_NOTE */
 	"No sounds from menus, chips or battles",   /* OW_EFFECTS_OFF_NOTE */
 	"Fast forward",   /* OW_FAST */
-	"FAST's button speeds up walks, talk and fades. Fights keep BN6's pace",   /* OW_FAST_ON_NOTE */
-	"The game always at the GBA's pace: FAST's button does nothing",   /* OW_FAST_OFF_NOTE */
+	"Its shortcut speeds up walks, talk and fades. Fights keep BN6's pace",   /* OW_FAST_ON_NOTE */
+	"The game always at the GBA's pace: its shortcut does nothing",   /* OW_FAST_OFF_NOTE */
 	"Vibration",   /* OW_VIBRATION */
 	"Weak",   /* OW_WEAK */
 	"Medium",   /* OW_MEDIUM */
@@ -53,7 +53,7 @@ static const char *const words[] = {
 	"The controller rumbles on hits, your attacks, counters and deletes",   /* OW_VIBRATION_ON_NOTE */
 	"No rumble: the controller stays still",   /* OW_VIBRATION_OFF_NOTE */
 	"Trigger effects",   /* OW_TRIGGERS */
-	"L's trigger clicks at a full Custom gauge, FAST's where it can run",   /* OW_TRIGGERS_ON_NOTE */
+	"L's trigger clicks at a full Custom gauge, fast forward's where it can run",   /* OW_TRIGGERS_ON_NOTE */
 	"Both triggers pull free, as on any controller",   /* OW_TRIGGERS_OFF_NOTE */
 	"Colour correction",   /* OW_COLOUR */
 	"Darker and softer, as on a GBA",   /* OW_COLOUR_GBA_NOTE */
@@ -147,6 +147,26 @@ static const char *const words[] = {
 	"Take the tunnel from BN6",   /* OW_BN6_NOTE */
 	"Take the tunnel from BN5 DS",   /* OW_BN5_NOTE */
 	"Take the tunnel from BN4",   /* OW_BN4_NOTE */
+	"Shortcuts",   /* OW_SHORTCUTS */
+	"What your other buttons do: your folder, Battle tilt and more",   /* OW_SHORTCUTS_NOTE */
+	"None",   /* OW_NONE */
+	"Data Capsule",   /* OW_CAPSULE */
+	"Folder",   /* OW_FOLDER */
+	"SubChip",   /* OW_SUBCHIP */
+	"NaviCust",   /* OW_NAVICUST */
+	"Nothing yet. Left and Right choose what it does",   /* OW_NONE_DOES */
+	"On or off at a press, or while you hold it",   /* OW_FAST_DOES */
+	"Opens the Data Capsule at the top of the screen",   /* OW_CAPSULE_DOES */
+	"On the map: straight to your folder. B leads back",   /* OW_FOLDER_DOES */
+	"On the map: straight to your SubChips. B leads back",   /* OW_SUBCHIP_DOES */
+	"On the map: straight to the NaviCust. B leads back",   /* OW_NAVICUST_DOES */
+	"Opens these Options anywhere in a run, in battle too",   /* OW_OPTIONS_DOES */
+	"Turns Battle tilt on or off, in battle too",   /* OW_TILT_DOES */
+	"Every button is one of the GBA's. Controls can free one",   /* OW_NO_SPARE */
+	"No controller",   /* OW_NO_PAD */
+	"Press one to find it",   /* OW_FIND_BUTTON */
+	"Press a key to add it",   /* OW_FIND_KEY */
+	"All back as they came?",   /* OW_ASK_SHORTCUTS */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 

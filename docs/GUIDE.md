@@ -639,7 +639,8 @@ marked so), its shoulders L and R and its left trigger L too, its right
 trigger and a press of its right stick fast forward, its Y (Triangle on a
 PlayStation pad, X on a Nintendo one) opens the
 [Data Capsule](#the-data-capsule), Start is Start and Back (Minus) is
-Select; holding Back and Start for a second, twice, quits,
+Select. The buttons left over can have a job too ([Shortcuts](#shortcuts)).
+Holding Back and Start for a second, twice, quits,
 whatever they are set to. Two Joy-Cons are one controller, on a phone too;
 one alone is a small one held sideways.
 
@@ -673,7 +674,7 @@ three pages, tabs across the top of its list, the one shown lit green: **L** and
 own, and a tap on a tab opens it: **Display**, the picture ([Screen](#screen)); **Audio**, the
 music's and the sound effects' levels, the output and the sound ([Sound](#sound)); and **Game**,
 with **Controls** (the controls screen, not on the 3DS, whose buttons are
-its own), **Touch controls** where there is a touch screen (below),
+its own), **Shortcuts** (what your other buttons do, below), **Touch controls** where there is a touch screen (below),
 **Fast forward**'s speed ([Fast forward](#fast-forward)),
 **Run** and **A's reach**, **Real-Op HUD** (**Detailed** or **Simple** for Real Operation's chip dock),
 **Statistics**, your answer to the statistics' question, where the game
@@ -682,8 +683,8 @@ and in a run **Return to title** (above) — or on the title, **Saves** and
 (where the launcher is present) **ROMs**. Left and Right turn a line's value, kept at once; B
 leaves (on a phone, the touch controls' B), and Options opens again on
 the page and line you left. **START** (or a tap on START:DEFAULT) puts a
-page's lines back as they came, after a Yes: Fullscreen, Controls and
-Statistics stay as you set them.
+page's lines back as they came, after a Yes: Fullscreen, Controls,
+Shortcuts and Statistics stay as you set them.
 
 On the Display page, under the lines, a battle of BN6's own plays beside
 the note on the line under the cursor, through every Display setting as
@@ -730,6 +731,31 @@ the sticks too. `pad.ini` names a controller's buttons as SDL does (`a`,
 `leftshoulder`, `lefttrigger`, `-lefty`), and those of one read as it is
 under `[joystick]` as SDL's mappings name a joystick's: `b0`, `h0.1` (its
 hat up), `-a1` (its second axis one way).
+
+#### Shortcuts
+
+Your controller has more buttons than a GBA. Options' **Shortcuts** lists
+the ones Controls leaves over, and Left and Right give each a job:
+
+| Shortcut | What the button does |
+| --- | --- |
+| **Fast forward** | [Fast forward](#fast-forward) on or off, or while you hold it |
+| **Data Capsule** | Opens [the capsule](#the-data-capsule) |
+| **Folder** | On the map: straight to your folder |
+| **SubChip** | On the map: straight to your SubChips |
+| **NaviCust** | On the map: straight to the NaviCust |
+| **Options** | Opens Options anywhere in a run, in battle too |
+| **Battle tilt** | Turns [Battle tilt](#screen) on or off, in battle too |
+| **None** | Nothing |
+
+From one of the PET's pages, B or the same button brings you back to the
+map. Not sure what a button is called? Press it and the cursor goes there.
+On the **Keyboard** tab a free key you press gets a line of its own.
+Changes count at once, and **START** puts that device's shortcuts back as
+they came.
+
+X (Square on a PlayStation pad, Y on a Nintendo one) is free from the
+start, so it is a good place for your folder or Battle tilt.
 
 A touch screen shows the buttons on it from its first touch (a Steam
 Deck's too), until a key or a controller is used again. Playing on a
@@ -842,9 +868,9 @@ opens the Navi Log there. Nothing is lost if you let it go: the song is in
 the Jukebox and the Emblem in the log. In a battle or a chat the news
 waits until you are free.
 
-The controls screen sets its button (its **CAPSULE** row; it may have
-none). If you had given that button to something else before, it stays
-there and the capsule has none until you pick one.
+Options' [Shortcuts](#shortcuts) sets its button (it may have none). If
+you had given that button to something else before, it stays there and the
+capsule has none until you pick one.
 
 ### Fast forward
 
@@ -862,8 +888,8 @@ Press its button to turn it on and again to turn it off: **Tab** or
 right stick, **▶▶** on the touch controls (beside MENU upright, beside
 START on its side). Held instead, it runs only while held; held while it
 is on, the game slows to BN6's pace until you let go, for a careful walk
-along a walkway. The controls screen sets its button as it sets the GBA's
-(its **FAST** row; it may have none). Where it cannot run, its button does
+along a walkway. Options' [Shortcuts](#shortcuts) sets its button (it may
+have none). Where it cannot run, its button does
 nothing and the touch controls' **▶▶** is not there: in a fight, on BN6's
 menus, online, on the title, and everywhere with Options' line at
 **Off**. Turned on before a battle, it waits through the fight and runs
@@ -903,9 +929,9 @@ nothing. Nothing rumbles while fast forward runs or online.
 On a PS5 DualSense the adaptive triggers click where a pull does
 something. Once the Custom gauge is full, the trigger that is L or R
 resists and gives way halfway, as the press opens the Custom screen.
-Where fast forward can run, FAST's trigger has a lighter click like a
+Where fast forward can run, its trigger has a lighter click like a
 switch. Elsewhere both triggers pull free. By default L2 is L and R2 is
-FAST; the controls screen moves them, and the clicks follow.
+fast forward; Controls and Shortcuts move them, and the clicks follow.
 
 Options' **Audio** sets them: **Vibration** (**Strong**, **Medium**, the
 default, **Weak** or **Off**; `vibration` in `settings.ini`) and, while

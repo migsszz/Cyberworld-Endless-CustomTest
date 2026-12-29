@@ -17,6 +17,7 @@
 #include "pet_forms.h"
 #include "pet_menu.h"
 #include "pet_options.h"
+#include "shortcut_run.h"
 #include "run_music.h"
 #include "shop.h"
 
@@ -60,6 +61,7 @@ void pet_describe(FILE *f) {
 	bn5_gba_describe(f);
 	effects_ds_describe(f);
 	library_describe(f);
+	shortcut_run_describe(f);
 	pet_menu_describe(f);
 	pet_options_describe(f);
 	pet_forms_describe(f);

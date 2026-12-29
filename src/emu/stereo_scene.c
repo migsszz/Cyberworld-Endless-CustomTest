@@ -124,6 +124,19 @@ static void read_layers(struct Stereo *s, const GbaVideo *video, int hud_rows, b
 	}
 }
 
+/* How far Battle tilt leans the field now, 0 to 1. Turned on or off in a
+ * battle (its shortcut, src/director/shortcut_run.h) the field tips over in
+ * LEAN_FRAMES; it stands as set wherever none is shown */
+#define LEAN_FRAMES 10
+static float lean;
+static bool leaning(void) { return display_tilt() || lean > 0.0f; }
+
+static void lean_step(bool in_battle) {
+	const float to = display_tilt() ? 1.0f : 0.0f, by = 1.0f / LEAN_FRAMES;
+	if (!in_battle || SDL_fabsf(to - lean) <= by) lean = to;
+	else lean += to > lean ? by : -by;
+}
+
 /* (after each frame the core ends, before the next begins: what of it is
  * flat, from its sprites' table and its HUD backgrounds' maps, where the
  * drawing's own reads would wait for the next frame) */
@@ -133,8 +146,9 @@ static void keep(void) {
 	st->flakes = 0;
 	st->battle.on = false;
 	bool eyes = slider() > 0.0f;
-	if (!eyes && !display_tilt()) return;
+	if (!eyes && !leaning()) return;
 	int kind = voxel_scene_kind();
+	lean_step(kind == VOXEL_SCENE_BATTLE);
 	if (kind == VOXEL_SCENE_NONE || (!eyes && kind != VOXEL_SCENE_BATTLE)) return;
 	/* (VRAM, OAM and PAL read where the core keeps them: copying 96 KB a frame cost the 3DS a millisecond) */
 	const uint8_t *vram = emu_shown_memory(0x06000000u, 0x18000), *oam = emu_shown_memory(0x07000000u, 0x400);
@@ -168,9 +182,10 @@ static StereoBattlePicture stage(struct Stereo *s, const StereoPicture *pic, con
 	return (StereoBattlePicture){ pic, &s->battle, s->bg1_abgr, s->floor_abgr, s->patch_abgr, STEREO_BATTLE_PERSP };
 }
 
-static void project(struct Stereo *s, const uint32_t *source, const uint32_t *tags, uint32_t *out) {
+static void project(struct Stereo *s, const uint32_t *source, const uint32_t *tags, float how_far, uint32_t *out) {
 	StereoPicture pic = { source, s->sprites, &s->flat, &s->bodies, true };
 	StereoBattlePicture battle = stage(s, &pic, source, tags);
+	battle.persp *= how_far * how_far * (3.0f - 2.0f * how_far);
 	stereo_battle_compose(&battle, 0, 0, 1, out);
 }
 
@@ -182,7 +197,7 @@ const uint32_t *stereo_scene_sample(struct Stereo **space, const GbaVideo *video
 	if (!s) return NULL;
 	read_layers(s, video, -40, true);   /* the battle HUD, no chat box */
 	if (!s->battle.on) return NULL;
-	project(s, frame, frame, s->centre);
+	project(s, frame, frame, 1.0f, s->centre);
 	return s->centre;
 }
 
@@ -190,12 +205,12 @@ const uint32_t *stereo_scene_sample(struct Stereo **space, const GbaVideo *video
  * as the two eyes, with no side shift. Light the world before projecting
  * it, keeping the original HUD. A missing stage leaves the frame alone. */
 bool stereo_scene_tilt(uint32_t *frame, const uint8_t *hud) {
-	if (!display_tilt() || !st || st->live != P.frame + 1 || !st->battle.on || shot_wanted()) return false;
+	if (!leaning() || !st || st->live != P.frame + 1 || !st->battle.on || shot_wanted()) return false;
 	for (int i = 0; i < STEREO_N; ++i) {
 		uint32_t lit = hud && !hud[i] ? voxel_scene_pixel(i) : 0;
 		st->centre[i] = (lit ? lit : frame[i]) | 0xFF000000u;
 	}
-	project(st, st->centre, emu_video(), frame);
+	project(st, st->centre, emu_video(), lean, frame);
 	return true;
 }
 #endif
@@ -404,7 +419,7 @@ static void shot_drawn(void) {
 }
 
 void stereo_scene_frame(const uint32_t *picture) {
-	if (slider() <= 0.0f && !display_tilt()) {
+	if (slider() <= 0.0f && !leaning()) {
 		if (st) st->live = 0;
 		return;
 	}

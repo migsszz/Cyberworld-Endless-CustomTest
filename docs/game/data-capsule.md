@@ -38,8 +38,8 @@ under the trees: at the fakes "a virus has jumped out of the capsule!!"
 and
 [key item script](https://github.com/dism-exe/bn6f/blob/d57c1968d27452de1042eff78b5dfbf124922666/data/textscript/compressed/CompText873DE4C.s)).
 It is also the word for the shape. The Net's other floating data, Mystery
-Data, is taken by the pickup. In the code and on the Controls screen it is
-the capsule. [MeddySoul's capsules](../multirom/souls.md) on the Custom
+Data, is taken by the pickup. In the code it is the capsule, on the
+Shortcuts screen the Data Capsule. [MeddySoul's capsules](../multirom/souls.md) on the Custom
 screen are something else.
 
 ## What it shows
@@ -83,7 +83,8 @@ guardians stage themselves.
 | Keyboard | I |
 | Touch | a tap on it |
 
-Controls has it as CAPSULE, to be put on another button or key or on none.
+Options' [Shortcuts](shortcuts.md) puts it on another button or key, or on
+none. (`pad.ini` and `keys.ini` call it `CAPSULE`.)
 A `pad.ini` or `keys.ini` from before that has given its button away keeps
 that, and the capsule has none until one is chosen.
 

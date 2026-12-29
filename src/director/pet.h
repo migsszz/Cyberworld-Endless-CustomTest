@@ -11,7 +11,8 @@
 
 /* Once, on the core's ROM copy: Save and Options lit and taken by the engine. */
 void pet_install(void);
-/* Each game frame: Save chosen closes the PET, then saves on the map. */
+/* Each game frame: Save chosen closes the PET, then saves on the map; and
+ * a shortcut's way to its page (shortcut_run.h). */
 void pet_update(void);
 /* The player's keys, but for a Save closing the PET, which presses B; A
  * on the Jukebox key item opens it (jukebox.h). */
@@ -39,7 +40,7 @@ void pet_held(void);
 void pet_away(void);
 /* How the game's next frame is to run where its core has a thread of its
  * own (emu.h's EMU_FRAME_UNSHOWN or 0): without its picture while our
- * start menu takes input (pet_menu.h) */
+ * start menu takes input (pet_menu.h) or a shortcut is on its way */
 unsigned pet_frame_how(void);
 /* The state in words: the folder MegaMan holds (director_folder.h), the
  * SubChips held (MiniEnrg, HalfEnrg, FullEnrg, SneakRun, Untrap; the Unlockers are

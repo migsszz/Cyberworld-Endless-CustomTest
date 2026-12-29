@@ -43,7 +43,17 @@ static int place_of(const char *name) {
 	return -1;
 }
 
+/* A line said again while it shows, turned on and off again: its words
+ * change where they stand, to be read afresh */
+static bool said_again(const CapsuleNews *news) {
+	if (cap.show != CAPSULE_TELLS || cap.go || cap.now.draw || cap.now.done || news->draw || strcmp(cap.now.name, news->name)) return false;
+	cap.now = *news;
+	if (cap.t > CAPSULE_LATE + CAPSULE_COMES) cap.t = CAPSULE_LATE + CAPSULE_COMES;
+	return true;
+}
+
 void capsule_post(const CapsuleNews *news) {
+	if (said_again(news)) return;
 	int i = place_of(news->name);
 	if (i < 0) {
 		/* (full: the last one is news no more) */
