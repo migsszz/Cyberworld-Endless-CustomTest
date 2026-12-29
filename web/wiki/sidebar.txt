@@ -2,7 +2,7 @@
 # The sidebar): a group's name and its Japanese one, then its head pages.
 # Navigation, Tools and the other language are the build's.
 Setup | セットアップ
-  Installation, ROMs, Controls, Options, Saves, Troubleshooting
+  Installation, ROMs, Controls, Options, Accessibility, Saves, Troubleshooting
 Gameplay | ゲームプレイ
   Run, Story, Acts, Layers, Battles, Rewards, Shops
 MegaMan | ロックマン

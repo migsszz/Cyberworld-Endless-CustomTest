@@ -1,23 +1,23 @@
 ---
 title: Options
-summary: Options holds every setting of Cyberworld Endless on three pages, Display, Audio and Game, opened from the title's menu or the PET's in a run; this page lists each line, its choices and where it is explained.
+summary: Options holds every setting of Cyberworld Endless on four pages, Display, Audio, Access and Game, opened from the title's menu or the PET's in a run; this page lists each line, its choices and where it is explained.
 categories: Setup, Options
-sources: docs/releases/v0.27.0.md, docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/code/core.md, docs/engine/settings-screens.md, src/core/options.c, src/core/options_text.c, src/core/display.c
+sources: docs/releases/v0.27.0.md, docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/code/core.md, docs/engine/settings-screens.md, docs/game/accessibility.md, docs/game/shortcuts.md, src/core/options.c, src/core/options_text.c, src/core/display.c
 redirects: Settings
 image: shots/options.png
 caption: Options over the title
 infobox:
   Opens: OPTIONS on the title's menu (Select there too); Options in the [[PET]]'s menu; OPTIONS in the touch controls' menu
-  Pages: Display, Audio, Game
+  Pages: Display, Audio, Access, Game
   Availability: Varies by system and whether a run is open
   Kept in: `settings.ini` in the data folder
   Since: {{v|0.14.1}}
 ---
-**Options** holds the game's settings, a press away wherever the player is. It has three pages, **Display**, **Audio** and **Game**. The available settings depend on the system and whether a run is open.
+**Options** holds the game's settings, a press away wherever the player is. It has four pages, **Display**, **Audio**, **Access** and **Game**. The available settings depend on the system and whether a run is open.
 
 ## Opening it
 
-The title's menu has an **OPTIONS** line under NEW GAME and CONTINUE, and Select there opens it too. In a [[Run|run]] the PET's menu (Start on the map) has **Options** in the place BN6 gives Comm, which a run never used; the game waits under it, and B brings the player back to the PET where they were. On a phone or tablet the touch controls' menu has **OPTIONS** as well.
+The title's menu has an **OPTIONS** line under NEW GAME and CONTINUE, and Select there opens it too. In a [[Run|run]] the PET's menu (Start on the map) has **Options** in the place BN6 gives Comm, which a run never used; the game waits under it, and B brings the player back to the PET where they were. A [[Shortcuts|shortcut]] can open it anywhere in a run, in a battle too. On a phone or tablet the touch controls' menu has **OPTIONS** as well.
 
 ## Using it
 
@@ -25,7 +25,7 @@ The title's menu has an **OPTIONS** line under NEW GAME and CONTINUE, and Select
 
 The pages are tabs across the top of the list, the one shown lit green. **L** and **R** turn from one to the next, as the Library turns its own, and a tap on a tab opens it. Left and Right turn a line's value, which is kept at once; A does too, or opens the line's own screen. B leaves, and Options opens again on the page and line it was left on. The box under the list says what the line under the cursor does as it stands.
 
-**START** (or a tap on START:DEFAULT) puts a page's lines back as they came, after a Yes. Fullscreen, Controls, Touch controls, Statistics, Updates and Discord stay as they are set: on the Game page it is Fast forward, Run, A's reach and Real-Op HUD that go back.
+**START** (or a tap on START:DEFAULT) puts a page's lines back as they came, after a Yes. Fullscreen, Controls, Shortcuts, Touch controls, Statistics, Updates and Discord stay as they are set: on the Game page it is Fast forward, Run, A's reach and Real-Op HUD that go back.
 
 On the Display page, a battle of BN6's own plays beside the note, through every Display setting as it stands: turn a line and the battle changes at once ([[Display#The_scene_beside_the_lines]]).
 
@@ -44,7 +44,9 @@ How the picture is shown. [[Display]] explains each line.
 | **2nd screen filter** | On, Off | Off | Where a [[Second_screen|second screen]] is there |
 | **Depth lighting** | On, Off | Off | Everywhere but the New 3DS, the [[PS_Vita]] and the [[PSP]] |
 | **3D depth** | On, Off | On | The New 3DS, in Depth lighting's place |
+| **Battle tilt** | On, Off | Off | Everywhere but the New 3DS and the PSP |
 | **Chip select** | Main screen, 2nd screen | Main screen | Where a second screen is there |
+| **Jack-in** | Endless, BN6, BN5 DS, BN4 | Endless | Everywhere |
 
 ## Audio
 
@@ -60,6 +62,24 @@ What is heard, and what a controller lets the hand feel. [[Sound]] explains the 
 | **Vibration** | Strong, Medium, Weak, Off | Medium | Where a controller can rumble |
 | **Trigger effects** | On, Off | On | While a DualSense is the controller in use |
 
+## Access
+
+How hard and how fast the player's own runs play, and a calmer picture. [[Accessibility]] explains each line. The first seven rest online, shown in grey.
+
+| Line | Choices | As it comes |
+| --- | --- | --- |
+| **Damage taken** | 100%, 75%, 50%, 25%, None | 100% |
+| **Damage dealt** | 100%, 150%, 200%, 300% | 100% |
+| **HP after battle** | As it is, Full | As it is |
+| **After a defeat** | Run ends, Last save | Run ends |
+| **Healing prices** | Rising, Flat | Rising |
+| **Random battles** | All, Half, None | All |
+| **Battle speed** | 100% down to 60% in tens | 100% |
+| **Colour filter** | Off, Protan, Deutan, Tritan | Off |
+| **Filter strength** | 100%, 75%, 50%, 25% | 100%, shown while a filter is on |
+| **Flashes** | Full, Soft | Full |
+| **Shaking** | Full, Off | Full |
+
 ## Game
 
 The rest: the buttons, the pace, and what the game sends or shows of itself.
@@ -68,6 +88,7 @@ The rest: the buttons, the pace, and what the game sends or shows of itself.
 | --- | --- | --- | --- | --- |
 | **Update to** a version | A opens the update box | | On the title, once a newer version is found | [[Updates]] |
 | **Controls** | A opens the controls screen | | Everywhere but the New 3DS | [[Controls]] |
+| **Shortcuts** | A opens the Shortcuts screen | | Everywhere | [[Shortcuts]] |
 | **Touch controls** | Auto, Off | Auto | Where there is a touch screen | [[Controls#Touch_controls]] |
 | **Fast forward** | 2x, 3x, 4x, Off | 3x | Everywhere | [[Fast_forward]] |
 | **Run** | Hold B, Always | Hold B | Everywhere | [[Controls#Running]] |
@@ -111,13 +132,16 @@ Settings stay on each device: a save file carries none of them.
 - {{v|0.26.0}}: A’s reach can be set to BN6 or Wide.
 - {{v|0.27.0}}: Real-Op HUD, plus Saves and ROMs on the title’s Game page.
 - {{v|0.30.0}}: BN5 music, once a GBA version of BN5 is there.
+- {{v|0.30.2}}: Battle tilt and Jack-in.
 - {{v|0.30.3}}: Chip select, where a second screen is there.
 - {{v|0.30.4}}: 2nd screen filter, where a second screen is there.
+- {{v|0.31.0}}: the Access page, and Shortcuts.
 
 ## Gallery
 
 ![The Display page](shots/options-display.png)
 ![The Audio page](shots/options-audio.png)
+![The Access page](shots/ui-access.png)
 ![Saves and ROMs on the Game page at the title](shots/options-saves-roms.png)
 ![Run on Always](shots/options-run.png)
 ![Options in the PET's menu](shots/pet-options.png)

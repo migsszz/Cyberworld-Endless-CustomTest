@@ -2,7 +2,7 @@
 title: Fast forward
 summary: Fast forward runs the game at two to four times its speed wherever nothing is decided against the clock (walking, talks, fades, a battle's opening and results) and never in the fight itself, on BN6's menus or online.
 categories: Setup, Options
-sources: docs/GUIDE.md, src/core/fast_forward.h, src/core/options_text.c
+sources: docs/GUIDE.md, docs/game/shortcuts.md, src/core/fast_forward.h, src/core/options_text.c
 image: shots/fast-forward-mark.png
 caption: The two orange arrows in the top right corner while it runs
 infobox:
@@ -30,7 +30,7 @@ Where it cannot run, its button does nothing and the touch controls' **▶▶** 
 
 Press its button to turn it on and again to turn it off: **Tab** or **Space** on a keyboard, a controller's right trigger or a press of its right stick, **▶▶** on the touch controls (beside MENU upright, beside START on its side). Held instead, it runs only while held. Held while it is on, the game slows to BN6's pace until the button is let go, for a careful walk along a walkway.
 
-The controls screen sets its button as it sets the GBA's, on its **FAST** row, which may have none ([[Controls#The_controls_screen]]). On a DualSense its trigger clicks where it can run ([[Controls#Rumble_and_triggers]]).
+Options' [[Shortcuts]] gives it another button, or up to four, or none. On a DualSense its trigger clicks where it can run ([[Controls#Rumble_and_triggers]]).
 
 ## Speed
 
@@ -51,3 +51,4 @@ The run's rules are the same with it or without. Random battles come as often pe
 - {{v|0.15.1}}: fast forward, outside the fight.
 - {{v|0.16.0}}: its trigger's click on a DualSense.
 - {{v|0.24.0}}: the music keeps its own pace while it runs.
+- {{v|0.31.0}}: its button is set on the Shortcuts screen.

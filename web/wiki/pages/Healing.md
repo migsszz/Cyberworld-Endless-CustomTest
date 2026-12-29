@@ -2,7 +2,7 @@
 title: Healing
 summary: MegaMan's HP carries from battle to battle through a run; a layer's Recovery Mr.Prog patches him once, by half his max HP, the one before a guardian's arena heals him fully, and so does Guardian Data.
 categories: Gameplay
-sources: docs/GUIDE.md, docs/game/progression/structure.md, docs/game/progression/before.md, docs/world/level-design/way-on-arrow.md, src/layer/layer_heal.c, src/net/net_services.c, src/core/pacing.c, docs/game/economy/subchips.md
+sources: docs/GUIDE.md, docs/game/progression/structure.md, docs/game/progression/before.md, docs/world/level-design/way-on-arrow.md, src/layer/layer_heal.c, src/net/net_services.c, src/core/pacing.c, docs/game/economy/subchips.md, docs/game/accessibility.md
 redirects: Recovery_Mr.Prog, Heal
 image: shots/heal-once.png
 caption: A layer's Recovery Mr.Prog: one patch a layer
@@ -60,7 +60,7 @@ The PET shows the HP a heal will restore before you use it. It counts NaviCust H
 | Heal50% | Half of max HP | — | 600 | 800 | 1,000 | 1,200 | 1,400 |
 | Heal100% | All missing HP | 1,000 | 1,200 | 1,600 | 2,000 | 2,400 | 2,800 |
 
-Prices are in zenny before the Net Dealer's threat surcharge. Heal50% only appears above 100 max HP. The Nest keeps the last regular act's prices. Later cycles keep act six prices. At 400 of 1,000 HP the three choices leave MegaMan at 650, 900 or 1,000 HP.
+Prices are in zenny before the Net Dealer's threat surcharge. Heal50% only appears above 100 max HP. The Nest keeps the last regular act's prices. Later cycles keep act six prices. With **Healing prices** on Flat every act charges 100, 500 and 1,000 ([[Accessibility#In_a_run]]). At 400 of 1,000 HP the three choices leave MegaMan at 650, 900 or 1,000 HP.
 
 ## What changes it
 
@@ -69,6 +69,7 @@ Prices are in zenny before the Net Dealer's threat surcharge. Heal50% only appea
 | The Heals helper | A Recovery Mr.Prog on every layer, who heals fully |
 | [[Threat]] 2 | Only the heals an act is sure of: no chance heal on the other layers |
 | The third cycle of the [[Endless_Net|endless net]] on | The middle layer's heal is no longer certain |
+| **HP after battle** on Full ([[Accessibility]]) | MegaMan has full HP again after every battle |
 | A vow ([[Jobs]]) | A request to take no patch until the guardian falls: MegaMan warns before a patch breaks it |
 
 The Busting folder opens by clearing an act without a Recovery chip ([[Starting_folders]]).
@@ -79,3 +80,4 @@ The Busting folder opens by clearing an act without a Recovery chip ([[Starting_
 - {{v|0.9.0}}: one patch a layer, half of max HP, and to full before the arena.
 - {{v|0.22.0}}: walking away from the heal turns the arrow back to the exit.
 - {{v|0.30.0}}: vegetables in place of the patch in Green Area and Green HP.
+- {{v|0.31.0}}: Healing prices and HP after battle on the Accessibility page.

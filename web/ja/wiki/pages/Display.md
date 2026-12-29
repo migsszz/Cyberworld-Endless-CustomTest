@@ -1,6 +1,6 @@
 ---
 title: 画面
-summary: Cyberworld Endlessがゲームの240x160の映像をどう見せるか：拡大のしかた（Auto、Integer、Fill、Stretch）、フルスクリーン、Smooth motion、GBAの液晶の色とフレームブレンド、LCD 3x、Depth lighting、New 3DSの3D depth。
+summary: Cyberworld Endlessがゲームの240x160の映像をどう見せるか：拡大のしかた（Auto、Integer、Fill、Stretch）、フルスクリーン、Smooth motion、GBAの液晶の色とフレームブレンド、LCD 3x、Depth lighting、New 3DSの3D depth、Battle tilt、プラグインの演出。
 categories: Setup, Options
 sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/second-screen.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
 redirects: Screen
@@ -10,7 +10,7 @@ infobox:
   映像: 240x160、GBAのもの。毎秒60フレーム
   Scale: Auto（初期設定）、Integer、Fill、Stretch
   GBAの液晶: Colour correction、Frame blending、LCD 3x、2nd screen filter
-  ライティング: Depth lighting。New 3DSでは3D depth
+  奥行き: Depth lighting、Battle tilt。New 3DSでは3D depth
   設定する場所: [[Options]] › Display
 ---
 **画面**の設定は、[[Options]]の最初のページ**Display**にあり、ゲームの映像の見せ方を決めます。映像はゲームボーイアドバンスのもので、240x160ピクセル、毎秒60フレーム。最初の状態では整数倍に拡大されるので、どのピクセルもくっきりと同じ大きさです。このページのほかの設定は、自分で入れるまですべて切ってあります。
@@ -69,7 +69,7 @@ GBA本体の液晶は、いまの画面よりもゲームを暗く、やわら�
 | **LCD 3x** | **On** | RetroArchのlcd3xシェーダー：ピクセルごとに赤・緑・青の縞、行ごとに暗い線が1本入り、映像は少し暗くなる。3倍以上で映すときがいちばんきれい。New 3DSにはない | `lcd3x = on` |
 | **2nd screen filter** | **On** | [[Second_screen|2画面目]]にも同じ色をつける。Android携帯機では同じ縞も入る。2画面目があるときだけ出る | `second_screen_filter = on` |
 
-VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArchと同じように使っています。Colour correctionは、ゲームの画面にあるものすべてを変えます。マップも、このゲーム自身のPETの画面も、ゲームの映像と一緒に変わるので、Optionsでは選んだそばから確かめられます。Frame blendingが変えるのは、ゲームの映像だけで、2画面目は変わりません。どちらも[[ROMs_screen|ROMの画面]]、SAVES、タッチ操作には影響しません。
+VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArchと同じように使っています。Colour correctionは、ゲームの画面にあるものすべてを変えます。マップも、このゲーム自身のPETの画面も、ゲームの映像と一緒に変わるので、Optionsでは選んだそばから確かめられます。Frame blendingが変えるのは、ゲームの映像だけで、2画面目は変わりません。どちらも[[ROMs_screen|ROMの画面]]、SAVES、タッチ操作には影響しません。見分けにくい色どうしを離すフィルターは、別にあります（[[Accessibility#Colour_filter|色のフィルター]]）。
 
 ## Depth lighting
 
@@ -81,9 +81,19 @@ VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArch�
 
 New 3DSでは、同じ行が**3D depth**になります。3Dボリュームで映像に奥行きがつき、世界は画面の奥へ下がり、ロックマンとウイルスも一緒に下がります。HUDと会話の枠は画面の位置です。最初から入っています（`depth_3d`）。切ると、3Dボリュームを動かしても何も起きません。
 
+## Battle tilt
+
+![Battle tiltを入れたところ](shots/battle-tilt-0302.png)
+
+**Battle tilt**を入れると、バトルのフィールドが奥へ傾き、遠くの列ほど小さく見えます（`battle_tilt = on`）。ロックマンや敵は、その上にまっすぐ立ちます。HP、カスタムゲージ、カスタム画面、メニューはそのままです。バトル中に[[Shortcuts|ショートカット]]やOptionsで切り替えると、フィールドは6分の1秒で傾きます。New 3DSには3Dボリュームがあるのでこの行はなく、PSPにもありません。
+
 ## Chip select
 
 [[New_3DS]]と、2つ目のディスプレイがある[[Android]]携帯機では、**Chip select**でバトルのチップをどちらの画面で選ぶかを決めます。**Main screen**はエグゼ6と同じ場所、**2nd screen**はもう一つの画面で、メインの画面にはフィールド全体が残り、指でチップを選べます（`chip_select = main`または`second`）。くわしくは[[Second_screen#The_chip_window|チップ選択のウィンドウ]]へ。
+
+## Jack-in
+
+**Jack-in**は、熱斗がプラグインするときの演出を選ぶ行です。このゲーム自身の**Endless**と、**BN6**、**BN5 DS**、**BN4**があります（`jack_in`）。長さはどれも同じです。
 
 ## 行の横のバトル
 
@@ -99,8 +109,10 @@ New 3DSでは、同じ行が**3D depth**になります。3Dボリュームで�
 - {{v|0.21.1}}：Depth lighting。
 - {{v|0.22.0}}：New 3DSの3D depth。
 - {{v|0.30.0}}：Depth lightingの見た目を一新。くっきりしたままのピクセル、1人に1つの影、光るもののまわりの明かり、チャージマンの列車にも光。
+- {{v|0.30.2}}：Battle tiltとJack-in。
 - {{v|0.30.3}}：Chip select。
 - {{v|0.30.4}}：2nd screen filter。
+- {{v|0.31.0}}：Battle tiltをボタンで切り替えられるように。フィールドは一瞬で変わらず、なめらかに傾く。
 
 ## ギャラリー
 

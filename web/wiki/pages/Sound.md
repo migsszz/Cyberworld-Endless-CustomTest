@@ -81,4 +81,4 @@ The music plays on at its own pace while [[Fast_forward|fast forward]] runs the 
 ## Gallery
 
 ![Output](shots/options-output.png)
-![The music turned off](shots/options-music.png)
+![The Audio page, opened from the PET in a run](shots/options-music.png)

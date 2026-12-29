@@ -2,7 +2,7 @@
 title: 回復
 summary: ロックマンのHPは、ランのあいだバトルからバトルへ引きつがれます。レイヤーの回復のプログラムくんは1回だけ最大HPの半分を、ガーディアンのアリーナの前では全部を回復し、ガーディアンデータも全回復です。
 categories: Gameplay
-sources: docs/GUIDE.md, docs/game/progression/structure.md, docs/game/progression/before.md, docs/world/level-design/way-on-arrow.md, src/layer/layer_heal.c, src/net/net_services.c, src/core/pacing.c, docs/game/economy/subchips.md
+sources: docs/GUIDE.md, docs/game/progression/structure.md, docs/game/progression/before.md, docs/world/level-design/way-on-arrow.md, src/layer/layer_heal.c, src/net/net_services.c, src/core/pacing.c, docs/game/economy/subchips.md, docs/game/accessibility.md
 redirects: Recovery_Mr.Prog, Heal
 image: shots/heal-once.png
 caption: レイヤーの回復のプログラムくん。回復は1レイヤーに1回
@@ -60,7 +60,7 @@ PETで使う前に、実際に回復するHPを確認できます。ナビカス
 | Heal50% | 最大HPの半分 | — | 600 | 800 | 1,000 | 1,200 | 1,400 |
 | Heal100% | 全回復 | 1,000 | 1,200 | 1,600 | 2,000 | 2,400 | 2,800 |
 
-表の単位はゼニーで、脅威度によるネットディーラーの値上げ前の価格です。Heal50%は最大HPが100を超えると店に並びます。巣では直前の幕、2周目以降は第6幕の価格です。たとえばHPが400/1,000なら、回復後のHPは上から順に650、900、1,000です。
+表の単位はゼニーで、脅威度によるネットディーラーの値上げ前の価格です。Heal50%は最大HPが100を超えると店に並びます。巣では直前の幕、2周目以降は第6幕の価格です。**Healing prices**をFlatにすると、どの幕でも100、500、1,000です（[[Accessibility#In_a_run|アクセシビリティ]]）。たとえばHPが400/1,000なら、回復後のHPは上から順に650、900、1,000です。
 
 ## 変えるもの
 
@@ -69,6 +69,7 @@ PETで使う前に、実際に回復するHPを確認できます。ナビカス
 | 助っ人「Heals」 | どのレイヤーにも回復のプログラムくんがいて、全回復してくれます |
 | [[Threat|脅威度]]2 | 幕に必ずある回復だけ。ほかのレイヤーの運まかせの回復はなし |
 | [[Endless_Net|エンドレスネット]]の3周目から | 真ん中のレイヤーの回復が確実ではなくなります |
+| **HP after battle**をFullに（[[Accessibility|アクセシビリティ]]） | バトルのたびに、ロックマンのHPが全回復します |
 | 誓い（[[Jobs|依頼]]） | ガーディアンを倒すまで回復を受けないという依頼。回復で誓いが破れる前に、ロックマンが止めてくれます |
 
 初期フォルダ「Busting」は、リカバリー系チップを使わずに幕をクリアすると開きます（[[Starting_folders|初期フォルダ]]）。
@@ -79,3 +80,4 @@ PETで使う前に、実際に回復するHPを確認できます。ナビカス
 - {{v|0.9.0}}：回復は1レイヤーに1回、最大HPの半分。アリーナの前は全回復。
 - {{v|0.22.0}}：回復から離れると、矢印が出口に戻る。
 - {{v|0.30.0}}：グリーンエリアとGreen HPでは、回復の代わりに野菜。
+- {{v|0.31.0}}：AccessibilityのページにHealing pricesとHP after battle。

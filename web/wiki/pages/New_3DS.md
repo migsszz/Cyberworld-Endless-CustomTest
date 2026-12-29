@@ -45,7 +45,7 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 
 **Speed.** The game runs at full speed, 60 frames a second. The first NEW GAME boots BN6 once, about 15 seconds of black screen, and a new run's first layer takes about 20 seconds to make ("Building the net..."), as does CONTINUE's.
 
-**Controls.** The 3DS's buttons are the GBA's, with the D-Pad or the Circle Pad. HOME pauses as for any game.
+**Controls.** The 3DS's buttons are the GBA's, with the D-Pad or the Circle Pad. ZR, Y and X take a [[Shortcuts|shortcut]] each: ZR comes with fast forward, Y with the [[Data_Capsule]], X with none. HOME pauses as for any game.
 
 **Online.** The [[Net_Square]], trades and the week's [[DeepNet]] work as everywhere. Fighting and watching NetBattles are unavailable: running a NetBattle's two GBAs takes about 26 ms a frame there, half again what a frame has. The referee still calls the channel's battles to it.
 

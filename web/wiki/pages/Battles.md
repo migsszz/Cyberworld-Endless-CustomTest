@@ -29,7 +29,7 @@ A run's **battles** are BN6's: its random encounters, its Custom screen, its Bus
 
 In an area of [[Battle_Network_5]] or [[Battle_Network_4]] the random battles are that game's own records, fought in BN6's engine.
 
-Every other layer without a guardian has at least one random battle: a layer still without one a quarter of the way through has BN6's roll read at its best odds, and on the few that still miss it the exit pad stays shut until the battle it owes is fought.
+Every other layer without a guardian has at least one random battle: a layer still without one a quarter of the way through has BN6's roll read at its best odds, and on the few that still miss it the exit pad stays shut until the battle it owes is fought. How many random battles come, how fast a fight runs and what a hit costs can each be set ([[Accessibility#In_a_run]]).
 
 ## How they scale
 

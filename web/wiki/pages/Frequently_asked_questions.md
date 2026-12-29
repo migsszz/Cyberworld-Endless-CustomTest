@@ -78,7 +78,7 @@ Yes, BN6's own: HPMemory counts up to 1000 max HP, and past it only the NaviCust
 
 ## What happens when MegaMan is deleted?
 
-The run is over. The title shows how deep you got, how many viruses and Navis you deleted, and your best depth, which stays. The guardians remember how your battles with them went, run after run. If a run ends before its first guardian, the next run's gift comes with an extra HPMemory. See [[Deletion]].
+The run is over, unless you set **After a defeat** on Options' Access page to go on from your last save. The title shows how deep you got, how many viruses and Navis you deleted, and your best depth, which stays. The guardians remember how your battles with them went, run after run. If a run ends before its first guardian, the next run's gift comes with an extra HPMemory. See [[Deletion]].
 
 ## What carries over between runs?
 
@@ -100,6 +100,14 @@ No. [[BassCross_and_SolCross]] work in CROSS, SOUL BN5 and SOUL BN4. Choose one 
 
 The first [[Virus_Battler]] gives you the BtlrCard with Mettaur and Gunner. From act 3, win ordinary battles against Rare or Rare 2 viruses to collect up to 27 families. In the [[Virus_Den]] you can raise a partner and call it into battle with a VP chip.
 
+## Can I make it easier?
+
+Yes, at any time and as much as you like. Options' **Access** page sets the damage you take and deal, your HP after a battle, what happens when you are deleted, the healing prices, the random battles and the speed of a fight. The setup of a new run has helpers besides, such as gentler battles. Your runs count for unlocks and records either way. See [[Accessibility]] and [[Unlocks#Helpers]].
+
+## Is there something for colour-blind players?
+
+Yes. Options' **Access** page has a **Colour filter** for eyes weak in red, green or blue, and its box shows the NaviCust's blocks and the Mystery Data while you try. The same page softens white flashes and stops the screen's shaking. See [[Accessibility#The_picture]].
+
 ## Can friends race the same net?
 
 Yes. Type the same seed on the setup's Seed row: with the same setup, ROMs and version, everyone walks the same net, its areas, guardians and layers. Such a run opens nothing and sets no record, since it could be learned by heart. Every run's seed stands on its summary, so a good one can be passed on. See [[Seeds]].
@@ -114,7 +122,7 @@ On Android, an iPhone or an iPad, uninstalling deletes the app's files, so the a
 
 ## Can I change the keys?
 
-Yes. The keyboard starts with the layout of Capcom's PC version (WASD move, J is A, K is B), and controllers use their own buttons. **Controls** in Options has a tab for the controller and one for the keyboard, and a row for each GBA button with two slots: choose one and press the button or key you want there. On a touch screen the MENU button sizes and moves the drawn buttons. [[Controls]] has every key and the screen's rows.
+Yes. The keyboard starts with the layout of Capcom's PC version (WASD move, J is A, K is B), and controllers use their own buttons. **Controls** in Options has a tab for the controller and one for the keyboard, and a row for each GBA button with two slots: choose one and press the button or key you want there. The buttons left over can open your folder, turn on Battle tilt and more: [[Shortcuts]]. On a touch screen the MENU button sizes and moves the drawn buttons. [[Controls]] has every key and the screen's rows.
 
 ## What is BN6's own, and what is new?
 

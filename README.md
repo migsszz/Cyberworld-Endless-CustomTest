@@ -85,6 +85,12 @@ Anyone can <a href="server/README.md">host a server</a>. <a href="docs/GUIDE.md#
 nineteen layers down through the Undernet and the Graveyard to the Cybeast's den, then around again, harder.
 </p>
 
+<p align="center">
+<b>At your own pace.</b> Options' <b>Access</b> page sets the damage you take and deal, the speed of a fight,
+the healing prices and what a deletion costs you, in the middle of a run too.
+It has a colour filter, softer flashes and a still screen as well.
+</p>
+
 <h2 align="center">You don't go alone</h2>
 
 <table align="center">

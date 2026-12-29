@@ -81,4 +81,4 @@ mGBAのフィルターのレベルは`settings.ini`の`low_pass`で、5から95�
 ## ギャラリー
 
 ![Output](shots/options-output.png)
-![音楽をOffにしたところ](shots/options-music.png)
+![ランの途中、PETから開いたAudioページ](shots/options-music.png)

@@ -3,6 +3,41 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## 0.31.0 (2026-12-29)
+
+Options has an Accessibility page now. Take less damage, meet fewer
+viruses, slow a fight down or keep your healing prices flat, whenever you
+like. And the buttons the GBA never had can take you straight to your
+folder.
+
+- **At your own pace.** Options > Access has a line each for the damage
+  you take and deal, your HP after a battle, what happens when you're
+  deleted, healing prices, random battles and the speed of a fight. Turn
+  one in the middle of a run if you want. Your run still counts for
+  unlocks and records. In the Net Square and the week's net everyone plays
+  the same, so there they rest. It started with a player who asked for
+  flat healing prices. Thank you!
+- **Colour filter.** BN6 tells NaviCust blocks and Mystery Data apart by
+  colour alone. If two of them look the same to you, turn the filter until
+  they don't. There's one each for eyes weak in red, green and blue, and
+  you can set how strong it is.
+- **Softer flashes, a still screen.** **Flashes** on Soft lets a sudden
+  white screen come in dim, and **Shaking** on Off holds the picture still
+  at quakes and big hits. Small things can still flicker, so please take
+  care if flashing pictures can harm you.
+- **Shortcuts.** Your controller has more buttons than a GBA. Options >
+  Game > Shortcuts gives each one a job: your folder, SubChips, the
+  NaviCust, Options, Battle tilt, fast forward or the Data Capsule. X
+  (Square on PlayStation, Y on Nintendo) is free from the start. The same
+  button brings you back to the map. It works for spare keys on a keyboard
+  and for the New 3DS, too.
+- **Battle tilt in the middle of a battle.** Give it a button and the
+  field leans over while you fight. Press again and it's flat. Options
+  opens over a battle as well.
+- **Controls is the GBA's ten buttons.** Fast forward and the Data Capsule
+  moved to Shortcuts. If you had put them on other buttons, they're still
+  there.
+
 ## 0.30.4 (2026-12-29)
 
 DarkWide could stay in your folder all battle, however low MegaMan's HP

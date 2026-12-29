@@ -1,6 +1,6 @@
 ---
 title: Display
-summary: How Cyberworld Endless shows the game's 240x160 picture: its scale (Auto, Integer, Fill, Stretch), fullscreen, Smooth motion, the GBA screen's colours and frame blending, LCD 3x, Depth lighting and the New 3DS's 3D depth.
+summary: How Cyberworld Endless shows the game's 240x160 picture: its scale (Auto, Integer, Fill, Stretch), fullscreen, Smooth motion, the GBA screen's colours and frame blending, LCD 3x, Depth lighting, the New 3DS's 3D depth, Battle tilt and the jack-in's look.
 categories: Setup, Options
 sources: docs/GUIDE.md, docs/engine/lcd.md, docs/engine/voxel.md, docs/engine/stereo.md, docs/engine/second-screen.md, docs/engine/settings-screens.md, src/core/display.c, src/core/options_text.c
 redirects: Screen
@@ -10,7 +10,7 @@ infobox:
   Picture: 240x160, the GBA's, at 60 frames a second
   Scale: Auto (the default), Integer, Fill, Stretch
   The GBA's screen: Colour correction, Frame blending, LCD 3x, 2nd screen filter
-  Lighting: Depth lighting; 3D depth on the New 3DS
+  Depth: Depth lighting, Battle tilt; 3D depth on the New 3DS
   Set in: [[Options]] › Display
 ---
 **Display** is the first page of [[Options]] and sets how the game's picture is shown. The picture is the Game Boy Advance's, 240x160 pixels at 60 frames a second, and as it comes it is scaled by a whole number so that every pixel stays sharp and the same size. Everything else on the page is off until it is turned on.
@@ -69,7 +69,7 @@ A GBA's own screen showed the game darker and softer than a modern screen does, 
 | **LCD 3x** | **On** | RetroArch's lcd3x shader: each pixel striped red, green and blue with a dark line through each row, the picture a little darker. It looks best at a scale of 3 or more; not on the New 3DS | `lcd3x = on` |
 | **2nd screen filter** | **On** | The [[Second_screen|second screen]] in the same colours, and on an Android handheld with the same stripes. Shown only while there is one | `second_screen_filter = on` |
 
-VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. Colour correction changes everything on the game's screen: the map and the game's own PET screens with the game's picture, so Options shows it as it is chosen. Frame blending changes the game's picture alone, never the second screen. Neither touches the [[ROMs_screen|ROMs screen]], SAVES or the touch controls.
+VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. Colour correction changes everything on the game's screen: the map and the game's own PET screens with the game's picture, so Options shows it as it is chosen. Frame blending changes the game's picture alone, never the second screen. Neither touches the [[ROMs_screen|ROMs screen]], SAVES or the touch controls. For colours an eye takes for one another there is a filter of its own ([[Accessibility#Colour_filter]]).
 
 ## Depth lighting
 
@@ -81,9 +81,19 @@ VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. C
 
 On the New 3DS the same line is **3D depth**: the 3D slider gives the picture depth, the world going back into the screen and MegaMan and the viruses with it, the HUD and chat boxes at the screen. It is on as it comes (`depth_3d`); off, the slider does nothing.
 
+## Battle tilt
+
+![Battle tilt on](shots/battle-tilt-0302.png)
+
+**Battle tilt** leans a battle's field back, so that its far rows look smaller (`battle_tilt = on`). The fighters stand upright on it. The HP, the Custom gauge, the Custom screen and the menus stay as they are. Turned on or off in a battle, by its [[Shortcuts|shortcut]] or in Options, the field leans over in a sixth of a second. The New 3DS has its 3D slider for that view and no such line, and the PSP lacks it.
+
 ## Chip select
 
 On a [[New_3DS]] and on an [[Android]] handheld with a second display, **Chip select** says which screen a battle's chips are chosen on: **Main screen**, where BN6 has its chip window, or **2nd screen**, which leaves the whole field on the main one and lets a finger pick the chips (`chip_select = main` or `second`). [[Second_screen#The_chip_window]] has the rest.
+
+## Jack-in
+
+**Jack-in** sets the animation as Lan throws the plug: **Endless**, the game's own, **BN6**, **BN5 DS** or **BN4** (`jack_in`). All four take the same time.
 
 ## The scene beside the lines
 
@@ -99,8 +109,10 @@ It is BN6 itself, run on a second GBA of the game's own from the player's ROM, u
 - {{v|0.21.1}}: Depth lighting.
 - {{v|0.22.0}}: 3D depth on the New 3DS.
 - {{v|0.30.0}}: Depth lighting's new look: the game's own sharp pixels, one shadow each, light from what shines, and ChargeMan's train lit.
+- {{v|0.30.2}}: Battle tilt and Jack-in.
 - {{v|0.30.3}}: Chip select.
 - {{v|0.30.4}}: 2nd screen filter.
+- {{v|0.31.0}}: Battle tilt can have a button, and the field leans over where it had jumped.
 
 ## Gallery
 
