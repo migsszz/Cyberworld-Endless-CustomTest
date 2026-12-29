@@ -189,6 +189,14 @@ MANY = {
         ('expect', 'screen=options-audio'),
         ('expect', 'line=output'),
     ]),
+    # a finger: each tab shows its page to its very ends (they are as wide as their names), a line turns, DEFAULT asks and Yes answers
+    # (at three pixels to one: Access's left end, its second line, Game's left end, Audio's right end, Access's right end, DEFAULT, Yes)
+    'by-touch': dict(START=TITLE + ' --size 720x480 --taps 900:386,78;960:600,189;1020:542,78;1080:366,78;1140:520,78;1200:612,285;1260:117,429', STEPS=[
+        ('repeat', 'press SELECT; wait 40', 'screen~options', 3), ('expect', 'screen=options-display'),
+        ('until', 'screen=options-access', 900), ('until', 'value=150%', 90), ('expect', 'line=damage_dealt'),
+        ('until', 'screen=options-game', 90), ('until', 'screen=options-audio', 90), ('until', 'screen=options-access', 90), ('expect', 'value=150%'),
+        ('until', 'defaults=no', 90), ('until', 'value=100%', 90), ('expect', 'line=damage_dealt'),
+    ]),
     # the Game page's Controls line opens the controls screen, B back to the page
     'controls-line': dict(START=TITLE, STEPS=[
         *line('game', 'controls'),
