@@ -130,12 +130,13 @@ void fill_rects(const SDL_Rect *r, int n, SDL_Color c);
  * and reading its pixels back took more than a frame there, issue #9.) */
 bool gfx_in_memory(void);
 void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
-/* ... each colour from here on through Options' Colour correction, as what
- * is drawn on the canvas is (lcd_canvas.h), until that memory is let go: the
- * second screen's panels, where they take it (lcd_second.h). */
+/* ... each colour from here on through Options' Colour correction and
+ * Colour filter, as what is drawn on the canvas is (lcd_canvas.h), until that
+ * memory is let go: the second screen's panels, where they take them
+ * (lcd_second.h). */
 void gfx_memory_lcd(void);
-/* ... and the GBA's screen such a picture is in, as one number: its
- * LcdColour << 1, and 1 where LCD 3x is to lie over it */
+/* ... and the look of such a picture as one number: its colours'
+ * (lcd_second_colours) << 1, and 1 where LCD 3x is to lie over it */
 unsigned gfx_memory_look(void);
 /* ... `n` RGBA8888 colours as they would be drawn there, for what makes the
  * pixels it fills there (gfx_memory) */

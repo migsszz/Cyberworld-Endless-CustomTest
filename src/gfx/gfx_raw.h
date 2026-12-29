@@ -8,19 +8,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lcd_frame.h"
+#include "lcd_second.h"
 
 /* gfx_draw_into's: RGBA8888 pixels, `stride` of them a row; px NULL, the
  * renderer draws. What is drawn is `mul` times as large about (mx, my)
- * (gfx_magnify), its colours Colour correction's with `lcd` (gfx_memory_lcd) */
+ * (gfx_magnify), its colours the second screen's with `lcd` (gfx_memory_lcd) */
 typedef struct { uint32_t *px; int w, h, stride, mul, mx, my; bool lcd; } GfxRaw;
 extern GfxRaw gfx_raw;
 
 /* an ARGB8888 colour as that memory takes it, its alpha kept */
-static inline uint32_t gfx_raw_argb(uint32_t c) { return gfx_raw.lcd ? lcd_correct_argb(c) : c; }
+static inline uint32_t gfx_raw_argb(uint32_t c) { return gfx_raw.lcd ? lcd_second_argb(c) : c; }
 static inline SDL_Color gfx_raw_colour(SDL_Color c) {
 	if (!gfx_raw.lcd) return c;
-	uint32_t k = lcd_correct_argb((uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b);
+	uint32_t k = lcd_second_argb((uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b);
 	return (SDL_Color){ (Uint8)(k >> 16), (Uint8)(k >> 8), (Uint8)k, c.a };
 }
 
@@ -38,8 +38,8 @@ static inline uint32_t gfx_raw_blend(uint32_t d, unsigned r, unsigned g, unsigne
 }
 
 /* The textures made from colours (sprites' frames, tiles, the font and its
- * lines) made again where lcd_canvas.h's correction came on or off since:
- * Options' Colour correction, or a screen of its own */
+ * lines) made again where the colours of lcd_canvas.h changed since:
+ * Options' Colour correction or Colour filter, or a screen of its own */
 void gfx_colours_follow(void);
 
 /* The battle font read from the ROM, once; and its textures let go, the

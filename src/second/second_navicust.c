@@ -10,6 +10,7 @@
 #include "second_navicust.h"
 
 #include "bn6_faces.h"
+#include "pet_look.h"
 #include "second_card.h"
 #include "second_frame.h"
 #include "second_home.h"
@@ -44,7 +45,7 @@ static void verdict(SDL_Rect b) {
 static void board_list(int x, int y, int w) {
 	for (int i = 0; i < S2.nc_nboard && i < 8; ++i) {
 		int cx = x + (i % 2) * (w / 2), cy = y + (i / 2) * (SECOND_LINE_H + 3);
-		second_color_swatch(S2.nc_board[i].color, cx, cy + 1, SECOND_SHAPE_CELL);
+		look_block(S2.nc_board[i].color, cx, cy + 1, SECOND_SHAPE_CELL);
 		text_draw(cx + SECOND_SHAPE_CELL + 6, cy, S2.nc_board[i].name, PET_WHITE, TEXT_LEFT);
 	}
 }

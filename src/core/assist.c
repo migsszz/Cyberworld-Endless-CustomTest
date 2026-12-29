@@ -14,6 +14,8 @@ static const struct { const char *key, *word[MOST]; short percent[MOST]; } lines
 	[ASSIST_PRICES] = { "healing_prices", { "rising", "flat" }, { 0 } },
 	[ASSIST_RANDOM] = { "random_battles", { "all", "half", "none" }, { 0 } },
 	[ASSIST_SPEED] = { "battle_speed", { "100", "90", "80", "70", "60" }, { 100, 90, 80, 70, 60 } },
+	[ASSIST_COLOURS] = { "colour_filter", { "off", "protan", "deutan", "tritan" }, { 0 } },
+	[ASSIST_STRENGTH] = { "colour_filter_strength", { "100", "75", "50", "25" }, { 100, 75, 50, 25 } },
 	[ASSIST_FLASHES] = { "flashes", { "full", "soft" }, { 0 } },
 	[ASSIST_SHAKING] = { "shaking", { "full", "off" }, { 0 } },
 };

@@ -673,7 +673,7 @@ phone or tablet the touch controls' menu has **OPTIONS** as well. It has
 four pages, tabs across the top of its list, the one shown lit green: **L** and **R** turn from one to the next as the Library turns its
 own, and a tap on a tab opens it: **Display**, the picture ([Screen](#screen)); **Audio**, the
 music's and the sound effects' levels, the output and the sound ([Sound](#sound));
-**Access**, how hard and how fast your own runs play, and a calmer picture ([Accessibility](#accessibility)); and **Game**,
+**Access**, how hard and how fast your own runs play, a colour filter and a calmer picture ([Accessibility](#accessibility)); and **Game**,
 with **Controls** (the controls screen, not on the 3DS, whose buttons are
 its own), **Shortcuts** (what your other buttons do, below), **Touch controls** where there is a touch screen (below),
 **Fast forward**'s speed ([Fast forward](#fast-forward)),
@@ -969,6 +969,8 @@ middle of a run too:
 | **Healing prices** | **Rising** with the acts, or **Flat** at what they cost in the first |
 | **Random battles** | **All**, **Half** or **None**. Guardians and the battles you agree to still wait for you |
 | **Battle speed** | **100%** down to **60%**, for more time to react. The music keeps its pace |
+| **Colour filter** | **Off**, or a filter for eyes weak in red (**Protan**), green (**Deutan**) or blue (**Tritan**) |
+| **Filter strength** | How much of the filter you want: **100%**, **75%**, **50%** or **25%**. The line is there while a filter is on |
 | **Flashes** | **Full**, or **Soft**: a sudden bright picture comes in dim |
 | **Shaking** | **Full**, or **Off**: the screen holds still at quakes and big hits |
 
@@ -978,16 +980,23 @@ page back as it came.
 
 The first seven are for single player. In the Net Square and the week's
 net everyone plays the same, so there they rest: the page shows them in
-grey, and they count again in your own run. Flashes and Shaking work
-everywhere, except that a NetBattle and a crew's battle still shake.
+grey, and they count again in your own run. The filter, Flashes and
+Shaking work everywhere, except that a NetBattle and a crew's battle still
+shake.
+
+BN6 tells some things by colour alone, like the blocks in the NaviCust and
+Mystery Data. If two of them look the same to you, turn **Colour filter**
+until they don't: the box below the list shows them as you try. Greys stay
+grey, everything else shifts a little, on both screens. If that looks too
+strong, turn **Filter strength** down.
 
 Soft dims flashes of the whole screen. Small things can still flicker, so
 please take care if flashing pictures can harm you.
 
 In `settings.ini` the lines are `damage_taken`, `damage_dealt`,
 `hp_after_battle`, `after_defeat`, `healing_prices`, `random_battles`,
-`battle_speed`, `flashes` and `shaking`, each with its choices written
-beside it.
+`battle_speed`, `colour_filter`, `colour_filter_strength`, `flashes` and
+`shaking`, each with its choices written beside it.
 
 ### A run
 

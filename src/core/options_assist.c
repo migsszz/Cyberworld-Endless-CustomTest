@@ -12,11 +12,16 @@
 
 static Assist of(int kind) { return (Assist)(kind - LINE_ASSIST); }
 
+/* (the filter's strength once there is one) */
 int options_assist_lines(int *kinds) {
 	_Static_assert(ASSIST_COUNT <= LINES_MAX, "the page's lines fit the list");
-	for (int a = 0; a < ASSIST_COUNT; ++a) kinds[a] = LINE_ASSIST + a;
-	return ASSIST_COUNT;
+	int n = 0;
+	for (int a = 0; a < ASSIST_COUNT; ++a)
+		if (a != ASSIST_STRENGTH || assist_choice(ASSIST_COLOURS)) kinds[n++] = LINE_ASSIST + a;
+	return n;
 }
+
+bool options_assist_colours(int kind) { return kind == LINE_ASSIST + ASSIST_COLOURS || kind == LINE_ASSIST + ASSIST_STRENGTH; }
 
 static void keep(Assist a, int choice) {
 	char path[600];

@@ -52,14 +52,14 @@ static void test_rests(void) {
 	for (int k = 0; k < ASSIST_COUNT; ++k) assist_set((Assist)k, 0);
 }
 
-/* The lines a note takes in the information box, wrapped by words: 25
- * letters a line at the font's widest (8 of its 206 pixels each) */
-static int note_lines(const char *s) {
+/* The lines a note takes in the information box, wrapped by words, with
+ * `letters` a line at the font's widest (8 pixels each) */
+static int note_lines(const char *s, size_t letters) {
 	size_t used = 0;
 	int lines = 1;
 	for (; *s; s += strspn(s, " ")) {
 		size_t word = strcspn(s, " ");
-		if (used && used + 1 + word > 25) {
+		if (used && used + 1 + word > letters) {
 			++lines;
 			used = 0;
 		}
@@ -69,15 +69,16 @@ static int note_lines(const char *s) {
 	return lines;
 }
 
-/* The box holds three lines and leaves a fourth off without a word */
+/* The box holds three lines and leaves a fourth off without a word: 206
+ * pixels wide, or 149 beside the colours a filter moves (options_colours.h) */
 static void test_notes(void) {
 	for (int k = 0; k < ASSIST_COUNT; ++k)
 		for (int c = 0; c < assist_choices((Assist)k); ++c) {
 			const char *note = assist_note((Assist)k, c);
-			CHECK(note && note_lines(note) <= 3, "%s: a note cut off: %s", assist_key((Assist)k), note ? note : "none");
+			CHECK(note && note_lines(note, k == ASSIST_COLOURS || k == ASSIST_STRENGTH ? 149 / 8 : 206 / 8) <= 3, "%s: a note cut off: %s", assist_key((Assist)k), note ? note : "none");
 			CHECK(assist_value((Assist)k, c), "%s: choice %d has no name", assist_key((Assist)k), c);
 		}
-	CHECK(note_lines(assist_rest_note()) <= 3, "a resting line's note is cut off: %s", assist_rest_note());
+	CHECK(note_lines(assist_rest_note(), 206 / 8) <= 3, "a resting line's note is cut off: %s", assist_rest_note());
 }
 
 /* ---- flashes ---- */

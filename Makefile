@@ -519,6 +519,7 @@ TEST_SRCS := tests/test_core.c tests/test_backup.c tests/test_rom_file.c tests/t
 	src/jukebox/jukebox_text.c src/jukebox/album.c src/core/library_pages.c src/core/library_pages_data.c src/core/archive.c src/core/fast_forward.c src/core/feel.c src/map/area_src.c src/map/area_jp.c src/map/lz.c \
 	tests/test_den.c src/map/den_habitat.c src/map/hp_garden.c \
 	tests/test_assist.c src/core/assist.c src/core/options_assist_text.c src/gfx/flash_soft.c \
+	tests/test_colour_filter.c src/gfx/colour_filter.c \
 	tests/test_programs.c tests/test_duty_tab.c src/director/duty_tab_rules.c \
 	tests/test_chip_power.c src/core/chip_power.c \
 	tests/test_chip_worth.c src/core/chip_worth.c \

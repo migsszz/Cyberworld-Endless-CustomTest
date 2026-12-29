@@ -228,7 +228,7 @@ research offers, held against it:
 | The game frozen behind the menu, the setting drawn on it | RetroArch | The game already waits under Options with its last frame, but from the PET it is BN6's PET menu, and a still frame shows no blending or motion |
 | The game running behind a panel | Nixxes's ports | The game cannot run under Options: a battle would go on unplayed |
 | A preview beside the list, a description over it | Valhalla, Resident Evil Village, God of War Ragnarök, Fenyx (XAG 114) | The list over the foot, the note and a picture side by side at the foot: about 109 by 66 of the game's pixels at their own size |
-| A sample made for the setting | Fortnite's plates, Forza's subtitle preview | BN6's own battle, staged for the line: flicker for Frame blending, motion for Smooth motion, colour for the rest |
+| A sample made for the setting | Fortnite's plates, Forza's subtitle preview | BN6's own battle, staged for the line: flicker for Frame blending, motion for Smooth motion, colour for the rest. Beside [Colour filter](../game/accessibility.md#the-colour-filter) the blocks and crystals BN6 tells by colour alone |
 | One press shows the preview | Forza Horizon 4 (XAG 104) | A key's hint on the band ([The PET's screens](ui.md), Keys); a single press, not a hold (XAG 107) |
 | Help text for the line under the cursor | Forza Horizon 4, Valhalla, Lyra | Already Options' INFORMATION box |
 | Sections on the shoulder buttons | Forza Horizon 4, Valhalla, Apple | L and R under green arrows, as the Library turns its pages |

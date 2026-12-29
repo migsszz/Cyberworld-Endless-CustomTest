@@ -42,11 +42,11 @@ static SecondChanged second_changed;
 static bool second_soon;   /* a draw at the next frame (platform_second_screen_soon) */
 static bool drawn;         /* a picture drawn there yet */
 static uint64_t drawn_at;  /* ... at this frame, the last */
-static unsigned drawn_look;   /* the GBA's screen it was drawn in (gfx_memory_look) */
+static unsigned drawn_look;   /* the look it was drawn in (gfx_memory_look) */
 
 void platform_second_screen_soon(void) { second_soon = true; }
 int platform_second_screen_still(void) { return drawn ? (int)(P.frame - drawn_at) : -1; }
-int platform_second_screen_look(bool *lcd3x) { *lcd3x = drawn_look & 1; return (int)(drawn_look >> 1); }
+unsigned platform_second_screen_look(bool *lcd3x) { *lcd3x = drawn_look & 1; return drawn_look >> 1; }
 
 static bool look_turned(void) { return drawn && drawn_look != gfx_memory_look(); }
 /* Whether a draw is due at once: asked for, or its look turned in Options */

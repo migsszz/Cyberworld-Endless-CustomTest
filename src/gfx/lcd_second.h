@@ -6,7 +6,8 @@
  * would cost it as much as the draw. LCD 3x is laid over a large display at
  * its own pixels (SecondScreen.java); the 3DS has none on either screen.
  * Frame blending stays the game's picture's: a panel stands still between
- * its draws. docs/engine/lcd.md */
+ * its draws. Options' Colour filter (colour_filter.h) is on the panels
+ * whatever that line says. docs/engine/lcd.md */
 #ifndef CW_LCD_SECOND_H
 #define CW_LCD_SECOND_H
 
@@ -14,9 +15,12 @@
 
 #include "lcd_frame.h"
 
-/* The colour the panels are drawn in, Off with the filter or the correction
- * off, and whether LCD 3x lies over them */
-LcdColour lcd_second_colour(void);
+/* The colours the panels are drawn in now, as lcd_colours' number; and
+ * whether LCD 3x lies over them */
+unsigned lcd_second_colours(void);
 bool lcd_second_grid(void);
+/* An ARGB8888 colour as the panels show it, and `n` pixels of them in place */
+uint32_t lcd_second_argb(uint32_t c);
+void lcd_second_pixels(uint32_t *px, int n);
 
 #endif

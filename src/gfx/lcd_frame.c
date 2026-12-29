@@ -10,6 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "colour_filter.h"
+
 static LcdColour colour;
 static LcdBlend blend;
 
@@ -115,10 +117,11 @@ uint32_t lcd_shown565(LcdColour c, uint16_t px) {
 	return shader_mix(s, shader_in(s, px >> 11, 31.0f), shader_in(s, px >> 5 & 0x3F, 63.0f), shader_in(s, px & 0x1F, 31.0f));
 }
 
-/* the colour's table, by the frame's 565 colour (mGBA's ccLUT for GBA,
+/* the colours' table, by the frame's 565 colour (mGBA's ccLUT for GBA,
  * which reads green's top five bits: an entry for each of the two), made
- * once each time a colour is chosen */
+ * once each time a colour or a filter is chosen */
 static uint32_t *table;
+static unsigned made;   /* the colours it holds (lcd_colours' number) */
 /* ... and by its 15 bits alone (red, green, blue, five each), half the
  * table: what the frame is read through where nothing blends it, a pass
  * of the picture (three passes and the whole table took the 3DS 3 ms) */
@@ -129,11 +132,21 @@ static void table15_made(void) {
 	for (unsigned i = 0; i < 32768; ++i) table15[i] = table[(i >> 10) << 11 | (i >> 5 & 0x1F) << 6 | (i & 0x1F)];
 }
 
-static bool table_made(LcdColour c) {
-	if (!table && !(table = malloc(65536 * sizeof *table))) return false;
-	if (c == LCD_COLOUR_GBA) {
-		for (unsigned i = 0; i < 65536; ++i) table[i] = i & 0x20 ? table[i & ~0x20u] : shown(lcd_correct565((uint16_t)i));
-		return true;
+/* a channel's five bits over eight, as the core hands its picture over */
+static unsigned eight(unsigned v) { return v << 3 | v >> 2; }
+
+/* ... a 565 colour that way: a grey is one still (a GPU's 565 white is 251
+ * of green). A blended green's sixth bit stands halfway to the next. */
+static uint32_t plain(unsigned c) {
+	unsigned g = eight(c >> 6 & 0x1F) + (c >> 3 & 4);
+	return 0xFF000000u | eight(c & 0x1F) << 16 | (g < 255 ? g : 255) << 8 | eight(c >> 11);
+}
+
+static void table_corrected(LcdColour c) {
+	if (c == LCD_COLOUR_OFF || c == LCD_COLOUR_GBA) {
+		for (unsigned i = 0; i < 65536; ++i)
+			table[i] = c == LCD_COLOUR_OFF ? plain(i) : i & 0x20 ? table[i & ~0x20u] : shown(lcd_correct565((uint16_t)i));
+		return;
 	}
 	/* (each channel's light once: a shader's pass, value for value) */
 	const Shader *s = &shaders[c];
@@ -143,15 +156,35 @@ static bool table_made(LcdColour c) {
 		six_in[v] = shader_in(s, v, 63.0f);
 	}
 	for (unsigned i = 0; i < 65536; ++i) table[i] = shader_mix(s, five_in[i >> 11], six_in[i >> 5 & 0x3F], five_in[i & 0x1F]);
+}
+
+/* red and blue in each other's place: the table's order to ARGB, and back */
+static uint32_t swapped(uint32_t c) { return (c & 0xFF00FF00u) | (c & 0xFFu) << 16 | (c >> 16 & 0xFFu); }
+
+static bool table_made(LcdColour c, unsigned filter) {
+	if (!table && !(table = malloc(65536 * sizeof *table))) return false;
+	table_corrected(c);
+	/* (the filter last, on what the screen shows) */
+	if (filter)
+		for (unsigned i = 0; i < 65536; ++i) table[i] = swapped(colour_filter_argb(filter, swapped(table[i])));
+	table15_made();
 	return true;
 }
 
 LcdColour lcd_colour(void) { return colour; }
 
-void lcd_set_colour(LcdColour c) {
-	if (c == colour && table) return;
-	colour = (unsigned)c < LCD_COLOUR_COUNT && c != LCD_COLOUR_OFF && table_made(c) ? c : LCD_COLOUR_OFF;
-	if (colour != LCD_COLOUR_OFF) table15_made();
+void lcd_set_colour(LcdColour c) { colour = (unsigned)c < LCD_COLOUR_COUNT ? c : LCD_COLOUR_OFF; }
+
+/* (asked before every use of the table, so that it is never another
+ * choice's; one there was no memory for is not tried again) */
+unsigned lcd_colours(void) {
+	static unsigned asked;
+	unsigned filter = colour_filter_now(), now = LCD_COLOURS(colour, filter);
+	if (now == asked) return made;
+	asked = now;
+	made = now && table_made(colour, filter) ? now : 0;
+	if (!made) colour = LCD_COLOUR_OFF;
+	return made;
 }
 
 /* ---- Interframe Blending ---- */
@@ -206,7 +239,7 @@ static bool ready(LcdHistory *h, int n) {
 }
 
 LcdBlend lcd_blend(void) { return blend; }
-bool lcd_frame_on(void) { return colour != LCD_COLOUR_OFF || blend != LCD_BLEND_OFF; }
+bool lcd_frame_on(void) { return lcd_colours() || blend != LCD_BLEND_OFF; }
 
 void lcd_set_blend(LcdBlend b) {
 	blend = (unsigned)b < LCD_BLEND_COUNT ? b : LCD_BLEND_OFF;
@@ -311,7 +344,7 @@ void lcd_frame_in(LcdHistory *h, uint32_t *px, int n, bool fresh) {
 		default: memcpy(h->made, h->now, (size_t)n * sizeof *h->now); break;
 		}
 	}
-	if (colour == LCD_COLOUR_OFF)
+	if (!made)
 		for (int i = 0; i < n; ++i) px[i] = shown(h->made[i]);
 	else
 		for (int i = 0; i < n; ++i) px[i] = table[h->made[i]];
@@ -326,12 +359,12 @@ void lcd_frame(uint32_t *px, int n, bool fresh) { lcd_frame_in(&game, px, n, fre
  * bit 16; its alpha kept) */
 static uint32_t argb_shown(uint32_t c) {
 	uint32_t k = table[(c >> 19 & 0x1F) << 11 | (c >> 11 & 0x1F) << 6 | (c >> 3 & 0x1F)];
-	return (c & 0xFF000000u) | (k & 0xFFu) << 16 | (k & 0xFF00u) | (k >> 16 & 0xFFu);
+	return (c & 0xFF000000u) | (swapped(k) & 0xFFFFFFu);
 }
 
-uint32_t lcd_correct_argb(uint32_t c) { return colour == LCD_COLOUR_OFF ? c : argb_shown(c); }
+uint32_t lcd_correct_argb(uint32_t c) { return lcd_colours() ? argb_shown(c) : c; }
 
 void lcd_correct_pixels(uint32_t *px, int n) {
-	if (colour == LCD_COLOUR_OFF) return;
+	if (!lcd_colours()) return;
 	for (int i = 0; i < n; ++i) px[i] = argb_shown(px[i]);
 }

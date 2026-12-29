@@ -166,6 +166,8 @@ def stories():
         Story('jackin', 'Jack-in animation', 'options/display', 'line=jackin', ['press UP; wait 8; press LEFT; wait 16']),
         Story('audio', 'Audio settings', 'options/audio', 'screen=options-audio'),
         Story('access', 'Accessibility', 'options/access', 'screen=options-access'),
+        Story('filter', 'Colour filter', 'options/access', 'value=Deutan',
+              ['press UP; wait 8; press UP; wait 8; press UP; wait 8; press RIGHT; wait 8; press RIGHT; wait 16']),
         Story('game', 'Game settings', 'options/game', 'screen=options-game'),
         Story('defaults', 'Reset page', 'options/audio', 'defaults=no', ['press START; wait 10']),
         Story('keys', 'Keyboard', 'controls', 'device=keyboard', device='Keyboard'),

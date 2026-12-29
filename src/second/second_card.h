@@ -51,7 +51,5 @@ void second_program_shape(const NaviShape *s, int x, int y);
 /* ... twice as large, SECOND_SHAPE_LARGE_W square */
 #define SECOND_SHAPE_LARGE_W (2 * SECOND_SHAPE_W)
 void second_program_shape_large(const NaviShape *s, int x, int y);
-/* ... a colour's swatch, `size` square, from (x, y) */
-void second_color_swatch(int color, int x, int y, int size);
 
 #endif

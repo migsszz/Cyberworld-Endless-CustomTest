@@ -58,6 +58,7 @@ LINES = [
     ('access', 'healing_prices', 'Rising', 'press A', 'Flat'),
     ('access', 'random_battles', 'All', 'press LEFT', 'None'),
     ('access', 'battle_speed', '100%', 'press RIGHT', '90%'),
+    ('access', 'colour_filter', 'Off', 'press RIGHT', 'Protan'),
     ('access', 'flashes', 'Full', 'press A', 'Soft'),
     ('access', 'shaking', 'Full', 'press RIGHT', 'Off'),
     ('game', 'fast', '3x', 'press RIGHT', '4x'),
@@ -84,6 +85,18 @@ MANY = {
         ('expect', 'value=Full'),
         ('restart', TITLE), *line('access', 'damage_taken'), ('expect', 'value=100%'), *line('access', 'shaking'), ('expect', 'value=Full'),
         *line('display', 'tilt'), ('expect', 'value=On'),
+    ]),
+    # Colour filter's strength has a line once there is a filter, both kept and both put back; the second screen takes the filter
+    # at once, whatever 2nd screen filter is set to
+    'colour-filter-strength': dict(START=KEPT + TWO, STEPS=[
+        *line('access', 'colour_filter'), ('do', 'press DOWN; wait 6'), ('expect', 'line=flashes'), ('expect', 'secondlook=off'),
+        ('do', 'press UP; wait 6; press RIGHT; wait 6; press RIGHT; wait 6'), ('expect', 'value=Deutan'), ('expect', 'secondlook~off filter'),
+        ('do', 'press DOWN; wait 6'), ('expect', 'line=colour_filter_strength'), ('expect', 'value=100%'),
+        ('do', 'press RIGHT; wait 6; press RIGHT; wait 6'), ('expect', 'value=50%'),
+        ('restart', KEPT + TWO), ('do', 'wait 30'), ('expect', 'secondlook~off filter'),
+        *line('access', 'colour_filter'), ('expect', 'value=Deutan'), ('do', 'press DOWN; wait 6'), ('expect', 'value=50%'),
+        ('do', 'press START; wait 6; press LEFT; wait 6; press A; wait 6'), ('expect', 'line=flashes'), ('expect', 'secondlook=off'), ('expect', 'secondlook!~filter'),
+        ('do', 'press UP; wait 6'), ('expect', 'line=colour_filter'), ('expect', 'value=Off'),
     ]),
     # a pad's own Start asks for the page's defaults, as the strip says, and turns no value
     'a-pads-start': dict(START=TITLE + ' --pad xbox', STEPS=[
