@@ -484,10 +484,10 @@ public class GameActivity extends SDLActivity {
         if (second != null) second.pick();
     }
 
-    /** The second screen's next picture, w x h in its pixels: second_android.c
-     *  calls it on the game's thread. */
-    public void secondFrame(int w, int h) {
-        if (second != null) second.frame(w, h);
+    /** The second screen's next picture, w x h in its pixels, with LCD 3x over
+     *  it or not: second_android.c calls it on the game's thread. */
+    public void secondFrame(int w, int h, boolean lcd3x) {
+        if (second != null) second.frame(w, h, lcd3x);
     }
 
     /** ... or the second screen black. */

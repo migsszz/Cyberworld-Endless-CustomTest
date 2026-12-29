@@ -9,6 +9,7 @@
 #include "bn6_expression.h"
 #include "chips.h"
 #include "gfx_raw.h"
+#include "lcd_second.h"
 #include "lean.h"
 #include "platform.h"
 #include "rom.h"
@@ -237,6 +238,7 @@ static CachedFrame *build_frame(Sprite *s, const uint8_t *f, int pal, int part) 
 	cf->ox = minx; cf->oy = miny; cf->w = W; cf->h = H;
 	/* (kept as pixels for memory: ARGB to RGBA, colour 0 left 0) */
 	if (PART_IS_RAW(part)) {
+		if (part == RAW_LCD_PART) lcd_correct_pixels(px, W * H);
 		for (int i = 0; i < W * H; ++i)
 			if (px[i]) px[i] = px[i] << 8 | 0xFF;
 		cf->raw = px;
@@ -532,22 +534,27 @@ bool gfx_clip_within(const SDL_Rect *r, SDL_Rect *was) {
 
 /* ROM tiles as drawn into memory, decoded once: RGBA8888, 0 for colour 0
  * (a second screen's thirty chip icons decoded at each draw were 2 ms of a
- * New 3DS's) */
+ * New 3DS's), those in Colour correction's colours apart (`lcd`) */
 #define RAW_TILES (LEAN_SMALL_TABLES ? 256 : 1024)
-static struct { uint32_t tile, pal; int flip; bool used; uint32_t px[64]; } raw_tiles[RAW_TILES];
+static struct { uint32_t tile, pal; int flip; bool used, lcd; uint32_t px[64]; } raw_tiles[RAW_TILES];
 static int raw_tiles_used;
 
+static void raw_tiles_forget(void) {
+	memset(raw_tiles, 0, sizeof raw_tiles);
+	raw_tiles_used = 0;
+}
+
 static const uint32_t *raw_tile_px(uint32_t tile, uint32_t pal, int flip) {
-	uint32_t h = (tile * 2654435761u ^ pal * 40503u ^ (uint32_t)flip) & (RAW_TILES - 1);
+	uint32_t from = (tile * 2654435761u ^ pal * 40503u ^ (uint32_t)flip ^ (gfx_raw.lcd ? 4u : 0)) & (RAW_TILES - 1), h = from;
 	for (;; h = (h + 1) & (RAW_TILES - 1)) {
-		if (raw_tiles[h].used && raw_tiles[h].tile == tile && raw_tiles[h].pal == pal && raw_tiles[h].flip == flip) return raw_tiles[h].px;
+		if (raw_tiles[h].used && raw_tiles[h].tile == tile && raw_tiles[h].pal == pal && raw_tiles[h].flip == flip && raw_tiles[h].lcd == gfx_raw.lcd)
+			return raw_tiles[h].px;
 		if (!raw_tiles[h].used) break;
 	}
 	/* (full past three quarters: begun again) */
 	if (raw_tiles_used >= RAW_TILES * 3 / 4) {
-		memset(raw_tiles, 0, sizeof raw_tiles);
-		raw_tiles_used = 0;
-		h = (tile * 2654435761u ^ pal * 40503u ^ (uint32_t)flip) & (RAW_TILES - 1);
+		raw_tiles_forget();
+		h = from;
 	}
 	const uint8_t *pb = pal_bytes(pal), *td = tile_data(tile);
 	if (!td || !pb) return NULL;
@@ -555,10 +562,11 @@ static const uint32_t *raw_tile_px(uint32_t tile, uint32_t pal, int flip) {
 	memset(px, 0, sizeof raw_tiles[h].px);
 	blit_tile(px, 8, 0, 0, td, pb, flip & 1, flip & 2);
 	for (int i = 0; i < 64; ++i)
-		if (px[i]) px[i] = px[i] << 8 | 0xFF;
+		if (px[i]) px[i] = gfx_raw_argb(px[i]) << 8 | 0xFF;
 	raw_tiles[h].tile = tile;
 	raw_tiles[h].pal = pal;
 	raw_tiles[h].flip = flip;
+	raw_tiles[h].lcd = gfx_raw.lcd;
 	raw_tiles[h].used = true;
 	++raw_tiles_used;
 	return px;
@@ -618,7 +626,7 @@ static void raw_frame(const CachedFrame *c, int x, int y, int scale) {
 }
 
 void sprite_draw_into(Sprite *s, int anim, int frame, int x, int y, int pal, int scale) {
-	const CachedFrame *c = gfx_raw.px ? gfx_frame_part(s, anim, frame, pal, RAW_PART) : NULL;
+	const CachedFrame *c = gfx_raw.px ? gfx_frame_part(s, anim, frame, pal, gfx_raw.lcd ? RAW_LCD_PART : RAW_PART) : NULL;
 	if (c && c->raw) raw_frame(c, x, y, scale);
 }
 
@@ -626,7 +634,7 @@ void sprite_draw_into_as(Sprite *s, int anim, int frame, int x, int y, const uin
 	const uint8_t *f = s && gfx_raw.px ? frame_ptr(s, anim, frame) : NULL;
 	if (!f) return;
 	own_pal = pal;
-	CachedFrame *c = build_frame(s, f, OWN_PAL, RAW_PART);
+	CachedFrame *c = build_frame(s, f, OWN_PAL, gfx_raw.lcd ? RAW_LCD_PART : RAW_PART);
 	if (c && c->raw) raw_frame(c, x, y, 1);
 	if (c) free(c->raw);
 	free(c);
@@ -639,7 +647,13 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch) {
 	gfx_raw.w = w;
 	gfx_raw.h = h;
 	gfx_raw.stride = pitch / 4;
+	gfx_raw.lcd = false;
 	gfx_magnify(1, 0, 0);
+}
+
+void gfx_memory_colours(uint32_t *rgba, int n) {
+	if (!gfx_raw.lcd) return;
+	for (int i = 0; i < n; ++i) rgba[i] = lcd_correct_argb(rgba[i] >> 8) << 8 | (rgba[i] & 0xFFu);
 }
 
 void gfx_magnify(int n, int x, int y) {
@@ -652,6 +666,19 @@ uint32_t *gfx_memory(const SDL_Rect *r, int *stride) {
 	if (!gfx_raw.px || r->x < 0 || r->y < 0 || r->x + r->w > gfx_raw.w || r->y + r->h > gfx_raw.h) return NULL;
 	*stride = gfx_raw.stride;
 	return gfx_raw.px + r->y * gfx_raw.stride + r->x;
+}
+
+void gfx_draw_within(const SDL_Rect *r) {
+	static GfxRaw whole;
+	int stride;
+	uint32_t *px = r ? gfx_memory(r, &stride) : NULL;
+	if (whole.px) gfx_raw = whole;
+	whole.px = NULL;
+	if (!px) return;
+	whole = gfx_raw;
+	gfx_raw.px = px;
+	gfx_raw.w = r->w;
+	gfx_raw.h = r->h;
 }
 
 static void raw_fill(int x, int y, int w, int h, SDL_Color c) {
@@ -685,7 +712,7 @@ static void raw_fill(int x, int y, int w, int h, SDL_Color c) {
 /* ------------------------------------------------------------------ */
 
 void fill_rect(int x, int y, int w, int h, SDL_Color c) {
-	if (gfx_raw.px) { raw_fill(x, y, w, h, c); return; }
+	if (gfx_raw.px) { raw_fill(x, y, w, h, gfx_raw_colour(c)); return; }
 	c = lcd_canvas_colour(c);
 	SDL_SetRenderDrawBlendMode(P.renderer, c.a < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
 	SDL_SetRenderDrawColor(P.renderer, c.r, c.g, c.b, c.a);
@@ -696,6 +723,7 @@ void fill_rect(int x, int y, int w, int h, SDL_Color c) {
 void fill_rects(const SDL_Rect *r, int n, SDL_Color c) {
 	if (n <= 0) return;
 	if (gfx_raw.px) {
+		c = gfx_raw_colour(c);
 		for (int i = 0; i < n; ++i) raw_fill(r[i].x, r[i].y, r[i].w, r[i].h, c);
 		return;
 	}
@@ -713,18 +741,38 @@ bool gfx_init(void) {
 
 /* ------------------------------------------------------------------ */
 
-/* a sprite's frames made as textures let go (those kept as pixels, for
- * memory, stay: lcd_canvas.h leaves them as they are) */
-static void frames_forget(Sprite *s) {
+/* a sprite's frames let go: those made as textures, or (`memory`) those
+ * kept as pixels in Colour correction's colours (the rest of those kept for
+ * memory have the sprite's own, and stay) */
+static void frames_forget(Sprite *s, bool memory) {
 	if (!s) return;
 	for (CachedFrame **c = &s->cache; *c;) {
 		CachedFrame *f = *c;
-		if (PART_IS_RAW(f->part)) { c = &f->next; continue; }
+		if (memory ? f->part != RAW_LCD_PART : PART_IS_RAW(f->part)) { c = &f->next; continue; }
 		*c = f->next;
 		if (f->tex) SDL_DestroyTexture(f->tex);
+		free(f->raw);
 		free(f);
 	}
 }
+
+static void sprites_forget(bool memory) {
+	for (int c = 0; c < 10; ++c)
+		for (int i = 0; i < 256; ++i) frames_forget(sprite_table[c][i], memory);
+	for (int i = 0; i < KEPT; ++i) frames_forget(kept[i].s, memory);
+}
+
+void gfx_memory_lcd(void) {
+	static LcdColour made;   /* (the colour what is kept was made in) */
+	LcdColour now = lcd_second_colour();
+	gfx_raw.lcd = gfx_raw.px && now != LCD_COLOUR_OFF;
+	if (!gfx_raw.lcd || made == now) return;
+	made = now;
+	sprites_forget(true);
+	raw_tiles_forget();
+}
+
+unsigned gfx_memory_look(void) { return (unsigned)lcd_second_colour() << 1 | lcd_second_grid(); }
 
 void gfx_colours_follow(void) {
 	static unsigned made;
@@ -733,9 +781,7 @@ void gfx_colours_follow(void) {
 	if (now == made && P.textures_lost == made_lost) return;
 	made = now;
 	made_lost = P.textures_lost;
-	for (int c = 0; c < 10; ++c)
-		for (int i = 0; i < 256; ++i) frames_forget(sprite_table[c][i]);
-	for (int i = 0; i < KEPT; ++i) frames_forget(kept[i].s);
+	sprites_forget(false);
 	tile_cache_clear();
 	gfx_text_forget();
 }

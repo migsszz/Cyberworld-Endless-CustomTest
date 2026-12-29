@@ -16,8 +16,9 @@ variants:
   second-status: [56, 310, 304, 107, ["Status · face and run statistics", "ステータス・顔と周回の情報"]]
   second-town: [56, 310, 304, 107, ["Home · next step", "自宅・次の行動"]]
   second-shop: [56, 310, 304, 132, ["Shop · item and owned copies", "ショップ・品物と所持数"]]
-  lower: [9, 47, 301, 135, ["Folder · codes and totals", "フォルダ・コードと集計"]]
-ja: ["サブ画面の詳細", "メイン画面で選んだ品物や人物の詳細を下の画面に出します。", "チップは横長カード、プログラムは形のマス、送信者と能力値は見出し付きの行で示します。", "次のドローは伏せ、未確認カードの場所も確保し、補足の行を固定します。", "横長のチップカードは高さ100ピクセルです。プログラムは8ピクセルのマスを縦横7個並べ、補足行は18ピクセルずつ送ります。広いサブ画面ではカードが148ピクセル、絵は3倍、プログラムは16ピクセルのマスになります。", "名前とコードで上の選択と下のカードを照合します。最終行を読み、フォルダとパックの数を区別できるか確認します。"]
+  lower: [9, 45, 301, 110, ["Folder · codes and totals", "フォルダ・コードと集計"]]
+  carry: [9, 45, 302, 193, ["Folder by touch · the pack below, a chip carried", "フォルダのタッチ編集・下はパック、チップを運ぶ"]]
+ja: ["サブ画面の詳細", "メイン画面で選んだ品物や人物の詳細を下の画面に出します。", "チップは横長カード、プログラムは形のマス、送信者と能力値は見出し付きの行で示します。フォルダの編集中は下にパックを並べ、置く場所をカーソルの金色で囲みます。", "次のドローは伏せ、未確認カードの場所も確保し、補足の行を固定します。運んでいるチップを指で隠しません。", "横長のチップカードは高さ100ピクセルです。プログラムは8ピクセルのマスを縦横7個並べ、補足行は18ピクセルずつ送ります。広いサブ画面ではカードが148ピクセル、絵は3倍、プログラムは16ピクセルのマスになります。フォルダの1枚分は、3DSの下画面で20×29、AYN Thorで40×47です。", "名前とコードで上の選択と下のカードを照合します。最終行を読み、フォルダとパックの数を区別できるか確認します。"]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 sources:
   - resource: docs/design/second-screen.md
@@ -32,6 +33,7 @@ sources:
   - resource: docs/screenshots/second-town.png
   - resource: docs/screenshots/second-shop.png
   - resource: docs/screenshots/ui-lower.png
+  - resource: docs/screenshots/ui-carry.png
 ---
 
 # Companion detail
@@ -40,15 +42,15 @@ The lower panel expands the item or person already selected on the main screen.
 
 ## Specs
 
-A horizontal chip card uses a 100-pixel block. Programs use a 7 × 7 grid of 8-pixel cells. Supporting rows use an 18-pixel step. On a larger display the card’s block is 148 pixels with its picture three times the original’s size, and a program’s cells are 16 pixels. The block keeps its height for every chip.
+A horizontal chip card uses a 100-pixel block. Programs use a 7 × 7 grid of 8-pixel cells. Supporting rows use an 18-pixel step. On a larger display the card’s block is 148 pixels with its picture three times the original’s size, and a program’s cells are 16 pixels. The block keeps its height for every chip. A chip’s place in the folder is 20 × 29 on the 3DS’s lower screen and 40 × 47 on an AYN Thor’s.
 
 ## Do
 
-Use a wide card for a chip, a grid for a program and labelled rows for a sender or a character’s stats.
+Use a wide card for a chip, a grid for a program and labelled rows for a sender or a character’s stats. While the folder is edited, stand the pack below it and give the place a carried chip would go to the cursor’s gold.
 
 ## Don’t
 
-Don’t reveal a future draw or collapse an unknown card’s space. Keep the supporting rows steady.
+Don’t reveal a future draw or collapse an unknown card’s space. Keep the supporting rows steady. Don’t let the finger cover the chip it carries.
 
 ## Accessibility
 

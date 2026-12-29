@@ -1,7 +1,7 @@
 ---
 type: ROM Map
 title: "The PET and the second screen"
-description: "Addresses behind the PET menu, its labels and KeyItem and E-Mail words, the KeyItem screen's cursor, and every panel the second screen reads (chips, shops, NaviCustomizer, battle, Library, E-Mail)."
+description: "Addresses behind the PET menu, its labels and KeyItem and E-Mail words, the KeyItem screen's cursor, the folder editor's lists and keys, and every panel the second screen reads (chips, shops, NaviCustomizer, battle, Library, E-Mail)."
 tags: [rom]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 sources:
@@ -81,3 +81,51 @@ in Gregar. All writes are in the running core. See
   `0x08047840` and `0x0804784E`. Point the literal at the rebuilt
   archive with the three items' shop descriptions. Keep the original
   five-byte opening and leave the program archive separate.
+
+## The folder editor
+
+Read in Gregar USA on 28 and 29 December 2026: its memory watched while
+BN6's own keys were played, beside the Falzar routines named below
+(`asm36.s`). The names are [`bn6_pet.h`](../../src/emu/bn6_pet.h)'s
+`BN6_EDIT_*`; `src/emu/folder_editor.c` reads them for
+[the folder by touch](../engine/second-screen.md#the-folder-by-touch).
+Its state is the PET screen's, `0x02009A30`, with 0x20 at byte 0
+(`sub_8133200`).
+
+| Offset | What it holds |
+| --- | --- |
+| +0x01 | 4 while it is open, its lists made |
+| +0x02 | 4 where its lists take the keys, 8 where a message stands over them, which A pages (`sub_8133788`), 0x0C in SELECT's menu (`sub_81334C8`) |
+| +0x03 | With the lists: 0 the folder's, 4 the pack's, 8 sliding from one to the other (`sub_81338D4`, about a quarter of a second), 0x0C the sort menu (`sub_8133944`). In SELECT's menu: 0 the menu, 4 its Regular chip (`sub_8133540`), 8 its TagChips (`sub_81335EC`) |
+| +0x0D | The list, 0 or 4, that a slide left or that a message or a menu stands over |
+| +0x1C | The Regular chip's line, u16, 0xFFFF none |
+| +0x1E, +0x20, +0x24 | The folder's lines, its cursor's row (0-6) and its scroll, each a u16. The line under the cursor is row + scroll. L and R go seven lines (`sub_811F7F8`) |
+| +0x28, +0x2A, +0x2E | The same three of the pack's |
+| +0x44, +0x46 | The line A marked: its side + 1, 0 none (u8), and the line (u16) |
+| +0x5C | The TagChips' two lines, a u32 each, 0xFFFF none |
+| +0x68 | While SELECT's menu asks for a chip (u32): 0 the Regular chip's and 0x0C the TagChips' once the folder's lines take the cursor and A. The chat box speaks before that |
+
+The lists are in the order shown, 0x20 bytes a line: the folder's at
+`0x0202A020` (`word_202A020`), the pack's at `0x0202A3E0`
+(`unk_202A3E0`). +0x1C is the chip, `id << 6 | code`
+([`xchips_wide.h`](../../src/emu/xchips_wide.h)), 0 an empty place of the
+folder's; +0x16 the pack's copies of it. BN6 makes the folder and the pack
+of them only as the editor is left: until then the save's own have the
+chips from before.
+
+What A and B do (`sub_8134A3C`), each seen in play:
+
+* A with nothing marked marks the line.
+* A on a line of the other list changes the two, or fills an empty place of
+  the folder's.
+* A on another line of the same list has the two change places, in the
+  folder's and in the pack's.
+* A on the marked line sends it to the other list (`sub_8134CF0`): into the
+  folder's first empty place, or out of the folder, its place left empty.
+  With no empty place nothing moves and the mark goes.
+* A change BN6 refuses opens a message, such as “You can only install 5 of
+  the same 0~19MB Chip.”
+* B drops the mark. With none it leaves the editor.
+
+B or START closes the sort menu. SELECT's menu opens on the folder's side
+alone, and has TagChips only with [the TagChip system](navicust.md) held.

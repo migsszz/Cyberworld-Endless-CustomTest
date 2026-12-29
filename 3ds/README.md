@@ -41,7 +41,9 @@ GBA core alone takes longer than a frame there.
   frame's edge for those he senses. It is SELECT's map, larger; SELECT
   still opens it over the picture. In the folder editor it shows the
   whole folder as BN6's chip icons, the cursor's chip lit, with the
-  folder's codes, elements and Mega and Giga chips, and the pack. In a
+  folder's codes, elements and Mega and Giga chips, and the pack, where
+  the stylus moves chips between the two (docs/GUIDE.md, Your folder on
+  the second screen). In a
   battle it shows the chip under the Custom screen's cursor as a large
   card with its Library text, CROSSSELECT's Cross and Beast Out with
   what each gives, and while MegaMan fights, his chips in order, his
@@ -60,7 +62,8 @@ GBA core alone takes longer than a frame there.
 - Options' Display has **Chip select**: **2nd screen** puts BN6's chip
   window on the bottom screen, to pick your chips with the stylus or the
   buttons, and the top screen keeps the whole field while you choose
-  (docs/GUIDE.md, The chip window on the second screen).
+  (docs/GUIDE.md, The chip window on the second screen). **2nd screen
+  filter** gives the bottom screen Colour correction's colours, too.
 - Saves, `settings.ini`, `keys.ini` and `log.txt` are in
   `sdmc:/3ds/cyberworld-endless/`.
 - The 3DS's buttons are the GBA's: A, B, L, R, START, SELECT, and the D-Pad

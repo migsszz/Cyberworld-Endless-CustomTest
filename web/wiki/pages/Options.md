@@ -41,9 +41,10 @@ How the picture is shown. [[Display]] explains each line.
 | **Colour correction** | Off, GBA, VBA, DS, PSP | Off | Everywhere |
 | **Frame blending** | Off, Simple, Smart, LCD, LCD fast | Off | Everywhere |
 | **LCD 3x** | On, Off | Off | Everywhere but the New 3DS |
+| **2nd screen filter** | On, Off | Off | Where a [[Second_screen|second screen]] is there |
 | **Depth lighting** | On, Off | Off | Everywhere but the New 3DS, the [[PS_Vita]] and the [[PSP]] |
 | **3D depth** | On, Off | On | The New 3DS, in Depth lighting's place |
-| **Chip select** | Main screen, 2nd screen | Main screen | Where a [[Second_screen|second screen]] is there |
+| **Chip select** | Main screen, 2nd screen | Main screen | Where a second screen is there |
 
 ## Audio
 

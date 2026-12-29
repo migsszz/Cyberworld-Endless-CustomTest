@@ -2166,7 +2166,7 @@ SCREENSHOTS = [
     # layer 2, its arrival's chats paged; the Custom screen's chip as a
     # card, the folder editor's whole folder, the NaviCustomizer's program)
     ('second-battle', SECOND_7 + ['--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-battle')], {}, '3ds'),
-    ('second-folder', SECOND_7 + ['--input', PAGED_7 + '60:,6:START,40:,6:A,60:,6:A,60:,6:A,60:,6:DOWN,30:'], [(2080, 'second-folder')], {}, '3ds'),
+    ('second-folder', SECOND_7[:-1] + ['quiet,pack=60', '--input', PAGED_7 + '60:,6:START,40:,6:A,60:,6:A,60:,6:A,60:,6:DOWN,30:'], [(2080, 'second-folder')], {}, '3ds'),
     ('second-navicust', SECOND_7[:-1] + ['quiet,programs=8',
                          '--input', PAGED_7 + '60:,6:START,40:' + ',6:DOWN,8:' * 3 + ',6:A,60:,6:A,90:,6:DOWN,30:'],
      [(2070, 'second-navicust')], {}, '3ds'),
@@ -2193,6 +2193,10 @@ SCREENSHOTS = [
     ('second-chips', SECOND_7 + ['--chip-select', 'second', '--second-size', '320x240', '--input', PAGED_7 + '60:,0:battle,400:'], [(2230, 'second-chips')], {}, '3ds'),
     ('second-chips-thor', SECOND_7 + ['--chip-select', 'second', '--second-size', '413x360', '--input', PAGED_7 + '60:,0:battle,400:'],
      [(2230, 'second-chips-thor')], {}, 'second'),
+    # (the folder edited by touch on a Thor's lower one: a chip of the pack's carried up to the folder, the place it would go to in gold)
+    ('second-folder-thor', SECOND_7[:-1] + ['quiet,pack=30', '--second-size', '413x360', '--input', PAGED_7 + '60:,6:START,40:' + ',6:A,60:' * 3 +
+                                            ''.join(f',0:sfinger {x} {y},4:' for x, y in ((104, 326), (120, 300), (160, 250), (200, 200), (240, 150), (264, 126))) + ',60:'],
+     [(2060, 'second-folder-thor')], {}, 'second'),
     # (the layer's map on a second screen, the guardian's mark on it)
     ('second-screen', ['--scene', 'emu', '--run-depth', '3', '--seed', '7', '--net-biome', '11', '--guardian', '12'],
      [(1250, 'second-screen')], {'CYBERWORLD_AUTOPILOT': 'weak'}, '3ds'),

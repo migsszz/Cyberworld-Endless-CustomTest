@@ -11,6 +11,20 @@ Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
   one is in your next hand for as long as his HP is that low, and the
   purple flame tells you when its chip comes every time you meet one. For
   a NetBattle both of you need this version. Thanks to HUB3180.
+- **Your folder by touch.** If your handheld has two screens, the lower one
+  has your whole folder above your pack while you edit it, and you can move
+  chips there with a finger. Drag one from your pack onto a chip in the
+  folder and they swap. Or tap one, then the other. Rest your finger on a
+  chip to read it on the main screen. BN6's own limits still count, and your
+  buttons work as before. The New 3DS has it as well, with the stylus.
+  Thanks to Ecks for the idea.
+- **Colours and stripes on both screens.** With **2nd screen filter** on in
+  Options > Display, the lower screen takes the Colour correction and the
+  LCD 3x you play with. On the New 3DS it takes the colours. It's off until
+  you turn it on. Ecks asked for this one, too.
+- **The old chip on the lower screen.** After you swapped a chip in your
+  folder, the lower screen went on showing the one from before until you
+  left the editor. It changes with your folder now.
 
 ## 0.30.3 (2026-12-28)
 

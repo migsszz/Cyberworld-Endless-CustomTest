@@ -284,6 +284,9 @@ the picture for the next throw. Both choices are saved immediately.
 where a second screen is there to put the chips on, and nowhere else: a
 line that does nothing is not shown. Its values are the two screens by
 name and its note what each gives, beside the battle most lines have.
+[2nd screen filter](lcd.md#on-the-second-screen) follows LCD 3x by the
+same rule: one switch for that screen, as what it shows is what the lines
+above it are set to.
 The `screens-options/display-reset` scenario checks cancelling and
 confirming a reset of the two rows.
 

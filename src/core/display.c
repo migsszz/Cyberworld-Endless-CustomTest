@@ -76,19 +76,23 @@ static LcdColour colour_read(const char *word) {
 
 /* The GBA's screen's lines (the command line's, which settings.ini's leave
  * as they set them: `forced`, a bit each) */
-static const char *const lcd_keys[] = { "colour_correction", "interframe_blending", "lcd3x" };
+enum { LCD_KEYS = 4 };
+static const char *const lcd_keys[LCD_KEYS] = { "colour_correction", "interframe_blending", "lcd3x", "second_screen_filter" };
 static unsigned forced;
+static bool second_filter;
 
 static bool lcd_setting(const char *key, const char *val) {
 	int k = 0;
-	while (k < 3 && strcmp(key, lcd_keys[k])) ++k;
+	while (k < LCD_KEYS && strcmp(key, lcd_keys[k])) ++k;
 	/* (as mGBA spells it) */
 	if (!strcmp(key, "color_correction")) k = 0;
-	if (k == 3) return false;
+	if (k == LCD_KEYS) return false;
 	if (forced & 1u << k) return true;
 	if (k == 0) lcd_set_colour(colour_read(val));
 	else if (k == 1) lcd_set_blend(blend_read(val));
-	else lcd_set_grid(yes(val));
+	else if (k == 2) lcd_set_grid(yes(val));
+	/* (kept where no second screen is there now: it may come later) */
+	else second_filter = yes(val);
 	return true;
 }
 
@@ -181,8 +185,8 @@ bool display_arg(const char *flag, const char *val) {
 		film = film_hud || yes(val);
 		return true;
 	}
-	static const char *const flags[] = { "--colour-correction", "--interframe-blending", "--lcd3x" };
-	for (int k = 0; k < 3; ++k)
+	static const char *const flags[LCD_KEYS] = { "--colour-correction", "--interframe-blending", "--lcd3x", "--second-filter" };
+	for (int k = 0; k < LCD_KEYS; ++k)
 		if (!strcmp(flag, flags[k])) {
 			forced &= ~(1u << k);
 			lcd_setting(lcd_keys[k], val);
@@ -223,6 +227,8 @@ bool display_has_lcd3x(void) {
 	return true;
 #endif
 }
+
+bool display_has_second(void) { return platform_second_screen_there(); }
 
 DisplayScale display_scale_next(int dir) {
 #ifdef __3DS__
@@ -287,6 +293,8 @@ void display_smooth_keep(bool on, bool tell_page) {
 
 LcdColour display_colour_next(int dir) { return (LcdColour)((lcd_colour() + LCD_COLOUR_COUNT + (dir < 0 ? -1 : 1)) % LCD_COLOUR_COUNT); }
 
+const char *display_colour_word(LcdColour c) { return colours[(unsigned)c < LCD_COLOUR_COUNT ? c : LCD_COLOUR_OFF]; }
+
 void display_colour_keep(LcdColour c) {
 	lcd_set_colour(c);
 	keep("colour_correction", colours[lcd_colour()], options_colour_note());
@@ -307,6 +315,13 @@ void display_voxel_keep(bool on) {
 void display_lcd3x_keep(bool on) {
 	lcd_set_grid(on);
 	keep("lcd3x", lcd_grid() ? "on" : "off", options_lcd3x_note());
+}
+
+bool display_second_filter(void) { return second_filter; }
+
+void display_second_keep(bool on) {
+	second_filter = on;
+	keep("second_screen_filter", on ? "on" : "off", options_filter_note());
 }
 
 #ifdef __EMSCRIPTEN__

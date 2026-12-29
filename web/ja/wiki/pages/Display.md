@@ -9,7 +9,7 @@ caption: OptionsのDisplayページ
 infobox:
   映像: 240x160、GBAのもの。毎秒60フレーム
   Scale: Auto（初期設定）、Integer、Fill、Stretch
-  GBAの液晶: Colour correction、Frame blending、LCD 3x
+  GBAの液晶: Colour correction、Frame blending、LCD 3x、2nd screen filter
   ライティング: Depth lighting。New 3DSでは3D depth
   設定する場所: [[Options]] › Display
 ---
@@ -54,7 +54,7 @@ PCでは、**Fullscreen**でゲームが枠なしの全画面になります。F
 
 ![色のプロファイルを並べたところ](shots/gba-profiles.png)
 
-GBA本体の液晶は、いまの画面よりもゲームを暗く、やわらかく映し、フレームは次のフレームへにじむように消えていきました。3つの行でそれを再現できます。やり方は、RetroArchのmGBAコアとそのシェーダーと同じです。
+GBA本体の液晶は、いまの画面よりもゲームを暗く、やわらかく映し、フレームは次のフレームへにじむように消えていきました。3つの行でそれを再現できます。やり方は、RetroArchのmGBAコアとそのシェーダーと同じです。4つ目の行で、2画面目にも同じ見た目をつけられます。
 
 | 行 | 選択肢 | 見え方 | `settings.ini` |
 | --- | --- | --- | --- |
@@ -67,8 +67,9 @@ GBA本体の液晶は、いまの画面よりもゲームを暗く、やわら�
 | | **LCD** | mGBAのLCD ghosting：各フレームが次の4フレームにかけて消えていく | `lcd_ghosting` |
 | | **LCD fast** | より軽く、尾が長いもの | `lcd_ghosting_fast` |
 | **LCD 3x** | **On** | RetroArchのlcd3xシェーダー：ピクセルごとに赤・緑・青の縞、行ごとに暗い線が1本入り、映像は少し暗くなる。3倍以上で映すときがいちばんきれい。New 3DSにはない | `lcd3x = on` |
+| **2nd screen filter** | **On** | [[Second_screen|2画面目]]にも同じ色をつける。Android携帯機では同じ縞も入る。2画面目があるときだけ出る | `second_screen_filter = on` |
 
-VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArchと同じように使っています。Colour correctionは、ゲームの画面にあるものすべてを変えます。マップも、このゲーム自身のPETの画面も、ゲームの映像と一緒に変わるので、Optionsでは選んだそばから確かめられます。Frame blendingが変えるのは、ゲームの映像だけです。どちらも[[ROMs_screen|ROMの画面]]、SAVES、タッチ操作には影響しません。
+VBA、DS、PSPは、libretroの携帯機用カラーシェーダーをRetroArchと同じように使っています。Colour correctionは、ゲームの画面にあるものすべてを変えます。マップも、このゲーム自身のPETの画面も、ゲームの映像と一緒に変わるので、Optionsでは選んだそばから確かめられます。Frame blendingが変えるのは、ゲームの映像だけで、2画面目は変わりません。どちらも[[ROMs_screen|ROMの画面]]、SAVES、タッチ操作には影響しません。
 
 ## Depth lighting
 

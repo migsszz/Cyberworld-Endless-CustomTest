@@ -130,10 +130,23 @@ void fill_rects(const SDL_Rect *r, int n, SDL_Color c);
  * and reading its pixels back took more than a frame there, issue #9.) */
 bool gfx_in_memory(void);
 void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
+/* ... each colour from here on through Options' Colour correction, as what
+ * is drawn on the canvas is (lcd_canvas.h), until that memory is let go: the
+ * second screen's panels, where they take it (lcd_second.h). */
+void gfx_memory_lcd(void);
+/* ... and the GBA's screen such a picture is in, as one number: its
+ * LcdColour << 1, and 1 where LCD 3x is to lie over it */
+unsigned gfx_memory_look(void);
+/* ... `n` RGBA8888 colours as they would be drawn there, for what makes the
+ * pixels it fills there (gfx_memory) */
+void gfx_memory_colours(uint32_t *rgba, int n);
 /* ... each pixel of what is drawn there from here `n` x `n` of them, about
  * (x, y), which stays where it is; 1: as it is again. A mark, an icon or a
  * cell drawn for the 3DS's bottom screen, larger on a larger one. */
 void gfx_magnify(int n, int x, int y);
+/* ... what is drawn there from here kept inside `r`, whose corner is (0, 0)
+ * until it is NULL: a page that slides. Nothing where `r` is not all in it */
+void gfx_draw_within(const SDL_Rect *r);
 /* ... that memory itself from `r`'s corner on, `stride` pixels a row, for
  * what makes the pixels it fills there: NULL unless all of `r` is in it */
 uint32_t *gfx_memory(const SDL_Rect *r, int *stride);

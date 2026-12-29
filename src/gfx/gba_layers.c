@@ -540,12 +540,14 @@ static void sheet_grow(const Sheet *to, int stride, int scale) {
 	}
 }
 
-void gba_piece_draw(const GbaPiece *p, uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale) {
-	uint32_t pal[512];
+void gba_piece_colours(const GbaPiece *p, uint32_t pal[512]) {
 	for (unsigned i = 0; i < 512; ++i) {
 		unsigned c = gba_rd16(p->v.pal, i * 2u), r = c & 31u, g = c >> 5 & 31u, b = c >> 10 & 31u;
 		pal[i] = (r << 3 | r >> 2) << 24 | (g << 3 | g >> 2) << 16 | (b << 3 | b >> 2) << 8 | 255u;
 	}
+}
+
+void gba_piece_draw(const GbaPiece *p, const uint32_t pal[512], uint32_t bands, uint32_t ground, uint32_t *out, int stride, int scale) {
 	for (int from = 0, to; from * 8 < p->h; from = to + 1) {
 		for (to = from; to * 8 < p->h && (bands >> to & 1u); ++to) {}
 		if (to == from) continue;

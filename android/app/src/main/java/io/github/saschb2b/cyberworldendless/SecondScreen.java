@@ -9,10 +9,14 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
@@ -35,13 +39,14 @@ import java.util.List;
  * AYN Thor's lower screen), as the 3DS's bottom screen shows it. The game
  * draws it every fifth frame (second_android.c) into pixels this copies
  * into a Bitmap; a Presentation on that display shows it at a whole scale,
- * black round it, or SecondActivity's window where the game is the one on
- * the other display. Neither takes focus: the game's keys,
+ * black round it, LCD 3x's stripes over it where Options says so, or
+ * SecondActivity's window where the game is the one on the other display.
+ * Neither takes focus: the game's keys,
  * Back and touch controls stay on the game's screen. A finger on the
  * picture is handed to the game at its pixel, and a tap as it is let go,
  * as the 3DS's bottom screen's stylus is (the Net Square's palette, issue
- * #178, and the chip window: custom_touch.c); elsewhere the game has no
- * use for one.
+ * #178, the chip window, custom_touch.c, and the folders, folder_touch.c);
+ * elsewhere the game has no use for one.
  */
 final class SecondScreen {
     private static final String TAG = RomLook.TAG;
@@ -58,8 +63,10 @@ final class SecondScreen {
     private Picture view;       // its picture's view
     private boolean started, slept;
     private Bitmap picture;     // the game's last, kept across panels
+    private boolean lcd3x;      // ... with LCD 3x over it (Options' 2nd screen filter)
     private boolean dark = true;
     private volatile int nextW, nextH;   // the picture the game handed, taken on the main thread
+    private volatile boolean nextLcd3x;
 
     private SecondScreen(Activity activity) {
         this.activity = activity;
@@ -142,9 +149,10 @@ final class SecondScreen {
     }
 
     /** A picture of w x h in the pixels, from the game's thread (GameActivity.secondFrame). */
-    void frame(int w, int h) {
+    void frame(int w, int h, boolean lcd3x) {
         nextW = w;
         nextH = h;
+        nextLcd3x = lcd3x;
         main.post(take);
     }
 
@@ -329,6 +337,7 @@ final class SecondScreen {
                     picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                 pixels.rewind();
                 picture.copyPixelsFromBuffer(pixels);
+                lcd3x = nextLcd3x;
                 dark = false;
                 if (view != null) view.invalidate();
             } catch (RuntimeException e) {
@@ -372,8 +381,9 @@ final class SecondScreen {
      * sharp, in the middle; shrunk smoothly into a view smaller than it.
      * Its size is the game's to draw at (nativeDisplay). */
     private final class Picture extends View {
-        private final Paint sharp = new Paint(), soft = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Paint sharp = new Paint(), soft = new Paint(Paint.FILTER_BITMAP_FLAG), stripes = new Paint();
         private final Rect to = new Rect();
+        private int striped;   // the scale the stripes are made for, 0 none yet
 
         Picture(Context c) {
             super(c);
@@ -397,6 +407,25 @@ final class SecondScreen {
             int w = Math.round(bw * s), h = Math.round(bh * s), x = (vw - w) / 2, y = (vh - h) / 2;
             to.set(x, y, x + w, y + h);
             c.drawBitmap(b, null, to, k >= 1 ? sharp : soft);
+            if (!lcd3x || k < 2 || !stripes(k)) return;
+            c.save();
+            c.translate(x, y);
+            c.drawRect(0, 0, w, h, stripes);
+            c.restore();
+        }
+
+        /* LCD 3x: a pixel of the picture's `k` x `k` of the display's, each the shader's factors
+         * (lcd_grid.h), side by side and multiplied over the picture */
+        private boolean stripes(int k) {
+            if (striped == k) return true;
+            int[] cell = nativeLcd3x(k);
+            if (cell == null) return false;
+            stripes.setShader(new BitmapShader(Bitmap.createBitmap(cell, k, k, Bitmap.Config.ARGB_8888), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+            stripes.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+            stripes.setFilterBitmap(false);
+            stripes.setAntiAlias(false);
+            striped = k;
+            return true;
         }
 
         /* the finger's pixel in the game's picture, by onDraw's placement, while it is down; a tap
@@ -423,6 +452,7 @@ final class SecondScreen {
     }
 
     private static native ByteBuffer nativePixels();
+    private static native int[] nativeLcd3x(int k);
     private static native void nativeDisplay(int w, int h);
     private static native void nativeCopied();
     private static native void nativeTap(int x, int y);

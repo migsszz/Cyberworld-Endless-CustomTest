@@ -1439,10 +1439,27 @@ the steps to see each again are in [the ROM's record](../rom/field-games.md).
   names one foe of kind 4, and a web search for the fight brought nothing
   to check it against.
 
+## How Double Team DS's folder editor takes the stylus
+
+For [the folder by touch](../engine/second-screen.md#the-folder-by-touch),
+the one Battle Network whose folder is edited on a touch screen.
+
+- **Verified on 29 December 2026**, played with the pen on the US cartridge
+  in melonDS (`tools/dslab`). Three cards of the folder stand over three of
+  the pack. A card is carried from one row to the other: dropped on a card
+  the two change places, on an empty place it moves there. Dropped in its
+  own row it goes back. A plain tap on a card shows nothing. The red arrows
+  at a row's ends scroll it, tapped or held, and a slide along the row does
+  not. A gold bar says where the row stands. Folder Sort, Pack Sort and EXIT
+  are buttons for the pen.
+- **Not found.** A page that describes it: the wikis and guides a search
+  brought up refuse an automated reader.
+
 ## Learned from players
 
 | What | Who, where | Verified |
 | --- | --- | --- |
+| "It would be great if we could choose to also apply the shaders to the second display", and "seeing all the chips neatly in the second screen makes me want to select them in the folder editing screen" | Ecks on Discord, relayed by the owner on 29 December 2026 (requests) | Both are in: [the folder by touch](../engine/second-screen.md#the-folder-by-touch) and [the GBA's screen on it](../engine/second-screen.md#the-gbas-screen-on-it). Found on the way: after a swap the panel went on showing the chips from before, by the buttons too. BN6 writes the folder back only as [its editor](../rom/pet-and-second-screen.md#the-folder-editor) is left, and the panel read the save's. It reads the editor's own lines since |
 | "s ranks are like not set up correctly for bosses", and "you do really well and it's like the best I can give is a 7" | IronSour and HUB3180 on Discord, on 0.29.2, relayed by the owner on 23 December 2026 | Yes. HeatMan deleted in 21 seconds without a hit was a 7, where BN6 gives an S. The engine's battle records left out the bit by which [BN6 scores a battle as a boss's](../rom/battle.md), so every guardian went by the times of a virus battle: read in Gregar's code and in its own 72 boss records, then measured in the running game for each kind of boss. [The Rockman EXE Zone's page on the Busting Level](https://www.therockmanexezone.com/wiki/Busting_Level), its text given by the owner the same day, has the same times and points. Every battle with a Navi in it carries the bit since |
 | On a Liberation board L "can't really move the camera around": Lan talks of jacking out instead, a direction held before L sends the camera that way, and "holding L gets you 2 blue-ish rectangles" | unprimed_hunter on Discord, on Android, with a picture, relayed by the owner on 22 December 2026 | Yes, all three, on the code after 0.29.2 (`cc64c1fa9`) with a DS cartridge. [BN6's own word on L](../rom/game-state.md) was still handed the button. It held MegaMan under its box and left the view open, drifting by what was held at the press. The rectangles are the panels behind [the view's words](../game/liberation/building/words-and-banners.md), which the DS cartridge's view lacked. The boards' reads compared with Team Colonel's and both DS cartridges' files showed the same gap elsewhere since 0.29.0: three digits, the tally, two items' icons, two effects, the team's HP from the third act on and CosmoMan's face ([Liberation pieces and sprites](../rom/bn5-ds.md#liberation-pieces-and-sprites)) |
 | "nebula colors remain locked even after beating a darkloid" | Relayed by the owner, 22 December 2026 | Yes, by the code and in play. The palette counted wins in rivals.sav, and a Darkloid deleted on his board is kept by the version beaten alone, the Battle Lab's byte. [Nebula](../game/looks-earning.md) reads that byte since, so one deleted before counts too |

@@ -9,7 +9,7 @@ caption: Options' Display page
 infobox:
   Picture: 240x160, the GBA's, at 60 frames a second
   Scale: Auto (the default), Integer, Fill, Stretch
-  The GBA's screen: Colour correction, Frame blending, LCD 3x
+  The GBA's screen: Colour correction, Frame blending, LCD 3x, 2nd screen filter
   Lighting: Depth lighting; 3D depth on the New 3DS
   Set in: [[Options]] › Display
 ---
@@ -54,7 +54,7 @@ The game runs at the GBA's 60 frames a second. A 60 or 120 Hz screen shows every
 
 ![The colour profiles side by side](shots/gba-profiles.png)
 
-A GBA's own screen showed the game darker and softer than a modern screen does, and each frame faded into the next. Three lines bring that back, as RetroArch's mGBA core and its shaders do it.
+A GBA's own screen showed the game darker and softer than a modern screen does, and each frame faded into the next. Three lines bring that back, as RetroArch's mGBA core and its shaders do it, and a fourth takes it to a second screen.
 
 | Line | Choice | What it shows | `settings.ini` |
 | --- | --- | --- | --- |
@@ -67,8 +67,9 @@ A GBA's own screen showed the game darker and softer than a modern screen does, 
 | | **LCD** | Its LCD ghosting: each frame fading out over the next four | `lcd_ghosting` |
 | | **LCD fast** | A lighter one with a longer trail | `lcd_ghosting_fast` |
 | **LCD 3x** | **On** | RetroArch's lcd3x shader: each pixel striped red, green and blue with a dark line through each row, the picture a little darker. It looks best at a scale of 3 or more; not on the New 3DS | `lcd3x = on` |
+| **2nd screen filter** | **On** | The [[Second_screen|second screen]] in the same colours, and on an Android handheld with the same stripes. Shown only while there is one | `second_screen_filter = on` |
 
-VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. Colour correction changes everything on the game's screen: the map and the game's own PET screens with the game's picture, so Options shows it as it is chosen. Frame blending changes the game's picture alone. Neither touches the [[ROMs_screen|ROMs screen]], SAVES or the touch controls.
+VBA, DS and PSP are libretro's handheld colour shaders as RetroArch runs them. Colour correction changes everything on the game's screen: the map and the game's own PET screens with the game's picture, so Options shows it as it is chosen. Frame blending changes the game's picture alone, never the second screen. Neither touches the [[ROMs_screen|ROMs screen]], SAVES or the touch controls.
 
 ## Depth lighting
 

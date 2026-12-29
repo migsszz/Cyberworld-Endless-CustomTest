@@ -118,7 +118,7 @@ static uint32_t attack(int chip) {
 }
 
 /* MegaMan's copies of `entry` (chip | code << 9): the pack's count, which
- * outside the folder editor holds the folder's copies too (second_read.c) */
+ * outside the folder editor holds the folder's copies too (second_read_folder.c) */
 static uint16_t pack[PACK_MOST];
 static uint8_t pack_count[PACK_MOST];
 static int npack;

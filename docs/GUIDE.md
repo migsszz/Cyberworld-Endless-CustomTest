@@ -373,8 +373,9 @@ draws touch controls round the picture until a controller's button is
 pressed, and Back asks before it quits. On a handheld with a second
 screen, such as the AYN Thor or the Retroid Pocket Duo, the lower one is
 the PET beside the game, as on a 3DS, with more on it where the screen is
-larger ([android/README.md](../android/README.md#the-second-screen)). BN6's
-chip window can stand there too, to pick your chips by touch
+larger ([android/README.md](../android/README.md#the-second-screen)). You
+can [edit your folder](#your-folder-on-the-second-screen) there by touch,
+and BN6's chip window can stand there too
 ([Chip select](#the-chip-window-on-the-second-screen)).
 
 For [updates](#updates), the game shows what's new and can open the
@@ -480,7 +481,8 @@ folders, and any file name works.
 The first NEW GAME boots BN6 once, about 15 seconds of black
 screen. The bottom screen is the PET beside the game, framed like BN6's
 own PET screens, with HP, Zenny and BugFrags; on the net it shows the
-layer's map, always open, in the folder editor the whole folder, in a
+layer's map, always open, in the folder editor the whole folder and your
+pack, to [edit with the stylus](#your-folder-on-the-second-screen), in a
 battle the Custom screen's chip and the fight, in the NaviCustomizer the
 program under the cursor and what RUN would bring, in the Library the
 chip under the cursor, in E-Mail the mail's sender, in a shop the entry
@@ -492,7 +494,7 @@ The older 3DS and 2DS are too slow for it.
 [3ds/README.md](../3ds/README.md) has the rest.
 
 <img src="screenshots/second-battle.png" width="208" alt="A New 3DS's two screens in a battle: BN6's Custom screen on top, the Cannon under its cursor as a large card below with its text, and the enemies' HP">
-<img src="screenshots/second-folder.png" width="208" alt="The folder editor on top; below, the whole folder as BN6's chip icons with its codes, elements and Megas">
+<img src="screenshots/second-folder.png" width="208" alt="The folder editor on top; below, the whole folder as BN6's chip icons with its codes, elements and Megas, and the pack under it">
 <img src="screenshots/second-navicust.png" width="208" alt="The NaviCustomizer on top; below, Custom1 as a card: its blue shape, where it goes, whether it fits, and what RUN would bring">
 
 ### On a Switch
@@ -2376,6 +2378,12 @@ shaders do it:
   blue with a dark line through each row, the picture a little darker
   (`lcd3x = on`; not on the 3DS). It looks best at a scale of 3 or more.
 
+A handheld with two screens has a fourth line under them, **2nd screen
+filter**: the lower screen takes the same colours and the same stripes
+(`second_screen_filter = on`). On a New 3DS it takes the colours. Frame
+blending stays on the game's picture. The line is off as it comes, and
+shows only while a second screen is there.
+
 Colour correction changes everything on the game's screen, the map and
 Cyberworld's own PET screens with the game's picture, so Options shows
 it as you choose it; Frame blending changes the game's picture alone.
@@ -2432,6 +2440,28 @@ Every button works as before. You can also touch the window:
 
 Beside the window is what it has no room for: the chip's text, what a
 Cross or Beast Out gives, your picks by name and the enemies' HP.
+
+### Your folder on the second screen
+
+While you edit a folder, the second screen has all of it above your pack,
+on a New 3DS and on an Android handheld with a second screen. You can move
+chips there with a finger or the stylus:
+
+<img src="screenshots/second-folder-thor.png" width="312" alt="The folder over the pack on an AYN Thor's lower screen: a chip of the pack's, large under the finger, on its way to a Sword's place, which is framed in gold">
+
+- **Drag a chip** from your pack onto one in the folder, or the other way,
+  and the two swap. Drop it on an empty place to put it there, or anywhere
+  in the pack to take it out of the folder.
+- **Or tap the two.** The first stands out of its slot until you tap the
+  second. Tap the first again instead, and it goes to the other side.
+- **Rest a finger on a chip** to read it on the main screen. It stays where
+  it is.
+- **Slide along your pack,** or tap the arrows, to see its other pages.
+- **Tap beside the chips** to let go of the one you picked.
+
+BN6's own editor does all of it, with its own limits. If it turns a chip
+down, tap to go on. A tap also answers when it asks for your Regular chip
+or your TagChips. The buttons work as before.
 
 ## Sound
 

@@ -1,6 +1,7 @@
 /* second_read.h. Each panel's facts from BN6's memory and the run's, into
  * S2 (docs/rom/pet-and-second-screen.md, the second screen's rows): read after the game's
- * frame, where the draw never reads the game. */
+ * frame, where the draw never reads the game. The folder's and the pack's are
+ * second_read_folder.c's. */
 #include "second_read.h"
 
 #include "chip_entry.h"
@@ -26,51 +27,6 @@
 #include "soulunite.h"
 #include "text.h"
 #include "town.h"
-
-/* The Pack's chips (chip | code << 9) and their copies, up to `most`:
- * outside the folder editor BN6's counts hold the folder's copies too,
- * which the editor takes out while it is open (watched: the folder's four
- * Cannons read 2 and 2 on the map, 0 and 0 in the editor) */
-static int pack_now(uint16_t *entry, uint8_t *count, int most, bool editing) {
-	static uint16_t all[400];
-	static uint8_t copies[400];
-	uint16_t folder[BN6_FOLDER_ENTRIES];
-	int n = director_pack_now(all, copies, 400), k = 0;
-	if (!editing) director_folder_now(folder);
-	for (int i = 0; i < n && k < most; ++i) {
-		int c = copies[i];
-		for (int f = 0; !editing && f < BN6_FOLDER_ENTRIES; ++f) c -= folder[f] == all[i];
-		if (c <= 0) continue;
-		entry[k] = all[i];
-		count[k++] = (uint8_t)c;
-	}
-	return k;
-}
-
-/* an entry of the folder's (0xFF none) as an index, -1 for none */
-static int entry_of(int v) { return v < BN6_FOLDER_ENTRIES ? v : -1; }
-
-/* The folder and the Megas and Gigas it may hold */
-static void read_makeup(void) {
-	director_folder_now(S2.folder);
-	S2.mega_level = emu_read8(BN6_NAVI_MEGA_LEVEL);
-	S2.giga_level = emu_read8(BN6_NAVI_GIGA_LEVEL);
-}
-
-/* The folder, its limits and its marks; in the editor its cursor, and the
- * pack (read every quarter second: 314 chips' counts) */
-void second_read_folder(void) {
-	read_makeup();
-	S2.reg = entry_of(emu_read8(BN6_NAVI_FOLDER1_REG));
-	S2.tag[0] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG));
-	S2.tag[1] = entry_of(emu_read8(BN6_NAVI_FOLDER1_TAG2));
-	uint32_t edit = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_SUBMENU);
-	bool editing = S2.context == SECOND_EDIT;
-	S2.pack_side = editing && emu_read8(edit + BN6_EDIT_SIDE) == BN6_EDIT_PACK;
-	S2.entry = editing && !S2.pack_side ? entry_of(emu_read8(edit + BN6_EDIT_SCROLL) + emu_read8(edit + BN6_EDIT_ROW)) : -1;
-	S2.pack_entry = S2.pack_side ? emu_read8(edit + BN6_EDIT_PACK_SCROLL) + emu_read8(edit + BN6_EDIT_PACK_ROW) : -1;
-	if (S2.since % 15 == 0) S2.npack = pack_now(S2.pack, S2.pack_count, (int)(sizeof S2.pack / sizeof *S2.pack), editing);
-}
 
 /* What the NaviCustomizer's cursor is on in `mode`, its state at `m`: a
  * program under the board's cursor, or the list's entry */
@@ -326,7 +282,7 @@ static int pack_copies(int chip, bool fresh) {
 	static uint16_t pack[400];
 	static uint8_t count[400];
 	static int n;
-	if (fresh) n = pack_now(pack, count, 400, false);
+	if (fresh) n = second_pack_now(pack, count, 400, false);
 	int copies = 0;
 	for (int i = 0; i < n; ++i) copies += (int)chip_entry_id(pack[i]) == chip ? count[i] : 0;
 	return copies;
@@ -409,7 +365,7 @@ static int pack_of(uint16_t entry, int *copies) {
 	static uint16_t pack[400];
 	static uint8_t count[400];
 	bool trading = emu_read8(emu_read32(BN6_TOOLKIT)) == BN6_MODE_TRADER;
-	int n = pack_now(pack, count, 400, trading), all = 0;
+	int n = second_pack_now(pack, count, 400, trading), all = 0;
 	*copies = 0;
 	for (int i = 0; i < n; ++i) {
 		all += count[i];
@@ -421,7 +377,7 @@ static int pack_of(uint16_t entry, int *copies) {
 /* A shop's chip: its copies in the folder and the pack (read every
  * quarter second: the pack's 314 chips) */
 static void shop_chip(uint16_t entry) {
-	read_makeup();
+	second_read_makeup();
 	S2.sh_folder = 0;
 	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) S2.sh_folder += S2.folder[i] == entry;
 	if (S2.since % 15 == 0 || S2.since < 2) S2.pack_chips = pack_of(entry, &S2.sh_pack);

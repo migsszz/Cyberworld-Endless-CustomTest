@@ -91,7 +91,8 @@ static int cell_texels(int cell, const uint16_t **at) {
 
 /* an atlas's texel as drawn: the fill white, tinted by the text's colour;
  * the shade corrected (lcd_canvas.h), as the colour is */
-static uint32_t font_texel(uint16_t t) { return t & 0x100 ? lcd_canvas_argb(0xFF182040u) : 0xFFFFFFFFu; }
+#define SHADE 0xFF182040u
+static uint32_t font_texel(uint16_t t) { return t & 0x100 ? lcd_canvas_argb(SHADE) : 0xFFFFFFFFu; }
 
 /* a cell's place in the atlas: rows of 32, as a PSP's texture is at most 512
  * pixels wide */
@@ -245,13 +246,15 @@ static SDL_Texture *line_tex(const char *s, int scale) {
 /* the atlas's texels times the text's colour, as SDL's blit modulates
  * and blends them */
 static void raw_text(int x, int y, const char *s, SDL_Color c, int scale) {
-	/* (the atlas's two tones, white and the shade 0x182040, times the
-	 * colour; every texel drawn is opaque) */
+	/* (the atlas's two tones, white and the shade, times the colour; every
+	 * texel drawn is opaque) */
 	unsigned sa = c.a;
 	if (!sa) return;
 	gfx_raw_place(&x, &y);
 	scale *= gfx_raw.mul;
-	unsigned tone[2][3] = { { c.r, c.g, c.b }, { 0x18 * c.r / 255u, 0x20 * c.g / 255u, 0x40 * c.b / 255u } };
+	c = gfx_raw_colour(c);
+	const SDL_Color dark = gfx_raw_colour((SDL_Color){ SHADE >> 16 & 0xFF, SHADE >> 8 & 0xFF, SHADE & 0xFF, 255 });
+	unsigned tone[2][3] = { { c.r, c.g, c.b }, { dark.r * c.r / 255u, dark.g * c.g / 255u, dark.b * c.b / 255u } };
 	if (sa < 255)
 		for (int k = 0; k < 2; ++k)
 			for (int i = 0; i < 3; ++i) tone[k][i] = tone[k][i] * sa / 255;

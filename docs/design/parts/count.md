@@ -12,7 +12,7 @@ variants:
   library: [175, 17, 51, 15, ["Page · 12 of 200", "ページ・200個中12個"]]
   program: [203, 77, 30, 17, ["Rerolls remaining", "引き直しの残り"]]
   map: [183, 20, 45, 18, ["Map objective", "マップの目標"]]
-  lower: [9, 162, 150, 20, ["Folder limits", "フォルダの上限"]]
+  lower: [158, 45, 136, 15, ["Folder limits", "フォルダの上限"]]
   chip: [204, 77, 29, 17, ["One reroll left", "引き直し残り1回"]]
   chip-pad: [204, 77, 29, 17, ["Controller · one use left", "パッド・残り1回"]]
   gift: [204, 77, 29, 17, ["Memory · remaining reroll", "メモリ・残り回数"]]

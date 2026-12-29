@@ -9,7 +9,10 @@
 #define SHADOWLESS_PART (-2)
 /* ... and one kept as pixels without its shadow, for its shape (sprite_shape) */
 #define SHAPE_PART (-3)
-#define PART_IS_RAW(part) ((part) == RAW_PART || (part) == SHAPE_PART)
+/* ... and a whole one kept as pixels in Colour correction's colours, for the
+ * second screen (gfx_memory_lcd) */
+#define RAW_LCD_PART (-4)
+#define PART_IS_RAW(part) ((part) == RAW_PART || (part) == SHAPE_PART || (part) == RAW_LCD_PART)
 /* Pre-baked 3DS software-renderer sprite variants: avoid per-frame SDL_RenderCopyEx
  * temp-surface allocation/flip/stretch for flipped or FX_HALF sprites. */
 #define VARIANT_BASE (-16)

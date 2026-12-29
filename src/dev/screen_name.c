@@ -7,6 +7,8 @@
 #include "custom_below.h"
 #include "devtools.h"
 #include "director.h"
+#include "display.h"
+#include "folder_editor.h"
 #include "game.h"
 #include "jukebox.h"
 #include "forms_screen.h"
@@ -56,9 +58,17 @@ void screens_describe(FILE *f) {
 	saves_cloud_describe(f);
 	launcher_describe(f);
 	trade_preview_describe(f);
-	if (scene_current() == &scene_emu) custom_below_describe(f);
+	if (scene_current() == &scene_emu) {
+		custom_below_describe(f);
+		folder_editor_describe(f);
+		second_describe(f);
+	}
 	int still = platform_second_screen_still();
-	if (still >= 0) fprintf(f, "secondstill %d\n", still);
+	if (still >= 0) {
+		bool lcd3x;
+		int colour = platform_second_screen_look(&lcd3x);
+		fprintf(f, "secondstill %d\nsecondlook %s%s\n", still, display_colour_word((LcdColour)colour), lcd3x ? " lcd3x" : "");
+	}
 #ifndef __PSP__
 	if (dev.arena_bn4 && scene_current() == &scene_arena) arena_scene_describe(f);
 #endif

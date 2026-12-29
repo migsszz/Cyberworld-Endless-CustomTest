@@ -6,13 +6,14 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /* Once a frame, after the game's: which screen the player is on, and what
  * its panel shows (the draw reads this, never the game's memory: on the
  * 3DS it runs while the core's thread runs the next frame). */
 void second_update(void);
 /* The keys of this frame with those a finger on the second screen presses
- * (the chip window's, custom_touch.h) */
+ * (the chip window's, custom_touch.h, and the folder editor's, folder_touch.h) */
 uint32_t second_keys(uint32_t keys);
 /* The second screen in w x h (platform_second_screen's): false for dark. */
 bool second_draw(int w, int h);
@@ -28,5 +29,7 @@ bool second_title_changed(void);
 /* The screen the player is on in a word ("keyitem", "battle", "map"), as
  * second_update would find it now: a headless run's state */
 const char *second_screen_word(void);
+/* ... and what a panel shows that the player's finger did there: a line each */
+void second_describe(FILE *f);
 
 #endif

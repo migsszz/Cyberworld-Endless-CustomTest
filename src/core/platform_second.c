@@ -40,18 +40,25 @@ bool platform_second_screen_kept(void) { return drawing_kept; }
 
 static SecondChanged second_changed;
 static bool second_soon;   /* a draw at the next frame (platform_second_screen_soon) */
-static uint64_t drawn_at;  /* the frame of the last draw */
+static bool drawn;         /* a picture drawn there yet */
+static uint64_t drawn_at;  /* ... at this frame, the last */
+static unsigned drawn_look;   /* the GBA's screen it was drawn in (gfx_memory_look) */
 
 void platform_second_screen_soon(void) { second_soon = true; }
-int platform_second_screen_still(void) { return drawn_at ? (int)(P.frame - drawn_at) : -1; }
+int platform_second_screen_still(void) { return drawn ? (int)(P.frame - drawn_at) : -1; }
+int platform_second_screen_look(bool *lcd3x) { *lcd3x = drawn_look & 1; return (int)(drawn_look >> 1); }
 
-/* Whether a draw is due at this frame: asked for, or the pace's frame and
- * a picture that changed since the last (or a second old: Android makes
- * its display's window again after the screen was off). A battle's or the
- * folder's panel changes as rarely as the game's state does, and its draw
- * then costs nothing, nor the copy to the screen. */
+static bool look_turned(void) { return drawn && drawn_look != gfx_memory_look(); }
+/* Whether a draw is due at once: asked for, or its look turned in Options */
+static bool second_wanted(void) { return second_soon || look_turned(); }
+
+/* ... or at this frame, the pace's, with a picture that changed since the
+ * last (or a second old: Android makes its display's window again after the
+ * screen was off). A battle's or the folder's panel changes as rarely as the
+ * game's state does, and its draw then costs nothing, nor the copy to the
+ * screen. */
 static bool second_due(unsigned pace) {
-	if (second_soon) return true;
+	if (second_wanted()) return true;
 	if (P.frame % pace) return false;
 	return !second_changed || second_changed() || P.frame - drawn_at >= 60;
 }
@@ -83,6 +90,7 @@ static bool draw_second(uint32_t *px, int w, int h, int pitch) {
 	drawn_h = h;
 #endif
 	gfx_draw_into(px, w, h, pitch);
+	gfx_memory_lcd();
 	bool drew = second(w, h);
 	gfx_draw_into(NULL, 0, 0, 0);
 	return drew;
@@ -246,13 +254,15 @@ void platform_second_poll(void) {
 void platform_second_screen_draw(void) {
 #ifndef __ANDROID__
 	if (!memory_free() || !second_due(10)) return;
-	second_soon = false;
-	drawn_at = P.frame;
 	int w, h, pitch;
 	static uint32_t *kept;
 	uint32_t *px = memory(&w, &h, &pitch);
 	uint64_t t0 = SDL_GetPerformanceCounter();
-	drawing_kept = px && px == kept;
+	drawing_kept = px && px == kept && !look_turned();
+	second_soon = false;
+	drawn = true;
+	drawn_at = P.frame;
+	drawn_look = gfx_memory_look();
 	bool on = px && draw_second(px, w, h, pitch);
 	kept = on ? px : NULL;
 	drawing_kept = false;
@@ -265,14 +275,20 @@ void platform_second_screen_draw(void) {
 	 * picked for the display, handed to Java to show; drawn in 0.15 ms and
 	 * handed over in 0.1 in the emulator, on a desktop's core) */
 	if (!second_due(5)) return;
-	second_soon = false;
-	drawn_at = P.frame;
 	int w, h;
 	uint32_t *px = second_android_begin(&w, &h);
-	if (!px) return;
+	if (!px) return;   /* (what was asked for is drawn once Java has copied the last) */
+	second_soon = false;
+	drawn = true;
+	drawn_at = P.frame;
+	drawn_look = gfx_memory_look();
 	uint64_t t0 = SDL_GetPerformanceCounter();
 	second_android_end(draw_second(px, w, h, w * 4));
 	part_second += SDL_GetPerformanceCounter() - t0;
 	++part_seconds;
 #endif
+}
+
+void platform_second_screen_held(void) {
+	if (second_wanted()) platform_second_screen_draw();
 }

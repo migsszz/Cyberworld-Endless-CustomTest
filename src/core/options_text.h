@@ -37,6 +37,7 @@ typedef enum {
 	OW_BLEND, OW_SIMPLE, OW_SMART, OW_LCD, OW_LCD_FAST,   /* (LcdBlend's order from Simple; Off OW_OFF) */
 	OW_BLEND_OFF_NOTE, OW_SIMPLE_NOTE, OW_SMART_NOTE, OW_LCD_NOTE, OW_LCD_FAST_NOTE,   /* (LcdBlend's order) */
 	OW_LCD3X, OW_LCD3X_ON_NOTE, OW_LCD3X_OFF_NOTE,
+	OW_FILTER, OW_FILTER_ON_NOTE, OW_FILTER_COLOUR_NOTE, OW_FILTER_OFF_NOTE,   /* those lines on the second screen too (lcd_second.h); the 3DS's Colour correction alone */
 	OW_VOXEL, OW_VOXEL_ON_NOTE, OW_VOXEL_OFF_NOTE,
 	OW_STEREO, OW_STEREO_ON_NOTE, OW_STEREO_OFF_NOTE,   /* the same line on the 3DS: its 3D screen */
 	OW_DEFAULT,         /* START's hint on the band: the page's lines back */
@@ -77,13 +78,15 @@ const char *options_effects_note(void);
 /* ... before BN5's music's */
 const char *options_bn5_music_note(void);
 /* ... before the display's: screen, smooth_motion, fullscreen and the
- * GBA's screen's colour_correction, interframe_blending and lcd3x */
+ * GBA's screen's colour_correction, interframe_blending, lcd3x and
+ * second_screen_filter */
 const char *options_screen_note(void);
 const char *options_smooth_note(void);
 const char *options_fullscreen_note(void);
 const char *options_colour_note(void);
 const char *options_blend_note(void);
 const char *options_lcd3x_note(void);
+const char *options_filter_note(void);
 const char *options_voxel_note(void);
 const char *options_jack_note(void);
 const char *options_tilt_note(void);
