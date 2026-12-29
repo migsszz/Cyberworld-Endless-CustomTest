@@ -96,7 +96,7 @@ static void items_box(int x, int y, int k, bool colours) {
 		fill_rect(cx, y + 12, i == PICK_VARIANTS - 1 ? ITEMS_W - 4 - i * cw : cw, ITEMS_H - 14, i % 2 ? ITEMS_CELL2 : ITEMS_CELL);
 		if (i >= RP.nvar[k]) continue;
 		int mark = RP.var[k][i];
-		if (colours) second_color_swatch(mark, mid - 4, y + 15, 7);
+		if (colours) look_block(mark, mid - 4, y + 15, 7);
 		else {
 			char code[2] = { mark >= 26 ? '*' : (char)('A' + mark), 0 };
 			look_title(mid - look_title_width(code) / 2, y + 14, code, ITEMS_CODE);
@@ -175,7 +175,7 @@ static void row(SDL_Rect f, int r) {
 			look_title(f.x + CODE_X, y + 3, code, CODE_INK);
 			if (!meta_library_has(c->id)) look_new(f.x + CODE_X + 11, y + 3, reward_pick_new());
 		} else if (c->what == PICK_PROGRAM) {
-			second_color_swatch(c->code, f.x + 11, y + 3, 7);
+			look_block(c->code, f.x + 11, y + 3, 7);
 			program_name(c->id, name, sizeof name);
 		} else snprintf(name, sizeof name, "%s", reward_pick_hp_name());
 	}
@@ -243,7 +243,7 @@ static int scrolled(int lines, int room) {
 
 _Static_assert(PICK_CELL == SECOND_SHAPE_CELL && PICK_SHAPE_W == SECOND_SHAPE_W, "a program's shape is the second screen's");
 void reward_pick_shape(const NaviShape *s, int x, int y) { second_program_shape(s, x, y); }
-void reward_pick_color(int color, int x, int y, int size) { second_color_swatch(color, x, y, size); }
+void reward_pick_color(int color, int x, int y, int size) { look_block(color, x, y, size); }
 
 void reward_pick_page(int x, int y, int h, const char *label, const char *s) {
 	SDL_Rect r = look_info(x, y, WIN_W, h, label);
@@ -330,7 +330,7 @@ static void gift_row(int x, int y, int r) {
 			look_title(x + 126, y + 7, more, LOOK_EDGE);
 		} else if (!meta_library_has(c->id)) look_new(x + 125, y + 7, reward_pick_new());
 	} else if (c->what == PICK_PROGRAM) {
-		second_color_swatch(c->code, x + 19, y + 6, 8);
+		look_block(c->code, x + 19, y + 6, 8);
 		program_name(c->id, name, sizeof name);
 	} else {
 		hp_plus(x + 19, y + 6, 3, LOOK_GREEN_HI);

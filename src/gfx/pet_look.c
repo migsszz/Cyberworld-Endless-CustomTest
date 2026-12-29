@@ -303,6 +303,17 @@ SDL_Rect look_slot(int x, int y, int w, int h) {
 	return (SDL_Rect){ x + 2, y + 2, w - 4, h - 4 };
 }
 
+void look_block(int color, int x, int y, int size) {
+	/* (measured from the NaviCustomizer's preview of a program of each colour) */
+	static const SDL_Color face[7] = { { 0, 0, 0, 255 }, { 255, 255, 255, 255 }, { 239, 247, 0, 255 },
+		{ 255, 148, 231, 255 }, { 231, 0, 0, 255 }, { 16, 99, 255, 255 }, { 0, 239, 16, 255 } };
+	static const SDL_Color shade[7] = { { 0, 0, 0, 255 }, { 206, 206, 214, 255 }, { 214, 198, 0, 255 },
+		{ 214, 99, 165, 255 }, { 189, 0, 0, 255 }, { 0, 57, 214, 255 }, { 0, 189, 8, 255 } };
+	int c = color >= 1 && color <= 6 ? color : 0;
+	fill_rect(x, y, size + 1, size + 1, shade[c]);
+	fill_rect(x, y, size, size, face[c]);
+}
+
 void look_corners(int x, int y, int w, int h) {
 	/* (the EQUIP corners: an L at each, three wide, its dark outline round the orange, lit along its top) */
 	static const SDL_Color line = { 214, 107, 0, 255 }, orange = { 255, 173, 16, 255 }, lit = { 255, 206, 24, 255 };

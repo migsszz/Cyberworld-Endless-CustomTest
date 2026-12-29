@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "Accessibility"
-description: "Options' Accessibility page: nine lines that let a player set the damage, the HP after a battle, what a deletion ends, the healing prices, the random battles, a fight's pace, the flashes and the shaking, in their own runs. What each line does and how, where they rest, what other games offer and what was left out."
+description: "Options' Accessibility page: lines that let a player set the damage, the HP after a battle, what a deletion ends, the healing prices, the random battles and a fight's pace in their own runs, and a colour filter, softer flashes and a still screen everywhere. What each line does and how, where they rest, what other games offer and what was left out."
 tags: [game, ui, settings, accessibility, balance]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
@@ -10,9 +10,12 @@ sources:
   - resource: src/director/assist_run.c
   - resource: src/director/battle_hurt.c
   - resource: src/core/fast_forward.c
+  - resource: src/gfx/colour_filter.c
+  - resource: src/core/options_colours.c
   - resource: src/gfx/flash_soft.c
   - resource: src/emu/shake_off.c
   - resource: tests/scenarios/assists.py
+  - resource: tests/test_colour_filter.c
   - id: starforce
     resource: "https://www.rpgsite.net/review/19941-mega-man-star-force-legacy-collection-review"
     title: "RPG Site on Mega Man Star Force Legacy Collection's Assist Mode, read on 2026-12-29"
@@ -49,11 +52,32 @@ sources:
   - id: xag-118
     resource: "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118"
     title: "Xbox Accessibility Guideline 118, photosensitivity, read on 2026-12-29"
+  - id: xag-103
+    resource: "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103"
+    title: "Xbox Accessibility Guideline 103, additional channels for visual and audio cues, read on 2026-12-29"
+  - id: gag-colour
+    resource: "https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/"
+    title: "Game Accessibility Guidelines on fixed colours, read on 2026-12-29"
+  - id: igda-filters
+    resource: "https://igda-gasig.org/how/platform-level-accessibility-recommendations/do-not-implement-colorblind-filters/"
+    title: "IGDA Game Accessibility SIG, Do not implement colorblind filters, read on 2026-12-29"
+  - id: overwatch
+    resource: "https://mic.com/articles/169549/overwatch-colorblind-mode-ing-sucks-says-a-top-player-and-the-community-agrees"
+    title: "Mic on Overwatch's colour-blind modes in 2017, read on 2026-12-29"
+  - id: true-colors
+    resource: "https://news.xbox.com/en-us/?p=159590"
+    title: "Xbox Wire on Life is Strange: True Colors' accessibility, read on 2026-12-29"
+  - id: daltonlens
+    resource: "https://daltonlens.org/opensource-cvd-simulation/"
+    title: "DaltonLens' review of open source simulations of colour vision deficiency, read on 2026-12-29"
+  - id: android-daltonizer
+    resource: "https://android.googlesource.com/platform/frameworks/native/+/33d1119/services/surfaceflinger/Effects/Daltonizer.cpp"
+    title: "Android's Daltonizer, read on 2026-12-29"
 ---
 
 # Accessibility
 
-**Options › Access** holds nine lines a player may turn to play their own
+**Options › Access** holds the lines a player may turn to play their own
 runs their own way. The owner asked for it on 29 December 2026: some
 players "just want to enjoy the ride without the hard challenge", and one
 had asked whether the rise in healing prices could be switched off.
@@ -70,6 +94,8 @@ frame on, in the middle of a run too, and is kept in `settings.ini`.
 | Healing prices | Rising, Flat | [the SubChips that heal](economy/subchips.md), dearer act by act or not |
 | Random battles | All, Half, None | how many of BN6's random battles come |
 | Battle speed | 100%, 90%, 80%, 70%, 60% | the pace of a fight |
+| Colour filter | Off, Protan, Deutan, Tritan | colours an eye takes for one another, moved apart |
+| Filter strength | 100%, 75%, 50%, 25% | how far, once there is a filter |
 | Flashes | Full, Soft | sudden bright pictures |
 | Shaking | Full, Off | the screen in quakes and heavy hits |
 
@@ -80,8 +106,8 @@ runs alone. [The week's net](../online/weekly-net.md) and
 [the Net Square](../online/square/) are the same for everyone, so there the
 seven rest as if set to their first choice. Each keeps its value, shown in
 grey, and its note says so. The page's label over the note reads SINGLE
-PLAYER on those lines. Flashes and Shaking change only the picture and
-count everywhere, but for the two limits below.
+PLAYER on those lines. The rest change only the picture and count
+everywhere, but for the two limits of Flashes and Shaking below.
 
 A run played with any of the seven counts for everything: unlocks,
 records, Emblems. That is the owner's call for the
@@ -167,6 +193,87 @@ It reaches a [NetBattle](../online/arena/) and a crew's battle too, whose
 picture passes the same measure. Shaking does not: an online battle
 compares its players' memory, and the shake is part of it.
 
+## The colour filter
+
+The owner asked for it on 29 December 2026. BN6 tells some things by
+colour alone. A NaviCust program's colour decides what it may touch
+([The NaviCust](navicust.md), 5). A Mystery Data's says whether it is
+[locked](../world/level-design/purple-data.md) or
+[a gamble](../world/level-design/red-data.md). An eye weak in red or in
+green hardly tells a yellow block from a green one. One weak in blue hardly
+tells green data from blue, or a yellow block from a white one.
+
+Each filter moves the difference such an eye misses into a colour it does
+see (`src/gfx/colour_filter.c`):
+
+| Filter | For an eye weak in | What it adds, in light |
+| --- | --- | --- |
+| Protan | red | 0.5 of (green less red) to blue |
+| Deutan | green | 0.35 of (green less red) to blue, 0.1 of it to green |
+| Tritan | blue | 0.4 of (green less blue) to red, 0.15 of (blue less red) to green, 0.3 of (green less red) to blue |
+
+In a grey those differences are none, so black, white and every grey stay
+as they are, and the PET's white pages with them. Filter strength scales
+the three. Its line is there while a filter is on.
+
+**How the shares were found.** Each eye was simulated at its full loss:
+Viénot 1999 for red and green, Brettel 1997 for blue, as DaltonLens'
+review of the methods advises ([DaltonLens][daltonlens]). How far apart it
+has two colours was measured in CIEDE2000, where a difference of 1 or 2 is
+about the least an eye notices. The two closest of each kind, without the
+filter and with it:
+
+| Eye | NaviCust blocks | Mystery Data |
+| --- | --- | --- |
+| Protan | 4 to 18 | 34 to 29 |
+| Deutan | 10 to 17 | 20 to 23 |
+| Tritan | 11 to 16 | 8 to 18 |
+| Full colour vision, no filter | 22 | 34 |
+
+A milder loss gains too: at 60% of it and half the filter, the closest
+blocks go from 10 to 16 for red and from 13 to 17 for green, and the
+closest data from 20 to 23 for blue. Two known filters were tried first, at
+full strength. Fidaner's, which hands 0.7 of what red loses to green and
+blue, leaves the eye weak in blue at 9 and 7.
+[Android's][android-daltonizer] leaves the one weak in red at 9 and the one
+weak in blue at 2. So these shares were fitted to BN6's own colours.
+
+**What it costs.** A filter changes every colour, so it also brings some
+closer. In 659 frames of the game, the neighbouring pixels a full-colour
+eye tells apart at once and the simulated one hardly went from 0.51% to
+0.83% for red, from 0.27% to 0.23% for green and from 0.85% to 0.88% for
+blue. Most of it is shading inside a tile.
+
+Accessibility groups warn about that. The IGDA's says that one filter for
+a whole picture spoils other colours and makes new clashes, and prefers
+shapes, or changing only the colours that matter ([IGDA][igda-filters]).
+Game Accessibility Guidelines call filters "a blunt instrument", fit where
+the colours themselves cannot change
+([Game Accessibility Guidelines][gag-colour]), and Overwatch's players
+complained of one that "changes every single color on your screen"
+([Mic][overwatch]). Here the colours are the cartridge's. So the filter was
+fitted to the few that carry a rule, greys are left alone, it has a
+strength as Life is Strange: True Colors gives its own
+([Xbox Wire][true-colors]), and it comes switched off. The engine's own
+screens still pair a colour with a word or a shape, as they did
+([Xbox 103][xag-103], [Colour by role](../design/palette.md)).
+
+**Choosing one.** The filters' names say little to a player who has never
+been tested. Fortnite puts test plates beside its own
+([Settings screens elsewhere](../engine/settings-screens.md)). Here the box
+shows the things themselves beside the note (`src/core/options_colours.c`):
+the NaviCust's six blocks and the Mystery Data's blue, green and purple, as
+the screen has them now. Off asks "Can you tell all of these apart?", and
+turning the line answers.
+
+**Where it reaches.** Everything the game draws, on both screens, as the
+last step of the colours' table ([The GBA's screen](../engine/lcd.md)).
+The touch controls and the pictures of the cartridges on the ROMs screen
+keep their colours.
+
+Nobody who needs it has tried it yet. The numbers say which colours come
+apart for a simulated eye, not how the game looks to a person.
+
 ## What others offer
 
 Capcom's own Star Force collection has the closest list: an encounter rate
@@ -213,8 +320,11 @@ and room transitions have no counterpart in BN6.
 - **An automatic Charge Shot, or a held one.** The buster fires while B is
   held already. Doing the charging for the player comes close to playing
   for them, and nobody has asked.
-- **A colour filter.** An element shows by its icon as well as its colour.
-  What a filter would have to fix needs a look with players who need it.
+- **Marks on the blocks and the data.** The guidelines prefer a shape to a
+  filter. BN6 draws both itself, so a mark would lie over its art. The
+  thing to try next if players find the filter is not enough.
+- **A filter for an eye without any colour.** It has brightness alone to
+  move a difference into, and that would repaint the game.
 
 ## The page
 
@@ -222,7 +332,7 @@ The tab reads ACCESS, since ACCESSIBILITY does not fit beside three
 others. The band over the page has the whole word. It stands before Game,
 so that one press of L from Display still reaches Game.
 
-START puts the page's nine lines back after a Yes, as on Options' other
+START puts the page's lines back after a Yes, as on Options' other
 pages ([Setup and settings](../design/settings.md)).
 
 ## Checked
@@ -232,8 +342,12 @@ and with every line turned in the Net Square and the week's net.
 `tests/scenarios/screens_options.py` turns each line, restarts, puts them
 back and works the pages with a finger. `tests/test_assist.c` holds the
 words, the rest, that every note fits its box and the measure of a flash,
-and `tests/test_frame_pace.c` a slower fight's sound without a gap. Not
-yet tried: a real handheld, and a slower fight's sound by ear.
+`tests/test_colour_filter.c` the pairs each eye mixes up, the greys and the
+picture shown through a filter, and `tests/test_frame_pace.c` a slower
+fight's sound without a gap. On 13 screens with Deutan every pixel is the
+filter's of the same frame without it, but under something translucent
+(by 21 of 255 at most). Not yet tried: a real handheld, a slower fight's
+sound by ear, and the filter by a player who needs one.
 
 [starforce]: https://www.rpgsite.net/review/19941-mega-man-star-force-legacy-collection-review
 [starforce-damage]: https://www.gamegrin.com/previews/mega-man-star-force-legacy-collection-preview/
@@ -247,3 +361,10 @@ yet tried: a real handheld, and a slower fight's sound by ear.
 [xag-108]: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/108
 [xag-117]: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117
 [xag-118]: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118
+[xag-103]: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103
+[gag-colour]: https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/
+[igda-filters]: https://igda-gasig.org/how/platform-level-accessibility-recommendations/do-not-implement-colorblind-filters/
+[overwatch]: https://mic.com/articles/169549/overwatch-colorblind-mode-ing-sucks-says-a-top-player-and-the-community-agrees
+[true-colors]: https://news.xbox.com/en-us/?p=159590
+[daltonlens]: https://daltonlens.org/opensource-cvd-simulation/
+[android-daltonizer]: https://android.googlesource.com/platform/frameworks/native/+/33d1119/services/surfaceflinger/Effects/Daltonizer.cpp

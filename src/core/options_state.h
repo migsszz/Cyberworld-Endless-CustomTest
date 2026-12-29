@@ -47,6 +47,9 @@ bool options_assist_rests(int kind);
 /* ... the label of the box its note stands in: whose game it changes */
 const char *options_assist_label(int kind);
 void options_assist_defaults(void);
+/* ... and whether a line is Colour filter's or its strength's, which show
+ * the colours they move beside the note (options_colours.h) */
+bool options_assist_colours(int kind);
 
 /* The pages, L and R turning from one to the next as the Library turns
  * its own (Valhalla's tabs, docs/engine/settings-screens.md). Game stays the

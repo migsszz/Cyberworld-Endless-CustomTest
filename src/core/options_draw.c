@@ -20,6 +20,7 @@
 #include "feel_out.h"
 #include "field_buttons.h"
 #include "game.h"
+#include "options_colours.h"
 #include "options_news.h"
 #include "options_scene.h"
 #include "options_state.h"
@@ -48,10 +49,12 @@
 #define TABS_R    (WIN_X + WIN_W - LOOK_TABS_IN)
 
 /* KeyItem's information box across the foot, the scene in its left on the
- * Display page (where KeyItem's tag stands) */
+ * Display page (where KeyItem's tag stands), Colour filter's colours on its
+ * lines */
 static SettingBox info_box(int x0, int y0) {
 	int kind = options_line_kind();
-	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = O.page == PAGE_DISPLAY ? SCENE_W : 0,
+	int picture = O.page == PAGE_DISPLAY ? SCENE_W : options_assist_colours(kind) && !O.asking ? OPTIONS_COLOURS_W : 0;
+	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = picture,
 		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : NULL };
 }
 
@@ -320,7 +323,11 @@ static void box_draw(int x0, int y0) {
 	SettingBox b = info_box(x0, y0);
 	setting_box_draw(&b);
 	/* (the scene in STATUS's slot, the box's height, beside the page) */
-	if (b.picture) options_scene_draw(look_slot(b.x + 2, b.y + 2, SCENE_W, b.h - 5));
+	if (b.picture) {
+		SDL_Rect field = look_slot(b.x + 2, b.y + 2, b.picture, b.h - 5);
+		if (O.page == PAGE_DISPLAY) options_scene_draw(field);
+		else options_colours_draw(field);
+	}
 	if (!O.asking) { setting_box_note(&b, note_words(options_line_kind())); return; }
 	/* (Return to title's says where the run goes on from, as the quit prompt does) */
 	char leaving[96];

@@ -50,6 +50,7 @@
 #include "scripts.h"
 #include "shop.h"
 #include "test_assist.h"
+#include "test_colour_filter.h"
 #include "test_backup.h"
 #include "test_battle_field.h"
 #include "test_chip_power.h"
@@ -11233,6 +11234,7 @@ int main(int argc, char **argv) {
 	test_enemy_moved();
 	test_qr();
 	failures += test_assist();
+	failures += test_colour_filter();
 	failures += test_backup();
 	failures += test_paint();
 	failures += test_voxel();

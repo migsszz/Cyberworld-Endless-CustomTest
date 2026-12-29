@@ -66,8 +66,9 @@ void screens_describe(FILE *f) {
 	int still = platform_second_screen_still();
 	if (still >= 0) {
 		bool lcd3x;
-		int colour = platform_second_screen_look(&lcd3x);
-		fprintf(f, "secondstill %d\nsecondlook %s%s\n", still, display_colour_word((LcdColour)colour), lcd3x ? " lcd3x" : "");
+		unsigned colours = platform_second_screen_look(&lcd3x);
+		fprintf(f, "secondstill %d\nsecondlook %s%s%s\n", still, display_colour_word((LcdColour)(colours % LCD_COLOUR_COUNT)), lcd3x ? " lcd3x" : "",
+			colours >= LCD_COLOUR_COUNT ? " filter" : "");
 	}
 #ifndef __PSP__
 	if (dev.arena_bn4 && scene_current() == &scene_arena) arena_scene_describe(f);

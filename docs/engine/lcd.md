@@ -47,6 +47,9 @@ screens](ui.md) has the panel's rules), each off by default, kept in
 headless capture reads no `settings.ini`:
 [Headless shots](../devtools/headless-shot.md)).
 
+Options' [Colour filter](../game/accessibility.md#the-colour-filter) goes
+the same way as Colour correction and [comes last](#the-colour-filter-the-last-step).
+
 ## mGBA's two, on BN6's picture (`src/gfx/lcd_frame.c`)
 
 The libretro build of mGBA, the core RetroArch runs, draws its frames in
@@ -154,6 +157,26 @@ feeds no loop of the game: the picture as the game stores it against
 the screen a player remembers, each applied at once and named on the
 panel by the screen it shows ([The PET's screens](ui.md)).
 
+## The Colour filter, the last step
+
+Accessibility's Colour filter (`src/gfx/colour_filter.c`) moves colours
+apart for an eye that takes them for one another. It is for the player's
+eyes and not for a screen's look, so it works on what a screen shows, after
+the correction. `lcd_frame.c` puts each of the table's 65,536 colours
+through it as the table is made. A frame then costs what Colour correction
+costs, a lookup a pixel, and a filter on its own the same. The table is made
+on the next use after either line is turned (`lcd_colours`, one number for
+the two of them, which everything kept in those colours compares).
+
+With the correction Off the table starts from the core's own 8 bits a
+channel (`plain`), not from a GPU's 565: there a white is 251 of green, and
+the filter, which leaves greys alone, would tint every white page.
+
+It reaches further than the correction does. A screen of the app's own and
+the second screen with its line off take it alone, on their 8-bit colours
+(`lcd_canvas.c`, `lcd_second.c`). The touch controls and the cartridges'
+pictures on the ROMs screen stay as they are.
+
 ## The engine's colours, on the same screen (`src/gfx/lcd_canvas.c`)
 
 A frontend corrects the one frame the core hands it, and all a GBA's
@@ -181,8 +204,8 @@ bits as a 565 colour (a colour from a palette, `bgr555`, gives back its
 own five), and that colour's entry in the table, what the screen shows
 (`lcd_correct_argb`). A texture made from colours is made again when the
 colour it takes changes (`lcd_canvas_gen`: Off, another of the five, a
-screen of its own), so the line turned in Options recolours the panel it
-is on, and the picture behind it.
+filter, a screen of its own), so the line turned in Options recolours the
+panel it is on, and the picture behind it.
 
 Two differences from correcting one frame. What lies in front is
 corrected and then laid over the corrected picture, where a frontend
@@ -235,7 +258,8 @@ did: brighter, and with no stripes. Ecks asked on Discord on 29 December
 switch and has no values of its own: the
 panels take what Colour correction and LCD 3x are set to, and follow at
 once as those are turned, the panel in view under Options among them.
-Off, as it comes, they keep the PET's own colours.
+Off, as it comes, they keep the PET's own colours. The Colour filter is on
+them [whatever the line says](#the-colour-filter-the-last-step).
 
 - **The colours where they are drawn.** The panels are drawn into memory
   ([the second screen](second-screen.md)). A pass over the finished

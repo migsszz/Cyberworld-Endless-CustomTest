@@ -3,14 +3,15 @@
  * choices, the first the game as designed, and all stand on it as they
  * come. A choice counts from the next frame on, in the middle of a run too.
  *
- * The lines before ASSIST_FLASHES change how the single player game plays.
+ * The lines before ASSIST_COLOURS change how the single player game plays.
  * They rest, as if set to their first, in the week's net and in the Net
  * Square, where everyone plays the same (assist_rest). The rest change only
- * what the picture does, everywhere.
+ * the picture, everywhere.
  *
  * This file holds the choices and their words in settings.ini. The page is
  * options_assist.c's, what each does in a run src/director/assist_run.c's,
- * and the picture's src/gfx/flash_soft.c's and src/emu/shake_off.c's. */
+ * and the picture's src/gfx/colour_filter.c's, src/gfx/flash_soft.c's and
+ * src/emu/shake_off.c's. */
 #ifndef CW_ASSIST_H
 #define CW_ASSIST_H
 
@@ -25,18 +26,21 @@ typedef enum {
 	ASSIST_PRICES,    /* the healing SubChips' prices, act by act */
 	ASSIST_RANDOM,    /* how many of BN6's random battles come */
 	ASSIST_SPEED,     /* a fight's pace */
+	ASSIST_COLOURS,   /* the picture's colours, moved apart for an eye that takes them for one */
+	ASSIST_STRENGTH,  /* ... by how much */
 	ASSIST_FLASHES,   /* the picture's bright flashes */
 	ASSIST_SHAKING,   /* the picture's shaking */
 	ASSIST_COUNT
 } Assist;
 /* Whether `a` changes how a run plays */
-static inline bool assist_plays(Assist a) { return a < ASSIST_FLASHES; }
+static inline bool assist_plays(Assist a) { return a < ASSIST_COLOURS; }
 
 /* Choices with a name of their own (the first of each, 0, is the game's) */
 enum { ASSIST_HP_FULL = 1 };
 enum { ASSIST_DEFEAT_SAVE = 1 };
 enum { ASSIST_PRICES_FLAT = 1 };
 enum { ASSIST_RANDOM_HALF = 1, ASSIST_RANDOM_NONE = 2 };
+enum { ASSIST_COLOURS_PROTAN = 1, ASSIST_COLOURS_DEUTAN, ASSIST_COLOURS_TRITAN };
 
 /* The choice a line stands on, and another taken (the caller keeps it) */
 int assist_choice(Assist a);
@@ -47,7 +51,7 @@ int assist_choices(Assist a);
 /* The choice in effect now: the line's, 0 while it rests */
 int assist_now(Assist a);
 /* ... as the share of the game's own, in percent (ASSIST_TAKEN, _DEALT and
- * _SPEED) */
+ * _SPEED), or of the filter's whole (_STRENGTH) */
 int assist_percent(Assist a);
 /* The picture held still, and its flashes soft: asked by whatever shakes or
  * whitens it */

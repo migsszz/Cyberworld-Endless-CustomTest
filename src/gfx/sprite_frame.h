@@ -9,7 +9,7 @@
 #define SHADOWLESS_PART (-2)
 /* ... and one kept as pixels without its shadow, for its shape (sprite_shape) */
 #define SHAPE_PART (-3)
-/* ... and a whole one kept as pixels in Colour correction's colours, for the
+/* ... and a whole one kept as pixels in the colours of lcd_second.h, for the
  * second screen (gfx_memory_lcd) */
 #define RAW_LCD_PART (-4)
 #define PART_IS_RAW(part) ((part) == RAW_PART || (part) == SHAPE_PART || (part) == RAW_LCD_PART)

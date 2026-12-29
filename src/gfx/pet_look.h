@@ -102,6 +102,10 @@ void look_button(int x, int y, int w, int h);
 SDL_Rect look_panel(int x, int y, int w, int h);
 /* ... a value or a picture: STATUS's slot, navy in a white edge: the field */
 SDL_Rect look_slot(int x, int y, int w, int h);
+/* ... a NaviCust program's block, by BN6's number for its colour (1 to 6:
+ * white, yellow, pink, red, blue, green; black for none of them): its face,
+ * `size` square, its shade a pixel to the right and under it */
+void look_block(int color, int x, int y, int size);
 /* ... and what a screen marks as its own: the ChipFolder's EQUIP corners,
  * orange, round x, y, w, h */
 void look_corners(int x, int y, int w, int h);

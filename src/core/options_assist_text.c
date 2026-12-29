@@ -22,6 +22,11 @@ static const struct { const char *name, *value[MOST], *note[MOST]; } words[ASSIS
 	[ASSIST_SPEED] = { "Battle speed", { "100%", "90%", "80%", "70%", "60%" },
 		{ "Battles run at BN6's pace", "Battles run a little slower", "Battles run slower, with more time to react",
 		"Battles run slower, with more time to react", "Battles run much slower, with more time to react" } },
+	[ASSIST_COLOURS] = { "Colour filter", { "Off", "Protan", "Deutan", "Tritan" },
+		{ "Can you tell all of these apart?", "For eyes weak in red. Green turns bluer", "For eyes weak in green. Green turns bluer",
+		"For eyes weak in blue. Yellow turns redder" } },
+	[ASSIST_STRENGTH] = { "Filter strength", { "100%", "75%", "50%", "25%" },
+		{ "The whole filter. Try less if it looks too strong", "Three quarters of the filter", "Half the filter", "A quarter of the filter" } },
 	[ASSIST_FLASHES] = { "Flashes", { "Full", "Soft" },
 		{ "Flashes are as bright as in BN6", "Sudden bright pictures come in dim. They can still flicker" } },
 	[ASSIST_SHAKING] = { "Shaking", { "Full", "Off" },
@@ -48,6 +53,9 @@ const char *assist_setting_note(Assist a) {
 			"# act's.\n",
 		[ASSIST_RANDOM] = "\n# random_battles: all as in BN6, half of them, or none.\n",
 		[ASSIST_SPEED] = "\n# battle_speed: a fight's pace in percent: 100, 90, 80, 70 or 60.\n",
+		[ASSIST_COLOURS] = "\n# colour_filter: off, or colours moved apart for an eye weak in red\n"
+			"# (protan), in green (deutan) or in blue (tritan).\n",
+		[ASSIST_STRENGTH] = "\n# colour_filter_strength: how much of it, in percent: 100, 75, 50 or 25.\n",
 		[ASSIST_FLASHES] = "\n# flashes: full as in BN6, or soft: a picture suddenly much brighter\n"
 			"# than the one before comes in dim. It lowers a flash, it does not promise\n"
 			"# a picture without any.\n",

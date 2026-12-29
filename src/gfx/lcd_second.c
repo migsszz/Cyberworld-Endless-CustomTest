@@ -1,10 +1,19 @@
 /* lcd_second.h */
 #include "lcd_second.h"
 
+#include "colour_filter.h"
 #include "display.h"
 #include "lcd_grid.h"
 
-LcdColour lcd_second_colour(void) { return display_second_filter() ? lcd_colour() : LCD_COLOUR_OFF; }
+unsigned lcd_second_colours(void) { return display_second_filter() ? lcd_colours() : LCD_COLOURS(LCD_COLOUR_OFF, colour_filter_now()); }
+
+uint32_t lcd_second_argb(uint32_t c) { return display_second_filter() ? lcd_correct_argb(c) : colour_filter_argb(colour_filter_now(), c); }
+
+void lcd_second_pixels(uint32_t *px, int n) {
+	if (display_second_filter()) lcd_correct_pixels(px, n);
+	else colour_filter_pixels(colour_filter_now(), px, n);
+}
+
 bool lcd_second_grid(void) { return display_second_filter() && lcd_grid(); }
 
 #ifdef __ANDROID__

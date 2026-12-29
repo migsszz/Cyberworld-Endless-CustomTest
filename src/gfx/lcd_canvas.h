@@ -5,7 +5,9 @@
  * (lcd_frame.h), so the screen reads as one and Options shows what it
  * does. Not on a screen of its own (platform_own_taps: the ROMs screen,
  * SAVES, the text field), nor the touch controls, which are no GBA's; the
- * second screen has a line of its own (lcd_second.h). docs/engine/lcd.md */
+ * second screen has a line of its own (lcd_second.h). Options' Colour filter
+ * (colour_filter.h) is for the player's eyes, not the screen's look: a
+ * screen of its own takes it too. docs/engine/lcd.md */
 #ifndef CW_LCD_CANVAS_H
 #define CW_LCD_CANVAS_H
 

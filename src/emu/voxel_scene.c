@@ -61,7 +61,8 @@ static struct Vox {
 	/* each of the 32768 colours as the world shows them: made again when
 	 * the screen's correction or the town's hour changes */
 	uint32_t lut[0x8000];
-	int lut_lcd, lut_hour;
+	unsigned lut_lcd;
+	int lut_hour;
 	bool lut_ok;
 	/* the floor kept between frames: the layer's it is of, the camera it was made at */
 	bool ground_ok;
@@ -312,10 +313,10 @@ static void on_threads(VoxBand band, int rows, void *ctx) {
 }
 
 /* The world's colours as the picture's are shown (the GBA's screen's
- * colour correction, docs/engine/lcd.md), which the frame's sprites
+ * colours, docs/engine/lcd.md), which the frame's sprites
  * already are: lcd_frame's wants red at bit 16 */
 static void world_colours(uint32_t *px, int n) {
-	if (lcd_colour() == LCD_COLOUR_OFF) return;
+	if (!lcd_colours()) return;
 	for (int pass = 0; pass < 2; ++pass) {
 		for (int i = 0; i < n; ++i) px[i] = (px[i] & 0xFF00FF00u) | (px[i] & 0xFFu) << 16 | (px[i] >> 16 & 0xFFu);
 		if (!pass) lcd_correct_pixels(px, n);
@@ -326,7 +327,7 @@ static void world_colours(uint32_t *px, int n) {
  * those off a layer: made once for each correction and hour (made a frame
  * at a time from the window's pixels, it was the window's every one) */
 static void lut_for(int hour) {
-	int lcd = (int)lcd_colour();
+	unsigned lcd = lcd_colours();
 	if (V.lut_ok && V.lut_lcd == lcd && V.lut_hour == hour) return;
 	for (unsigned c = 0; c < 0x8000u; ++c) V.lut[c] = gba_shown(c);
 	world_colours(V.lut, 0x8000);

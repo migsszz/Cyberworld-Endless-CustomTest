@@ -9,6 +9,7 @@
 
 #include "chip_power.h"
 #include "data.h"
+#include "pet_look.h"
 #include "second_art.h"
 #include "second_frame.h"
 #include "second_home.h"
@@ -126,14 +127,6 @@ void second_library_card(int chip, int x, int y, int w) {
 	text_draw(x + ART_W + 12, y + 2, "??", PET_WHITE, TEXT_LEFT);
 }
 
-/* BN6's program colours 1-6 as its blocks draw them, a face and its
- * shade: measured from the NaviCustomizer's preview of a program of each
- * colour (white, yellow, pink, red, blue, green) */
-static const SDL_Color face[7] = { { 0, 0, 0, 255 }, { 255, 255, 255, 255 }, { 239, 247, 0, 255 },
-	{ 255, 148, 231, 255 }, { 231, 0, 0, 255 }, { 16, 99, 255, 255 }, { 0, 239, 16, 255 } };
-static const SDL_Color shade[7] = { { 0, 0, 0, 255 }, { 206, 206, 214, 255 }, { 214, 198, 0, 255 },
-	{ 214, 99, 165, 255 }, { 189, 0, 0, 255 }, { 0, 57, 214, 255 }, { 0, 189, 8, 255 } };
-
 void second_program_shape(const NaviShape *s, int x, int y) {
 	int c = s->color >= 1 && s->color <= 6 ? s->color : 0;
 	fill_rect(x, y, SECOND_SHAPE_W, SECOND_SHAPE_W, PET_SLOT_EDGE);
@@ -144,8 +137,7 @@ void second_program_shape(const NaviShape *s, int x, int y) {
 				fill_rect(bx, by, SECOND_SHAPE_CELL - 1, SECOND_SHAPE_CELL - 1, PET_SLOT);
 				continue;
 			}
-			fill_rect(bx, by, SECOND_SHAPE_CELL, SECOND_SHAPE_CELL, shade[c]);
-			fill_rect(bx, by, SECOND_SHAPE_CELL - 1, SECOND_SHAPE_CELL - 1, face[c]);
+			look_block(c, bx, by, SECOND_SHAPE_CELL - 1);
 		}
 }
 
@@ -189,14 +181,8 @@ int second_board_list(int x, int y, int w, int bottom) {
 	}
 	for (int i = 0; i < S2.nc_nboard; ++i) {
 		int cx = x + i % across * (w / across), cy = y + i / across * (SECOND_LINE_H + 3);
-		second_color_swatch(S2.nc_board[i].color, cx, cy + 1, SECOND_SHAPE_CELL);
+		look_block(S2.nc_board[i].color, cx, cy + 1, SECOND_SHAPE_CELL);
 		text_draw(cx + SECOND_SHAPE_CELL + 6, cy, S2.nc_board[i].name, PET_WHITE, TEXT_LEFT);
 	}
 	return y + (S2.nc_nboard + across - 1) / across * (SECOND_LINE_H + 3);
-}
-
-void second_color_swatch(int color, int x, int y, int size) {
-	int c = color >= 1 && color <= 6 ? color : 0;
-	fill_rect(x, y, size + 1, size + 1, shade[c]);
-	fill_rect(x, y, size, size, face[c]);
 }

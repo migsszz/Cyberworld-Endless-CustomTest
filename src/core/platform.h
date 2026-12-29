@@ -278,9 +278,9 @@ void platform_second_screen_held(void);
 /* How many frames ago it was drawn there last, -1 never, for a headless
  * run's state: a panel standing still is to cost the 3DS nothing */
 int platform_second_screen_still(void);
-/* ... and the GBA's screen that picture is in: a LcdColour, and whether LCD
- * 3x lies over it (lcd_second.h) */
-int platform_second_screen_look(bool *lcd3x);
+/* ... and the look of that picture: its colours' number, and whether LCD 3x
+ * lies over it (lcd_second.h) */
+unsigned platform_second_screen_look(bool *lcd3x);
 /* The second screen's picture now, into a BMP (--second-shot), at the
  * 3DS's size or the one set (--second-size WxH: an Android display's, to
  * 640 x 480) */

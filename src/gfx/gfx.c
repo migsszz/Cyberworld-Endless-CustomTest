@@ -238,7 +238,7 @@ static CachedFrame *build_frame(Sprite *s, const uint8_t *f, int pal, int part) 
 	cf->ox = minx; cf->oy = miny; cf->w = W; cf->h = H;
 	/* (kept as pixels for memory: ARGB to RGBA, colour 0 left 0) */
 	if (PART_IS_RAW(part)) {
-		if (part == RAW_LCD_PART) lcd_correct_pixels(px, W * H);
+		if (part == RAW_LCD_PART) lcd_second_pixels(px, W * H);
 		for (int i = 0; i < W * H; ++i)
 			if (px[i]) px[i] = px[i] << 8 | 0xFF;
 		cf->raw = px;
@@ -534,7 +534,7 @@ bool gfx_clip_within(const SDL_Rect *r, SDL_Rect *was) {
 
 /* ROM tiles as drawn into memory, decoded once: RGBA8888, 0 for colour 0
  * (a second screen's thirty chip icons decoded at each draw were 2 ms of a
- * New 3DS's), those in Colour correction's colours apart (`lcd`) */
+ * New 3DS's), those in the second screen's colours apart (`lcd`) */
 #define RAW_TILES (LEAN_SMALL_TABLES ? 256 : 1024)
 static struct { uint32_t tile, pal; int flip; bool used, lcd; uint32_t px[64]; } raw_tiles[RAW_TILES];
 static int raw_tiles_used;
@@ -653,7 +653,7 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch) {
 
 void gfx_memory_colours(uint32_t *rgba, int n) {
 	if (!gfx_raw.lcd) return;
-	for (int i = 0; i < n; ++i) rgba[i] = lcd_correct_argb(rgba[i] >> 8) << 8 | (rgba[i] & 0xFFu);
+	for (int i = 0; i < n; ++i) rgba[i] = lcd_second_argb(rgba[i] >> 8) << 8 | (rgba[i] & 0xFFu);
 }
 
 void gfx_magnify(int n, int x, int y) {
@@ -742,7 +742,7 @@ bool gfx_init(void) {
 /* ------------------------------------------------------------------ */
 
 /* a sprite's frames let go: those made as textures, or (`memory`) those
- * kept as pixels in Colour correction's colours (the rest of those kept for
+ * kept as pixels in the second screen's colours (the rest of those kept for
  * memory have the sprite's own, and stay) */
 static void frames_forget(Sprite *s, bool memory) {
 	if (!s) return;
@@ -763,16 +763,16 @@ static void sprites_forget(bool memory) {
 }
 
 void gfx_memory_lcd(void) {
-	static LcdColour made;   /* (the colour what is kept was made in) */
-	LcdColour now = lcd_second_colour();
-	gfx_raw.lcd = gfx_raw.px && now != LCD_COLOUR_OFF;
+	static unsigned made;   /* (the colours what is kept was made in) */
+	unsigned now = lcd_second_colours();
+	gfx_raw.lcd = gfx_raw.px && now;
 	if (!gfx_raw.lcd || made == now) return;
 	made = now;
 	sprites_forget(true);
 	raw_tiles_forget();
 }
 
-unsigned gfx_memory_look(void) { return (unsigned)lcd_second_colour() << 1 | lcd_second_grid(); }
+unsigned gfx_memory_look(void) { return lcd_second_colours() << 1 | lcd_second_grid(); }
 
 void gfx_colours_follow(void) {
 	static unsigned made;
