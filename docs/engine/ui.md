@@ -432,7 +432,10 @@ the kinds `look_window`, `look_card`, `look_pill`, `look_button`,
 - The second screen's HP, ZENNY and BUGFRAGS named as the PET menu
   names them; BN6's chip window on it, where Options' Chip select puts it
   there, is BN6's own to the pixel, never a copy of ours
-  ([The second screen](second-screen.md#the-chip-window-below)).
+  ([The second screen](second-screen.md#the-chip-window-below)). A chip
+  marked in [the folder there](second-screen.md#the-folder-by-touch) stands
+  raised out of its slot, one the finger carries larger above it, the place
+  it would go to in the cursor's gold.
 - MegaMan speaks in the NAVIGATOR box (`look_navigator`, his face from
   the ROM): the chip trade asks "Lan,trade our FireBrn1 F for Beta's
   MrkCan1 M?" with Yes and No there, waits, and tells what came, where

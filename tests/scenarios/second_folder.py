@@ -49,13 +49,14 @@ def tap(where, size=THOR, wait=40):
 
 
 def slide(*places, size=THOR, end='tap'):
-    """A finger put down on the first and slid to the next ones, let go there, or `cancel`led: gone with no tap"""
+    """A finger put down on the first and slid to the next ones, let go there, or `cancel`led: gone with no tap; or it `stays`"""
     points = [at(p, size) for p in places]
     out = ['sfinger {} {} 3'.format(*points[0])]
     for (ax, ay), (bx, by) in zip(points, points[1:]):
         out += [f'sfinger {ax + (bx - ax) * k // 5} {ay + (by - ay) * k // 5} 2' for k in range(1, 6)]
     out.append('wait 20')
-    return 'do', '; '.join(out + (['stap {} {} 2'.format(*points[-1])] if end == 'tap' else ['sfinger off']) + ['wait 60'])
+    lets_go = {'tap': ['stap {} {} 2'.format(*points[-1])], 'cancel': ['sfinger off'], 'stays': []}
+    return 'do', '; '.join(out + lets_go[end] + ['wait 60'])
 
 
 def folder(change=None):

@@ -1,0 +1,4 @@
+{
+  "date": "2026-12-29",
+  "what": "BN6's folder editor mapped for a finger on the second screen (BN6_EDIT_* in src/emu/bn6_pet.h; docs/rom/pet-and-second-screen.md, The folder editor): what it does at +0x02 and +0x03 of the PET screen's state, both cursors, the line A marked at +0x44, the Regular chip's line and the TagChips', and its two lists at 0x0202A020 and 0x0202A3E0, 0x20 bytes a line. Every way A and B act was seen in play, in Gregar USA: the mark, the change with the other list, an empty place filled, two of one list changing places, the marked line sent across, a full folder that takes none, a refusal's message. BN6 makes the folder and the pack of its lists only as the editor is left, so the second screen's panel, which read the save's, showed the chips from before a swap. Held by tests/scenarios/second_folder.py."
+}

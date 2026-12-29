@@ -73,6 +73,7 @@ def stories():
     server = scenario('programs_found').MANY['server-program']
     boss = scenario('battle_guardian')
     dream = scenario('dream_land')
+    folder = scenario('second_folder')
     board = scenario('liberation_board')
     setup = hp.ARRIVED + hp.PANEL + [('until', 'wayready=yes', 200)]
     opening = gift.MANY['reroll']['START']
@@ -193,4 +194,9 @@ def stories():
               ['wait 60'], second=True),
         Story('custom-large', 'Battle · larger second display', 'battle --second-size 413x360', 'screen=battle', ['wait 60'], second=True),
         Story('lower-large', 'Folder · larger second display', 'pet/folder --second-size 413x360', 'screen=folders', second=True),
+        # (its editor by touch: a chip of the pack's on its way to one of the folder's, on the 3DS and on a Thor)
+        Story('carry', 'Folder · chip carried on the second display', folder.start(folder.DS), 'editcarried~to folder 21',
+              folder.editor() + [folder.slide('pack 19', 'folder 21', size=folder.DS, end='stays')], second=True),
+        Story('carry-large', 'Folder · chip carried on a larger second display', folder.start(), 'editcarried~to folder 16',
+              folder.editor() + [folder.slide('pack 12', 'folder 16', end='stays')], second=True),
     ]

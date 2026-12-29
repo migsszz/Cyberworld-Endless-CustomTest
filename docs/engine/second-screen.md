@@ -1,19 +1,19 @@
 ---
 type: Engine Mechanism
-title: "The second screen: sizes, larger layouts and the chip window below"
-description: "How the PET beside the game fits every second display, from the 3DS's 320 x 240 to the AYN Thor's 413 x 360, the Retroid Pocket Duo's 426 x 320 and larger: the picture's size, what a larger one adds to each panel, and Options' Chip select, which puts BN6's chip window there to tap or to pick with the buttons."
+title: "The second screen: sizes, larger layouts, the chip window below and the folder by touch"
+description: "How the PET beside the game fits every second display, from the 3DS's 320 x 240 to the AYN Thor's 413 x 360, the Retroid Pocket Duo's 426 x 320 and larger: the picture's size, what a larger one adds to each panel, Options' Chip select, which puts BN6's chip window there to tap or to pick with the buttons, the folder edited there by touch, and the GBA's screen on it."
 tags: [engine, ui]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:30:00Z }
 ---
 
-# The second screen: sizes, larger layouts and the chip window below
+# The second screen: sizes, larger layouts, the chip window below and the folder by touch
 
 The second screen is the PET beside the game: the New 3DS's bottom screen
 and an Android handheld's second display ([its rules](../design/second-screen.md),
 [its code](../code/screens.md), [what it reads](../rom/pet-and-second-screen.md),
 [Android's side](../../android/README.md#the-second-screen)). This page has
-what follows from the display's size, and the one thing a player can move
-there.
+what follows from the display's size, what a player can move there, and
+what a finger does.
 
 ## The picture's size
 
@@ -57,7 +57,7 @@ stood empty. On a larger display:
 | Battle, the fight | His next chip as the large card, his hand under it (a Program Advance, which BN6 has no picture of, by its icon); a guardian's face and title under his HP |
 | Layer map | Floor steps up to 16 pixels, marks twice as large, the next step and the request held under it |
 | Home | The next step and the request beside his face, all the ways, the run so far or the Library's games as they fill |
-| Folder | Its thirty chips in three rows of ten (eight to a row held upright) |
+| Folder | Its thirty chips and the pack's twice as large, ten to a row (eight on one held upright, fifteen on a wide one) |
 | NaviCustomizer | The shape at 16 pixels a cell, the board's programs whatever the cursor is on |
 | Library | The copies beside the picture, each game's count as a bar |
 | Shop and traders | What the run holds beside the entry, and what it would join: the folder, or the board; beside a trader, the Library as it fills |
@@ -87,7 +87,9 @@ window stands on the second screen and the first keeps the whole field, as
 SELECT shows it, with MegaMan's HP and the foes' names.
 
 It is a choice of the player's and off as it comes. The companion follows
-the first screen in everything else and starts no selection of its own.
+the first screen in everything else. A finger chooses on it in one more
+place, [the folder editor](#the-folder-by-touch), and there too it is
+BN6's cursor that goes.
 
 - **It is BN6's window**, its pixels the game's own
   ([One frame laid out for two screens](emulation/redraw.md)), at the
@@ -124,12 +126,90 @@ the window where BN6 has it.
 What it costs a New 3DS, less than BN6's own layout, is in
 [One frame laid out for two screens](emulation/redraw.md#within-the-3dss-budget).
 
+## The folder by touch
+
+Ecks asked for it on Discord on 29 December 2026: with the whole folder
+down there, the chips call for a finger. BN5's Double Team DS has such an
+editor, the folder's cards over the pack's on its touch screen and a chip
+carried from one to the other with the stylus
+([how it takes the pen](../research/sources.md#how-double-team-dss-folder-editor-takes-the-stylus)).
+The panel stands the same way, the folder's thirty over the pack, and
+takes the same gesture. It takes a tap too, where BN5's does nothing: a
+carry across a Thor's lower screen is a long way for a thumb, and two taps
+do the same.
+
+In BN6's folder editor (`src/second/second_folder_touch.c`):
+
+| The finger | Does |
+| --- | --- |
+| Taps a chip | Marks it, as A does. It stands raised out of its slot |
+| Taps one of the other list then | The two change places. An empty place of the folder's is filled |
+| Taps the marked one again | Sends it to the other list: out of the folder, its place left empty, or into the folder's first empty place. A full folder takes none, and the mark goes |
+| Taps another of the same list | The mark goes there. A would let two of the folder's change places |
+| Carries a chip to the other list | On a chip the two change places, on an empty place or in the pack's room it stays there. Dropped anywhere else, it is back where it was |
+| Rests on a chip | Reads it: BN6's cursor goes there, its card on the first screen. Held past half a second, nothing is taken as it lets go |
+| Taps an arrow by the pack's page, or slides along the pack | Turns the page. BN6's cursor stays where it is |
+| Taps beside the chips | Lets the mark go, and never leaves the editor |
+
+Where BN6 has something to say (a sixth copy, too many Megas), a tap goes
+on, as A does. With the sort menu or SELECT's open a tap closes it and
+marks its chip. Where BN6 asks for the Regular chip or a TagChip, a tap on
+one of the folder's is the answer. In the folders' list before the editor
+the finger turns the pack's page and nothing else. The [Battle
+Lab](../game/battle-lab.md)'s editor is BN6's too and takes it all.
+
+- **BN6 does it, by its own keys** (`src/emu/folder_touch.c`), as on the
+  chip window: its cursor walks to the line, by L and R where a page is
+  nearer, and A marks or changes. Its limits, its messages and its writing
+  of the folder are its own, and a replay holds the keys. A key the player
+  presses ends what the finger was at. B is pressed only over a mark or a
+  menu: with neither it would leave the editor.
+- **What was asked waits its turn.** BN6's lists take a quarter of a second
+  to slide from one to the other, a finger is quicker. The panel shows its
+  cursor where the finger is at once and a carried chip where it was
+  dropped, and up to eight taps are done one after the other. A refusal of
+  BN6's ends them all: what came after it was meant for a folder that is
+  not so.
+- **The panel shows the editor's own lists.** BN6 writes the folder and the
+  pack back only as its editor is left, and the panel read those: after a
+  swap it went on showing the chips from before, by the buttons too. It
+  reads the editor's lines now
+  ([their addresses](../rom/pet-and-second-screen.md#the-folder-editor)),
+  the pack in the order it was sorted.
+- **The carried chip is over the finger**, larger than the ones it passes,
+  so that the place it would go to is seen, that place in the cursor's
+  gold. BN6's cursor follows there, so the first screen has the card of
+  the chip it would change for.
+
+| Display | The pack's page | |
+| --- | --- | --- |
+| New 3DS, 320 x 240 | 30, two rows of fifteen | Pictures at the original's size: a place is 20 x 29 for a stylus |
+| AYN Thor, 413 x 360 | 20, two rows of ten | A place is 120 x 141 of the display's pixels |
+| Retroid Pocket Duo, 426 x 320 | 20 | Without the elements' line and the strip with HP and Zenny, whose height the second row needs |
+| 640 x 360 | 45, three rows of fifteen | |
+| Held upright, 360 x 480 | 24, three rows of eight | |
+
+For a New 3DS the panel's draw takes 13% more instructions than before
+(1.20 million against 1.05, counted by callgrind on a computer as [the
+window's](emulation/redraw.md#within-the-3dss-budget) were; 1.21 million
+while a chip is carried). It is drawn as something on it changes, and once
+a second otherwise.
+
+## The GBA's screen on it
+
+Options' Display has **2nd screen filter** where a second screen is there,
+off as it comes (`second_screen_filter = on`). Ecks asked for this one too.
+On, the panels take whatever Colour correction and LCD 3x are set to; the
+3DS's lower screen takes the colours, which cost it 0.4% to 1.8% of a draw.
+What it does and where it stops is in
+[the GBA's screen](lcd.md#on-the-second-screen).
+
 ## Looking at it on a computer
 
 `--second-size WxH` says a second screen is there and how large its
 picture is, `--second-shot FRAME:PATH` saves it, and `--chip-select
-second` puts the chip window on it
+second` puts the chip window on it, `--second-filter on` the GBA's screen
 ([Headless shots](../devtools/headless-shot.md)). `stap X Y` taps it and
 `sfinger X Y N` holds a finger there ([Scenarios](../devtools/scenarios.md)).
-`tests/scenarios/second_chips.py` plays all of the above at the Thor's
-size and the 3DS's.
+`tests/scenarios/second_chips.py` plays the chip window and
+`second_folder.py` the folder's gestures at the Thor's size and the 3DS's.

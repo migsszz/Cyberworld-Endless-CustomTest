@@ -41,9 +41,10 @@ Displayページでは、説明の横でエグゼ6のバトルが流れます。
 | **Colour correction** | Off、GBA、VBA、DS、PSP | Off | すべて |
 | **Frame blending** | Off、Simple、Smart、LCD、LCD fast | Off | すべて |
 | **LCD 3x** | On、Off | Off | New 3DS以外のすべて |
+| **2nd screen filter** | On、Off | Off | [[Second_screen|2画面目]]があるとき |
 | **Depth lighting** | On、Off | Off | New 3DS、[[PS_Vita]]、[[PSP]]以外のすべて |
 | **3D depth** | On、Off | On | New 3DS。Depth lightingの位置に出る |
-| **Chip select** | Main screen、2nd screen | Main screen | [[Second_screen|2画面目]]があるとき |
+| **Chip select** | Main screen、2nd screen | Main screen | 2画面目があるとき |
 
 ## Audio
 

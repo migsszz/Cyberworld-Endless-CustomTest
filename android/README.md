@@ -96,9 +96,11 @@ mail's sender, in a shop the entry under the cursor, and in the town and
 on the title the PET at home with MegaMan's face. A phone without a second display plays as before.
 
 These displays are larger than the 3DS's, so each panel has a layout with
-more on it there, and Options' **Chip select** can put BN6's own chip
-window on them, a finger picking the chips
-(docs/engine/second-screen.md).
+more on it there. Options' **Chip select** can put BN6's own chip window on
+them, a finger picking the chips, and in the folder editor a finger moves
+chips between the folder and the pack (docs/engine/second-screen.md).
+**2nd screen filter** has them take the game's Colour correction and LCD 3x
+(docs/engine/lcd.md, On the second screen).
 
 - **The display:** one of Android's presentation displays, in the order
   the system lists them (wireless, cabled, overlay, virtual, then
@@ -123,8 +125,8 @@ window on them, a finger picking the chips
 - **The window** is a `Presentation`, never focusable: the controller,
   Back and the touch controls stay with the game. A finger on the picture
   goes to the game at its pixel, and a tap as it is let go
-  (`second_android.c`), for the two panels with a use for one: BN6's chip
-  window and the Net Square's emotes. A touch on the map does nothing. The window hides
+  (`second_android.c`), for the panels with a use for one: BN6's chip
+  window, the folder and the Net Square's emotes. A touch on the map does nothing. The window hides
   the system's bars on its display (the Thor's lower screen otherwise
   keeps a band for its navigation bar, tmc-android found) and comes and
   goes with the game's thread, as SDL runs and pauses it: at `onStart` and
@@ -143,7 +145,9 @@ window on them, a finger picking the chips
   turns it into Android's byte order and hands it over in a direct
   `ByteBuffer` (`src/core/second_android.c`). Java's main thread copies it
   into a `Bitmap` and shows it with sharp pixels, black round it; the next
-  picture waits for that copy, and none allocates anything. In the
+  picture waits for that copy, and none allocates anything. With LCD 3x
+  asked for and a scale of two or more, Java multiplies one pixel's stripes
+  over it, a small `Bitmap` tiled across the picture. In the
   emulator, on a desktop's core, drawing took 0.15 ms, the hand-over 0.1
   ms and Java's copy 0.1 ms.
 
