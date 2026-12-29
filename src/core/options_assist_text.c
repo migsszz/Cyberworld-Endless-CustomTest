@@ -31,7 +31,7 @@ static const struct { const char *name, *value[MOST], *note[MOST]; } words[ASSIS
 const char *assist_name(Assist a) { return words[a].name; }
 const char *assist_value(Assist a, int choice) { return words[a].value[choice]; }
 const char *assist_note(Assist a, int choice) { return words[a].note[choice]; }
-const char *assist_rest_note(void) { return "Everyone plays the week's net and the Net Square the same. Your own runs keep this"; }
+const char *assist_rest_note(void) { return "Everyone plays the same here. Your own runs keep this setting"; }
 const char *assist_single_label(void) { return "SINGLE PLAYER"; }
 
 const char *assist_setting_note(Assist a) {

@@ -230,10 +230,10 @@ pages ([Setup and settings](../design/settings.md)).
 `tests/scenarios/assists.py` plays each line beside the game as designed,
 and with every line turned in the Net Square and the week's net.
 `tests/scenarios/screens_options.py` turns each line, restarts and puts
-them back. `tests/test_assist.c` holds the words, the rest and the
-measure of a flash, and `tests/test_frame_pace.c` a slower fight's sound
-without a gap. Not yet tried: a real handheld, and a slower fight's sound
-by ear.
+them back. `tests/test_assist.c` holds the words, the rest, that every
+note fits its box and the measure of a flash, and
+`tests/test_frame_pace.c` a slower fight's sound without a gap. Not yet
+tried: a real handheld, and a slower fight's sound by ear.
 
 [starforce]: https://www.rpgsite.net/review/19941-mega-man-star-force-legacy-collection-review
 [starforce-damage]: https://www.gamegrin.com/previews/mega-man-star-force-legacy-collection-preview/

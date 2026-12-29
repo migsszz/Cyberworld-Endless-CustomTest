@@ -1,14 +1,17 @@
 /* Options' Accessibility (docs/game/accessibility.md): its lines' words in
- * settings.ini and where they rest (src/core/assist.c), and Flashes on Soft
+ * settings.ini and where they rest (src/core/assist.c), that its notes fit
+ * their box (src/core/options_assist_text.c), and Flashes on Soft
  * (src/gfx/flash_soft.c) over pictures that flash as fast and as long as
  * they can. */
 #include "test_assist.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "assist.h"
 #include "flash_soft.h"
+#include "options_assist_text.h"
 
 static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { ++failures; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -47,6 +50,34 @@ static void test_rests(void) {
 	assist_rest(ASSIST_REST_SQUARE, false);
 	CHECK(!assist_rests() && assist_percent(ASSIST_TAKEN) == 50, "the choice is not back");
 	for (int k = 0; k < ASSIST_COUNT; ++k) assist_set((Assist)k, 0);
+}
+
+/* The lines a note takes in the information box, wrapped by words: 25
+ * letters a line at the font's widest (8 of its 206 pixels each) */
+static int note_lines(const char *s) {
+	size_t used = 0;
+	int lines = 1;
+	for (; *s; s += strspn(s, " ")) {
+		size_t word = strcspn(s, " ");
+		if (used && used + 1 + word > 25) {
+			++lines;
+			used = 0;
+		}
+		used += (used ? 1 : 0) + word;
+		s += word;
+	}
+	return lines;
+}
+
+/* The box holds three lines and leaves a fourth off without a word */
+static void test_notes(void) {
+	for (int k = 0; k < ASSIST_COUNT; ++k)
+		for (int c = 0; c < assist_choices((Assist)k); ++c) {
+			const char *note = assist_note((Assist)k, c);
+			CHECK(note && note_lines(note) <= 3, "%s: a note cut off: %s", assist_key((Assist)k), note ? note : "none");
+			CHECK(assist_value((Assist)k, c), "%s: choice %d has no name", assist_key((Assist)k), c);
+		}
+	CHECK(note_lines(assist_rest_note()) <= 3, "a resting line's note is cut off: %s", assist_rest_note());
 }
 
 /* ---- flashes ---- */
@@ -118,6 +149,7 @@ static void test_flashes(void) {
 int test_assist(void) {
 	test_lines();
 	test_rests();
+	test_notes();
 	test_flashes();
 	return failures;
 }
