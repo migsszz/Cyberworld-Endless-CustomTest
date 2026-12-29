@@ -81,7 +81,7 @@ MANY = {
     'last-save': run('after_defeat = last_save\n', [
         ('do', 'wait 300'), READY, ('keep', 'layer zenny'), ('expect', 'hp=40/100'),
         *fight('01@52 01@41 01@63'), OPEN, ('until', 'doing=gameover', 3000), ('until', 'screen=map', 3000), ('until', 'held=none', 900),
-        ('same', 'layer zenny'), ('expect', 'hp=100/100'),
+        ('same', 'layer zenny'), ('expect', 'hp=100/100'), ('expect', 'clip=none'),
         *fight('01@52 01@41 01@63'), OPEN, ('until', 'doing=gameover', 3000), ('until', 'screen=map', 3000), ('until', 'held=none', 900),
         ('restart', '--scene title --dev settings'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
         ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200), ('same', 'layer zenny'),

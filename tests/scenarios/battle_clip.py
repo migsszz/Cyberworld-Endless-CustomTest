@@ -108,6 +108,9 @@ MANY = {
     'pack': dict(START=START, STEPS=PACK),
     'win': dict(START=START, STEPS=WIN + REOPEN),
     'loss': dict(START=START, STEPS=LOSS),
+    # (Options' Accessibility: a fight whose updates pass without a frame at times, its hits scaled by a hook)
+    'accessibility': dict(START=START.replace('fragile', 'settings'), STEPS=WIN,
+                          FILES={'settings.ini': 'damage_taken = 50\ndamage_dealt = 150\nbattle_speed = 60\nflashes = soft\nshaking = off\n'}),
     'blocked': dict(START=START, FILES={'replays': 'in the way'}, STEPS=NO_FOLDER),
     'threaded': dict(START='CYBERWORLD_EMU_THREAD=1 ' + START, NEEDS=['bn5', 'bn4'], STEPS=WIN),
     'guardian': dict(START='CYBERWORLD_AUTOPILOT=1 --pad xbox --scene emu --seed 3 --run-depth 3 --guardian 1 --dev fragile,quiet',

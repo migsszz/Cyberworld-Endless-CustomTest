@@ -207,6 +207,9 @@ void defeat_battle_frame(void);
 void defeat_freeze(void);
 void defeat_freeze_crew(const Encounter *e);
 void defeat_record(bool won);
+/* ... and in the state's words: the run's viruses and Navis deleted, the
+ * layer's battles, a battle's enemies and those down */
+void tally_describe(FILE *f);
 /* Options' Accessibility in the run (assist_run.c, assist.h): each frame;
  * the director stopped, its hooks off; back from a battle of MegaMan's; and
  * MegaMan deleted, whether the run goes on from its last save, the game on
@@ -215,9 +218,6 @@ void assist_run_frame(void);
 void assist_run_stop(void);
 void assist_run_battle_over(void);
 bool assist_run_goes_back(void);
-/* ... and in the state's words: the run's viruses and Navis deleted, the
- * layer's battles, a battle's enemies and those down */
-void tally_describe(FILE *f);
 /* A battle in the state's words (battle_state.c): what it is, its phase,
  * how it ended and what it paid, MegaMan's form, its enemies' statuses */
 void battle_state_describe(FILE *f);
