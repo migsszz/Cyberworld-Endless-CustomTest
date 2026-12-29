@@ -48,6 +48,14 @@ typedef enum { CARD_CHIP, CARD_CROSS, CARD_BEAST, CARD_UNITE, CARD_BUTTON, CARD_
  * program on the board, one held over it; or none of them */
 typedef enum { NC_NONE, NC_LIST, NC_RUN, NC_PLACED, NC_HELD } SecondNaviOn;
 
+/* The most of the pack's lines read at once: a page and the one that slides in beside it */
+#define SECOND_PACK_PAGE 75
+#define SECOND_PACK_READ (2 * SECOND_PACK_PAGE)
+/* A chip a finger carries in the folder editor (chip | code << 9), 0 none: where
+ * the finger is, the folder's entry or the pack's line the chip is from and the
+ * one it would be put on, -1 none; `down` once it was, till BN6 has done it */
+typedef struct { uint16_t chip; bool down; int x, y, from, pack_from, over, pack_over; } SecondCarried;
+
 #define SECOND_BOARD 15   /* the board's programs a panel can list */
 
 typedef struct {
@@ -98,15 +106,19 @@ typedef struct {
 	char layer[16];               /* the run's layer as the map's label names it, empty in the real world */
 	char area[32];                /* the place's name */
 	/* the folders and the editor (issue #75) */
-	uint16_t folder[BN6_FOLDER_ENTRIES];   /* chip | code << 9 */
+	uint16_t folder[BN6_FOLDER_ENTRIES];   /* chip | code << 9, 0 an empty slot: the editor's own list while it is open */
 	bool pack_side;               /* the editor on the pack's side */
 	int entry;                    /* the folder's entry under the cursor; -1 none */
-	int pack_entry;               /* ... the pack's, in its list by chip ID; -1 none */
+	int pack_entry;               /* ... the pack's line; -1 none */
+	int held, pack_held;          /* the folder's entry, or the pack's line, A marked; -1 none */
 	int mega_level, giga_level;   /* the Megas and Gigas a folder may hold */
 	int reg, tag[2];              /* the Regular chip's and the TagChips' entries; -1 none */
-	uint16_t pack[64];            /* the pack's chips (chip | code << 9) ... */
-	uint8_t pack_count[64];       /* ... their copies */
-	int npack;
+	int pack_lines;               /* the pack's lines, a chip in a code each, in the editor's own order */
+	int pack_page, pack_shift;    /* ... the page of them shown, and the pixels it is slid to the right (second_folder_touch.c) */
+	uint16_t pack[SECOND_PACK_READ];      /* ... the lines from pack_first on (chip | code << 9) ... */
+	uint8_t pack_count[SECOND_PACK_READ]; /* ... their copies */
+	int pack_first, npack;
+	SecondCarried carried;        /* ... the chip a finger carries */
 	/* a battle (issue #74): its Custom screen, MegaMan's hand, the enemies */
 	bool custom;                  /* the Custom screen open */
 	bool sent;                    /* ... OK pressed there: no more picks */

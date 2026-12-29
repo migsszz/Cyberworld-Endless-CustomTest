@@ -122,6 +122,17 @@ static void panel_read(Panel p) {
 	else S2.ncrew = 0;
 }
 
+/* what the last picture showed: the panel and the state it drew from */
+static Panel drawn_panel;
+static SecondState drawn;
+
+/* whether the panel would say what it said then */
+static bool as_drawn(void) {
+	SecondState now = S2;
+	now.since = drawn.since;
+	return panel == drawn_panel && !memcmp(&now, &drawn, sizeof now);
+}
+
 void second_update(void) {
 	SecondContext c = context_now();
 	if (c != S2.context) S2.since = 0;
@@ -141,7 +152,9 @@ void second_update(void) {
 	if (p != panel && !battle) panel_since = 0;
 	else if (panel_since < 1 << 20) ++panel_since;
 	panel = p;
-	if (p != PANEL_PALETTE) second_chips_update();
+	if (p == PANEL_FOLDER) {
+		if (second_folder_touch_update(!S2.since) && !as_drawn()) platform_second_screen_soon();
+	} else if (p != PANEL_PALETTE) second_chips_update();
 	/* (a new panel at once, its title sliding in over two draws; the
 	 * PET's home at once too as the PET's menu opens or shuts over it in
 	 * the town, its banner with it) */
@@ -176,42 +189,37 @@ static const char *panel_title(void) {
 /* The PET's frame, its body left for the panel; where the memory keeps
  * the last picture and the frame's facts are as they were, it stands as
  * drawn (a third of the map's draw on the 3DS's bottom screen) */
-typedef struct { int w, h, slide, hp, max_hp; unsigned zenny, bugfrags; bool town; const char *title; char area[32], layer[16]; } FrameFacts;
+typedef struct { int w, h, slide, hp, max_hp; unsigned zenny, bugfrags; bool town, bare; const char *title; char area[32], layer[16]; } FrameFacts;
 static bool framed;   /* the memory holds a frame second_draw drew (not the title's) */
 
 void second_frame_forget(void) { framed = false; }
 
-static SDL_Rect frame(int w, int h) {
+/* (`bare`: without its strip, the body as much taller) */
+static SDL_Rect frame(int w, int h, bool bare) {
 	static FrameFacts was;
 	FrameFacts now;
 	memset(&now, 0, sizeof now);
 	now.w = w; now.h = h;
 	now.slide = panel_since == 0 ? 24 : panel_since == 1 ? 8 : 0;
 	now.hp = S2.hp; now.max_hp = S2.max_hp;
-	now.zenny = S2.zenny; now.bugfrags = S2.bugfrags; now.town = S2.town;
+	now.zenny = S2.zenny; now.bugfrags = S2.bugfrags; now.town = S2.town; now.bare = bare;
 	now.title = panel_title();
 	memcpy(now.area, S2.area, sizeof now.area);
 	memcpy(now.layer, S2.layer, sizeof now.layer);
 	bool same = framed && platform_second_screen_kept() && !memcmp(&now, &was, sizeof now);
 	was = now;
 	framed = true;
+	if (bare) return same ? second_frame_rest_body(w, h) : second_frame_run(w, h, now.title, now.slide);
 	return same ? second_frame_body(w, h) : second_frame(w, h, now.title, now.slide);
-}
-
-/* what the last picture showed: the panel and the state it drew from */
-static Panel drawn_panel;
-static SecondState drawn;
-
-/* whether the panel would say what it said then */
-static bool as_drawn(void) {
-	SecondState now = S2;
-	now.since = drawn.since;
-	return panel == drawn_panel && !memcmp(&now, &drawn, sizeof now);
 }
 
 bool second_changed(void) { return panel == PANEL_MAP || panel_since < 2 || !as_drawn(); }
 
-uint32_t second_keys(uint32_t keys) { return second_chips_keys(keys); }
+uint32_t second_keys(uint32_t keys) { return second_folder_touch_keys(second_chips_keys(keys)); }
+
+void second_describe(FILE *f) {
+	if (S2.context == SECOND_EDIT) second_folder_touch_describe(f);
+}
 
 bool second_draw(int w, int h) {
 	bool same = as_drawn(), stands = panel == drawn_panel && platform_second_screen_kept();
@@ -227,9 +235,14 @@ bool second_draw(int w, int h) {
 		second_palette_draw(w, h, &S2.palette);
 		return true;
 	}
-	SDL_Rect body = frame(w, h);
-	if (panel == PANEL_FOLDER) second_folder_draw(body);
-	else if (panel == PANEL_BATTLE) second_battle_draw(body);
+	if (panel == PANEL_FOLDER) {
+		FolderPlaces places = second_folder_places(w, h);
+		frame(w, h, places.bare);
+		second_folder_draw(&places);
+		return true;
+	}
+	SDL_Rect body = frame(w, h, false);
+	if (panel == PANEL_BATTLE) second_battle_draw(body);
 	else if (panel == PANEL_NAVICUST) second_navicust_draw(body);
 	else if (panel == PANEL_HOME) second_home_draw(body);
 	else if (panel == PANEL_STATUS) second_status_draw(body);

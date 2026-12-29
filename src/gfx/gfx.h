@@ -134,6 +134,9 @@ void gfx_draw_into(uint32_t *px, int w, int h, int pitch);
  * (x, y), which stays where it is; 1: as it is again. A mark, an icon or a
  * cell drawn for the 3DS's bottom screen, larger on a larger one. */
 void gfx_magnify(int n, int x, int y);
+/* ... what is drawn there from here kept inside `r`, whose corner is (0, 0)
+ * until it is NULL: a page that slides. Nothing where `r` is not all in it */
+void gfx_draw_within(const SDL_Rect *r);
 /* ... that memory itself from `r`'s corner on, `stride` pixels a row, for
  * what makes the pixels it fills there: NULL unless all of `r` is in it */
 uint32_t *gfx_memory(const SDL_Rect *r, int *stride);

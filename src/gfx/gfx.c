@@ -654,6 +654,19 @@ uint32_t *gfx_memory(const SDL_Rect *r, int *stride) {
 	return gfx_raw.px + r->y * gfx_raw.stride + r->x;
 }
 
+void gfx_draw_within(const SDL_Rect *r) {
+	static GfxRaw whole;
+	int stride;
+	uint32_t *px = r ? gfx_memory(r, &stride) : NULL;
+	if (whole.px) gfx_raw = whole;
+	whole.px = NULL;
+	if (!px) return;
+	whole = gfx_raw;
+	gfx_raw.px = px;
+	gfx_raw.w = r->w;
+	gfx_raw.h = r->h;
+}
+
 static void raw_fill(int x, int y, int w, int h, SDL_Color c) {
 	if (gfx_raw.mul > 1) {
 		gfx_raw_place(&x, &y);

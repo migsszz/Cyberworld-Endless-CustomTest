@@ -124,12 +124,37 @@
 #define BN6_KEYITEM_ROW       0x20   /* ... the cursor's row on the screen, u16 */
 #define BN6_KEYITEM_SCROLL    0x24   /* ... the list's scroll, u16: the entry under the cursor is (scroll + row) * 2 + column */
 #define BN6_KEYITEM_LIST      0x0201BF00u /* the items listed, 2 bytes an entry: the item, its count (bn6f eTextScript201BF00, sub_81289C4) */
-#define BN6_EDIT_SIDE         0x03   /* the folder editor's state: the side, BN6_EDIT_PACK the pack's, 0 the folder's */
+/* The folder editor (bn6f sub_8133200; docs/rom/pet-and-second-screen.md, The folder editor): open at BN6_SUBMENU_STATE
+ * BN6_EDIT_OPEN, what it does at BN6_SUBMENU_STEP */
+#define BN6_EDIT_OPEN         0x04   /* BN6_SUBMENU_STATE: open, its two lists made */
+#define BN6_EDIT_LISTS        0x04   /* BN6_SUBMENU_STEP: its lists take the keys (BN6_EDIT_SIDE says which) */
+#define BN6_EDIT_MESSAGE      0x08   /* BN6_SUBMENU_STEP: a message, A pages it (bn6f sub_8133788) */
+#define BN6_EDIT_MENU         0x0C   /* BN6_SUBMENU_STEP: SELECT's menu, Regular and Tag (bn6f sub_81334C8) */
+#define BN6_EDIT_ASKS_REGULAR 0x04   /* ... BN6_EDIT_SIDE then: its folder's lines take the cursor and A, for the Regular chip (bn6f sub_8133540), */
+#define BN6_EDIT_ASKS_TAG     0x08   /* ... or one and one more for the TagChips (bn6f sub_81335EC); 0 the menu itself */
+#define BN6_EDIT_ASKS         0x68   /* ... where it is with that, u32: 0 the Regular chip's takes the keys, BN6_EDIT_ASKS_KEYS the TagChips' */
+#define BN6_EDIT_ASKS_KEYS    0x0C
+#define BN6_EDIT_SIDE         0x03   /* the folder editor's state while its lists take the keys: 0 on the folder's, BN6_EDIT_PACK on the pack's, */
 #define BN6_EDIT_PACK         0x04
-#define BN6_EDIT_ROW          0x20   /* ... the cursor's row on the screen (0-6) */
-#define BN6_EDIT_SCROLL       0x24   /* ... and the list's scroll: the entry under the cursor is their sum */
-#define BN6_EDIT_PACK_ROW     0x2A   /* ... the pack's cursor row and its scroll (its list by chip ID, as BN6 sorts it first) */
-#define BN6_EDIT_PACK_SCROLL  0x2E   /* ... the pack list's scroll: its entry under the cursor is row + scroll */
+#define BN6_EDIT_SLIDE        0x08   /* ... sliding from one to the other (bn6f sub_81338D4), */
+#define BN6_EDIT_SORT         0x0C   /* ... its sort menu up (bn6f sub_8133944) */
+#define BN6_EDIT_FROM         0x0D   /* ... the list a slide left, or a message or a menu stands over and goes back to: 0 or BN6_EDIT_PACK */
+#define BN6_EDIT_REGULAR      0x1C   /* ... the Regular chip's line, u16, 0xFFFF none */
+#define BN6_EDIT_COUNT        0x1E   /* ... the folder's lines, u16, */
+#define BN6_EDIT_ROW          0x20   /* ... the cursor's row on the screen (0-6), u16, */
+#define BN6_EDIT_SCROLL       0x24   /* ... and the list's scroll, u16: the line under the cursor is their sum */
+#define BN6_EDIT_PACK_COUNT   0x28   /* ... the pack's lines, u16, */
+#define BN6_EDIT_PACK_ROW     0x2A   /* ... its cursor's row, u16, */
+#define BN6_EDIT_PACK_SCROLL  0x2E   /* ... and its scroll, u16 */
+#define BN6_EDIT_ROWS         7      /* ... the rows either list shows: L and R go so many lines (bn6f sub_811F7F8) */
+#define BN6_EDIT_HELD         0x44   /* ... the line A marked: its side + 1, u8, 0 none, */
+#define BN6_EDIT_HELD_LINE    0x46   /* ... and the line, u16 (bn6f sub_8134A3C) */
+#define BN6_EDIT_TAGS         0x5C   /* ... the two TagChips' lines, u32 each, 0xFFFF none */
+#define BN6_EDIT_FOLDER       0x0202A020u /* the folder's lines as the editor has them (bn6f word_202A020), BN6_EDIT_LINE bytes each; the folder is made of them as it is left */
+#define BN6_EDIT_PACK_LIST    0x0202A3E0u /* ... the pack's (bn6f unk_202A3E0), in the order it was sorted */
+#define BN6_EDIT_LINE         0x20
+#define BN6_EDIT_LINE_ITEM    0x1C   /* a line's chip, u16: id << 6 | code (xchips_wide.h), 0 an empty slot of the folder's */
+#define BN6_EDIT_LINE_COPIES  0x16   /* ... in the pack, the copies of it, u16 */
 #define BN6_NCMENU_MODE       0x02   /* the NaviCustomizer's state: +2 what its cursor does, BN6_NCMENU_* (bn6f sub_81357C4's jump table) */
 #define BN6_NCMENU_LIST       0x04   /* BN6_NCMENU_MODE: on the list of programs */
 #define BN6_NCMENU_BOARD      0x08   /* BN6_NCMENU_MODE: on the board, nothing held */

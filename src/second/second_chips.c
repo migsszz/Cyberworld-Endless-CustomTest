@@ -92,7 +92,7 @@ void second_chips_draw(int w, int h, bool stands, bool same) {
 	Layout l = layout(w, h);
 	const SDL_Rect b = l.head ? second_frame_rest_body(w, h) : (SDL_Rect){ 0, 0, w, h };
 	if (!stands) {
-		if (l.head) second_frame_run(w, h, "BATTLE");
+		if (l.head) second_frame_run(w, h, "BATTLE", 0);
 		fill_rect(b.x, b.y, b.w, b.h, PET_NAVY);
 	} else if (!same) {
 		/* (all that is not the window: the column, and the foes under it) */
