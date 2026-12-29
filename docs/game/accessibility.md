@@ -3,7 +3,7 @@ type: Design
 title: "Accessibility"
 description: "Options' Accessibility page: nine lines that let a player set the damage, the HP after a battle, what a deletion ends, the healing prices, the random battles, a fight's pace, the flashes and the shaking, in their own runs. What each line does and how, where they rest, what other games offer and what was left out."
 tags: [game, ui, settings, accessibility, balance]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:02:29Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 sources:
   - resource: src/core/assist.h
   - resource: src/core/options_assist_text.c

@@ -1385,8 +1385,10 @@
 0802FB64 draw_routines
 0802FB7C oam_lists
 0802FCD8 load_table
-080301E8 gutsman_attack_against.bn6
-08030284 gutsman_attack_against.bn6_2
+080301E8 camera_shake.at_080301e8
+08030234 camera_shake.hooked
+0803025A camera_shake.both
+08030284 gutsman_attack_against.bn6
 080302A8 soul_look.at_080302a8
 08030580 what_map_bn6.routine
 08030904 real_world_map_jumps
