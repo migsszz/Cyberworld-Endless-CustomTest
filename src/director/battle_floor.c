@@ -7,6 +7,7 @@
  * of seeds 1-12 were left without a battle. */
 #include "battle_floor.h"
 
+#include "assist.h"
 #include "bn6.h"
 #include "director_layer.h"
 #include "director_state.h"
@@ -23,9 +24,10 @@
 /* (not a guardian's layer, whose battle he is; not a dark layer's board,
  * whose battles are its own; not a trip back, the player's errand home;
  * not where BN6's random battles are off, but for a firestorm's while,
- * which he could run to the exit in) */
+ * which he could run to the exit in; not for a player who has none come,
+ * docs/game/accessibility.md) */
 bool floor_owed(void) {
-	return D.active && run.side_kind != LAYER_CROSSTALK && D.battles == 0 && !D.objs.guardian.navi && !layer.dark && run.side_kind != LAYER_BACK && !D.battler_series &&
+	return D.active && assist_now(ASSIST_RANDOM) != ASSIST_RANDOM_NONE && run.side_kind != LAYER_CROSSTALK && D.battles == 0 && !D.objs.guardian.navi && !layer.dark && run.side_kind != LAYER_BACK && !D.battler_series &&
 		(!flag_get(BN6_FLAG_NO_ENCOUNTERS) || firestorm_on());
 }
 

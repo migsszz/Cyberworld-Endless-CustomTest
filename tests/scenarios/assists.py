@@ -51,11 +51,19 @@ def slower(percent, frames, start=NET):
     ], f'Battle speed {percent}%: {frames} frames of a fight in 300 of the loop, the Custom screen at its own pace.', dev=',god', start=start)
 
 
-def page(rests):
-    """The PET's Options: its Accessibility page says whether the lines rest here."""
+def access(line):
+    """The PET's Options, its Accessibility page, the cursor on this line."""
     return [('repeat', 'press START; wait 40', 'screen=pet', 6), ('do', 'press UP; wait 10; press UP; wait 10; press A; wait 60'),
-            ('repeat', 'press R; wait 20', 'screen=options-access', 4), ('repeat', 'press DOWN; wait 6', 'line=damage_taken', 12),
-            ('expect', 'value=None'), ('expect', f'rests={rests}'), ('repeat', 'press B; wait 45', 'screen!~options', 3), ('repeat', 'press B; wait 45', 'screen!~pet', 6)]
+            ('repeat', 'press R; wait 20', 'screen=options-access', 4), ('repeat', 'press DOWN; wait 6', f'line={line}', 12)]
+
+
+# (... and back to the map)
+CLOSED = [('repeat', 'press B; wait 45', 'screen!~options', 3), ('repeat', 'press B; wait 45', 'screen!~pet', 6)]
+
+
+def page(rests):
+    """The Accessibility page says whether the lines rest here."""
+    return [*access('damage_taken'), ('expect', 'value=None'), ('expect', f'rests={rests}'), *CLOSED]
 
 
 # (every line that changes play, as far from the game as designed as it goes)
@@ -108,6 +116,13 @@ MANY = {
         ('do', 'wait 300'), READY, ('do', '; '.join([ABOUT] * 40)), ('expect', 'screen=map'), ('expect', 'battles=0'),
         ('do', 'battle'), ('until', 'screen=battle', 600),
     ], 'Random battles None: nothing finds him on the same way, and a battle forced on him still starts.', start=WILD),
+    'exit-never': run('random_battles = none\n', [
+        ('do', 'wait 300'), READY, ('expect', 'exitpad=open'), ('do', 'by exit; wait 2'), ('until', 'layer=3', 1200),
+    ], 'Random battles None: a layer owes no battle, so its exit leads down unfought.', start=WILD),
+    'exit-turned': run('', [
+        ('do', 'wait 300'), READY, ('expect', 'exitpad=shut'), *access('random_battles'), ('do', 'press RIGHT; wait 6; press RIGHT; wait 6'),
+        ('expect', 'value=None'), *CLOSED, ('until', 'exitpad=open', 60),
+    ], 'Random battles turned to None on a layer: its shut exit opens.', start=WILD),
     'slower-60': slower(60, 180),
     'slower-90': slower(90, 270),
     # (the core on a thread of its own, as on the New 3DS and the Vita: another way through the loop)
