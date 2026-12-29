@@ -124,7 +124,7 @@ bool director_on_map(void) { return D.active && on_map(); }
 
 bool director_field_walk(void) { return emu_ready() && on_map(); }
 
-void director_stop(void) { crosstalk_stop(); D.active = false; }
+void director_stop(void) { emu_battle_unwatch(); crosstalk_stop(); D.active = false; }
 
 /* Into the Undernet or the Secret Area: MegaMan jacks out as on a warp pad,
  * and into the side layer built meanwhile. */

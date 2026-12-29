@@ -318,6 +318,27 @@ static HookAct reward_wide(HookRegs *r, void *user) {
 	return HOOK_RETURN;   /* (as its mov pc,lr: the split pushes nothing, and every caller came by bl) */
 }
 
+/* BN6's Collect tests (entry >> 14) == 0, which misses wide chips (ids
+ * past 511, bits 14-15 set with REWARD_WIDE). Zeroing the tested register
+ * makes lsrs #14 report kind 0; both scan loops reload the real entry from
+ * [r5] before storing it. */
+static HookAct reward_collect_chip(HookRegs *r, void *user) {
+	(void)user;
+	int reg = r->pc == BN6_REWARD_COLLECT_MASK ? 1 : 0;
+	if (reward_is_chip((uint16_t)r->r[reg])) r->r[reg] = 0;
+	return HOOK_CONTINUE;
+}
+
+/* Collect with no chip in any foe's row (guardians whose Navi chips pay
+ * zenny, super bosses, all-zenny SP viruses, or a half-row with no chip):
+ * jump back to BN6's plain pick instead of returning 0xFFFF (NO DATA).
+ * Installed inside claims_begin/claims_end so party_core replays it too. */
+static HookAct reward_collect_fallback(HookRegs *r, void *user) {
+	(void)user;
+	r->r[12] = BN6_REWARD_PICK_PLAIN;
+	return HOOK_JUMP;
+}
+
 bool xchips_wide_install(void) {
 	if (CHIP_ID_BITS == 9) return true;
 	int state = changes_state();
@@ -335,6 +356,8 @@ bool xchips_wide_install(void) {
 		fprintf(stderr, "chips: no hooks on the marks: a chip past 511 is taken for a cheat's\n");
 	if (!emu_hook(BN6_GIVE_CHIPS_LIBRARY, library_flag, NULL) || !emu_hook(BN6_GIVE_FOLDER_LIBRARY, library_flag, NULL) ||
 		!emu_hook(BN6_CHAT_NAME_ARCHIVE, chat_name, NULL) || !emu_hook(BN6_REWARD_SPLIT_HP, reward_wide, NULL) ||
+		!emu_hook(BN6_REWARD_COLLECT_MASK, reward_collect_chip, NULL) || !emu_hook(BN6_REWARD_COLLECT_DOWN, reward_collect_chip, NULL) ||
+		!emu_hook(BN6_REWARD_COLLECT_UP, reward_collect_chip, NULL) || !emu_hook(BN6_REWARD_COLLECT_NONE, reward_collect_fallback, NULL) ||
 		!emu_hook(BN6_PA_FORMED_FLAG, library_flag, NULL) || !emu_hook(BN6_PA_BATTLE_BIT, pa_bit, NULL))
 		fprintf(stderr, "chips: no hooks for a chip past 511: given it sets another's flag, a chat names and a battle rewards another\n");
 	claims_end();

@@ -168,6 +168,9 @@
 #define BN6_GIVE_FOLDER_LIBRARY 0x08021B44u /* ... and bn6f sub_8021B2A's (a folder's chips given) */
 #define BN6_REWARD_SPLIT_HP   0x0802C56Cu /* BN6_REWARD_SPLIT past a chip's and zenny's cases: cmp r1,#2, r0 the reward, r1 its kind (2 or 3); it
                                              returns by mov pc,lr with r0 the kind, r1 the id or amount, r2 a chip's code, nothing pushed */
+#define BN6_REWARD_COLLECT_MASK 0x080AC29Au /* inside BN6's Collect kind mask (0x080AC28C, called by 0x080AC2AC): lsrs r1,r1,#14 on the row's u16 entry */
+#define BN6_REWARD_COLLECT_DOWN 0x080AC212u /* inside BN6's Collect scan down from the busting pair: lsrs r1,r0,#14 on the row's u16 entry (reloaded at +0xC) */
+#define BN6_REWARD_COLLECT_UP 0x080AC24Au /* inside BN6's Collect scan up past the busting pair: lsrs r1,r0,#14 on the row's u16 entry (reloaded at +0xC) */
 #define BN6_PA_BATTLE_BIT     0x08029652u /* a Program Advance's per-battle bit tested and set (push {r4,lr}; r0 its id, r1 the side: back r0 0 where
                                              it formed this battle already): the bits at 0x0203CA48 + side x 4, by id - 0x140, to id 383 */
 #define BN6_PA_FORMED_FLAG    0x0802964Cu /* a Program Advance formed (0x0802963C): bl SetEventFlag, r0 BN6_FLAG_LIBRARY + its id */
