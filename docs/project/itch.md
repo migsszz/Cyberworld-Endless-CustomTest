@@ -332,4 +332,6 @@ itch's upload buttons open a native file picker, which an agent cannot
 answer and which freezes the tab: before clicking one, capture the file
 input it creates (patch `HTMLInputElement.prototype.click` to keep inputs
 of type file), move it into the open form or dialog, and give it the file
-from there.
+from there. The devlog form has two buttons named **Upload image**: the
+first adds an attachment, the cover's is the one beside the field
+`post[cover_image_id]`.

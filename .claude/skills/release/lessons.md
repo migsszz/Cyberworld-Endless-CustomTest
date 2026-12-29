@@ -1,6 +1,6 @@
 # Lessons from past releases
 
-What went wrong or worked in releases 0.5.0 to 0.30.4, kept so it is not
+What went wrong or worked in releases 0.5.0 to 0.31.0, kept so it is not
 learnt again. SKILL.md is the order; this is what bit on the way.
 
 ## Before the tag
@@ -48,6 +48,12 @@ learnt again. SKILL.md is the order; this is what bit on the way.
   `gh workflow run CI --ref BRANCH`. A pull request's checks build none of
   them: #1472 passed its own and broke the browser build (a variable set
   but not used, an error under emcc), which 0.30.3's rehearsal found.
+- **A devlog post still owed on itch.io stops the next release**: Release's
+  code checks want every release but the newest recorded in
+  `docs/itch/state.json` (0.30.4's was missing at 0.31.0). The page's own
+  new words are the reverse: they go on a branch `docs/itch-X.Y.0` and up
+  once the release is out, or the same check fails and itch promises what
+  its build does not have.
 - A wiki article is pictured without the wasm build:
   `python3 tools/site_wiki.py OUT`, `docs/screenshots` copied to
   `OUT/shots`, `python3 -m http.server` in OUT, a full-page screenshot.
