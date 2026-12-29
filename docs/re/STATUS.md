@@ -3,12 +3,12 @@ type: Status
 title: "Research status: Cyberworld Endless: online Net Squares (epic #120)"
 description: "Where each reverse-engineering feature stands, written by tools/re_status.py from docs/re/ledger/: its state, what is done and left, the changes since, experiments and decisions needed."
 tags: [re]
-generated: { by: process:re_status, at: 2026-12-29T00:00:00Z }
+generated: { by: process:re_status, at: 2026-12-30T00:00:00Z }
 ---
 
 # Research status: Cyberworld Endless: online Net Squares (epic #120)
 
-Updated 29 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/ledger.json) and the folders beside it; the [dashboard](dashboard.html) shows the same.
+Updated 30 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/ledger.json) and the folders beside it; the [dashboard](dashboard.html) shows the same.
 
 | Feature | Status | Now | What is left | Updated |
 | --- | --- | --- | --- | --- |
@@ -45,10 +45,9 @@ Updated 29 Dec 2026. Written by `tools/re_status.py` from [the ledger](ledger/le
 | [BN6's chip window on a second screen](../engine/emulation/redraw.md) | Works | With Options' Chip select at 2nd screen the Custom screen's window leaves the game's picture and stands on the second screen as BN6 draws it, drawn from a copy of the frame's video memory (src/emu/custom_below.c, src/emu/emu_redraw.c). Six battles were played with the window in each place and compared frame by frame, the core on its own thread and not: 1,889 frames with the window and 997 around them equal BN6's, but for L's and R's text boxes, which BN6 lays over the window, and the one column Beast Out's shake uncovers. A finger moves BN6's cursor by BN6's own keys, along the ways its elements name (src/emu/custom_touch.c). | Not run on the Japanese cartridge: tools/rom_jp_audit.py needs one. On a New 3DS the option's cost is counted, not timed: 6% fewer instructions of the main core than BN6's own layout. | 27 Dec 2026 |
 | [BN6's folder editor by touch](../engine/second-screen.md#the-folder-by-touch) | Works | In BN6's folder editor the second screen shows the editor's own two lists, the folder's thirty over a page of the pack, and a finger edits them: a tap marks a chip, a tap on one of the other list changes the two, a second tap sends it across, and a chip can be carried there. All of it is done by BN6's own keys (src/emu/folder_touch.c), so its limits and messages hold. Played at the 3DS's size and the AYN Thor's, on a host build and in Android's emulator. | Not run on the Japanese cartridge or on a real handheld. | 29 Dec 2026 |
 
-## Since the last update (27 Dec 2026)
+## Since the last update (29 Dec 2026)
 
-- 29 Dec 2026: BN6's camera shake read and held still (BN6_CAMERA_SHAKE_X and _Y in src/emu/bn6_map.h; docs/rom/game-state.md, The camera's shake). One routine at 0x080301E8 shakes the camera on maps and in battle, from one of two pairs of frames and strength, with two random numbers a frame. Two hooks where it adds them put 0 in their place, so the picture holds still while the numbers are drawn as ever. Seen in play, in Gregar USA: JustcOne's fist moves the picture for 41 frames, and never with the hooks on. The HP a blow takes (0x0800E2D8) has one hook for every part with a say in it since the same day (src/director/battle_hurt.c), and the player's own scale is the first of them. Held by tests/scenarios/assists.py.
-- 29 Dec 2026: BN6's folder editor mapped for a finger on the second screen (BN6_EDIT_* in src/emu/bn6_pet.h; docs/rom/pet-and-second-screen.md, The folder editor): what it does at +0x02 and +0x03 of the PET screen's state, both cursors, the line A marked at +0x44, the Regular chip's line and the TagChips', and its two lists at 0x0202A020 and 0x0202A3E0, 0x20 bytes a line. Every way A and B act was seen in play, in Gregar USA: the mark, the change with the other list, an empty place filled, two of one list changing places, the marked line sent across, a full folder that takes none, a refusal's message. BN6 makes the folder and the pack of its lists only as the editor is left, so the second screen's panel, which read the save's, showed the chips from before a swap. Held by tests/scenarios/second_folder.py.
+- 30 Dec 2026: Decoded Gregar's Collect reward path inside BN6_REWARD_PICK (0x080AC180): kind-mask test at 0x080AC29A, half-row scans at 0x080AC212 and 0x080AC24A, plain pick at 0x080AC1BC, and NO DATA exit at 0x080AC274. Hooked wide-chip recognition and plain-pick fallback in xchips_wide.c so Collect never drops NO DATA in solo or crew battles.
 
 ## Experiments
 

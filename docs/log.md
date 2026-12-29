@@ -1,5 +1,8 @@
 # The knowledge base's log
 
+## 2026-12-30
+* **Update**: rom/battle.md (Battle rewards: Collect's wide-chip tests and plain-pick fallback at 0x080AC274), rom/chips-code.md (The pack past 511: Collect's wide-chip hooks BN6_REWARD_COLLECT_MASK, _DOWN, _UP), engine/emulation/hooks.md (the four Collect reward hooks).
+
 ## 2026-12-29
 * **Update**: project/itch.md (which of the devlog form's two Upload image buttons is the cover's).
 * **Create**: releases/v0.31.0.md (the notes of the accessibility page, the colour filter and Shortcuts). **Update**: releases/overview.md (link to 0.31.0), code/layers.md (release counts).

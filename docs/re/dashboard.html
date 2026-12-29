@@ -81,8 +81,8 @@ footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
   "schema": "re-status/1",
   "written_by": "tools/re_status.py from docs/re/ledger/",
   "project": "Cyberworld Endless: online Net Squares (epic #120)",
-  "updated": "2026-12-29",
-  "previous": "2026-12-27",
+  "updated": "2026-12-30",
+  "previous": "2026-12-29",
   "features": [
     {
       "name": "Net Square",
@@ -376,12 +376,8 @@ footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
   "decisions": [],
   "since": [
     {
-      "date": "2026-12-29",
-      "what": "BN6's camera shake read and held still (BN6_CAMERA_SHAKE_X and _Y in src/emu/bn6_map.h; docs/rom/game-state.md, The camera's shake). One routine at 0x080301E8 shakes the camera on maps and in battle, from one of two pairs of frames and strength, with two random numbers a frame. Two hooks where it adds them put 0 in their place, so the picture holds still while the numbers are drawn as ever. Seen in play, in Gregar USA: JustcOne's fist moves the picture for 41 frames, and never with the hooks on. The HP a blow takes (0x0800E2D8) has one hook for every part with a say in it since the same day (src/director/battle_hurt.c), and the player's own scale is the first of them. Held by tests/scenarios/assists.py."
-    },
-    {
-      "date": "2026-12-29",
-      "what": "BN6's folder editor mapped for a finger on the second screen (BN6_EDIT_* in src/emu/bn6_pet.h; docs/rom/pet-and-second-screen.md, The folder editor): what it does at +0x02 and +0x03 of the PET screen's state, both cursors, the line A marked at +0x44, the Regular chip's line and the TagChips', and its two lists at 0x0202A020 and 0x0202A3E0, 0x20 bytes a line. Every way A and B act was seen in play, in Gregar USA: the mark, the change with the other list, an empty place filled, two of one list changing places, the marked line sent across, a full folder that takes none, a refusal's message. BN6 makes the folder and the pack of its lists only as the editor is left, so the second screen's panel, which read the save's, showed the chips from before a swap. Held by tests/scenarios/second_folder.py."
+      "date": "2026-12-30",
+      "what": "Decoded Gregar's Collect reward path inside BN6_REWARD_PICK (0x080AC180): kind-mask test at 0x080AC29A, half-row scans at 0x080AC212 and 0x080AC24A, plain pick at 0x080AC1BC, and NO DATA exit at 0x080AC274. Hooked wide-chip recognition and plain-pick fallback in xchips_wide.c so Collect never drops NO DATA in solo or crew battles."
     }
   ],
   "experiments": [

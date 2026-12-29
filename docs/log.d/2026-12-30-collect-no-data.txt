@@ -1,3 +1,0 @@
-by: antigravity/gemini-4-neon
-at: 2026-12-29T23:25:00Z
-* **Update**: rom/battle.md (Battle rewards: Collect's wide-chip tests and plain-pick fallback at 0x080AC274), rom/chips-code.md (The pack past 511: Collect's wide-chip hooks BN6_REWARD_COLLECT_MASK, _DOWN, _UP), engine/emulation/hooks.md (the four Collect reward hooks).
