@@ -62,6 +62,8 @@ On a handheld with a second display, such as the AYN Thor or the Retroid Pocket 
 - {{v|0.22.0}}: the app updates itself.
 - {{v|0.29.1}} brought **Open site** to Android in place of in-game installation.
 - {{v|0.30.0}}: COPY FROM brings the ROMs over from a computer on the same network.
+- {{v|0.30.3}}: the game's top is no longer cut off on a handheld with two screens; Chip select, and panels that fill a larger second screen.
+- {{v|0.30.4}}: a finger moves the folder's chips on a second screen; 2nd screen filter.
 
 ## Gallery
 

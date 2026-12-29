@@ -3,14 +3,18 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
-## Unreleased
+## 0.30.4 (2026-12-29)
+
+DarkWide could stay in your folder all battle, however low MegaMan's HP
+was. It comes now, and so do BN5's other DarkChips. If your handheld has
+two screens, you can change your folder on the lower one with a finger.
 
 - **DarkChips that never came.** BN5's own DarkChips, DarkWide and
   DarkCirc among them, wait until MegaMan is down to a quarter of his HP.
   If your first chip of the battle hit, they stayed away even then. Now
   one is in your next hand for as long as his HP is that low, and the
   purple flame tells you when its chip comes every time you meet one. For
-  a NetBattle both of you need this version. Thanks to HUB3180.
+  a NetBattle both of you need 0.30.4. Thanks to HUB3180.
 - **Your folder by touch.** If your handheld has two screens, the lower one
   has your whole folder above your pack while you edit it, and you can move
   chips there with a finger. Drag one from your pack onto a chip in the

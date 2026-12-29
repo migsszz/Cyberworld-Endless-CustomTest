@@ -62,7 +62,7 @@ Where BN5's ROM is read, DarkInvs plays by BN5's rule instead: it comes while Me
 
 ### BN5's eight
 
-BN5's seven and DarkPlus play by BN5's rule. One comes into the hand only while MegaMan worries or is dark, and one used makes him dark for the battle: no [[Crosses|Cross]], no [[Beast_Out|Beast Out]], a weak buster. A battle opens as worried as his HP says: at a quarter of his HP or less he worries from the first turn. A DarkChip once in the hand stays there. DarkPlus adds 50 to the next attack chip.
+BN5's seven and DarkPlus play by BN5's rule. One comes into the hand only while MegaMan worries or is dark, and one used makes him dark for the battle: no [[Crosses|Cross]], no [[Beast_Out|Beast Out]], a weak buster. A battle opens as worried as his HP says: at a quarter of his HP or less he worries from the first turn. For as long as his HP is that low the next hand brings one, even after he has landed a hit. A battle's first hand never holds one, and a DarkChip once in the hand stays there. DarkPlus adds 50 to the next attack chip.
 
 ### Chaos Unison
 
@@ -116,6 +116,7 @@ The ten are DrkCanon, DarkBomb, DrkVulcn, DrkSpred, DrkStage, Hole, DrkLine, Ele
 - {{v|0.21.0}}: the price counts for Battle Network 4's dark chips; they stay out of a run.
 - {{v|0.29.0}}: BN4's flames offer ten of its dark chips, and a BN4 Navi beaten with dark power leaves his DS chip.
 - {{v|0.30.0}}: BN5's Navis leave their DS chips, too, when they are beaten with dark power.
+- {{v|0.30.4}}: at a quarter of MegaMan's HP or less BN5's come with the next hand, whatever he has landed before.
 
 ## Gallery
 

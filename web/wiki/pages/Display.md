@@ -99,6 +99,8 @@ It is BN6 itself, run on a second GBA of the game's own from the player's ROM, u
 - {{v|0.21.1}}: Depth lighting.
 - {{v|0.22.0}}: 3D depth on the New 3DS.
 - {{v|0.30.0}}: Depth lighting's new look: the game's own sharp pixels, one shadow each, light from what shines, and ChargeMan's train lit.
+- {{v|0.30.3}}: Chip select.
+- {{v|0.30.4}}: 2nd screen filter.
 
 ## Gallery
 

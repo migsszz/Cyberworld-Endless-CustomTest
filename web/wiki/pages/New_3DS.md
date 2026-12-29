@@ -66,6 +66,8 @@ The [[Saves|saves]], `settings.ini`, `keys.ini` and `log.txt` are in `sdmc:/3ds/
 - {{v|0.24.1}}: BN5's and BN4's ROMs are read together.
 - {{v|0.27.0}}: battles gained perspective, the lower screen gained the isometric map, and layers load faster.
 - {{v|0.28.0}}: fixed the depth of enemies and their HP in 3D battles, and pauses on Glitch layers.
+- {{v|0.30.3}}: Chip select puts BN6's chip window on the bottom screen.
+- {{v|0.30.4}}: the stylus moves the folder's chips; 2nd screen filter gives the bottom screen the game's colours.
 
 ## Gallery
 
