@@ -225,7 +225,9 @@ the next.
   opens as worried as his HP says), never through BN6's emotion values.
   BN5's DarkChips (the registry's) come into the deck, shelved behind the
   padding until BN5's worried rule deals one into the hand's end as a
-  Custom screen opens while he worries or is dark; used, he is dark for
+  Custom screen opens while he worries or is dark, or in a run while he is
+  calm at a quarter of his HP or less ([When he
+  worries](../game/meta/darkchips.md)); used, he is dark for
   the battle (his mood 0, held there; BN6's own mood 0 with it: no Cross,
   no Beast Out, a weak buster). BN6's own DarkChips keep BN6's rule.
   UNITE stands only while he neither worries nor is dark. BN5's dark gate

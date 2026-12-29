@@ -14,7 +14,8 @@
  * battle (0x0801007C): his mood 0, BN6's own too (no Cross, no Beast Out, a
  * weak buster), a latch of ours (BN6_SOUL_DARK, never BN6's byte 2) that
  * keeps both there. BN5's worried rule deals one of BN5's DarkChips into
- * the hand's end while he worries or is dark (0x08025118), and the deck's
+ * the hand's end while he worries or is dark (0x08025118), and in a run
+ * while he is calm at a quarter of his HP or less, and the deck's
  * compaction shelves the others where no draw reaches them (the run's
  * shelf since issue #64, four at most: the run's DarkChips are in its
  * folder, where BN5 keeps its own apart); BN6's own DarkChips keep BN6's rule

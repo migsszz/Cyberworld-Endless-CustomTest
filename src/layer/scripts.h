@@ -138,14 +138,15 @@ typedef struct {
  * last the way on. The run's last guardian gives only what carries over:
  * his chip, for the Library. */
 int ta_guardian_reward(TextArchive *t, const ScriptsReward *r);
-/* A flame of darkness holding a DarkChip BN5's rule plays (docs/game/meta/darkchips.md,
+/* A flame of darkness holding a DarkChip of BN5's rule or BN4's (docs/game/meta/darkchips.md,
  * DarkChips): MegaMan names it, what it does (`does`, pages apart by '|',
  * "" or NULL none: DarkPlus's, DarkInvs's), when it comes (BN5's
  * worried rule) and its price, all of it where `says` is DARK_FLAME_FIRST;
  * then asks, starting on No; Yes sets event flag `flag`, which it leaves
- * by. DARK_FLAME_LATE is a chip with no price that waits for a DarkChip
- * (BlakWing, DjangoDS), and he says that. */
-enum { DARK_FLAME_AGAIN, DARK_FLAME_FIRST, DARK_FLAME_LATE };
+ * by. DARK_FLAME_ANY_TIME is a chip of BN4's, which comes like any other,
+ * so nothing is said of when. DARK_FLAME_LATE is a chip with no price that
+ * waits for a DarkChip (BlakWing, DjangoDS), and he says that. */
+enum { DARK_FLAME_AGAIN, DARK_FLAME_FIRST, DARK_FLAME_LATE, DARK_FLAME_ANY_TIME };
 int ta_dark_flame(TextArchive *t, ScriptsChoice c, const char *chip, const char *does, int says);
 /* A flame of darkness holding one BN6's own rule plays (docs/game/meta/bn6-darkchips.md): its
  * DarkChip, its base chip BN6 plays it as without a BugFrag, what its dark

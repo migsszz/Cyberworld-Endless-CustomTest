@@ -3,6 +3,15 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## Unreleased
+
+- **DarkChips that never came.** BN5's own DarkChips, DarkWide and
+  DarkCirc among them, wait until MegaMan is down to a quarter of his HP.
+  If your first chip of the battle hit, they stayed away even then. Now
+  one is in your next hand for as long as his HP is that low, and the
+  purple flame tells you when its chip comes every time you meet one. For
+  a NetBattle both of you need this version. Thanks to HUB3180.
+
 ## 0.30.3 (2026-12-28)
 
 DrkVulcn went straight through Bass. It hits him now. If your handheld

@@ -44,8 +44,15 @@ engine's, and all twelve BN5 kinds play there alongside BN4's dark chips
   his DarkChip. A battle opens as worried as his HP says: worried from
   the start at a quarter of his HP or less, else as much calmer as he is
   whole, BN5's hits doing the rest. BN5 deals it into the hand's end the
-  next time chips are drawn while he worries; a counter hit's Full
-  Synchro calms him first, as in BN5.
+  next time chips are drawn while he worries, never into a battle's first
+  hand; a counter hit's Full Synchro calms him first, as in BN5.
+  At a quarter of his HP or less it comes whatever he has landed since
+  (29 December 2026). Until then one Cannon on the first hand lifted his
+  mood by 30, from the opening's 48 past the 64 he worries to, and the
+  chip was put away just before the hand it was due in. HUB3180 put
+  DarkWide in the folder and "it never showed up like other dark chips":
+  BN6's and BN4's come like any chip. The mood itself still rises, so
+  UNITE stands when it did (`dark_due`, `src/emu/soulmood.c`).
 - **Where a run gets them:** a flame of darkness on the middle layer of
   each act, holding a DarkChip the run lacks (from the run's seed and the
   act): BN5's flame (Nebula Area's, copied from the player's BN5 ROM as
@@ -59,7 +66,10 @@ engine's, and all twelve BN5 kinds play there alongside BN4's dark chips
   when it comes and its price before it is taken, all of it the first
   time a profile meets one (a returning playtester heard only "when I'm
   hurt badly", session 68), the words following the rule the chip plays
-  by; then asks, starting on No, as BN6's own costly questions do
+  by. A flame whose chip waits for him to worry says so every time ("It
+  only comes when I'm worried,at a quarter HP."), since a run also holds
+  dark chips that don't wait. He then asks, starting on No, as BN6's own
+  costly questions do
   ("MegaMan, jack out?", a strength test's "ARE YOU READY?": bn6f's
   `ts_select 0x6, 0x81`), its options about a second after the
   question: on Yes, an A pressed through the words took a DarkChip
