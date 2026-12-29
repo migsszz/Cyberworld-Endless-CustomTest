@@ -146,8 +146,11 @@ Turned with a shop's list open, the prices there follow at once.
 
 **Random battles.** BN6 still rolls for one as MegaMan runs. Half leaves
 out every other battle that comes up, None all of them, and BN6 counts
-his steps afresh as after a battle. Guardians, duels, servers and every
-other battle he is asked to or walks into still start.
+his steps afresh as after a battle. On None a layer owes no battle either,
+so its exit is open from the start, and turning the line opens one that
+was shut ([The battle floor](progression/structure.md#the-battle-floor-26-october-2026)).
+On Half it owes its one as ever. Guardians, duels, servers and every other
+battle he is asked to or walks into still start.
 
 **Battle speed.** A fight below 100% lets some of the loop's updates pass
 without a frame of BN6's: at 60%, 36 frames a second for 60. Only the

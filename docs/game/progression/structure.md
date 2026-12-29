@@ -136,6 +136,8 @@ battle:
 - The few layers it misses hold their exit pad shut, and stepping onto it
   starts the battle the layer owes, the same roll; the pad opens after it.
   Over seeds 1-12 that was 1 layer of 92.
+- Not for a player with Options' Random battles on None
+  ([Accessibility](../accessibility.md)): each exit is open from the start.
 - Not on a guardian's layer (his battle is its own), a dark layer's board
   (its battles are the board's), a trip back (the player's errand home),
   or where BN6's random battles are off: the Undernet's and Sky's, whose
