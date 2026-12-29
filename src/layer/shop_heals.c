@@ -1,11 +1,15 @@
 /* One heal per Net Dealer and one at AsterLand per act. The purchase
  * itself, zenny and inventory limits stay with BN6. Its shop entries in
- * the checkpoint remember the sale, just as they do for a chip. */
+ * the checkpoint remember the sale, just as they do for a chip. Their
+ * prices follow the player's choice while the shop is open (assist.h). */
 #include "shop.h"
 
+#include "assist.h"
 #include "bn6.h"
+#include "economy.h"
 #include "emu.h"
 #include "rom.h"
+#include "run.h"
 
 const char *shop_heal_name(int id) {
 	switch (id) {
@@ -46,10 +50,31 @@ void shop_home_new_act(void) {
 	}
 }
 
+/* A heal's price as the shop's stock has it: threat 3's half again is the
+ * dealers' alone (shop_dealer_stock, shop_home_subs) */
+static int price(int shop, int id, bool flat) {
+	int p = shop_heal_price(id, run.depth, flat);
+	return shop == SHOP_DEALER ? econ_retail(p, run.threat) : p;
+}
+
+/* The price of the entry at `e` turned to the player's choice, where the
+ * stock was made by the other one */
+static void price_in_step(int shop, uint32_t e) {
+	int id = emu_read16(e + 2), has = emu_read16(e + 6);
+	bool flat = assist_now(ASSIST_PRICES) == ASSIST_PRICES_FLAT;
+	int p = price(shop, id, flat);
+	if (has == p || has != price(shop, id, !flat)) return;
+	uint8_t b[2] = { (uint8_t)p, (uint8_t)(p >> 8) };
+	emu_write(e + 6, b, sizeof b);
+	emu_write8(BN6_SHOP_REDRAW, 1);
+}
+
 void shop_heal_frame(void) {
 	uint32_t desc = emu_read32(BN6_SHOP_DESC);
 	if (desc != BN6_SHOP_DESCS + SHOP_DEALER * 16 && desc != BN6_SHOP_DESCS + SHOP_SUBS_HOME * 16) return;
-	uint32_t rows[3], n = heals((int)((desc - BN6_SHOP_DESCS) / 16), rows);
+	int shop = (int)((desc - BN6_SHOP_DESCS) / 16);
+	uint32_t rows[3], n = heals(shop, rows);
+	for (uint32_t i = 0; i < n; ++i) price_in_step(shop, rows[i]);
 	bool sold = false, small = emu_read16(BN6_NAVI_MAX_HP) <= 100;
 	for (uint32_t i = 0; i < n; ++i)
 		if (!emu_read8(rows[i] + 1) && !emu_read8(rows[i] + HELD)) sold = true;

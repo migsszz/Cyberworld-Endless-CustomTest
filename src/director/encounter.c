@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "battle_spare.h"
+#include "battle_hurt.h"
 #include "bn6.h"
 #include "bn6_panels.h"
 #include "bytes.h"
@@ -58,6 +58,10 @@ static bool forcing, quiet;
  * near, a battle BN6 rolled held back meanwhile, and the dev's battle step
  * through BN6's roll (emu_encounter_roll_next) */
 static bool offering, crew_held, roll_next;
+/* How many of BN6's random battles are left out (emu_encounters_thin), and
+ * whether the last one was, where every other is */
+static int thin;
+static bool thinned;
 /* Whether each record is a guardian's battle, and the battle on is one
  * (emu_encounter_started): his Guardian Data gives his chip, and his
  * battle's own reward gave a second, which no folder can hold (one Mega
@@ -85,6 +89,11 @@ static HookAct rolled(HookRegs *r, void *user) {
 	 * is fought elsewhere: emu_encounter_go, emu_encounter_drop) */
 	if (quiet || offering || crew_held) {
 		crew_held |= offering && !quiet;
+		r->r[12] = BN6_ENCOUNTER_SKIP;
+		return HOOK_JUMP;
+	}
+	/* (the player's choice, Options' Accessibility: this one as if no roll had come) */
+	if (!step && thin && (thin == ENCOUNTERS_NONE || (thinned = !thinned))) {
 		r->r[12] = BN6_ENCOUNTER_SKIP;
 		return HOOK_JUMP;
 	}
@@ -117,7 +126,7 @@ void emu_encounters_install(void) {
 	emu_hook(BN6_REWARD_PICK, picking, NULL);
 	darkbn6_install();   /* (BN6's own DarkChips' uses: docs/game/meta/) */
 	lib_battle_install();   /* (a liberation's battle on BN6's loop: liberation_battle.h) */
-	battle_spare_install();   /* (ProtoMan's netbattle, never MegaMan's last: battle_spare.h) */
+	battle_hurt_install();   /* (ProtoMan's netbattle, never MegaMan's last: battle_spare.h) */
 }
 
 void emu_battle_force(const Encounter *e) {
@@ -135,6 +144,8 @@ void emu_battle_release(void) { forcing = false; }
 bool emu_battle_forcing(void) { return forcing; }
 
 void emu_encounters_hold(bool hold) { quiet = hold; }
+
+void emu_encounters_thin(int how) { thin = how; }
 
 void emu_encounters_offer(bool on) { offering = on; }
 
@@ -363,31 +374,10 @@ static HookAct picking(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-/* A watched battle (the duel's): MegaMan's hits, and the HP the first
+/* A watched battle (the duel's; its hits: battle_hurt.h): the HP the first
  * enemy spawns with at most, which the spawn's hook clears once used; and
  * a guardian's HP raised, from his own to the clock's */
 static int cap, hp_from, hp_to;
-
-/* MegaMan's object: the first of the battle's objects in play on his side */
-static uint32_t megaman_object(void) {
-	for (uint32_t k = 0; k < BN6_T1_COUNT; ++k) {
-		uint32_t o = BN6_T1_OBJECTS + k * BN6_T1_SIZE;
-		if ((hook_read8(o + BN6_T1_IN_PLAY) & 1) && hook_read8(o + BN6_T1_ALLIANCE) == 0) return o;
-	}
-	return 0;
-}
-
-/* Every HP loss can trigger a rescue. Only the player's hit damage call
- * counts for ProtoMan. NaviCust drain and poison use other calls to the
- * same routine, even when they take HP on the same frame as a hit. */
-static HookAct hurt(HookRegs *r, void *user) {
-	(void)user;
-	uint32_t hp = r->r[0] ? hook_read16(r->r[5] + BN6_T1_HP) : 0;
-	if (!hp || r->r[5] != megaman_object()) return HOOK_CONTINUE;
-	r->r[0] = battle_spare_blow(r->r[0], hp);
-	if ((r->lr & ~1u) == BN6_PLAYER_HIT_RETURN) hook_post(r, EV_MEGAMAN_HIT);
-	return HOOK_CONTINUE;
-}
 
 /* An enemy's spawn, as it is given its HP and MaxHP (r2): the first
  * enemy's at most the cap; the guardian's, his own HP, raised */
@@ -406,17 +396,14 @@ static HookAct spawned(HookRegs *r, void *user) {
 }
 
 void emu_battle_watch(int hp_cap, bool spare) {
-	battle_spare_arm(spare);
-	emu_hook(BN6_SUBTRACT_HP, hurt, NULL);
+	battle_hurt_watch(spare);
 	if (hp_cap > 0) emu_hook(BN6_SPAWN_HP, spawned, NULL);
 	cap = hp_cap > 0 ? hp_cap : 0;
 }
 
 bool emu_battle_unwatch(void) {
-	emu_unhook(BN6_SUBTRACT_HP);
 	emu_unhook(BN6_SPAWN_HP);
-	bool spared = battle_spare_down();
-	battle_spare_arm(false);
+	bool spared = battle_hurt_unwatch();
 	cap = hp_from = 0;
 	unpaid = false;
 	return spared;

@@ -249,22 +249,13 @@ void analytics_event_send(Json *j) { payload_send(j, true, false); }
 
 static const char *net_name(void) { return run.mode == RUN_SHORT ? "short" : "endless"; }
 
-/* The helpers switched on, by the setup's names ("HP+, Heals"), "none" */
-static void helpers_words(char *s, size_t n) {
-	s[0] = 0;
-	for (int h = 0; h < HELPERS; ++h) {
-		size_t m = strlen(s);
-		if (run.helpers >> h & 1) snprintf(s + m, n - m, "%s%s", m ? ", " : "", meta_helper(h)->name);
-	}
-	if (!s[0]) snprintf(s, n, "none");
-}
-
 /* What the player brought, as the setup's rows name it, and the extras
  * left out ("Glitch, DarkChips", "none": docs/game/meta/extras.md) */
 static void setup_json(Json *j) {
 	char helpers[64], off[96];
 	const char *cross = run.cross ? powers_cross_name(run.cross) : NULL;
-	helpers_words(helpers, sizeof helpers);
+	/* (the helpers switched on, by the setup's names, "HP+, Heals"; "Assist" where the Accessibility page helped, never how) */
+	if (!meta_helper_names(helpers, sizeof helpers, ", ")) snprintf(helpers, sizeof helpers, "none");
 	if (!extras_off_names(off, sizeof off, run.extras_off, ", ")) snprintf(off, sizeof off, "none");
 	json_member(j, "net", net_name());
 	json_member(j, "folder", meta_folder(meta_folder_exists(run.folder) ? run.folder : FOLDER_STANDARD)->name);

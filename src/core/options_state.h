@@ -20,22 +20,39 @@
  * title: update.h; Controls, Shortcuts, Touch controls where a touch screen is
  * (touch.h), Fast forward, Run (field_buttons.h), A's reach (field_buttons.h), Statistics, Updates where the build looks
  * for them, Discord on the desktops (discord.h), and in a run Return to
- * title, last: game.h's emu_to_title) */
+ * title, last: game.h's emu_to_title); LINE_ASSIST and on, the Accessibility
+ * page's, one for each of assist.h's Assist */
 enum { LINE_CONTROLS, LINE_SHORTCUTS, LINE_STATS, LINE_UPDATE, LINE_FULLSCREEN, LINE_SCALE, LINE_SMOOTH, LINE_SOUND, LINE_MUSIC, LINE_EFFECTS, LINE_FAST,
-	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS };
+	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS, LINE_ASSIST };
 #define LINES_MAX 14
 
 /* A line whose value Left, Right, A or a tap turns, and keeps at once */
-static inline bool options_line_turns(int kind) { return kind >= LINE_FULLSCREEN && kind <= LINE_OP_HUD; }
+static inline bool options_line_turns(int kind) { return (kind >= LINE_FULLSCREEN && kind <= LINE_OP_HUD) || kind >= LINE_ASSIST; }
 /* Discord's presence on (discord.h's, options.c's to ask: the drawing's) */
 bool options_discord_on(void);
 /* (options_bn5.c) Whether BN5 music has a line, and is the GBA version's */
 bool options_bn5_here(void);
 bool options_bn5_gba(void);
+/* (options_assist.c) The Accessibility page's lines, how many; and one of
+ * them, by its kind: its value turned (`dir` -1 or on) and kept, its name,
+ * its value's, the note on it, its word in a state, and whether it rests
+ * where the game is now (assist.h); and all of them back as they came */
+int options_assist_lines(int *kinds);
+void options_assist_turn(int kind, int dir);
+const char *options_assist_name(int kind);
+const char *options_assist_value(int kind);
+const char *options_assist_note(int kind);
+const char *options_assist_word(int kind);
+bool options_assist_rests(int kind);
+/* ... the label of the box its note stands in: whose game it changes */
+const char *options_assist_label(int kind);
+void options_assist_defaults(void);
 
 /* The pages, L and R turning from one to the next as the Library turns
- * its own (Valhalla's tabs, docs/engine/settings-screens.md) */
-enum { PAGE_DISPLAY, PAGE_AUDIO, PAGE_GAME, PAGE_COUNT };
+ * its own (Valhalla's tabs, docs/engine/settings-screens.md). Game stays the
+ * last, one L from the first: its Controls and Return to title are what a
+ * player opens Options for in a run */
+enum { PAGE_DISPLAY, PAGE_AUDIO, PAGE_ACCESS, PAGE_GAME, PAGE_COUNT };
 
 /* The rows the list shows at once, a page's others scrolled to */
 #define OPTIONS_ROWS 3

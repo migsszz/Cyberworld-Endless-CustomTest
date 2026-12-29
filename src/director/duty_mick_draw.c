@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "area_src.h"
+#include "assist.h"
 #include "cafe_game.h"
 #include "gfx.h"
 #include "pet_look.h"
@@ -186,7 +187,7 @@ void mick_draw(int x, int y) {
 	Actor a[MICK_SPOTS + 2 * MICK_MOST + 1];
 	int n = cast(m, a), dark = gloom(m);
 	fill_rect(x, y, 240, 160, LOOK_EXIT);
-	if (m->shake) x += m->shake / 2 % 2 ? 2 : -2;
+	if (m->shake && !assist_still()) x += m->shake / 2 % 2 ? 2 : -2;
 	ground(x, y);
 	bool front = false;
 	for (int i = 0; i < n; ++i) {

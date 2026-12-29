@@ -1,5 +1,5 @@
-"""Options (src/core/options.c): each line of its Display, Audio and Game
-pages turned, shown changed, and still so after the game was quit and
+"""Options (src/core/options.c): each line of its Display, Audio,
+Accessibility and Game pages turned, shown changed, and still so after the game was quit and
 started again (settings.ini); START's question putting a page back as it
 came, No keeping it; the page and the lines it was left on kept; and the
 same Options from the PET in a run, a setting made on either side holding
@@ -9,7 +9,7 @@ on the other."""
 TITLE = '--scene title --dev settings'
 TWO = TITLE + ' --second-size 413x360'   # a second screen beside the game's, an AYN Thor's
 KEPT = 'CYBERWORLD_SECOND_KEPT=1 '       # ... drawn at its pace into memory it keeps, as the 3DS's is, and its look told (secondlook)
-PAGES = ('display', 'audio', 'game')
+PAGES = ('display', 'audio', 'access', 'game')
 
 
 def line(page, name):
@@ -51,6 +51,15 @@ LINES = [
     ('audio', 'effects', '10', 'press A', 'Off'),               # (A from the loudest: round to Off)
     ('audio', 'output', 'Speakers', 'press RIGHT', 'Headphones'),
     ('audio', 'sound', 'GBA', 'press LEFT', 'mGBA'),            # (Left from the first: round to the last)
+    ('access', 'damage_taken', '100%', 'press RIGHT; wait 6; press RIGHT', '50%'),
+    ('access', 'damage_dealt', '100%', 'press LEFT', '300%'),
+    ('access', 'hp_after_battle', 'As it is', 'press A', 'Full'),
+    ('access', 'after_defeat', 'Run ends', 'press RIGHT', 'Last save'),
+    ('access', 'healing_prices', 'Rising', 'press A', 'Flat'),
+    ('access', 'random_battles', 'All', 'press LEFT', 'None'),
+    ('access', 'battle_speed', '100%', 'press RIGHT', '90%'),
+    ('access', 'flashes', 'Full', 'press A', 'Soft'),
+    ('access', 'shaking', 'Full', 'press RIGHT', 'Off'),
     ('game', 'fast', '3x', 'press RIGHT', '4x'),
     ('game', 'run', 'Hold B', 'press RIGHT', 'Always'),
     ('game', 'reach', 'BN6', 'press RIGHT', 'Wide'),
@@ -66,6 +75,15 @@ MANY = {
         ('do', 'press START; wait 6; press LEFT; wait 6; press A; wait 6'),
         ('expect', 'value=Endless'),
         *line('display', 'tilt'), ('expect', 'value=Off'),
+    ]),
+    # (every line of it, the ones that play and the picture's, and no other page's)
+    'access-reset': dict(START=TITLE, STEPS=[
+        *line('display', 'tilt'), ('do', 'press RIGHT; wait 6'),
+        *line('access', 'damage_taken'), ('do', 'press RIGHT; wait 6'),
+        *line('access', 'shaking'), ('do', 'press RIGHT; wait 6; press START; wait 6; press LEFT; wait 6; press A; wait 6'),
+        ('expect', 'value=Full'),
+        ('restart', TITLE), *line('access', 'damage_taken'), ('expect', 'value=100%'), *line('access', 'shaking'), ('expect', 'value=Full'),
+        *line('display', 'tilt'), ('expect', 'value=On'),
     ]),
     # a pad's own Start asks for the page's defaults, as the strip says, and turns no value
     'a-pads-start': dict(START=TITLE + ' --pad xbox', STEPS=[
@@ -160,16 +178,9 @@ MANY = {
     # L and R turn the pages round; opened again, Options is on the page and the line it was left on
     'pages-and-the-place-left': dict(START=TITLE, STEPS=[
         ('repeat', 'press SELECT; wait 40', 'screen~options', 3),
-        ('expect', 'screen=options-display'),
+        *[step for page in (*PAGES, PAGES[0]) for step in (('expect', f'screen=options-{page}'), ('do', 'press R; wait 20'))],
+        *[step for page in ('audio', 'display', 'game', 'access', 'audio') for step in (('expect', f'screen=options-{page}'), ('do', 'press L; wait 20'))],
         ('do', 'press R; wait 20'),
-        ('expect', 'screen=options-audio'),
-        ('do', 'press R; wait 20'),
-        ('expect', 'screen=options-game'),
-        ('do', 'press R; wait 20'),
-        ('expect', 'screen=options-display'),
-        ('do', 'press L; wait 20'),
-        ('expect', 'screen=options-game'),
-        ('do', 'press L; wait 20'),
         ('expect', 'screen=options-audio'),
         ('repeat', 'press DOWN; wait 6', 'line=output', 8),
         ('do', 'press B; wait 20'),
@@ -177,6 +188,14 @@ MANY = {
         ('do', 'press SELECT; wait 40'),
         ('expect', 'screen=options-audio'),
         ('expect', 'line=output'),
+    ]),
+    # a finger: each tab shows its page to its very ends (they are as wide as their names), a line turns, DEFAULT asks and Yes answers
+    # (at three pixels to one: Access's left end, its second line, Game's left end, Audio's right end, Access's right end, DEFAULT, Yes)
+    'by-touch': dict(START=TITLE + ' --size 720x480 --taps 900:386,78;960:600,189;1020:542,78;1080:366,78;1140:520,78;1200:612,285;1260:117,429', STEPS=[
+        ('repeat', 'press SELECT; wait 40', 'screen~options', 3), ('expect', 'screen=options-display'),
+        ('until', 'screen=options-access', 900), ('until', 'value=150%', 90), ('expect', 'line=damage_dealt'),
+        ('until', 'screen=options-game', 90), ('until', 'screen=options-audio', 90), ('until', 'screen=options-access', 90), ('expect', 'value=150%'),
+        ('until', 'defaults=no', 90), ('until', 'value=100%', 90), ('expect', 'line=damage_dealt'),
     ]),
     # the Game page's Controls line opens the controls screen, B back to the page
     'controls-line': dict(START=TITLE, STEPS=[

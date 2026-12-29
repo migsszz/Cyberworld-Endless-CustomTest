@@ -316,11 +316,25 @@ static void held(void) {
 
 /* fast forward's state read before the update's frames (none at the dev
  * menu's speed), and its music: the song at the GBA's pace on the
- * engine's MP2K while it runs (audio.h, music_fast_update) */
+ * engine's MP2K while it runs, or a fight at the player's slower pace
+ * (audio.h, music_fast_update) */
 static void fast_step(bool dev_fast) {
 	if (!dev_fast) fast_forward_update();
 	/* The garden's and the run's songs already run at normal speed on the engine's MP2K. */
-	music_fast_update(!dev_fast && fast_forward_running() && !pet_plays_music());
+	music_fast_update(!dev_fast && song_keeps_pace() && !pet_plays_music());
+}
+
+/* A fight slower than BN6's (assist.h's ASSIST_SPEED): whether the game
+ * stands through this update, its picture as it was. On the core's own
+ * thread the frame done is taken in now, so that what is drawn over its
+ * picture is of the same frame, and none is begun. */
+static bool stands_now(void) {
+	if (devtools_open() || !fight_stands()) return false;
+	if (started) TIMED("director", after_frame());
+	else music_ds_frame();
+	started = false;
+	fight_keys(frame_keys());
+	return true;
 }
 
 /* A screen of the run's choices up, a reward pick or the ROUTE screen: its
@@ -382,6 +396,7 @@ static void update(void) {
 	/* (the second screen first, from what the last update saw: the GBA's
 	 * frame runs on beside it, where the reads below would wait for it) */
 	TIMED("second screen", platform_second_screen_draw());
+	if (stands_now()) return;
 	/* (several of the game's frames to one shown: the dev menu's speed, or
 	 * fast forward where it may run, fast_forward_game.h) */
 	/* (the Battle Lab's builder bringing a set's field up: BN6's battle opening run through at once, lab_battle.h) */
@@ -398,7 +413,7 @@ static void update(void) {
 			if (started) TIMED("director", after_frame());
 			/* (without its picture where our start menu stands still over it, pet.h; fast forward's own frames
 			 * without one stay as they were on this thread, every one drawn) */
-			emu_frame_as(cinema_keys(frame_keys()), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how() | director_frame_how() | emu_picture_how());
+			emu_frame_as(cinema_keys(fight_keys(frame_keys())), dev_fast ? 0 : (fast_forward_how(i) & ~(unsigned)EMU_FRAME_UNSHOWN) | pet_frame_how() | director_frame_how() | emu_picture_how());
 			started = true;
 		}
 		if (revealed || director_arrived()) ++revealed;
@@ -406,6 +421,7 @@ static void update(void) {
 	}
 	uint32_t keys = frame_keys();
 	if (devtools_open()) { held(); return; }   /* the game holds still under the dev menu */
+	keys = fight_keys(keys);
 	music_carry_resume();
 	fast_step(dev_fast);
 	for (int i = 0; frame_goes_on(i, speed); ++i) {

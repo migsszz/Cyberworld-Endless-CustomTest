@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
 #include "camp.h"
 #include "camp_places.h"
 #include "camp_screens.h"
@@ -302,5 +303,5 @@ void director_camp_picture(void) {
 	chat_box_find(v, camp.chat);
 	if (camp.shot == SHOT_DREAMS || (camp.shot && !camp.room)) shot(emu_picture_blank());
 	else picture(emu_picture_inks(), v);
-	if (camp.shake > 0) shaken(emu_picture_inks(), v);
+	if (camp.shake > 0 && !assist_still()) shaken(emu_picture_inks(), v);
 }

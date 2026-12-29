@@ -157,5 +157,10 @@
 #define BN6_JACK_IN_FRAME     0x02011A48u /* ... and the frames of it, a word: 1 to 161 */
 #define BN6_ENCOUNTER_ODDS    0x08020C5Cu /* bn6f byte_8020C5C: 17 rows of 8, a row each 0x40 walked (the last from 0x400), a column a class */
 #define BN6_ENCOUNTER_CLASS   0x08020CE4u /* bn6f byte_8020CE4: each net map's class, at (MapGroup - 0x80) * 16 + MapNumber: 0 the most battles, 7 none */
+/* BN6's camera shake (0x080301E8, bn6f camera_doShakeEffect), one routine for its maps and its battles: a frame of it draws two random
+ * numbers, cuts each to its strength (bn6_forms.h's BN6_CAMERA_SHAKE_STRENGTH, a pixel at the least) and adds it to the camera's
+ * X and Y as the picture takes them (src/emu/shake_off.c) */
+#define BN6_CAMERA_SHAKE_X    0x08030234u /* ldr r2,[r5,#0x30]: r0 what is about to be added to X, 16.16 */
+#define BN6_CAMERA_SHAKE_Y    0x0803025Au /* ldr r2,[r5,#0x34]: ... and to Y */
 
 #endif

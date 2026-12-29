@@ -167,6 +167,9 @@ static const char *const words[] = {
 	"Press one to find it",   /* OW_FIND_BUTTON */
 	"Press a key to add it",   /* OW_FIND_KEY */
 	"All back as they came?",   /* OW_ASK_SHORTCUTS */
+	"Access",   /* OW_ACCESS */
+	"Accessibility",   /* OW_ACCESSIBILITY */
+	"Accessibility back as it came?",   /* OW_ASK_ACCESS */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 

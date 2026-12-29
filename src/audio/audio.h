@@ -150,10 +150,12 @@ int audio_next(int16_t *out, int frames);
  * two hand over on a frame's edge. Nothing of the game's own changes but
  * its music's place.
  * Where settings.ini's `fast_music` is off (fast_forward.h), fast
- * forward's music plays faster, as its grains (emu.h). */
-/* Before an update's frames of the game: whether they run fast (the song
- * taken, followed) or at the GBA's pace (given back) */
-void music_fast_update(bool fast);
+ * forward's music plays faster, as its grains (emu.h). A fight slower than
+ * BN6's (assist.h's ASSIST_SPEED) keeps its song the same way. */
+/* Before an update's frames of the game: whether they run faster or slower
+ * than its song (taken, followed), or at the GBA's pace with it (given back):
+ * fast_forward_game.h's song_keeps_pace */
+void music_fast_update(bool apart);
 /* The game held under a screen of the engine's, or left to the title or
  * a quit: the song given back where the engine has it, its sound beside
  * the core's again */
@@ -193,8 +195,10 @@ void effects_ds_drop(void);
  * step with the game's own sound (fast forward's music, music_fast_update) */
 void audio_engine_in_ring(bool on);
 /* ... its next `frames` added to a frame of the core's `out` (48 kHz
- * stereo, 1024 at most), as late in the frame as the core's own sound */
-void audio_engine_add(int16_t *out, int frames);
+ * stereo), as late in the frame as the core's own sound, `gba` of them to
+ * a frame of the GBA's (fewer than `frames` where the game runs slower,
+ * emu_sound_slow) */
+void audio_engine_add(int16_t *out, int frames, int gba);
 /* ... its first frame the game's mix of the frame before (`n` samples of
  * each side, BN6's ring's), but for what the core plays of it itself */
 void audio_engine_prime(const int8_t *right, const int8_t *left, int n);

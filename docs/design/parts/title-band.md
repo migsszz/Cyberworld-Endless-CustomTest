@@ -19,6 +19,7 @@ variants:
   display: [5, 0, 230, 15, ["Options · Display", "設定・画面"]]
   audio: [5, 0, 230, 15, ["Options · Audio", "設定・音声"]]
   game: [5, 0, 230, 15, ["Options · Game", "設定・ゲーム"]]
+  access: [5, 0, 230, 15, ["Options · Accessibility", "設定・アクセシビリティ"]]
   result: [5, 0, 230, 15, ["Result", "結果"]]
   den: [5, 0, 230, 15, ["Virus Den", "ウイルスの庭"]]
   looks: [5, 0, 230, 15, ["Colours", "カラー"]]
@@ -52,6 +53,7 @@ sources:
   - resource: docs/screenshots/ui-revisit.png
   - resource: docs/screenshots/ui-display.png
   - resource: docs/screenshots/ui-audio.png
+  - resource: docs/screenshots/ui-access.png
   - resource: docs/screenshots/ui-game.png
   - resource: docs/screenshots/ui-result.png
   - resource: docs/screenshots/ui-den.png

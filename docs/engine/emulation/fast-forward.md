@@ -1,7 +1,7 @@
 ---
 type: Engine Mechanism
 title: "Fast forward"
-description: "Fast forward's frame batches in `scene_emu.c`: where BN6's state allows it (`fast_forward_game.c`, never the Custom screen or a fight), the 10 ms budget, the music at its own pace on the engine's MP2K and handed back, the effects kept at pitch by crossfaded grains, run time in game frames."
+description: "Fast forward's frame batches in `scene_emu.c`: where BN6's state allows it (`fast_forward_game.c`, never the Custom screen or a fight), the 10 ms budget, the music at its own pace on the engine's MP2K and handed back, the effects kept at pitch by crossfaded grains, run time in game frames; and the other way, a fight slower than BN6's."
 tags: [engine, emulation]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T15:37:24Z }
 ---
@@ -159,3 +159,30 @@ frame's 800 samples, not at the joins.
 week's DeepNet's tie-break ([Online: the Net Square](../../online/overview.md)) are the game's own time, the
 same with fast forward or without, and at the GBA's pace the same as
 before.
+
+## A fight slower than BN6's
+
+[Accessibility](../../game/accessibility.md)'s Battle speed goes the other
+way, and only where fast forward never runs: in `BN6_PHASE_FIGHT`. There an
+update may pass without a frame of the game's (`fight_stands`,
+`slow_fight_plays` in `src/core/fast_forward.c`). At 60% three updates of
+five have one, never two in a row without. A fight's first update always
+has one, so that its sound is ahead of the gaps. The Custom screen, the
+results and a Virus Battler's fight, which nobody plays, run at BN6's pace.
+
+An update without a frame leaves the picture as it was and draws what
+stands over it anew. The director does not run and no time is counted, as
+the game's own has not moved. On the core's own thread the frame under way
+is taken in first and none is begun. A button pressed meanwhile is given to
+the next frame (`slow_fight_keys`): a press of one update counted for
+nothing without it.
+
+The song plays on the engine's MP2K at BN6's pace, handed over and back as
+under fast forward, with `fast_music = off` too: in the core it would drag.
+What becomes of the effects is [the core's sound](core-sound.md)'s, A
+slower fight. A [saved clip](battle-clips.md) holds the game's frames, so
+its movie shows the fight at BN6's pace.
+
+`tests/scenarios/assists.py` counts 180 frames of the game in 300 updates
+of a fight at 60% and 270 at 90%, with the core on the loop's thread and on
+its own, and 60 in 60 on the Custom screen.

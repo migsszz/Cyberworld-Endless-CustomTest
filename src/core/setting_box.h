@@ -10,8 +10,9 @@
 #include <stdbool.h>
 
 /* Where it stands, and how much of its left a picture takes (Options'
- * scene; 0 none). `resets`: START puts the page's lines back */
-typedef struct { int x, y, w, h, picture; bool resets; } SettingBox;
+ * scene; 0 none). `resets`: START puts the page's lines back. `label`: its
+ * strip's, KeyItem's INFORMATION where NULL */
+typedef struct { int x, y, w, h, picture; bool resets; const char *label; } SettingBox;
 
 /* The box with its label, START's hint and its empty page */
 void setting_box_draw(const SettingBox *b);

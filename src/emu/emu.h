@@ -110,6 +110,9 @@ uint32_t emu_pictures(void);
  * town's hour, a liberation's panels and the GBA's screen on it
  * (emu_picture.c) */
 void emu_picture_draw(int x, int y);
+/* ... the black it went under last, 0 none to 255 (Options' Flashes on
+ * Soft, flash_soft.h) */
+int emu_picture_dark(void);
 /* ... while it is drawn, its pixels as emu_video's, to draw into; made when
  * first asked for, so what has nothing to draw does not ask */
 uint32_t *emu_picture_pixels(void);

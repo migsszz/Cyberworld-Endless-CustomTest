@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "assist.h"
 #include "bn6_fields.h"
 #include "bn6_forms.h"
 #include "boss_actor.h"
@@ -305,7 +306,7 @@ void cinema_update(void) {
 
 void cinema_offset(int *dx, int *dy) {
 	*dx = *dy = 0;
-	if (C.shake <= 0) return;
+	if (C.shake <= 0 || assist_still()) return;
 	/* a hard jolt that settles */
 	int a = C.shake_amp * C.shake / (C.shake + 8) + 1;
 	*dx = (C.shake & 2) ? a : -a;
@@ -591,12 +592,13 @@ static void draw_saved(int x0, int y0) {
 		text_draw(x0 + CORE_W / 2, y0 + CORE_H - BAR_H + 2, capsule_saved_words(), rgba(200, 236, 255, a), TEXT_CENTER);
 }
 
-/* The slow white: up over its `in`, held, down over its `out` */
+/* The slow white: up over its `in`, held, down over its `out`; black where
+ * the player has flashes soft */
 static void draw_white(int x0, int y0) {
 	int in = C.white_in, hold = C.white_hold, out = C.white_out, t = C.white_t;
 	if (in + hold + out <= 0) return;
 	int a = t < in ? 255 * t / (in ? in : 1) : t < in + hold ? 255 : 255 * (in + hold + out - t) / (out ? out : 1);
-	fill_rect(x0, y0, CORE_W, CORE_H, rgba(255, 255, 255, a < 0 ? 0 : a > 255 ? 255 : a));
+	fill_rect(x0, y0, CORE_W, CORE_H, with_alpha(assist_soft() ? BLACK : WHITE, a < 0 ? 0 : a > 255 ? 255 : a));
 }
 
 void cinema_draw(void) {

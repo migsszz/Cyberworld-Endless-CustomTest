@@ -518,6 +518,7 @@ TEST_SRCS := tests/test_core.c tests/test_backup.c tests/test_rom_file.c tests/t
 	src/analytics/analytics.c src/analytics/analytics_text.c src/analytics/analytics_online.c src/emu/audio_pace.c src/audio/sound_filter.c src/audio/crossfeed.c src/audio/sound_heard.c src/core/settings_line.c src/gfx/letters.c src/gfx/lcd_frame.c tests/test_paint.c src/core/platform_paint.c tests/test_voxel.c src/director/glitch_field.c src/director/glitch_sparse.c src/gfx/gba_layers.c src/gfx/gba_world.c src/gfx/voxel_lift.c src/gfx/voxel_bare.c src/gfx/voxel_shadow.c src/gfx/voxel_glow.c src/gfx/voxel_light.c src/gfx/voxel_draw.c tests/test_stereo.c src/gfx/stereo.c src/gfx/stereo_battle.c \
 	src/jukebox/jukebox_text.c src/jukebox/album.c src/core/library_pages.c src/core/library_pages_data.c src/core/archive.c src/core/fast_forward.c src/core/feel.c src/map/area_src.c src/map/area_jp.c src/map/lz.c \
 	tests/test_den.c src/map/den_habitat.c src/map/hp_garden.c \
+	tests/test_assist.c src/core/assist.c src/core/options_assist_text.c src/gfx/flash_soft.c \
 	tests/test_programs.c tests/test_duty_tab.c src/director/duty_tab_rules.c \
 	tests/test_chip_power.c src/core/chip_power.c \
 	tests/test_chip_worth.c src/core/chip_worth.c \

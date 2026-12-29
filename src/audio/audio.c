@@ -367,18 +367,20 @@ void audio_engine_prime(const int8_t *right, const int8_t *left, int n) {
 	unlock();
 }
 
-void audio_engine_add(int16_t *out, int frames) {
+void audio_engine_add(int16_t *out, int frames, int gba) {
 	static int16_t own[1024 * 2];
-	if (frames > 1024) frames = 1024;
 	lock();
 	/* (a GBA frame of the engine's to each of the core's, as many samples:
 	 * the core's are paced to the loop's frames, not the GBA's 59.73 a
 	 * second, emu_sound.c) */
-	gba_sound_pace(frames);
-	render_plain(own, frames);
-	for (int i = 0; i < frames * 2; ++i) {
-		int v = out[i] + own[i];
-		out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+	gba_sound_pace(gba);
+	for (int n; frames > 0; frames -= n, out += n * 2) {
+		n = frames < 1024 ? frames : 1024;
+		render_plain(own, n);
+		for (int i = 0; i < n * 2; ++i) {
+			int v = out[i] + own[i];
+			out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+		}
 	}
 	unlock();
 }

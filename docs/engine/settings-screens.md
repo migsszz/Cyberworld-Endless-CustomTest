@@ -246,9 +246,10 @@ three down for Valhalla's: a running scene beside the setting and its
 description, a mocked fight in a loop, a scene for each setting that
 shows its impact. Built so ([The PET's screens](ui.md), Ours):
 
-- Three pages turned by L and R (Display, Audio, Game), no hub above
+- Pages turned by L and R (Display, Audio, Game, and since 29 December
+  2026 [Access](../game/accessibility.md) before Game), no hub above
   them, Options opening again on the page and line it was left on. All
-  three are tabs over the list (STATUS's pills, the shown one lit as
+  are tabs over the list (STATUS's pills, the shown one lit as
   RUN!), L and R in small capitals by the green arrows at the row's ends,
   as Valhalla's tab row and its Q and E (the owner's call after trying
   it: one page's name between the arrows hid the others and the keys).

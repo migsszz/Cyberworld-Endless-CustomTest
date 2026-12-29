@@ -60,8 +60,9 @@ void lib_battle_cross(int cross);
  * that would have deleted him came */
 bool lib_battle_soul_armed(void);
 bool lib_battle_down(void);
-/* MegaMan's HP in the last battle armed as it was last seen (0 none seen) */
-int lib_battle_hp(void);
+/* The HP the last battle armed left the Navi who fought it, of his `max`:
+ * all of it where the player has HP full after each battle (assist.h) */
+int lib_battle_hp(int max);
 /* ... and the frames its fight ran on, unpaused, under its closing banners
  * (TIME UP!, LIBERATE FAILED!): none, the battle paused first (issue #794) */
 int lib_battle_ran_on(void);

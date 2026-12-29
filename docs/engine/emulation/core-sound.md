@@ -1,7 +1,7 @@
 ---
 type: Engine Mechanism
 title: "The core's sound"
-description: "How the core's sound reaches the device: `audio_pace.c` nudges mGBA's resampling by the ring's averaged fill and fills the ring again after a hitch, settings.ini's `sound` and `output` shape it, and a hook on TrkVolPitSet (`sound_quiet.c`) makes the quieter of music and effects quieter or silent."
+description: "How the core's sound reaches the device: `audio_pace.c` nudges mGBA's resampling by the ring's averaged fill and fills the ring again after a hitch and makes a slower fight's frames last, settings.ini's `sound` and `output` shape it, and a hook on TrkVolPitSet (`sound_quiet.c`) makes the quieter of music and effects quieter or silent."
 tags: [engine, emulation]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T06:30:00Z }
 ---
@@ -72,6 +72,27 @@ bursts leaves it low 18 to 20 times a minute. Nor does a hitch where the
 clock paces the loop (75, 90, 144 Hz). The frames after it come the sooner
 there and fill the ring by themselves; made longer as well, they saved no
 crack and put the pitch over 15 cents off for 14% of the time.
+
+**A slower fight.** At [60% of BN6's pace](fast-forward.md#a-fight-slower-than-bn6s)
+the core makes 36 frames of sound for 60 of the device's. Each is made
+longer by what the game is behind (`emu_sound_slow`, `audio_pace_owes`), the
+way a frame after a hitch is: its end heard twice, joined where it is most
+like what came before. So the effects last longer and keep their pitch.
+The crossfade is 160 samples there for 240, as a frame is longer by up to
+its own length. The place is looked for from the length asked for outwards.
+Before that a frame of silence, where every place is as good, came out 120
+samples short each time and the ring ran dry. The song is the engine's and
+is mixed over the frame after it was made longer, a frame of the GBA's
+sound at a time, so nothing stretches it.
+
+While Battle speed is under 100% the ring holds 1,200 samples more
+(`AUDIO_ROOM_SLOW`, 25 ms), for the update that has no frame. It is filled
+at once, with the sound itself, as the line is turned. Measured on
+29 December 2026: 45 seconds of a fight dumped at 60% and at 90% have no gap
+(`CYBERWORLD_AUDIO_DUMP`). In the simulation above, nothing standing still,
+no crack at any pace, and after stalls fewer than at the GBA's pace: 43
+against 237 in half an hour on a desktop's ring at 60%, 4 against 136 on a
+handheld's (`test_slow_holes`). How it sounds is not checked by ear yet.
 
 What the device hears then goes through settings.ini's `sound`
 (`src/audio/sound_filter.c`, the engine's own sound too): `gba` as it is,

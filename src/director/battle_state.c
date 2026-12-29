@@ -149,6 +149,17 @@ static void aim(FILE *f) {
 	fprintf(f, "megamanfaces %s\nfoeshurt%s\n", faces, n ? hurt : " none");
 }
 
+/* What the player may have calmer (docs/game/accessibility.md): BN6's
+ * camera in a quake or a heavy hit, the frames of its shake left and how
+ * far the picture stands off its place in pixels; and the black a flash
+ * went under, 0 none to 255 */
+static void picture(FILE *f) {
+	uint32_t c = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_CAMERA);
+	int x = (int)(emu_read32(c + BN6_CAMERA_RENDER_X) - emu_read32(c + BN6_CAMERA_X)) / 65536;
+	int y = (int)(emu_read32(c + BN6_CAMERA_RENDER_Y) - emu_read32(c + BN6_CAMERA_Y)) / 65536;
+	fprintf(f, "camerashake %d\ncameraoff %d %d\ndimmed %d\n", emu_read16(c + BN6_CAMERA_SHAKE), x, y, emu_picture_dark());
+}
+
 /* The Virus Pet called in it: its chip, whether it is still out, its HP and its KOs */
 static void call(FILE *f) {
 	PartnerResult r = partner_call_result();
@@ -191,6 +202,7 @@ void battle_state_describe(FILE *f) {
 	cubes(f);
 	aim(f);
 	call(f);
+	picture(f);
 	SwapState sw = battle_swap_state();
 	if (sw.armed) fprintf(f, "swapform %d\nleftovers %d\nformstrikes %d\n", sw.form + 1, sw.leftovers, sw.striking);
 	fprintf(f, "strays %d\n", panel_strikes_stray());

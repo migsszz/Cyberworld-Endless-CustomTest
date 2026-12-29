@@ -55,8 +55,8 @@ BoxTap setting_box_answer(bool *yes) {
 void setting_box_draw(const SettingBox *b) {
 	SDL_Rect r = page_rect(b), reset = hint_rect(b);
 	look_info(b->x, b->y, b->w, b->h, NULL);
-	if (!b->resets || r.x + 6 + look_caps_width(options_word(OW_INFORMATION)) <= reset.x)
-		look_caps(r.x + 2, b->y + 2, options_word(OW_INFORMATION), LOOK_PAGE, (SDL_Color){ 0, 0, 0, 0 });
+	const char *label = b->label ? b->label : options_word(OW_INFORMATION);
+	if (!b->resets || r.x + 6 + look_caps_width(label) <= reset.x) look_caps(r.x + 2, b->y + 2, label, LOOK_PAGE, (SDL_Color){ 0, 0, 0, 0 });
 	fill_rect(r.x, r.y, r.w, r.h, LOOK_PAGE);
 	if (b->resets) control_tag(reset.x + reset.w, b->y + 1, BTN_START, options_word(OW_DEFAULT));
 }

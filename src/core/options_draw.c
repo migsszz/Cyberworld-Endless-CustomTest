@@ -1,5 +1,5 @@
 /* Options' picture (options_state.h), in BN6's PET screens' look
- * (pet_look.h): the band named Options, the page's lines in a
+ * (pet_look.h): the band named Options (Accessibility on its page), the page's lines in a
  * window whose band names the page between the Library's green arrows,
  * three rows at a time; under them the note on the line under the cursor
  * in KeyItem's information box and, on the Display page, the scene
@@ -50,8 +50,20 @@
 /* KeyItem's information box across the foot, the scene in its left on the
  * Display page (where KeyItem's tag stands) */
 static SettingBox info_box(int x0, int y0) {
+	int kind = options_line_kind();
 	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = O.page == PAGE_DISPLAY ? SCENE_W : 0,
-		.resets = !O.asking && options_page_resets() };
+		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : NULL };
+}
+
+static const char *page_word(int page) {
+	static const OptionsWord names[PAGE_COUNT] = { OW_DISPLAY, OW_AUDIO, OW_ACCESS, OW_GAME };
+	return options_word(names[page]);
+}
+
+static const char *const *page_words(void) {
+	static const char *names[PAGE_COUNT];
+	for (int p = 0; p < PAGE_COUNT; ++p) names[p] = page_word(p);
+	return names;
 }
 
 int options_tap(int x, int y) {
@@ -64,15 +76,10 @@ int options_tap(int x, int y) {
 	}
 	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
 	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
-		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - (x - TABS_L) * PAGE_COUNT / (TABS_R - TABS_L);
+		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - look_tab_at(WIN_W, PAGE_COUNT, page_words(), x - WIN_X);
 	int kinds[LINES_MAX], n = options_lines(kinds), row = (y - ROW_Y + 2) / ROW_H;
 	if (y < ROW_Y - 2 || row >= OPTIONS_ROWS || O.top + row >= n || x < WIN_X || x >= WIN_X + WIN_W) return TAP_NONE;
 	return O.top + row;
-}
-
-static const char *page_word(int page) {
-	static const OptionsWord names[PAGE_COUNT] = { OW_DISPLAY, OW_AUDIO, OW_GAME };
-	return options_word(names[page]);
 }
 
 static const char *sound_word(void) {
@@ -115,8 +122,9 @@ static const char *display_word(int kind) {
 }
 
 /* a turned line's value: an On/Off line's, the Display page's own, the music's, the effects', the output's, BN5's music's,
- * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's */
+ * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's; the Accessibility page's */
 static const char *value_word(int kind) {
+	if (kind >= LINE_ASSIST) return options_assist_value(kind);
 	int on = switched(kind);
 	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
 	const char *display = display_word(kind);
@@ -160,6 +168,7 @@ static const char *line_name(int kind) {
 		[LINE_VIBRATION] = OW_VIBRATION, [LINE_TRIGGERS] = OW_TRIGGERS, [LINE_COLOUR] = OW_COLOUR, [LINE_BLEND] = OW_BLEND, [LINE_LCD3X] = OW_LCD3X, [LINE_SECOND] = OW_FILTER,
 		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_CHIPS] = OW_CHIPS, [LINE_JACK] = OW_JACK,
 		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS };
+	if (kind >= LINE_ASSIST) return options_assist_name(kind);
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
 	case LINE_UPDATE: return update_name();
@@ -183,7 +192,8 @@ void options_describe(FILE *f) {
 	if (!O.open) return;
 	int kind = options_line_kind();
 	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
-	fprintf(f, "line %s\nvalue %s\n", lines[kind], value);
+	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : lines[kind], value);
+	if (kind >= LINE_ASSIST) fprintf(f, "rests %s\n", options_assist_rests(kind) ? "yes" : "no");
 	if (O.asking) fprintf(f, "defaults %s\n", O.yes ? "yes" : "no");
 }
 
@@ -194,7 +204,7 @@ static void line_draw(int x0, int y, int kind, bool on) {
 	/* (BN6's lists keep a line's colour under the cursor: the arrow alone says where it is) */
 	look_text(x0 + LABEL_X, y, name, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
 	if (on) look_cursor(x0 + 10, y + 2);
-	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), false); return; }
+	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), kind >= LINE_ASSIST && options_assist_rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
 		kind == LINE_UPDATE ? update_value() : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
@@ -266,6 +276,7 @@ static const char *audio_note(int kind) {
 }
 
 static const char *note_words(int kind) {
+	if (kind >= LINE_ASSIST) return options_assist_note(kind);
 	const char *audio = audio_note(kind);
 	if (audio) return audio;
 	switch (kind) {
@@ -292,11 +303,7 @@ static const char *note_words(int kind) {
  * cursor lit), each named in a screen's heavy capitals; the Library's
  * green arrows at the row's ends with L and R in a hint's small capitals
  * (Valhalla's tab row and its Q and E: docs/engine/settings-screens.md) */
-static void tabs_draw(int x0, int y0) {
-	const char *names[PAGE_COUNT];
-	for (int p = 0; p < PAGE_COUNT; ++p) names[p] = page_word(p);
-	look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, names);
-}
+static void tabs_draw(int x0, int y0) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); }
 
 /* the pages' tabs, then the page's lines in their window */
 static void list_draw(int x0, int y0) {
@@ -309,7 +316,7 @@ static void list_draw(int x0, int y0) {
 
 /* the information box: the note on the cursor's line, or START's question */
 static void box_draw(int x0, int y0) {
-	static const OptionsWord asks[PAGE_COUNT] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_GAME };
+	static const OptionsWord asks[PAGE_COUNT] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME };
 	SettingBox b = info_box(x0, y0);
 	setting_box_draw(&b);
 	/* (the scene in STATUS's slot, the box's height, beside the page) */
@@ -327,7 +334,8 @@ static void options_panel_draw(void) {
 	options_scene_grab();
 	frame_part_end("options: the scene", part);
 	part = frame_part_begin();
-	pet_panel_draw(x0, y0, options_word(OW_TITLE));
+	/* (its tab holds six letters, the band the whole word) */
+	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : OW_TITLE));
 	frame_part_end("options: the panel", part);
 	part = frame_part_begin();
 	list_draw(x0, y0);

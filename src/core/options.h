@@ -10,7 +10,8 @@
  * has them: display.h), Audio (the music's and the effects' levels:
  * sound_heard.h; the output, speakers, headphones or mono, and the sound,
  * gba, soft or mgba: sound_filter.h),
- * each kept in settings.ini at once, and Statistics where the build can
+ * each kept in settings.ini at once, Accessibility (how a run plays and what
+ * the picture does: assist.h), and Statistics where the build can
  * send them (their question,
  * analytics_ask.h); Done closes it. It is the overlay's root: the
  * statistics' question at the first start shows in its place, and the
@@ -38,7 +39,7 @@ const char *options_screen(void);
 /* Options in a headless run's state, a line each: on a page the line under
  * the cursor (`line` fullscreen, scale, smooth, colour, blend, lcd3x,
  * depth, music, effects, output, sound, bn5music, vibration, triggers, update,
- * controls, touch, fast, statistics, updates) and its value as the page
+ * controls, touch, fast, statistics, updates, or an assist's key: assist.h) and its value as the page
  * shows it (`value`, "-" for a line that opens a screen), START's question
  * (`defaults` yes or no, the answer under its cursor); and the lines of
  * what shows over it: the controls screen's (controls_describe), the

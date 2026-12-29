@@ -62,7 +62,9 @@ Built as planned, with these particulars:
   135 brought Standard, 76 Storm, 40 Blade). Below.
 - The helpers are two more HPMemory from the gift, a heal on every layer,
   and gentle battles (the lower half of the band all run); since issue
-  #18 a fourth, All *, every chip in * (below).
+  #18 a fourth, All *, every chip in * (below). What a player may change in
+  the middle of any run is [Accessibility](../accessibility.md)'s, which
+  counts toward unlocks by the same call and is named Assist beside them.
 - `--setup NET,FOLDER,THREAT,HELPERS` sets a headless run's (HELPERS a bit
   each: 1 HP+, 2 Heals, 4 Gentle, 8 All *, 16 BeastOut); the weak
   autopilot wins a short net (layers 1-10).

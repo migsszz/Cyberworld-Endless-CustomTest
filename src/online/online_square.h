@@ -17,6 +17,9 @@
 /* The Square for seed `seed` installed in place of the run's maps and
  * MegaMan warped to its arrival, as player `player_id`. */
 bool online_square_build(uint32_t seed, uint32_t player_id);
+/* The visit over. While it lasts the Accessibility page's lines that change
+ * play rest (assist.h): everyone there plays the same. */
+void online_square_leave(void);
 bool online_square_arrived(void);
 /* The plan's and the drawn tiles' hash (two clients' Squares compared). */
 uint32_t online_square_hash(void);

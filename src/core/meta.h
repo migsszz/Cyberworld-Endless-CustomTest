@@ -124,6 +124,9 @@ bool meta_beast_open(void);
 /* How many helpers the setup's Help row shows: BeastOut, the last, once
  * open. */
 int meta_helpers_shown(void);
+/* The run's helpers by their names, `between` between two, into `out`, and
+ * the Accessibility page's mark after them (HELP_ASSIST); how many */
+int meta_helper_names(char *out, size_t n, const char *between);
 
 /* The title's marks, drawn with BN6's own sprites (title_marks.c): each for
  * a milestone here, never power. The bits are BN6's (its
