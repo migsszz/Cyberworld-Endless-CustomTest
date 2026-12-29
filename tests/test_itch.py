@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """tools/itch.py's download, checked before anything is pushed (docs/project/itch.md): the release's SHA256SUMS.txt
-read, a file's check (missing, not the release's bytes), a stalled fetch cut and tried again, and a file that stays
-wrong stopping the push, named. A fake `gh` stands on PATH and serves a folder of release files; butler is never
-called and itch.io is never reached. build.py test runs it."""
+read, a file's check (missing, not the release's bytes), a stalled fetch cut and tried again, a file that stays
+wrong stopping the push, named, and a release still without its Mac files pushed without them. A fake `gh` stands on
+PATH and serves a folder of release files; butler is never called and itch.io is never reached. build.py test runs
+it."""
+import contextlib
 import hashlib
+import io
 import os
 import shutil
 import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -86,6 +90,15 @@ class ItchDownload(unittest.TestCase):
     def where(self, tag='v9.9.9'):
         return os.path.join(self.work, tag)
 
+    def without(self, *names):
+        """The release as it is before these files are in it"""
+        for name in names:
+            os.remove(os.path.join(self.release, name))
+        with open(os.path.join(self.release, SUMS), 'w', encoding='utf-8') as f:
+            for name in self.names:
+                if name not in names:
+                    f.write(f'{sha(self.data[name])}  {name}\n')
+
     def test_the_sums_read_and_a_file_checked(self):
         folder = os.path.join(self.tmp, 'folder')
         os.makedirs(folder)
@@ -127,6 +140,32 @@ class ItchDownload(unittest.TestCase):
                 itch.push('v9.9.9', False, True)
         finally:
             itch.butler = butler
+
+    def pushed(self):
+        """A push with butler left out: the channels it would send, and what it said"""
+        calls, run, said = [], itch.subprocess.run, io.StringIO()
+
+        def instead(cmd, **more):
+            return calls.append(cmd) if cmd[0] == 'butler' else run(cmd, **more)
+        with mock.patch.object(itch, 'butler', lambda: 'butler'), mock.patch.object(itch.subprocess, 'run', instead), \
+                mock.patch.object(itch, 'web', lambda site, out: os.makedirs(out)), \
+                mock.patch.object(itch.zipfile, 'ZipFile'), contextlib.redirect_stdout(said):
+            itch.push('v9.9.9', False, True)
+        return [c[3].split(':')[1] for c in calls], said.getvalue()
+
+    def test_a_release_still_without_its_mac_files(self):
+        every = [channel for channel, _, _ in itch.CHANNELS]
+        self.assertEqual(self.pushed()[0], every)
+        self.without('cyberworld-endless-macos.dmg', 'cyberworld-endless.ipa')
+        sent, said = self.pushed()
+        self.assertEqual(sent, [c for c in every if c not in ('mac', 'ios')])
+        self.assertIn('still without mac (cyberworld-endless-macos.dmg), ios (cyberworld-endless.ipa)', said)
+
+    def test_any_other_file_missing_still_stops_the_push(self):
+        self.without('cyberworld-endless.apk')
+        with self.assertRaises(SystemExit) as stop:
+            itch.download('v9.9.9')
+        self.assertIn('cyberworld-endless.apk', str(stop.exception))
 
 
 if __name__ == '__main__':

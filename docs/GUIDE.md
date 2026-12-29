@@ -2799,10 +2799,12 @@ bookworm with SDL2 built to load X11, Wayland and the sound servers at run
 time, the browser with Emscripten.
 
 GitHub Actions runs lint and ROM-free tests on ready pull requests.
-A push to `main` checks all game platforms before publishing the browser
-build on GitHub Pages. A version tag at the tip of `main` starts the
-[release workflow](code/platforms.md#publishing-a-release) automatically.
-It builds and checks the tagged commit before publishing the downloads.
+A push to `main` checks every platform but macOS and iOS before publishing
+the browser build on GitHub Pages. A version tag at the tip of `main` starts
+the [release workflow](code/platforms.md#publishing-a-release) automatically.
+It builds and checks the tagged commit before publishing the downloads. The
+Mac, iPhone and iPad files [join them](code/platforms.md#the-macs) once
+GitHub has a Mac free to build them.
 
 `build.py shot` runs the game headlessly for scripted screenshots and soak
 tests, `build.py atlas` draws every area's layers and `build.py tour` has the

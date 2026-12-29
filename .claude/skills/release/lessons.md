@@ -1,6 +1,6 @@
 # Lessons from past releases
 
-What went wrong or worked in releases 0.5.0 to 0.24.2, kept so it is not
+What went wrong or worked in releases 0.5.0 to 0.30.4, kept so it is not
 learnt again. SKILL.md is the order; this is what bit on the way.
 
 ## Before the tag
@@ -66,16 +66,22 @@ learnt again. SKILL.md is the order; this is what bit on the way.
   use `gh workflow run release.yml --ref main -f tag=vX.Y.Z`.
 - Flaky jobs seen: the iOS Simulator's check on a slow runner (look at the
   artifact's screenshot), the macOS server's asyncio timing test, macOS's
-  `hdiutil verify` (EAGAIN). `gh run rerun ID --failed` after the run
-  completes.
-- **GitHub can be out of Macs** (0.30.0). The iOS job then ends as
-  cancelled after 16 minutes, no step run ("The job was not acquired by
-  Runner of type hosted"), and the Release and `main`'s CI fail with all
-  else green. `gh run rerun ID --failed` on both keeps the finished
-  builds. A job that still waits while a later one got its Mac is stuck:
-  `gh run cancel ID`, then the rerun, which started in seconds. The
-  Release first: Pages goes out with `main`'s CI and names the new version
-  before its files are there.
+  `hdiutil verify` (EAGAIN). `macs-again.yml` gives each two more tries.
+- **GitHub is often out of Macs** (every release from 0.30.0 to 0.30.4). A
+  dropped job ends as cancelled, no step run, and its run as a failure.
+  Nothing waits for one any more (docs/code/platforms.md, The Macs). A Mac job
+  that still waits while a later one got its machine is stuck: `gh run
+  cancel ID`, then `gh run rerun ID --failed`, as a run cancelled by hand is
+  not started over by itself.
+- **A release published by hand from a finished run's files** (0.30.4,
+  before that): download the run's artifacts, build what the `release` job
+  builds, upload it all as a draft, compare every digest with the build's
+  sums, then publish. The jobs after `release` don't run then: send the
+  Discord post (`discord-release.yml -f tag=`), push the server image
+  (`server-image.yml -f tag=`), and never rerun that Release run, which
+  would publish a second time.
+- **The site can go out without `main`'s CI**: `gh workflow run nightly.yml`
+  deploys `main`'s site with the nightly's page (0.30.4).
 - A background watch reports the exit status of its last command, so an
   `echo` after `gh run watch` turns a failed run into a 0: keep `rc=$?`
   and end with `exit $rc`.
@@ -107,7 +113,7 @@ learnt again. SKILL.md is the order; this is what bit on the way.
   pasted through the context (docs/project/owners-chrome.md). `butler`
   may be missing from `.build/butler/`; its login in `~/.config/itch`
   survives.
-- **itch.io can drop butler's key between two releases** (0.30.3): push
+- **itch.io can drop butler's key between two releases** (0.30.3, 0.30.4): push
   and `butler status` both answer "invalid key". The owner makes a new one
   at itch.io/user/settings/api-keys. Try it as `BUTLER_API_KEY` with
   `butler status`, then write it to `~/.config/itch/butler_creds` without

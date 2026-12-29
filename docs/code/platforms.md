@@ -27,7 +27,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-27T22:18:57Z }
 | `ps4/` | The PS4 build, a PS5's too (`build.py ps4`): its README (playing, building, testing on a PS4), the home screen's icon (`icon0.png`, `tools/app_icon.py`) and the fake PKG's project (`pkg.gp4`), which `PkgTool.Core` packs with the eboot and its `param.sfo`. It builds against the OpenOrbis toolchain's SDL 2.0.9 (`src/core/sdl_old.h` stands in for what it lacks); `src/core/start_ps4.c` sets its folders and ROM places; online play goes over BSD sockets and mbedTLS (`src/online/online_stream_tls.c`), the SDK having no libcurl |
 | `ps5/` | The PS5's own build (`build.py ps5`): its README (playing, building, submitting to Prospero Store, testing on a PS5) and the icon; `sce_sys/param.json` at the repository's root (title ID `CWEN00001`, its contentVersion raised with each release and held to the CHANGELOG by `build.py lint`), where Prospero Store's catalog reads it (`icon0.png`, `tools/app_icon.py`). drakmor's ps5-native-app-boilerplate (GPL-3.0, pinned) gives the CRT, linker script, ELF converter, FSELF signer and clean-room `libc.prx`; the Makefile lays out `CWEN00001/` and zips it, links only against modules a game's process gets (`PS5_LOADED`) and sends the allocations to `src/core/ps5_heap.c`'s heap on flexible memory, which `param.json`'s `kernel.flexibleMemorySize` gives. `src/core/ps5_libc.c` gives what the native runtime lacks of the C library; online play and the statistics go over PacBrew's libcurl (`src/online/online_stream_curl.c`) |
 | `docker/` | Build images: `Dockerfile` (host, Debian trixie), `Dockerfile.portmaster` (the PortMaster port's aarch64 binary: Debian bullseye's glibc 2.31 and SDL2 2.0.14, older than any firmware PortMaster serves; `debian/eol` from its snapshot), `Dockerfile.linux` (desktop release, bookworm, SDL2 from source), `Dockerfile.windows` (MinGW-w64, SDL2 and mGBA static, NSIS), `Dockerfile.android` (the SDK, NDK and Gradle, SDL2's source, mGBA per ABI), `Dockerfile.web` (Emscripten, mGBA without threads), `Dockerfile.3ds` (devkitPro's devkitARM, SDL2 and mGBA's library for the 3DS, makerom and bannertool from their sources for the CIA: `ctrtools.sh`), `Dockerfile.switch` (devkitPro's devkitA64 with libnx, its SDL2 and libcurl, and mGBA's library for the Switch), `Dockerfile.vita` (VitaSDK with its SDL2 and libcurl, and mGBA's library for the Vita), `Dockerfile.psp` (pspdev's toolchain, pinned; SDL2 built small, `sdl2.sh psp` with `sdl2-psp.patch` ([why](../engine/emulation/small-handhelds.md#the-psps-memory)); gpSP with the game's additions, `gpsp.sh` and `gpsp-cyberworld.patch`; mGBA's audio library for the music player), `Dockerfile.ps4` (the OpenOrbis toolchain, and mbedTLS and mGBA's library built for it through `ps4.cmake`: `mbedtls.sh`), `Dockerfile.ps5` (the native-app template's pipeline, its converter's RELRO placement corrected, the PS5 payload SDK and PacBrew's SDL2 and libcurl, and mGBA's library through `ps5.cmake`), `Dockerfile.tools` (the build image with Pillow, where the tools that run the game start themselves on Windows: `tools/in_docker.py`, [the dev tools on Windows](../devtools/windows.md)), `Dockerfile.music` (the trailers' music when a piece plays a soundfont: Debian's FluidR3 GM, MIT, never in git; `tools/trailer_soundfont.py` reads it, `tools/trailer_music.py`'s render_any runs a piece there), `Dockerfile.cinema` (a cinematic trailer's: the same soundfont played whole by FluidSynth, and numpy for the mix; `tools/trailer_orchestra.py` builds it when it is missing and runs there) |
-| `.github/` | [CI and the release checks](#ci-on-a-pull-request) (`ci.yml`, `checks.yml`, `platforms.yml`, Pages from `main`), the files tools write, committed after each push to `dev` (`generated.yml`, [Merging in parallel](../project/merging.md)), automatic releases (`release.yml` on a version tag at the tip of `main`, with `update.json` and the New 3DS UniStore from `tools/update_manifest.py` for [the game's own updates](update.md) and `discord-release.yml` for [the Discord post](../project/discord.md)), the week's DeepNet's post there every Monday (`discord-week.yml`, a schedule), the nightly pre-release from `dev`'s newest green commit and its page at `play-nightly/` (`nightly.yml`, a schedule; `build.py nightly`, [the nightly](../engine/nightly.md)), the cached image build action, Dependabot (`dependabot.yml`: the actions and the build images' bases monthly, its PRs to `dev`), the issue chooser (`ISSUE_TEMPLATE/`: the bug report's form `bug.yml` and `config.yml`, [below](#issue-forms)) |
+| `.github/` | [CI and the release checks](#ci-on-a-pull-request) (`ci.yml`, `checks.yml`, `platforms.yml`, Pages from `main`), the files tools write, committed after each push to `dev` (`generated.yml`, [Merging in parallel](../project/merging.md)), automatic releases (`release.yml` on a version tag at the tip of `main`, with `update.json` and the New 3DS UniStore from `tools/update_manifest.py` for [the game's own updates](update.md) and `discord-release.yml` for [the Discord post](../project/discord.md)), what only a Mac builds, added to the release later (`macs.yml`, `macs-again.yml`: [The Macs](#the-macs)), the week's DeepNet's post there every Monday (`discord-week.yml`, a schedule), the nightly pre-release from `dev`'s newest green commit and its page at `play-nightly/` (`nightly.yml`, a schedule; `build.py nightly`, [the nightly](../engine/nightly.md)), the cached image build action, `actionlint.yaml` (what the workflows' linter does not know yet), Dependabot (`dependabot.yml`: the actions and the build images' bases monthly, its PRs to `dev`), the issue chooser (`ISSUE_TEMPLATE/`: the bug report's form `bug.yml` and `config.yml`, [below](#issue-forms)) |
 
 Systems the game is not built for: an old 3DS or 2DS, whose ARM11 takes
 longer than a frame for mGBA alone (`3ds/README.md`; gpSP, the PSP's
@@ -56,10 +56,11 @@ without game data.
 | Draft PR | No runner. Marking it ready starts CI. Returning to draft cancels the previous run. |
 | Ready PR, including changes to the build itself | Advisory script lint, `build.py lint` and Linux `build.py test` with sanitizers and the server suite (`checks.yml`). No platform packages or artifact uploads. |
 | Push to `dev` | `CI` runs the unit tests for [the nightly](../engine/nightly.md). It finishes the current run and keeps only the newest waiting push. The generated files have their own workflow. |
-| Push to `main` | Full checks, including the transport tests, and all game platforms (`platforms.yml`). When they pass, Pages deploys the browser build with the nightly page preserved. Server, protocol and deployment changes also run the Linux Server checks. |
-| Version tag on `main` | [Release](#publishing-a-release) builds, checks and publishes the tagged commit automatically. |
+| Push to `main` | Full checks, including the transport tests, and all game platforms but the Macs' (`platforms.yml`). When they pass, Pages deploys the browser build with the nightly page preserved. Server, protocol and deployment changes also run the Linux Server checks. |
+| Version tag on `main` | [Release](#publishing-a-release) builds, checks and publishes the tagged commit automatically. [Macs](#the-macs) adds its files once they are built. |
 | Manual CI on a branch | `gh workflow run CI --ref BRANCH` runs the full checks and game builds without deploying Pages. The optional `public_wss` input includes the development server. |
-| Manual Server | `server.yml` runs the deployment and process smoke tests and calls `server-native.yml` for the five native packages and the Python archive. |
+| Manual Macs on a branch | `gh workflow run macs.yml --ref BRANCH` builds what only a Mac builds and publishes nothing. It takes `public_wss` too. |
+| Manual Server | `server.yml` runs the deployment and process smoke tests and calls `server-native.yml` for the native packages of Linux and Windows and the Python archive. |
 
 ### Publishing a release
 
@@ -70,11 +71,53 @@ before building and again just before publishing. To retry an interrupted
 run with the same tag, use `gh workflow run release.yml --ref main -f tag=vX.Y.Z`.
 
 Release runs the full checks, including a strict check of the generated
-files, every game platform, Server and Flatpak. It publishes only after
-they succeed. It takes the checked packages from that same run, adds the
-manifests and checksums, and fails if a required file is missing. Without
-the Android signing key, the APK is tested and omitted from the release.
-The server image (`server-image.yml`) and Discord post follow publication.
+files, every game platform but the Macs', Server and Flatpak. It publishes
+only after they succeed. It takes the checked packages from that same run,
+adds the manifests and checksums, and fails if a required file is missing.
+Without the Android signing key, the APK is tested and omitted from the
+release. The server image (`server-image.yml`) and Discord post follow
+publication.
+
+### The Macs
+
+GitHub is often out of Macs. Every release from 0.30.0 to 0.30.4 (25 to 29
+December 2026) lost at least one Mac job: after a quarter of an hour to an
+hour in the queue it ended as cancelled with no step run ("The job was not
+acquired by Runner of type hosted even after multiple attempts"). The builds
+themselves take 2 to 14 minutes. The release and the website waited for them
+each time, until the owner asked for this on 29 December 2026: "when Mac is
+done it will just add its artifact to the release itself".
+
+So nothing waits for a Mac. `macs.yml` starts beside Release on the same tag
+and builds the macOS app, the iPhone and iPad app and the server for both
+kinds of Mac. Each file joins the release as soon as it is built and the
+release is out, whatever the others wait for. `tools/release_macs.py add` uploads
+it, checks that it arrived whole, and brings in step what names it:
+
+- `SHA256SUMS.txt`.
+- `altstore-source.json`. Release attaches the last release's, so SideStore's
+  and AltStore's address always names an app that exists. This release's
+  replaces it once the IPA is in.
+- The note on top of the release's page, which says what is still being built
+  and which release has the last one. It goes with the last file.
+
+It works from what the release holds, so running it again does no harm and
+mends what a broken-off run left.
+
+`macs-again.yml` starts a run's dropped jobs over as soon as the run has
+ended, up to 48 attempts (GitHub allows 50). What is built stays built. A job
+that did fail on a Mac gets two more tries. A run cancelled by hand stays
+cancelled. GitHub reads this file from `main` alone.
+
+Meanwhile the download page offers the last release that has the file, and
+says so (`web/download/download.js`), and `tools/itch.py push` leaves those
+[two channels](../project/itch.md#the-files) as they are. The game's
+`update.json` names no Mac file: no Mac or iPhone copy looks for updates.
+
+`gh workflow run macs.yml -f tag=vX.Y.Z` adds the files to a release that
+lacks them, for example once a run has used up its attempts. A Mac build that
+fails for good leaves its release without that file. The next release carries
+the fix, so build a branch that changes a Mac's code there before the tag.
 
 ## Issue forms
 

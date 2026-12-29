@@ -1,0 +1,7 @@
+# `queue: max` lets more than one job wait its turn in a concurrency group
+# (docs.github.com, Workflow syntax). actionlint 1.7.12 does not know it yet
+# (rhysd/actionlint#654); take this out with the version that does.
+paths:
+  .github/workflows/macs.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

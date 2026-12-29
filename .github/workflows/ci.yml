@@ -1,5 +1,6 @@
 # Ready PRs get feedback without packaging. The nightly picks a successful
-# dev push by this workflow's name. Main and manual runs check every platform.
+# dev push by this workflow's name. Main and manual runs check every platform
+# but the Macs' (macs.yml), so the site never waits for one.
 name: CI
 
 on:

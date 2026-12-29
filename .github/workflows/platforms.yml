@@ -1,5 +1,6 @@
 # CI on main, manual CI and Release call these builds. All checkouts follow the
 # caller's immutable SHA. Only cyberworld-* artifacts go into the release.
+# What only a Mac builds is macs.yml's: nothing here waits for one.
 name: Platform builds
 
 on:
@@ -359,104 +360,6 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: build/release/cyberworld-endless.apk
-          retention-days: 14
-
-  macos:
-    name: macOS
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      # (SDL2 and mGBA, universal and static: rebuilt when macos/deps.sh changes)
-      - uses: actions/cache@v6
-        with:
-          path: .build/macos-deps
-          key: macos-deps-macos15-${{ hashFiles('macos/deps.sh') }}
-      - run: python3 build.py macos
-      - name: System libcurl connections, reconnect, hostile peers and TLS refusal
-        run: |
-          make TARGET=macos online-transport WERROR=1
-          python3 tests/test_online_transport.py --binary build/macos/online-transport-probe
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: online-transport-macos
-          path: .build/online-transport/report.json
-          retention-days: 14
-      - name: One app for Apple silicon and Intel that starts
-        run: |
-          app="build/macos/Cyberworld Endless.app"
-          bin="$app/Contents/MacOS/cyberworld-endless"
-          lipo -archs "$bin" | tee /dev/stderr | grep -q 'x86_64 arm64'
-          # (a line per library under each architecture's header)
-          if otool -L "$bin" | grep -E '^[[:space:]]' | grep -vE '^[[:space:]]+(/System/Library/|/usr/lib/)'; then
-            echo "links a library macOS does not have"; exit 1
-          fi
-          codesign --verify --deep --strict "$app"
-          "$bin" --headless --scene launcher --data-dir "$RUNNER_TEMP/data" --frames 30 --shot "20:$RUNNER_TEMP/launcher.bmp"
-          test -s "$RUNNER_TEMP/launcher.bmp"
-          hdiutil verify build/release/cyberworld-endless-macos.dmg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: cyberworld-macos
-          if-no-files-found: error
-          compression-level: 0
-          path: |
-            build/release/cyberworld-endless-macos.dmg
-            build/release/cyberworld-endless-macos.zip
-          retention-days: 14
-
-  ios:
-    name: iOS
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: .build/ios-deps
-          key: ios-deps-macos15-${{ hashFiles('ios/deps.sh') }}
-      - name: The IPA for iPhone and iPad
-        run: python3 build.py ios
-      - name: One arm64 app for iOS 14 on that links only iOS's own frameworks
-        run: |
-          app=build/ios-iphoneos/Payload/CyberworldEndless.app
-          bin="$app/cyberworld-endless"
-          lipo -archs "$bin" | tee /dev/stderr | grep -qx arm64
-          otool -l "$bin" | grep -A4 LC_BUILD_VERSION | tee /dev/stderr | grep -q 'minos 14.0'
-          if otool -L "$bin" | grep -E '^[[:space:]]' | grep -vE '^[[:space:]]+(/System/Library/|/usr/lib/)'; then
-            echo "links a library iOS does not have"; exit 1
-          fi
-          plutil -lint "$app/Info.plist"
-          codesign --verify --deep --strict "$app"
-          unzip -l build/release/cyberworld-endless.ipa | tee /dev/stderr | grep -q 'Payload/CyberworldEndless.app/cyberworld-endless$'
-      - name: The Simulator's app
-        run: python3 build.py ios --simulator
-      - name: It starts in the iOS Simulator, on the ROMs screen
-        run: |
-          udid=$(xcrun simctl list devices available -j | python3 -c 'import json, sys
-          d = json.load(sys.stdin)["devices"]
-          print(next(x["udid"] for k, v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" build/ios-iphonesimulator/Payload/CyberworldEndless.app
-          xcrun simctl launch --stdout="$RUNNER_TEMP/ios.out" --stderr="$RUNNER_TEMP/ios.err" "$udid" io.github.saschb2b.cyberworldendless
-          sleep 20
-          mkdir -p build/ios-shots
-          xcrun simctl io "$udid" screenshot build/ios-shots/launcher.png
-          cat "$RUNNER_TEMP/ios.out" "$RUNNER_TEMP/ios.err"
-          grep -q '^display ' "$RUNNER_TEMP/ios.out"
-          xcrun simctl spawn "$udid" launchctl list | grep -q cyberworldendless
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ios-simulator
-          path: build/ios-shots
-          retention-days: 14
-      - uses: actions/upload-artifact@v7
-        with:
-          name: cyberworld-ios
-          if-no-files-found: error
-          compression-level: 0
-          path: build/release/cyberworld-endless.ipa
           retention-days: 14
 
   web:

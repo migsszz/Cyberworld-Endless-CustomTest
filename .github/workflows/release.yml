@@ -1,14 +1,16 @@
 # Pushing a version tag at the tip of main builds and publishes a
 # GitHub release: the PortMaster port, the Linux desktop build (AppImage with
 # its .zsync, .deb and tar.gz, and a Flatpak bundle), the Windows build (an
-# installer and a zip), the macOS app (a .dmg), the Nintendo 3DS build (a
-# CIA for the HOME Menu and a .3dsx for the Homebrew Launcher), the
+# installer and a zip), the Nintendo 3DS build (a CIA for the HOME Menu and a
+# .3dsx for the Homebrew Launcher), the
 # Nintendo Switch build (a .nro for the Homebrew Menu), the PlayStation
 # Vita build (a .vpk for VitaShell), the PSP build (its PSP/GAME folder
 # zipped, under the GPL for the gpSP it links), the PS4 build (a fake .pkg), the PS5
 # build (its app folder zipped, as Prospero Store takes it) and the
 # browser build as a site to serve anywhere, and the separate ROM-free server
 # (its archives here, its container image on ghcr.io). None holds game data.
+# What only a Mac builds follows on its own (macs.yml): GitHub is often out of
+# Macs for hours, and no release waits for one (the owner, 29 December 2026).
 name: Release
 
 on:
@@ -126,9 +128,13 @@ jobs:
         with:
           name: flatpak
           path: build/release
-      # (AltStore's and SideStore's source, its address the latest release's)
+      # (AltStore's and SideStore's source, its address the latest release's:
+      # the last one's, which names that release's IPA, until macs.yml has
+      # this one's)
       - name: AltStore source
-        run: python3 tools/altstore_source.py "$TAG" build/release/cyberworld-endless.ipa > build/release/altstore-source.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern altstore-source.json --dir build/release
       # (what the game reads at its start to know a newer version is out,
       # its address the latest release's, and the notes' pictures its update
       # box shows, plus the 3DS UniStore: tools/update_manifest.py)
@@ -143,12 +149,12 @@ jobs:
           cp "$GITHUB_WORKSPACE/recompa.json" .
           ls cyberworld-endless-portmaster.zip cyberworld-endless-x86_64.AppImage cyberworld-endless-x86_64.AppImage.zsync cyberworld-endless_amd64.deb \
             cyberworld-endless-linux-x86_64.tar.gz cyberworld-endless.flatpak cyberworld-endless-windows-x64-setup.exe \
-            cyberworld-endless-windows-x64.zip cyberworld-endless-macos.dmg cyberworld-endless-macos.zip cyberworld-endless.ipa altstore-source.json update.json recompa.json \
+            cyberworld-endless-windows-x64.zip altstore-source.json update.json recompa.json \
             cyberworld-endless.cia cyberworld-endless.3dsx cyberworld-endless.unistore \
             cyberworld-endless.nro cyberworld-endless.vpk cyberworld-endless-psp.zip cyberworld-endless.pkg cyberworld-endless-ps5.zip \
             cyberworld-endless-website.zip cyberworld-server-python.zip \
             cyberworld-server-linux-x86_64.zip cyberworld-server-linux-arm64.zip \
-            cyberworld-server-windows-x64.zip cyberworld-server-macos-x86_64.zip cyberworld-server-macos-arm64.zip \
+            cyberworld-server-windows-x64.zip \
             > FILES
           # Only signed APKs are uploaded. Notes without pictures have no picture pack.
           for optional in cyberworld-endless.apk update-pictures.bin; do
@@ -158,9 +164,14 @@ jobs:
       # the players' notes (docs/releases/TAG.md, else the CHANGELOG's
       # section); 0.1 to 0.4 were alphas, published as pre-releases, and
       # 0.5 on are betas, each GitHub's latest release (which the
-      # AppImage's updater follows, and pre-releases never were)
+      # AppImage's updater follows, and pre-releases never were). On top, what
+      # is still being built, which macs.yml takes off again
       - name: Notes
-        run: python3 tools/release_notes.py "$TAG" > build/release/NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release_notes.py "$TAG" > build/release/NOTES.md
+          python3 tools/release_macs.py note "$TAG" build/release/NOTES.md
       - *verify
       - name: Publish
         env:

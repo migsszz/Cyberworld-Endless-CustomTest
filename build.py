@@ -4896,6 +4896,8 @@ def main():
             code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_ui_atlas.py')])
         if code == 0:   # tools/itch.py's download, each file checked against the release's sums before a push
             code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_itch.py')])
+        if code == 0:   # tools/release_macs.py, a release's Mac files added later, on a made-up GitHub
+            code = subprocess.call([sys.executable, os.path.join(ROOT, 'tests', 'test_release_macs.py')])
         if code == 0:
             code = subprocess.call([sys.executable, '-m', 'unittest', 'discover', '-s', 'server/tests'], cwd=ROOT)
         sys.exit(code)
