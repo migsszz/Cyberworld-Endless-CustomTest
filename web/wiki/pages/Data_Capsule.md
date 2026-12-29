@@ -2,7 +2,7 @@
 title: Data Capsule
 summary: The Data Capsule is the small box at the top of the screen. It tells the news of a run, from a save to a new Emblem, and opens into a player for the song left on from the Jukebox.
 categories: PET, Options
-sources: docs/GUIDE.md, docs/game/data-capsule.md, docs/game/pet.md, src/director/capsule.c, src/director/capsule_player.c
+sources: docs/GUIDE.md, docs/game/data-capsule.md, docs/game/shortcuts.md, docs/game/pet.md, src/director/capsule.c, src/director/capsule_player.c
 redirects: Capsule, Notifications, Now_playing
 image: shots/ui-player.png
 caption: Open on a layer, a song playing
@@ -10,7 +10,7 @@ infobox:
   Kind: Notices, music player
   Button: Y (Triangle on a PlayStation pad, X on a Nintendo one), I on a keyboard, or a tap on it
   Where: On the net, in [[Lan's_HP]] and in town
-  Set in: [[Options]] › Game › Controls
+  Set in: [[Options]] › Game › Shortcuts
   Since: {{v|0.30.0}}
 ---
 **The Data Capsule** is the small box at the top of the screen. It tells what has happened while MegaMan walks, one thing at a time, and opens into a player for the run's song, without a way through the [[PET]].
@@ -53,11 +53,12 @@ On a layer the song picked plays at once. In Lan's HP and in town it is picked f
 
 ## Its button
 
-The controls screen has a **CAPSULE** row for it, which may be left empty ([[Controls#The_controls_screen]]). Where the button had been given to something else before the capsule came, it stays with that, and the capsule has none until one is picked there.
+Options' [[Shortcuts]] gives it another button, or none. Where the button had been given to something else before the capsule came, it stays with that, and the capsule has none until one is picked there.
 
 ## History
 
 - {{v|0.30.0}}: the capsule and its player.
+- {{v|0.31.0}}: its button is set on the Shortcuts screen.
 
 ## Gallery
 

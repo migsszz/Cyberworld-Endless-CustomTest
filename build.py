@@ -2128,14 +2128,15 @@ SCREENSHOTS = [
     ('title-menu', ['--scene', 'title', '--input', '60:,4:START,50:'], [(110, 'title-menu')], {}),
     ('pet-options', ['--scene', 'town', '--seed', '2', '--input', HOME_PAGED + '6:START,60:'], [(590, 'pet-options')], {}),
     # (SELECT on the title: Options on its Display page, its scene being
-    # staged, then running; R to its Audio page, R to its Game page)
-    ('options', ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:'],
-     [(100, 'options'), (210, 'options-display'), (255, 'options-audio'), (300, 'options-game')], {}),
-    # (SELECT on the title: Options, then its Controls, an Xbox pad attached)
-    ('controls', ['--scene', 'title', '--pad', 'xbox', '--input', '60:,4:SELECT,30:,4:A,40:'], [(134, 'controls')], {}),
+    # staged, then running; R to its Audio page, R twice to its Game page)
+    ('options', ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:R,40:'],
+     [(100, 'options'), (210, 'options-display'), (255, 'options-audio'), (344, 'options-game')], {}),
+    # (SELECT on the title: Options, L to its Game page, then its Controls, an Xbox pad attached; A on its A row)
+    ('controls', ['--scene', 'title', '--pad', 'xbox', '--input', '60:,4:SELECT,40:,4:L,20:,4:A,60:,4:A,40:'],
+     [(180, 'controls'), (228, 'controls-remap')], {}),
     # (0.23.0's: Options' Game page from the title, UP to its last line,
     # Discord, on; A turns it off)
-    ('options-discord', ['--scene', 'title', '--dev', 'discord', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:UP,40:,4:A,40:'],
+    ('options-discord', ['--scene', 'title', '--dev', 'discord', '--input', '60:,4:SELECT,150:,4:L,60:,' + '4:UP,10:,' * 3 + '30:,4:A,40:'],
      [(345, 'options-discord'), (390, 'options-discord-off')], {}),
     # (a Recovery Mr. Prog on an act's middle layer, MegaMan held at 40 HP:
     # half his max back, his one patch; asked again, spent)
@@ -2267,7 +2268,7 @@ SCREENSHOTS = [
     # 0.16.0's notes. (Options' Audio with a DualSense attached: the cursor
     # on Vibration, then on Trigger effects, each explained)
     ('options-feel', ['--scene', 'title', '--pad', 'ps5', '--input', '60:,4:SELECT,6:,40:,4:R,6:,60:,'
-                      '4:DOWN,6:,20:,4:DOWN,6:,20:,4:DOWN,6:,30:,4:DOWN,6:,30:'], [(279, 'options-vibration'), (319, 'options-triggers')], {}),
+                      '4:DOWN,6:,10:,4:DOWN,6:,10:,4:DOWN,6:,10:,4:DOWN,6:,30:,4:DOWN,6:,30:'], [(279, 'options-vibration'), (319, 'options-triggers')], {}),
     # (the Virus Battler: MegaMan by him, the card; then a series)
     ('vb-card', VB_RUN + ['--input', VB_MET + '4:A,6:,110:,' * 4], [(398, 'vb-battler'), (860, 'vb-card')], {}),
     ('vb-series', VB_HELD + ['--input', VB_SERIES],
@@ -2546,7 +2547,7 @@ N22_UPDATE = '240:,6:pad.start,180:,6:pad.dpright,80:,6:pad.b,60:,6:pad.back,160
 # (Options from the PET on seed 4's second layer, its Audio page; the
 # builder with two Mettaurs set, B at FOES; the Jukebox from Lan's room,
 # R from BN6's Towns five sections ahead to BN5's Towns)
-N22_OPTIONS = N22_ARRIVE + '6:START,40:,' + '6:DOWN,6:,' * 6 + '6:A,120:,6:R,60:'
+N22_OPTIONS = N22_ARRIVE + '6:START,40:,' + '6:UP,6:,' * 2 + '48:,6:A,120:,6:R,60:'
 BN5_TOWNS = JUKEBOX_OPEN + '6:R,20:,' * 5 + '6:DOWN,14:,' * 4 + '6:A,80:'
 SCREENSHOTS += [
     ('saves-pages', N22_SAVED + ['--size', '240x160', '--input', N22_SAVES + '70:,6:R,74:,6:DOWN,40:,6:R,120:'],
@@ -2556,7 +2557,7 @@ SCREENSHOTS += [
     ('saves-code', N22_ONLINE + ['--input', N22_SAVES + '60:,6:R,60:,6:A,900:'], [(1800, 'saves-code')], {}),
     ('update-box', ['--scene', 'title', '--pad', 'xbox', '--input', N22_UPDATE],
      [(306, 'update-box'), (500, 'update-box-page'), (560, 'update-hint'), (790, 'options-update')], {}),
-    ('options-touch', ['--scene', 'title', '--touch', '--input', '60:,4:SELECT,100:,4:L,6:,60:,4:DOWN,6:,110:,4:RIGHT,6:,170:'],
+    ('options-touch', ['--scene', 'title', '--touch', '--input', '60:,4:SELECT,100:,4:L,6:,60:,4:DOWN,6:,4:DOWN,6:,100:,4:RIGHT,6:,170:'],
      [(410, 'options-touch')], {}),
     ('options-depth', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:UP,6:,90:,4:RIGHT,6:,170:'], [(310, 'options-depth')], {}),
     ('options-music', ['--scene', 'emu', '--run-depth', '2', '--seed', '4', '--dev', 'quiet', '--input', N22_OPTIONS], [(760, 'options-music')], {}),
@@ -3047,7 +3048,7 @@ SCREENSHOTS += [
      [(200, 'result-count'), (400, 'records-goal')], {}),
     # (Two menu lines made whole: Options' Fast forward note; the ROMs
     # screen's line on BN4, its slot open and chosen)
-    ('options-fast-note', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:L,40:,4:DOWN,36:'], [(240, 'options-fast-note')], {}),
+    ('options-fast-note', ['--scene', 'title', '--input', '60:,4:SELECT,100:,4:L,40:,4:DOWN,6:,4:DOWN,26:'], [(240, 'options-fast-note')], {}),
     ('launcher-bn4-line', ['--scene', 'launcher', '--size', '1280x720', '--input', '40:,6:UP,10:,6:RIGHT,10:,6:RIGHT,40:'],
      [(120, 'launcher-bn4-line')], {}, 2),
     # (Mr.Prog's patch after a CONTINUE: SCREENSHOT_PREP's run continued at 60
@@ -3120,7 +3121,7 @@ N221_LIBRARY = ['--scene', 'town', '--seed', '2', '--dev', 'pack=12', '--input',
 SCREENSHOTS += [
     # (Return to title: the PET's Options in a run, the Game page's last line, and its question, the cursor on No)
     ('options-return-to-title', ['--scene', 'emu', '--seed', '4', '--dev', 'quiet', '--input',
-                                 N221_LAYER + '6:START,6:,40:,' + '6:DOWN,6:,' * 6 + '6:A,6:,60:,6:L,6:,20:,6:UP,6:,10:,6:A,6:,60:'],
+                                 N221_LAYER + '6:START,6:,40:,' + '6:UP,6:,' * 2 + '48:,6:A,6:,60:,6:L,6:,20:,6:UP,6:,10:,6:A,6:,60:'],
      [(860, 'options-return-to-title'), (930, 'options-return-ask')], {}),
     # (A quit as a layer's exit was taken: after SCREENSHOT_PREP's quit in the warp, the title's CONTINUE row,
     # and the CONTINUE on layer 3)
@@ -3574,8 +3575,8 @@ WIKI_SHOTS = [
     # two from thirty archived kinds, as home_archive.py's gift-pack)
     n24_run(['setup-seed'], '--scene setup', 'wait 90; press UP; wait 10; press A; wait 6; press UP; wait 4; press UP; wait 4; '
             'press RIGHT; wait 4; press DOWN; wait 4; press A; wait 40; shot'),
-    n24_run(['options-run'], '--scene title', 'wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
-            'press DOWN; wait 10; press DOWN; wait 10; press RIGHT; wait 40; shot'),
+    n24_run(['options-run'], '--scene title', 'wait 60; press SELECT; wait 150; press L; wait 80; '
+            + 'press DOWN; wait 10; ' * 3 + 'press RIGHT; wait 40; shot'),
     n24_run(['spar-screen'], '--scene home --run-depth 7 --seed 3 --dev viruses=0x10000',
             'wait 520; mash A 300; wait 120; place 144 -188 7; wait 10; ' + 'press A; wait 40; ' * 6 + 'wait 80; shot'),
     n24_run(['archive-prog'], '--scene home --run-depth 7 --seed 3 --dev archive=12',
@@ -3810,8 +3811,8 @@ def n26b_frames(steps):
 
 # (Options' Game page from the title, a data folder's settings read (--dev settings: a headless start otherwise keeps
 # Wide): Down to A's reach, BN6 as it comes; Right, Wide)
-N26B_REACH = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; press DOWN; wait 10; press DOWN; wait 10; '
-              'press DOWN; wait 40; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
+N26B_REACH = ('wait 60; press SELECT; wait 150; press L; wait 80; ' + 'press DOWN; wait 10; ' * 4 +
+              'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
 # (seed 5's fifth layer, Oran Area 5 with BN5's ROM beside BN6's: its arrival paged, START, the PET's PLACE)
 N26B_ORAN = '--scene emu --seed 5 --run-depth 5 --dev quiet'
 # (Lan's HP before layer 7 of seed 3, the archive's Mr.Prog spoken to, START held through his talk, as
@@ -3878,9 +3879,9 @@ N26B_PAIRS = [('compare-pet-place', 'pet-place-oran', 0), ('compare-chat-start',
 # Battle Lab Real-Op toggle), New 3DS 3D perspective battles & performance, isometric cyberworld minimap (SELECT & 3DS
 # second screen), reworked two-tab Run Summary (Cause of Defeat), polished title screen, RecompLauncher, zipped ROMs,
 # and fixes (#1096 CopyBot Comp, #1097 Bring ordered chip, #1098 Library tile cache).
-N27_OP_HUD = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
-              + 'press DOWN; wait 10; ' * 4 + 'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
-N27_SAVES_ROMS = ('wait 60; press SELECT; wait 150; press R; wait 40; press R; wait 40; '
+N27_OP_HUD = ('wait 60; press SELECT; wait 150; press L; wait 80; '
+              + 'press DOWN; wait 10; ' * 5 + 'wait 30; shot; wait 2; press RIGHT; wait 40; shot; wait 2')
+N27_SAVES_ROMS = ('wait 60; press SELECT; wait 150; press L; wait 80; '
                   'press UP; wait 10; press UP; wait 30; shot; wait 2')
 N27_REALOP = ('wait 150; mash A 300; wait 30; wait 360; press DOWN; wait 40; '
               'wait 260; press B; wait 120; press B; wait 140; press RIGHT; wait 30; shot; wait 2')
@@ -3911,7 +3912,7 @@ N27_SHOTS = [
             N24_LAYER + 'wait 20; shot; wait 2'),
 ]
 SCREENSHOT_PREP['realop-simple'] = (
-    ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:R,40:,4:R,40:,4:DOWN,10:,4:DOWN,10:,4:DOWN,10:,4:DOWN,10:,4:RIGHT,20:,4:B,20:'],
+    ['--scene', 'title', '--input', '60:,4:SELECT,150:,4:L,80:,' + '4:DOWN,10:,' * 5 + '4:RIGHT,20:,4:B,20:'],
     {}, 420)
 SCREENSHOTS += N27_SHOTS
 CLIPS += [

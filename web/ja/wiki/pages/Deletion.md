@@ -2,7 +2,7 @@
 title: デリート
 summary: ロックマンがデリートされると、ランは終わりです。まとめとタイトルにどこまで潜ったかが出て、最高到達の深さとランが開いたものはプロフィールに残り、次のランは最初と同じ強さで始まります。
 categories: Gameplay
-sources: docs/releases/v0.27.0.md, docs/GUIDE.md, docs/game/meta/arena-door.md, docs/game/meta/overview.md, docs/game/progression/structure.md, docs/game/progression/status.md, docs/engine/emulation/layer.md, src/director/director_end.c
+sources: docs/releases/v0.27.0.md, docs/GUIDE.md, docs/game/meta/arena-door.md, docs/game/meta/overview.md, docs/game/progression/structure.md, docs/game/progression/status.md, docs/engine/emulation/layer.md, docs/game/accessibility.md, src/director/director_end.c
 redirects: Deleted, Game_over
 image: shots/summary-guardian.png
 caption: ヒートマンEXの残りHPが240のところでラン終了
@@ -13,7 +13,7 @@ infobox:
   チェックポイント: ガーディアンのアリーナの入口
   登場: {{v|0.1.0}}
 ---
-**デリート**は[[Run|ラン]]の終わりです。ランのどのバトルでも、ロックマンのHPがなくなればそこでランは終わり。やり直しも、前のレイヤーからの再開もありません。
+**デリート**は[[Run|ラン]]の終わりです。ランのどのバトルでも、ロックマンのHPがなくなればそこでランは終わり。やり直しも、前のレイヤーからの再開もありません。やり直したいプレイヤーは、**After a defeat**をLast saveにできます（[[Accessibility#In_a_run|アクセシビリティ]]）。
 
 ## 何が起きるか
 
@@ -38,6 +38,10 @@ RESULTにはロックマンをデリートしたガーディアンやウイル�
 - [[Battle_Lab|バトルラボ]]のバトルや[[Net_Square|ネットスクエア]]のネットバトルは、ランに何の影響もありません。
 
 [[Tournament|トーナメント]]の回戦で負けても、ランは終わりません。ブルースのネットバトルと同じく、ロックマンはHP1で残り、トーナメントから敗退するだけです。
+
+### 負けたあと、最後のセーブへ
+
+Optionsの**After a defeat**をLast saveにすると、GAME OVERのあと、ランが最後にセーブされたところへHP満タンで戻ります。同じレイヤーか、アリーナの入口です。ガーディアンが覚えたそのバトルの記憶は残ります。今週のディープネットとクルーのダイブは、これまでどおり終わります。
 
 ## アリーナの入口
 
@@ -68,3 +72,4 @@ CONTINUEで戻る場所は、どこでやめたかで決まります。
 - {{v|0.1.0}}：デリートでランが終わる。
 - {{v|0.9.0}}：ガーディアンのアリーナの入口でセーブ。
 - {{v|0.27.0}}：RESULTにデリートした相手とその残りHPを表示。
+- {{v|0.31.0}}：After a defeat。最後のセーブへ戻せるように。

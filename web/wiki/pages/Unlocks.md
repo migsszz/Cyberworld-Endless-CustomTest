@@ -81,6 +81,8 @@ The HELP page's helpers are off unless switched on, chosen per run, and named on
 | All * | Every chip of the run in \*, the wildcard: any five go in a hand, and a Program Advance forms from its chips in order |
 | BeastOut | BeastOut from the first battle. The one helper a profile earns (above) |
 
+They are chosen with the run and stay with it. To make a run easier in the middle of it, turn a line of [[Accessibility|Options' Accessibility page]].
+
 ### Extras
 
 ![The EXTRAS page](shots/setup-extras.png)

@@ -2,17 +2,17 @@
 title: Controls
 summary: The buttons and keys Cyberworld Endless is played with on each system, what each does in a run, and how to change them: the controls screen, the touch controls, rumble and a DualSense's triggers.
 categories: Setup, Options
-sources: docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/game/fidelity.md, docs/code/core.md, docs/engine/settings-screens.md, src/core/options_text.c, src/core/controls.c, src/core/touch.c, src/core/feel.c, ps4/README.md, psp/README.md, vita/README.md
+sources: docs/releases/v0.26.0.md, docs/releases/v0.25.0.md, docs/GUIDE.md, docs/game/fidelity.md, docs/code/core.md, docs/engine/settings-screens.md, docs/game/shortcuts.md, src/core/options_text.c, src/core/controls.c, src/core/touch.c, src/core/feel.c, ps4/README.md, psp/README.md, vita/README.md
 redirects: Keys, Rumble
 image: shots/controls.png
 caption: The controls screen, a controller's tab
 infobox:
-  Buttons: The GBA's ten, fast forward and the Data Capsule
+  Buttons: The GBA's ten; the others have [[Shortcuts]]
   Keyboard: W A S D, J, K, Q, E, Enter, R
   Changed in: [[Options]] › Game › Controls
   Kept in: `pad.ini`, `keys.ini`, `touch.ini`
 ---
-The **controls** of Cyberworld Endless are the Game Boy Advance's buttons, and BN6 plays with them as it always has; the game adds two of its own, for [[Fast_forward|fast forward]] and the [[Data_Capsule]]. A keyboard starts with the layout of Capcom's PC version, a controller with its own buttons, a touch screen with buttons drawn on it, and all three can be changed.
+The **controls** of Cyberworld Endless are the Game Boy Advance's buttons, and BN6 plays with them as it always has. The buttons a GBA never had can take a [[Shortcuts|shortcut]] each, as [[Fast_forward|fast forward]] and the [[Data_Capsule]] do from the start. A keyboard starts with the layout of Capcom's PC version, a controller with its own buttons, a touch screen with buttons drawn on it, and all three can be changed.
 
 ## Defaults
 
@@ -71,14 +71,14 @@ As it comes, A answers on the net as in BN6: it talks to the Navi and opens the 
 
 Options' **Controls** opens the controls screen, on every system but the New 3DS, whose buttons are its own. [[Options]] itself opens from **OPTIONS** on the title's menu, or from **Options** in the PET's menu in a run. It has a tab for the controller and, on a PC or in a browser, one for the keyboard: L and R (Tab on a keyboard) switch them.
 
-Each GBA button has a row with a **MAIN** and an **ALSO** slot: choose a slot and press the button or key wanted there. A button that another GBA button had moves over, the two swapping where that one would be left with none, and the line under the rows says what moved. X (Backspace or Delete on a keyboard) clears a slot, though every GBA button keeps one. The dot at each row's end lights while its button is pressed, so a map can be tried before it is kept. Fast forward and the Data Capsule have a row too, **FAST** and **CAPSULE**, which may be left empty.
+Each GBA button has a row with a **MAIN** and an **ALSO** slot: choose a slot and press the button or key wanted there. A button that another GBA button had moves over, the two swapping where that one would be left with none, and the line under the rows says what moved. X (Backspace or Delete on a keyboard) clears a slot, though every GBA button keeps one. The dot at each row's end lights while its button is pressed, so a map can be tried before it is kept. A button that had a [[Shortcuts|shortcut]] can be taken as well: the line says from which, and the button leaves the Shortcuts screen.
 
 | Line | What it does |
 | --- | --- |
 | **D-PAD** | Asks for the four directions in turn, each a button, a stick, a hat or a key |
 | **A and B** | Presets: as labeled; **B on X**, left of A as on the GBA (Square on a PlayStation pad; a Nintendo pad has its B there already); A and B swapped |
 | **Set all** | Asks for every button in turn, for a pad laid out its own way; waiting skips one |
-| **Defaults** | Brings the tab's device back as it came |
+| **Defaults** | Brings the tab's device back as it came, its shortcuts left alone |
 | **Done** | Asks for a press of the new A to keep the changes: without one within ten seconds, the old ones stay |
 
 The screen itself always takes the controller's own A, B and D-pad, the keyboard and taps, whatever the buttons are set to. Nintendo's pads keep their buttons apart from the others', as their A sits where the others' B does.
@@ -110,7 +110,7 @@ On a handheld with a touch screen and its own buttons, Options › Game › **To
 
 A controller rumbles on the beats of a fight: when MegaMan is hit (harder the more of his HP it takes), when his buster's charge is full and when the charged shot fires, on a counter's Full Synchro, when a virus is deleted (a Navi longer), as he takes [[Beast_Out]] or a [[Crosses|Cross]], at his own deletion, and as he jacks in. His own attacks are felt as they sound: the rumble follows BN6's sound of each one as it plays, so a buster shot is a short tick, every bullet of a Vulcan its own, a sword a swing and a Cannon a blast with its tail. The enemies' attacks are felt only when they hit him. Each beat comes with what the screen and the sound already show, so turning it off loses nothing. Nothing rumbles while fast forward runs or online.
 
-On a PS5 DualSense the adaptive triggers click where a pull does something. Once the Custom gauge is full, the trigger that is L or R resists and gives way halfway, as the press opens the Custom screen. Where fast forward can run, FAST's trigger has a lighter click like a switch. Elsewhere both pull free. By default L2 is L and R2 is FAST; the controls screen moves them, and the clicks follow.
+On a PS5 DualSense the adaptive triggers click where a pull does something. Once the Custom gauge is full, the trigger that is L or R resists and gives way halfway, as the press opens the Custom screen. Where fast forward can run, its trigger has a lighter click like a switch. Elsewhere both pull free. By default L2 is L and R2 is fast forward; the controls screen and Shortcuts move them, and the clicks follow.
 
 Options' Audio page sets both: **Vibration** (**Strong**, **Medium**, the default, **Weak** or **Off**; `vibration` in `settings.ini`) and, while a DualSense is the controller in use, **Trigger effects** (**On** or **Off**; `trigger_effects`).
 
@@ -131,6 +131,7 @@ Options' Audio page sets both: **Vibration** (**Strong**, **Medium**, the defaul
 - {{v|0.25.0}}: Run in Options lets MegaMan and Lan run without holding B.
 - {{v|0.26.0}}: A’s reach defaults to BN6. Wide keeps the longer reach.
 - {{v|0.30.0}}: the [[Data_Capsule]]'s button. Prompts use the words printed on a PS3's or PS5's controller, a PSP and a Vita.
+- {{v|0.31.0}}: the controls screen holds the GBA's ten buttons alone. Fast forward and the Data Capsule moved to [[Shortcuts]].
 
 ## Gallery
 

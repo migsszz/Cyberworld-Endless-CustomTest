@@ -4,7 +4,7 @@ title: Cyberworld Endless
 page: Cyberworld_Endless
 
 Setup | セットアップ
-  Installation, ROMs, Controls, Fast_forward, Options, Display, Sound, Saves, Updates, Anonymous_statistics, Troubleshooting
+  Installation, ROMs, Controls, Shortcuts, Fast_forward, Options, Display, Sound, Accessibility, Saves, Updates, Anonymous_statistics, Troubleshooting
 Gameplay | ゲームプレイ
   Run, Story, Endless_Net, Acts, Layers, Battles, Encounter_groups, Rewards, Mystery_Data, Zenny, Shops, Healing, Deletion, Threat, Seeds
 MegaMan | ロックマン

@@ -2,7 +2,7 @@
 title: データカプセル
 summary: データカプセルは、画面の上に出る小さな箱です。セーブや新しいエンブレムなどランの出来事を知らせ、開くとジュークボックスからかけたままの曲のプレイヤーになります。
 categories: PET, Options
-sources: docs/GUIDE.md, docs/game/data-capsule.md, docs/game/pet.md, src/director/capsule.c, src/director/capsule_player.c
+sources: docs/GUIDE.md, docs/game/data-capsule.md, docs/game/shortcuts.md, docs/game/pet.md, src/director/capsule.c, src/director/capsule_player.c
 redirects: Capsule, Notifications, Now_playing
 image: shots/ui-player.png
 caption: レイヤーで開いたところ。曲を再生中
@@ -10,7 +10,7 @@ infobox:
   種類: お知らせ、音楽プレイヤー
   ボタン: Y（PlayStationのパッドは△、任天堂のパッドはX）、キーボードはI、またはタップ
   場所: ネット、[[Lan's_HP|熱斗のHP]]、町
-  変える場所: [[Options]] › Game › Controls
+  変える場所: [[Options]] › Game › Shortcuts
   登場: {{v|0.30.0}}
 ---
 **データカプセル**は、画面の上に出る小さな箱です。ロックマンが歩いているあいだに起きたことを1つずつ知らせ、開くとランの曲のプレイヤーになります。[[PET]]を開かなくても曲を替えられます。
@@ -53,11 +53,12 @@ infobox:
 
 ## ボタン
 
-操作設定の画面に**CAPSULE**の行があり、ボタンを変えることも、空にすることもできます（[[Controls#The_controls_screen|操作設定の画面]]）。カプセルが登場する前にそのボタンをほかの操作に割り当てていた場合は、そのままです。カプセルのボタンは、この画面で選ぶまでありません。
+ボタンはOptionsの[[Shortcuts|ショートカット]]の画面で変えられ、なしにもできます。カプセルが登場する前にそのボタンをほかの操作に割り当てていた場合は、そのままです。カプセルのボタンは、この画面で選ぶまでありません。
 
 ## 歴史
 
 - {{v|0.30.0}}：データカプセルと、その中のプレイヤー。
+- {{v|0.31.0}}：ボタンの割り当てはShortcutsの画面へ。
 
 ## ギャラリー
 
