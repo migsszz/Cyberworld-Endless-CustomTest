@@ -3,6 +3,24 @@
 Come and talk: runs, folders, NetBattles, help and ideas on the game's
 Discord, https://discord.gg/mfZyWFvyfG. Bugs still go to GitHub's issues.
 
+## 0.31.1 (2026-12-30)
+
+Two battle bugs fixed: Collect could end fights in NO DATA, and BN5's
+Bass froze the battle if Hell's Rolling hit a broken panel.
+
+- **Collect and NO DATA.** With Collect on the NaviCust, BN4 viruses,
+  guardians, super bosses and all-zenny SP viruses could drop NO DATA
+  after a win. Collect now recognizes BN4 and BN5 chips past BN6's own
+  list, and falls back to the battle's normal zenny or HP reward when a
+  foe has no chip to drop.
+- **Bass's Hell's Rolling over holes.** When BN5's Bass rolled Hell's
+  Rolling onto a broken panel, the wheel jumped to an invalid phase and
+  froze the battle (and BN5's AqWhirl had the same jump bug). Wheels now
+  end cleanly over holes and the fight keeps going.
+
+Your existing 0.31.0 save continues without a reset. For a NetBattle or
+crew dive, everyone needs 0.31.1.
+
 ## 0.31.0 (2026-12-29)
 
 Options has an Accessibility page now. Take less damage, meet fewer

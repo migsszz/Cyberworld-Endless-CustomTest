@@ -444,6 +444,7 @@ hold no cycle, so every pair has a baselined include in it.
 | v0.30.3 | 312715 | 48185 | 2158 | 34 | 36 | 131 |
 | v0.30.4 | 313765 | 48185 | 2166 | 34 | 36 | 131 |
 | v0.31.0 | 315891 | 48185 | 2192 | 34 | 36 | 131 |
+| v0.31.1 | 315912 | 48182 | 2192 | 34 | 36 | 131 |
 <!-- numbers: tools/layers.py --record adds a row above this line -->
 
 (v0.10.0's row is the count of that tag's `src/`, before the tool: its

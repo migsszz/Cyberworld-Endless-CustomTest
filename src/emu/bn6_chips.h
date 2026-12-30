@@ -395,7 +395,5 @@ static inline bool bn6_pack_holds(unsigned id) { return id > 0 && bn6_pack_entry
                                            * and 0x080178A8): 0-0x1C3 */
 
 #define BN6_RUNNER_STRUCK     0x0801B2A8u /* a virus's runner: status 0x100 made its state 5 (to 0x0801B2D2), then b 0x0801B338 past: */
-#define BN6_RUNNER_SLIDE      0x0801B2ECu /* ... a pushed object's slide run (status 0x10, or the slide's flag 0x1000: bl 0x080166B6 at
-                                           * 0x0801B2FC and 0x0801B30E). BN4's runs the slide first (BN4_RUNNER_SLIDE, BN4_RUNNER_STRUCK) */
-
+#define BN6_RUNNER_SLIDE      0x0801B2ECu /* ... a pushed object's slide run (status 0x10, or the slide's flag 0x1000: bl 0x080166B6 at 0x0801B2FC and 0x0801B30E). BN4's runs the slide first (BN4_RUNNER_SLIDE, BN4_RUNNER_STRUCK) */
 #endif

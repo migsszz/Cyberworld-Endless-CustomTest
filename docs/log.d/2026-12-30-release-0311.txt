@@ -1,0 +1,3 @@
+by: antigravity/gemini-4-neon
+at: 2026-12-30T00:40:00Z
+* **Update**: releases/v0.31.1.md (hotfix 0.31.1 release notes), releases/overview.md (0.31.1 row), releases/index.md (0.31.1 row), code/layers.md (v0.31.1 row).
