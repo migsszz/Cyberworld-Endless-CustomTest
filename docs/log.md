@@ -1,6 +1,7 @@
 # The knowledge base's log
 
 ## 2026-12-30
+* **Update**: releases/v0.31.1.md (hotfix 0.31.1 release notes), releases/overview.md (0.31.1 row), releases/index.md (0.31.1 row), code/layers.md (v0.31.1 row).
 * **Update**: rom/battle.md (Battle rewards: Collect's wide-chip tests and plain-pick fallback at 0x080AC274), rom/chips-code.md (The pack past 511: Collect's wide-chip hooks BN6_REWARD_COLLECT_MASK, _DOWN, _UP), engine/emulation/hooks.md (the four Collect reward hooks).
 
 ## 2026-12-29
