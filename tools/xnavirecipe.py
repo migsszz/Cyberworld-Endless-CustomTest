@@ -397,7 +397,7 @@ class NaviDeriver(Deriver):
     def walk_navi(self, f, roots):
         """its code: every routine its own states and hooks reach (BN6's own for the control), the objects it spawns BN6
         has no twin of, the routines it calls BN6 has no twin of; its calls to what BN6 lacks aimed at the stubs"""
-        todo = [(r, 'virus') for r in roots]
+        todo = [r if isinstance(r, tuple) else (r, 'virus') for r in roots]
         seen = set()
         while todo:
             e, ctx = todo.pop()
@@ -521,6 +521,23 @@ def derive(src, b6, pairs, ai, slot, alloc, control=False):
     roots += [a for fam, (a, _, _) in NT.FAMILIES.get(ai, {}).items()] + list(NT.EXTRA_ROOTS.get(ai, {}))
     d.walk_navi(f, sorted(set(roots)))
     blocks = blocks_of(d, f)
+    def ctx_for(a):
+        """the contexts of a routine found inside already-walked blocks: its callers' contexts where walked code names it,
+        else 'object' if its block holds object code (a moved attack/helper's own phase byte, never a Navi's CurAction)"""
+        ctxs = set()
+        for e, w in f.walks.items():
+            if a in w.bls.values() or any((x & ~1) == a for ents in w.tables.values() for x in ents) or any(
+                    v is not None and (v & ~1) == a for v in w.lits.values()):
+                ctxs |= f.ctx.get(e, set())
+        if ctxs:
+            return sorted(ctxs)
+        for lo, hi in blocks:
+            if lo <= a < hi:
+                bctx = {c for e in f.walks if lo <= e < hi for c in f.ctx.get(e, ())}
+                if 'object' in bctx:
+                    return ['object']
+        return ['virus']
+
     for _ in range(8):
         dead = [x for x in d.dead_roots(f, blocks) if x not in f.walks]
         # (a routine its words name BN6's twin of, which its blocks copy anyway: the copy, so the word and the block agree)
@@ -534,7 +551,7 @@ def derive(src, b6, pairs, ai, slot, alloc, control=False):
             break
         f.notes += [f'dead code at {x:08X} (nothing names it): walked and fixed up as if live' for x in dead]
         f.notes += [f'{x:08X}: a twin\'s routine inside its blocks, taken as its own copy' for x in inner]
-        d.walk_navi(f, dead + inner)
+        d.walk_navi(f, [(x, c) for x in dead + inner for c in ctx_for(x)])
         blocks = blocks_of(d, f)
     for _ in range(8):
         f.data = pointer_words(src, d.classify(f, blocks), blocks)
@@ -551,7 +568,7 @@ def derive(src, b6, pairs, ai, slot, alloc, control=False):
         # (code no branch reaches, a compiler's leftover after one: walked as if live, so its calls and pools hold in the copy)
         f.decisions = [x for x in f.decisions if x[0] != 'unreached']
         f.notes += [f'unreached code at {x:08X}: walked and fixed up as if live' for x in dead]
-        d.walk_navi(f, dead)
+        d.walk_navi(f, [(x, c) for x in dead for c in ctx_for(x)])
         blocks = blocks_of(d, f)
     if not control:
         d.scan(f)

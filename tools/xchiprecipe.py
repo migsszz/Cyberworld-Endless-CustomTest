@@ -763,7 +763,7 @@ class ChipDeriver(Deriver):
 
     def walk_unit(self, f, roots):
         f.states5, f.hooks5 = [], []
-        f.own = set(roots)
+        f.own = {r[0] if isinstance(r, tuple) else r for r in roots}
         self.walk_family(f, extra=roots)
 
 
@@ -1044,11 +1044,14 @@ def gap_spans(f, blocks):
 def gap_roots(b5, f, blocks):
     """the routines between a load and the pool it reads, or a branch and its target, where they fall in two blocks (BN5
     put HotBody's pool past a routine of its own that no walk reaches, 0x080DA57E; CustSwrd's 0x080EC1D6 branches past
-    0x080EC208 to its pop): walked as the unit's too, so one block holds them (far_of)"""
+    0x080EC208 to its pop): walked as the unit's too, so one block holds them (far_of), in the context of the walk that
+    crossed the gap so an object's phase byte (+9) is never rewritten as a CurAction"""
     def block(a):
         return next((k for k, (lo, hi) in enumerate(blocks) if lo <= a < hi), None)
-    out = set()
-    for w in f.walks.values():
+    out = {}
+    for e, w in f.walks.items():
+        ctxs = f.ctx.get(e, {'virus'})
+        ctx = 'object' if 'object' in ctxs else 'virus'
         for a, i in w.insns.items():
             if far_of(i) is None:
                 continue
@@ -1056,8 +1059,10 @@ def gap_roots(b5, f, blocks):
             if ka is None or kl is None or ka == kl:
                 continue
             lo, hi = sorted((blocks[ka][1], blocks[kl][0]))
-            out |= {g for g in range(lo & ~1, hi, 2) if b5.u16(g) & 0xFF00 == 0xB500 and g not in f.walks}
-    return sorted(out)
+            for g in range(lo & ~1, hi, 2):
+                if b5.u16(g) & 0xFF00 == 0xB500 and g not in f.walks:
+                    out[g] = 'object' if out.get(g) == 'object' or ctx == 'object' else ctx
+    return sorted(out.items())
 
 
 def chip_actions(u, d):

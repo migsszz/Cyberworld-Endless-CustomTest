@@ -6404,7 +6404,6 @@ static const XvImm bass_imms[] = {
 	{ 0x080D43FA, THUMB_MOVS, 2, 0, 0x13, 0x33 },   /* its sprite: list 2 0x13 in BN5, list 2 0x33 in BN6 */
 	{ 0x080D455A, THUMB_MOVS, 2, 0, 0x4F, 0xD },   /* its sprite: list 4 0x4f in BN5, list 4 0xd in BN6 */
 	{ 0x080D45F6, THUMB_LDR, 0, 0, 0x68, 0x70 },   /* collision data +0x68 in BN5, +0x70 in BN6 */
-	{ 0x080D477C, THUMB_MOVS, 0, 0, 0xC, 0xE },   /* CurAction 12 written */
 	{ 0x080D48B6, THUMB_MOVS, 1, 0, 0x4F, 0xD },   /* its afterimage's sprite: list 4 0x4f in BN5, list 4 0xd in BN6 (the word 0x080E36DC's r4) */
 	{ 0x08102016, THUMB_MOVS, 0, 0, 0xC, 0xE },   /* CurAction 12 (setAttack0): BN6's two status states before the family's own */
 	{ 0x08102088, THUMB_MOVS, 0, 0, 0xB, 0xD },   /* CurAction 11 (setAttack0): BN6's two status states before the family's own */
