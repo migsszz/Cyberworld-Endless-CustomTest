@@ -383,6 +383,24 @@ PLAYS += [
      [('until', 'partycustom=chips', 3000), ('do', 'wait 40')], ()),
     ('guardian-warned', 'CYBERWORLD_AUTOPILOT=1 --scene emu --seed 3 --run-depth 3 --guardian 1 --dev onehit,quiet',
      GUARDIAN_WARNED, ()),
+    # (0.31.1: Collect on a BN4 virus whose chip id >= 512 dropped NO DATA in 0.31.0 and its chip in 0.31.1; BN5's
+    # Bass launching Hell's Rolling across holes froze the battle in 0.31.0 and dissolves cleanly in 0.31.1)
+    ('collect-reward-0311', 'layer --seed 15 --net-biome 0 --dev god,quiet,onehit,program=21',
+     [('do', 'press START; wait 30; press DOWN; press DOWN; press DOWN; press A; wait 40; press A; wait 60'),
+      ('do', 'press A; wait 20; press RIGHT; wait 10; press DOWN; wait 10; press A; wait 20; press B; wait 20; press A; wait 40'),
+      ('repeat', 'press A; wait 40', 'screen=status', 20),
+      ('repeat', 'press B; wait 40', 'doing=map', 15),
+      ('repeat', 'mash A 60; wait 20', 'chat=closed', 15),
+      ('do', 'foes 2D7@52'), ('until', 'phase=custom', 900),
+      ('do', 'press START; wait 10; press A'), ('until', 'phase=fight', 600),
+      ('do', 'wait 40; wipe'), ('until', 'phase=results', 900), ('do', 'wait 90; press A; wait 75')],
+     ('bn4',)),
+    ('bass-rolling-0311', 'layer --seed 15 --net-biome 0 --dev god,quiet,hp=2000,folder=167',
+     [('do', 'foes 3F5@52'), ('until', 'drawn~167', 900),
+      ('do', 'wait 30; press A; wait 10; press A; wait 10; press START; wait 10; press A'),
+      ('until', 'phase=fight', 900),
+      ('do', 'wait 870; press A; wait 360; press L; wait 40')],
+     ('bn5',)),
 ]
 # (--clips: the same walk in both builds as moving pictures, OLD's on the
 # left, docs/clips/NAME.webm, .mp4, .png and .gif (build.py's README_GIFS

@@ -349,16 +349,11 @@
 #define BN6_REWARD_COLLECT_NONE 0x080AC274u /* inside BN6_REWARD_PICK: Collect's fallback when no enemy or half-row holds a chip (movs r0,#0; subs r0,#1 -> 0xFFFF NO DATA) */
 #define BN6_PROTOMAN_CROSS_END 0x080FDFA0u /* ProtoMan landing from his cross (bn6f sub_80FCC4C + 0x2C; issue #55), his collision data just restored: strh r0,[r2,#0x2E], r2 his collision data */
 
-/* BN6's own DarkChips (docs/rom/chips-code.md, BN6's own DarkChips; docs/game/meta/;
- * issue #70): the routines every chip use runs, the battle's BugFrags
- * (Gregar's as Falzar's); a chip record's fields are bn6_chips.h's */
+/* BN6's own DarkChips (docs/rom/chips-code.md, BN6's own DarkChips; docs/game/meta/; issue #70): the routines every chip use runs, the battle's BugFrags (Gregar's as Falzar's); a chip record's fields are bn6_chips.h's */
 #define BN6_DARK_FIRST_ID     0x11E       /* DrkSword, DarkThnd, DrkRecov, DarkInvs, DarkPlus: chips 0x11E-0x122 */
-#define BN6_DARK_AFTER        0x0800B79Au /* bn6f sub_800B79A, a chip's after-effects as it runs: r0 the chip that ran (a DarkChip's id only where
-                                             its dark power ran, a BugFrag paid), r5 its user; the NaviCust's HP bug its table at 0x0800B7BC adds */
-#define BN6_DARK_CHECK        0x08010D58u /* bn6f sub_8010D58, every chip use: r0 its record's DarkChipID (0xFF for most), r5 its user; with a BugFrag
-                                             in the battle's count it spends one (0x0800F4B2), with none the base chip runs */
-#define BN6_DARK_BASES        0x08010D98u /* ... the base chips' routines, 10 bytes each, by DarkChipID: push {lr}; movs r0,#chip (Sword 0x47, Thunder
-                                             0x1E, Recov10 0x9A, Invisibl 0xB1, Atk+10 0xC0) */
+#define BN6_DARK_AFTER        0x0800B79Au /* bn6f sub_800B79A, a chip's after-effects as it runs: r0 the chip that ran (a DarkChip's id only where its dark power ran, a BugFrag paid), r5 its user; the NaviCust's HP bug its table at 0x0800B7BC adds */
+#define BN6_DARK_CHECK        0x08010D58u /* bn6f sub_8010D58, every chip use: r0 its record's DarkChipID (0xFF for most), r5 its user; with a BugFrag in the battle's count it spends one (0x0800F4B2), with none the base chip runs */
+#define BN6_DARK_BASES        0x08010D98u /* ... the base chips' routines, 10 bytes each, by DarkChipID: push {lr}; movs r0,#chip (Sword 0x47, Thunder 0x1E, Recov10 0x9A, Invisibl 0xB1, Atk+10 0xC0) */
 #define BN6_DARK_BASE_STEP    10          /* the bytes from one base chip's routine to the next in BN6_DARK_BASES */
 #define BN6_BATTLE_BUGFRAGS   0x0203F7E0u /* the battle's BugFrags, u32 a side (+ alliance x 4), the save's copied as it begins (bn6f dword_203F7E0) */
 #define BN6_RECOVERY_AMOUNTS  0x080EDBB0u /* u16 by a recovery chip's subfamily: 10, 30 .. 300, 1000 (DrkRecov's, the ninth) */

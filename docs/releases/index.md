@@ -1,6 +1,7 @@
 # Release notes
 
 * [Release notes](overview.md) - The players' notes of every release, newest first, which the site's versions page renders and each GitHub release opens with.
+* [Cyberworld Endless 0.31.1](v0.31.1.md) - Hotfix 0.31.1: Collect rewards and Bass's Hell's Rolling.
 * [Cyberworld Endless 0.31.0](v0.31.0.md) - At your own pace.
 * [Cyberworld Endless 0.30.4](v0.30.4.md) - Hotfix 0.30.4 and your folder by touch.
 * [Cyberworld Endless 0.30.3](v0.30.3.md) - Hotfix 0.30.3 and chips on the lower screen.
