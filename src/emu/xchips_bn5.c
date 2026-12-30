@@ -1266,8 +1266,6 @@ static const XvImm aqwhirl_imms[] = {
 	{ 0x080DA06A, THUMB_LDR, 0, 0, 0x68, 0x70 },   /* collision data +0x68 in BN5, +0x70 in BN6 */
 	{ 0x080DA264, THUMB_MOVS, 4, 0, 0x4F, 0x43 },   /* its effect: 0x4f in BN5, 0x43 in BN6 */
 	{ 0x080DEA74, THUMB_LDR, 1, 7, 0x68, 0x70 },   /* collision data +0x68 in BN5, +0x70 in BN6 */
-	{ 0x080DEB3C, THUMB_MOVS, 1, 0, 0x8, 0xA },   /* CurAction 8 written */
-	{ 0x080DEC40, THUMB_MOVS, 0, 0, 0xC, 0xE },   /* CurAction 12 written */
 };
 static const XvNumber aqwhirl_numbers[] = {
 	{ 0x080D1B68, 0x01001008, 0x010010F8 },

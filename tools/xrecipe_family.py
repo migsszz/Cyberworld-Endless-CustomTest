@@ -350,7 +350,7 @@ class Deriver:
         return f.region[0] <= a < f.region[1] or BN5['shared'][0] <= a < BN5['shared'][1] or bool(self.pairs.twin(a)[0])
 
     def walk_family(self, f, extra=()):
-        todo = [(e, 'virus') for e in extra]
+        todo = [e if isinstance(e, tuple) else (e, 'virus') for e in extra]
         for k, s in enumerate(f.states5):
             if k < 6 and (s & ~1) == GENERIC5.get(k):
                 continue
@@ -617,7 +617,7 @@ class Deriver:
 
     def scan(self, f):
         for e, w in f.walks.items():
-            virus = 'virus' in f.ctx.get(e, ())
+            virus = 'virus' in f.ctx.get(e, ()) and 'object' not in f.ctx.get(e, ())
             addrs = sorted(w.insns)
             for k, a in enumerate(addrs):
                 i = w.insns[a]
