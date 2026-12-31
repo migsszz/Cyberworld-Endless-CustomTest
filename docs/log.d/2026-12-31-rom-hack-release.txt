@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T06:24:26Z
+* **Update**: rom/rom-hacks.md (`CYBERWORLD_WIDE` and `CYBERWORLD_REPO` for packaged builds, BN5 and BN4 beside the hack).

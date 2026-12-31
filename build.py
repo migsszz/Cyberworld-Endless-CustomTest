@@ -227,7 +227,8 @@ APPIMAGE_NAME = 'cyberworld-endless-x86_64.AppImage'
 # docs/engine/recomplauncher.md)
 RECOMPLAUNCHER_JSON = 'recomplauncher.json'
 DEB_NAME = 'cyberworld-endless_amd64.deb'
-REPO = 'saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless'
+# (CYBERWORLD_REPO: a fork's own, so its AppImage looks to its releases)
+REPO = os.environ.get('CYBERWORLD_REPO') or 'saschb2b/Mega-Man-Battle-Network-Cyberworld-Endless'
 ICON_SIZES = (32, 64, 128, 256, 512)                # linux/icons, drawn by tools/app_icon.py
 
 
@@ -341,6 +342,12 @@ def dev_menu():
     return f'DEV_MENU={int(on)}'
 
 
+def wide(target):
+    """CYBERWORLD_WIDE=1: the build that takes a hack of BN6 (docs/rom/rom-hacks.md), in the target's usual
+    folder, where its release is packed from."""
+    return ['WIDE=1', f'OUT=build/{target}'] if os.environ.get('CYBERWORLD_WIDE') == '1' else []
+
+
 def gpsp_host():
     """gpSP, the PSP's GBA core, for this computer: docker/gpsp.sh's host build of the patch as it is now, kept in
     .build under a name of the two's own. Its folder as the build's container has it."""
@@ -365,6 +372,7 @@ def build(target):
     if target == 'host' and os.environ.get('CYBERWORLD_CORE') == 'gpsp':
         # (the game on the PSP's core, build/host-gpsp/cyberworld: docs/devtools/psp-play.md)
         extra = ['CORE=gpsp', f'GPSP={gpsp_host()}']
+    extra += wide(target)
     if docker('make', f'TARGET={target}', f'VERSION={version()}', dev_menu(), f'-j{os.cpu_count() or 4}', *werror, *extra, image=image) != 0:
         sys.exit(f'{target} build failed')
     if target == 'windows':
@@ -533,7 +541,7 @@ def android_release():
         if os.environ.get(name):
             env.append((name, os.environ[name]))
     if docker('gradle', '-p', 'android', '--no-daemon', '--console=plain', 'assembleRelease',
-              f'-PcwVersion={version()}', f'-PcwVersionCode={code}', f'-PcwDevMenu={dev_menu()[-1]}', image=ANDROID_IMAGE, env=env) != 0:
+              f'-PcwVersion={version()}', f'-PcwVersionCode={code}', f'-PcwDevMenu={dev_menu()[-1]}', f'-PcwWide={int(bool(wide("android")))}', image=ANDROID_IMAGE, env=env) != 0:
         sys.exit('the Android build failed')
     apk = os.path.join(ROOT, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk')
     android_permissions(apk)

@@ -15,7 +15,11 @@ sources:
 
 # Hacks of BN6 in its slot
 
-A prototype, off in every published build. The player brings the patched
+A prototype, off unless a build asks for it: `make WIDE=1`, or
+`CYBERWORLD_WIDE=1` with `build.py` for the packaged ones, desktop and
+Android. Each keeps its usual folder there, so start from a clean one.
+`CYBERWORLD_REPO=owner/name` points the AppImage's updates at a fork's
+releases. The player brings the patched
 ROM. Neither it nor its patch is part of this project.
 
 A hack keeps the cartridge's game code, so `rom_hack_of`
@@ -147,8 +151,9 @@ player's.
 
 ## Not done
 
-- BN5 and BN4 beside it have not been played. Their songs take slots the
-  hack fills, and a taken slot is passed over, so some would be silent.
+- BN5 and BN4 beside it start and lay out a run, and little more has been
+  played. Their songs take slots the hack fills, and a taken slot is passed
+  over, so some would be silent.
 - Its chips' prices, rewards and the difficulty are the engine's for BN6.
 - What Libra, Gemini and Ophiuca give beyond their element is not said.
 - A saves file made with the cartridge can be loaded into the hack's folder
