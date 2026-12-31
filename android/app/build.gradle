@@ -34,6 +34,7 @@ android {
         versionName cwVersion
         if (cwNightly) applicationIdSuffix '.nightly'
         buildConfigField 'boolean', 'NIGHTLY', cwNightly ? 'true' : 'false'
+        buildConfigField 'boolean', 'WIDE', cwWide == 'ON' ? 'true' : 'false'
         externalNativeBuild {
             cmake {
                 arguments "-DCW_VERSION=${cwVersion}", "-DCW_DEV_MENU=${cwDevMenu}", "-DCW_WIDE=${cwWide}", "-DSDL2_SRC=${sdl2}", "-DCW_WERROR=${System.getenv('CI') ? 'ON' : 'OFF'}"

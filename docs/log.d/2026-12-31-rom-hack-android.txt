@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T08:05:00Z
+* **Update**: rom/rom-hacks.md (how Android's look takes the hack).

@@ -128,6 +128,7 @@ public class Log {
     # (Gradle's, which it writes for the build; a release's: not a nightly, docs/engine/nightly.md)
     'io/github/saschb2b/cyberworldendless/BuildConfig.java': '''package io.github.saschb2b.cyberworldendless;
 public final class BuildConfig {
+    public static final boolean WIDE = true;
     public static final boolean NIGHTLY = false;
 }''',
 }
@@ -372,6 +373,19 @@ public class ProviderTest {
         m = adapter.lookFiles(Collections.singletonList(TREE));
         assert m.music && m.bits() == 0 && m.refused.isEmpty() && Arrays.equals(provider.incoming, read(gba)) : m.refused;
         checks += 4;
+
+        // a wide build's hack: told from its cartridge by its size, looked at with the cartridge in, and kept only whole
+        RomLook.Rom hack = RomLook.HACKS[0];
+        try (java.io.RandomAccessFile bn6 = new java.io.RandomAccessFile(new File(roms, "bn6g.gba"), "rw")) { bn6.setLength(RomLook.ROM_SIZE); }
+        provider.incoming = Arrays.copyOf(header(hack.code, 0xAC), (int)hack.size());
+        fileSize = hack.size();
+        m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert m.bits() == 0 && !new File(roms, hack.file).exists() && m.refused.get(0).contains(hack.tag + ", but changed") : m.refused;
+        fileSize = RomLook.ROM_SIZE;
+        m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert m.bits() == 0 && m.refused.isEmpty() : m.refused;
+        Files.delete(new File(roms, "bn6g.gba").toPath());
+        checks += 2;
         fileSize = 0;
         provider.children = new ArrayList<>(Collections.singletonList(RomLook.SAVES));
         provider.incoming = INCOMING;

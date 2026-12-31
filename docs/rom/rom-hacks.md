@@ -173,6 +173,8 @@ copied into the ROM folder as `bn6-black-ace.gba` beside the cartridge's.
   (`rom_choice_write`): `cartridge` or the hack's folder. Without one, a
   folder that holds both gives the cartridge, so nobody's saves change
   under them. A folder that holds the hack alone gives the hack.
+- On Android the app's own look takes it (`RomLook.HACKS`), told from the
+  cartridge by its size. Both can be kept, and A on BN6's slot chooses.
 - [Sharing with another device](../engine/rom-sharing.md) leaves it out.
 
 ## Its saves

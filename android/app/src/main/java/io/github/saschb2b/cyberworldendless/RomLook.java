@@ -53,10 +53,14 @@ final class RomLook {
     static final class Rom {
         final int slot;
         final String code, sha1, file, tag;
+        final long size;
         Rom(int slot, String code, String sha1, String file, String tag) {
-            this.slot = slot; this.code = code; this.sha1 = sha1; this.file = file; this.tag = tag;
+            this(slot, code, sha1, file, tag, file.endsWith(".nds") ? DS_SIZE : ROM_SIZE);
         }
-        long size() { return file.endsWith(".nds") ? DS_SIZE : ROM_SIZE; }
+        Rom(int slot, String code, String sha1, String file, String tag, long size) {
+            this.slot = slot; this.code = code; this.sha1 = sha1; this.file = file; this.tag = tag; this.size = size;
+        }
+        long size() { return size; }
         String changed() { return tag + ", but changed: patched, trimmed or a bad dump"; }
     }
     /** Every edition of each, a Japanese cartridge's copy named as the USA
@@ -70,6 +74,12 @@ final class RomLook {
         new Rom(BN4, "B4WJ", "7efe1b77c39b58e1400af5392bec313003fa7861", "bn4rs.gba", "BN4 Red Sun (Japan)"),
         new Rom(BN4, "B4BE", "5e017c803ddc768efb8010314b46bc17e9757f71", "bn4bm.gba", "BN4 Blue Moon (USA)"),
         new Rom(BN4, "B4BJ", "c4302ada1ff652c740dff51df6dec801fd5b7854", "bn4bm.gba", "BN4 Blue Moon (Japan)"),
+    };
+    /** The hacks of BN6 a wide build takes (src/core/rom_hack.c), each told
+     *  from its cartridge by its size and kept beside it: the ROMs screen
+     *  chooses which one plays. */
+    static final Rom[] HACKS = !BuildConfig.WIDE ? new Rom[0] : new Rom[] {
+        new Rom(BN6, "BR5E", "230148e1d24b64a1806b3c0ea7653ae0799280ba", "bn6-black-ace.gba", "SF Black Ace", 15699960),
     };
     /** BN5's GBA version, whichever of OTHERS' it is: kept for its music
      *  alone (src/audio/bn5_gba.h), so no SHA-1 is asked of it. */
@@ -89,6 +99,12 @@ final class RomLook {
     };
     static final String OTHER_GAME = "not BN6 Gregar, BN5 Double Team DS or BN4 Red Sun or Blue Moon";
     static final String BN6_NAMED = "BN6 Cybeast Gregar (USA or Japan)";
+
+    /** The hack with this header's game code and size; null for none */
+    static Rom hack(byte[] head, long size) {
+        for (Rom r : HACKS) if (size == r.size() && r.code.equals(gbaCode(head))) return r;
+        return null;
+    }
 
     /** The edition whose game code is at 0x0C (a DS cartridge) or 0xAC (a
      *  GBA one) of the header `head`; null for none */
@@ -125,8 +141,16 @@ final class RomLook {
     static File romDir(Context c) { return new File(c.getFilesDir(), "rom"); }
     static File dataDir(Context c) { return new File(c.getFilesDir(), "data"); }
     static boolean kept(Context c, int slot) {
-        for (Rom r : ROMS) if (r.slot == slot && new File(romDir(c), r.file).length() == r.size()) return true;
+        return among(c, ROMS, slot) || among(c, HACKS, slot);
+    }
+    private static boolean among(Context c, Rom[] roms, int slot) {
+        for (Rom r : roms) if (r.slot == slot && new File(romDir(c), r.file).length() == r.size()) return true;
         return false;
+    }
+    /** A size some ROM taken has */
+    private static boolean sized(long size) {
+        for (Rom r : HACKS) if (size == r.size()) return true;
+        return size == ROM_SIZE || size == DS_SIZE;
     }
 
     private final Context ctx;
@@ -302,7 +326,7 @@ final class RomLook {
                 long size = c.isNull(3) ? -1 : c.getLong(3), date = c.isNull(4) ? 0 : c.getLong(4);
                 String key = id + "|" + size + "|" + date;
                 ++l.roms;
-                if (quick && ((size != ROM_SIZE && size != DS_SIZE) || seen.contains(key))) continue;
+                if (quick && (!sized(size) || seen.contains(key))) continue;
                 if (offer(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, size, l)) seen.add(key);
             }
         }
@@ -327,9 +351,10 @@ final class RomLook {
         int got = readHead(uri, head);
         if (got < 0) { l.refuse(name, "could not be read", false); return false; }
         if (got < head.length) { l.refuse(name, "not a GBA or DS ROM", false); return true; }
-        Rom edition = edition(head);
+        Rom hack = hack(head, size), edition = hack != null ? hack : edition(head);
         if (edition != null) {
-            if (kept(ctx, edition.slot)) return true;
+            /* (a hack and its cartridge are kept side by side) */
+            if (among(ctx, hack != null ? HACKS : ROMS, edition.slot)) return true;
             String why = size >= 0 && size != edition.size() ? edition.changed() : copy(uri, edition);
             if (why == null) l.kept[edition.slot] = edition;
             else l.refuse(name, why, true);

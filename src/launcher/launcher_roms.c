@@ -87,7 +87,9 @@ static bool write_edition(int slot, const char *dir, const uint8_t *file) {
 	const char *name = slot == SLOT_BN6 ? "bn6g.gba" : xrom_edition(rom_code(file))->file;
 	return write_copy(name, dir, file, roms_file_size(slot));
 }
+#endif
 
+#ifdef CW_DESKTOP
 /* ... a hack's, larger and under its own name */
 static bool write_hack(const RomHack *hack, const char *dir, const uint8_t *file) {
 	char name[48];
@@ -208,6 +210,35 @@ static void refused(RomScan *scan, int slot, const char *file, const char *why, 
 	} else if (slot >= 0 && !scan->near_miss[slot][0]) note_refused(file, why, scan->near_miss[slot], sizeof scan->near_miss[slot]);
 }
 
+/* A file whose header no slot takes */
+static int no_slot(const char *path, const uint8_t *head, long size, RomScan *scan, bool picked) {
+	const char *code = rom_code(head), *file = base_name(path);
+	/* (taken or refused once the whole drop is in: gba_in) */
+	if (picked && rom_bn5_gba(head, size)) { snprintf(scan->gba, sizeof scan->gba, "%s", path); return -1; }
+	int other = refuse_slot(code);
+	if (picked || other >= 0) refused(scan, other == SLOT_BN5 ? NEAR_GBA : other, file, refuse_why(code, -1), picked);
+	return -1;
+}
+
+/* The file at `path` read into its slot, or, that one filled, compared with the edition in it */
+static bool slot_takes(const char *path, int slot, size_t size, const RomHack *hack) {
+	char msg[512];
+	if (size != (hack ? hack->size : roms_file_size(slot))) return false;
+	if (roms_have(slot)) return same_rom(path, slot, size);
+	return slot == SLOT_BN6 ? rom_load_file(path, msg, sizeof msg) : xrom_load(path);
+}
+
+/* A picked BN6 becomes the one chosen; true where the other is in, and it waits for the next start */
+static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan *scan) {
+	if (have && hack != R.layout->hack) {
+		snprintf(scan->swap, sizeof scan->swap, "%s", path);
+		scan->swap_to = hack;
+		return true;
+	}
+	if (!rom_preferred(hack)) rom_choice_write(hack);
+	return false;
+}
+
 static int read_one(const char *path, RomScan *scan, bool picked) {
 	const char *file = base_name(path);
 	uint8_t head[HEAD];
@@ -223,13 +254,7 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 	const char *code = rom_code(head);
 	int x = xrom_of_code(code);
 	int slot = rom_edition(code) ? SLOT_BN6 : x >= 0 ? 1 + x : -1;
-	if (slot < 0) {
-		/* (taken or refused once the whole drop is in: gba_in) */
-		if (picked && rom_bn5_gba(head, size)) { snprintf(scan->gba, sizeof scan->gba, "%s", path); return -1; }
-		int other = refuse_slot(code);
-		if (picked || other >= 0) refused(scan, other == SLOT_BN5 ? NEAR_GBA : other, file, refuse_why(code, -1), picked);
-		return -1;
-	}
+	if (slot < 0) return no_slot(path, head, size, scan, picked);
 	bool have = roms_have(slot);
 	if (have && !picked) return slot;
 	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, size) : NULL;
@@ -237,20 +262,11 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 		snprintf(scan->second, sizeof scan->second, "%s", path);
 		return -1;
 	}
-	char msg[512];
-	bool ok = (size_t)size == (hack ? hack->size : roms_file_size(slot)) && (have ? same_rom(path, slot, (size_t)size) :
-		slot == SLOT_BN6 ? rom_load_file(path, msg, sizeof msg) : xrom_load(path));
-	if (!ok) {
+	if (!slot_takes(path, slot, (size_t)size, hack)) {
 		refused(scan, slot, file, refuse_why(code, slot), picked);
 		return -1;
 	}
-	if (slot == SLOT_BN6 && picked && have && hack != R.layout->hack) {
-		snprintf(scan->swap, sizeof scan->swap, "%s", path);
-		scan->swap_to = hack;
-		return slot;
-	}
-	/* (the one picked is the one chosen) */
-	if (slot == SLOT_BN6 && picked && !rom_preferred(hack)) rom_choice_write(hack);
+	if (slot == SLOT_BN6 && picked && picked_bn6(path, hack, have, scan)) return slot;
 	if (have) scan->already |= 1u << slot;
 	return slot;
 }
@@ -377,6 +393,16 @@ static void gba_in(RomScan *scan, const char *rom_dir) {
 #endif
 }
 
+/* Why the scan left something out: a refusal of a pick, else a near miss of an empty slot */
+static const char *left_out(const RomScan *scan, unsigned added) {
+	const char *why = scan->problem;
+	for (int s = 0; !*why && s < SLOTS; ++s)
+		if (!roms_have(s) && scan->near_miss[s][0]) why = scan->near_miss[s];
+	/* (BN5's GBA version beside a ROM that came in is no fault of that one's) */
+	if (!*why && !added && !scan->already && !roms_have(SLOT_BN5)) why = scan->near_miss[NEAR_GBA];
+	return why;
+}
+
 /* The set changed only after every file in the drop has had its turn.
  * One bad pick cannot hide the good ones, or vice versa. */
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
@@ -389,11 +415,7 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 	gba_in(scan, rom_dir);
 	bool turned = scan->swap[0] && swapped(scan, rom_dir);
 	if (scan->swap[0] && !turned && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
-	const char *why = scan->problem;
-	for (int s = 0; !*why && s < SLOTS; ++s)
-		if (!roms_have(s) && scan->near_miss[s][0]) why = scan->near_miss[s];
-	/* (BN5's GBA version beside a ROM that came in is no fault of that one's) */
-	if (!*why && !added && !scan->already && !roms_have(SLOT_BN5)) why = scan->near_miss[NEAR_GBA];
+	const char *why = left_out(scan, added);
 	scan->copy_failed = lost != 0;
 	char games[600] = "";
 	if (lost) note_not_kept(lost, games, sizeof games);
