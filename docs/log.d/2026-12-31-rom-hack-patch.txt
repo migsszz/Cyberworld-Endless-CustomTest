@@ -1,0 +1,5 @@
+by: claude-code/claude
+at: 2026-12-31T08:30:00Z
+* **Update**: rom/rom-hacks.md (As a patch: the hack's .ips read as its ROM; Its Navis: their bodies, names and faces).
+* **Update**: code/core.md (rom_patch.c).
+* **Update**: engine/zipped-roms.md (an .ips, where a build knows a hack).

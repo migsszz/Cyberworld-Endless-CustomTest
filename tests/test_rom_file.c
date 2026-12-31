@@ -9,7 +9,9 @@
 #include <unistd.h>
 
 #include "inflate.h"
+#include "rom.h"
 #include "rom_file.h"
+#include "rom_patch.h"
 
 static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { ++failures; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -293,7 +295,43 @@ static void test_zips(void) {
 		"the names a ROM may be in");
 }
 
+/* A hack's patch, made here at the size of the one known: its records on a
+ * cartridge of zeros, and what is refused */
+static void test_patch(void) {
+	const RomHack *hack = rom_hack_at(0);
+	char dir[] = "/tmp/cw_ips_XXXXXX", path[64];
+	if (!hack) { CHECK(!rom_file_ours("hack.ips"), "no patch outside a wide build"); return; }
+	uint8_t *ips = calloc(1, hack->patch_size), *base = calloc(1, GBA_ROM_SIZE), *out = malloc(hack->size), head[0xB0];
+	CHECK(ips && base && out && mkdtemp(dir), "room for a patch");
+	if (!ips || !base || !out) return;
+	/* (seven bytes in, a run past the cartridge's end, then the end) */
+	static const uint8_t made[] = { 'P', 'A', 'T', 'C', 'H', 0, 1, 0, 0, 2, 7, 9, 0x80, 0, 4, 0, 0, 1, 0, 5, 'E', 'O', 'F' };
+	memcpy(ips, made, sizeof made);
+	memcpy(base + 0xAC, hack->code, 4);
+	snprintf(path, sizeof path, "%s/hack.IPS", dir);
+	put_file(path, ips, hack->patch_size);
+	CHECK(rom_file_ours("hack.ips") && rom_patch_of(path) == hack, "a hack's patch by its size");
+	CHECK(rom_file_head(path, head, sizeof head) == ROM_FILE_NO_BASE && !rom_file_read(path, out, hack->size), "a patch without its cartridge");
+	rom_patch_base(base);
+	CHECK(rom_file_head(path, head, sizeof head) == (long)hack->size && !memcmp(head + 0xAC, hack->code, 4), "a patch on its cartridge has the hack's size");
+	CHECK(rom_file_read(path, out, hack->size) && !out[0xFF] && out[0x100] == 7 && out[0x101] == 9 && !out[0x102] &&
+		!out[0x800003] && out[0x800004] == 5 && out[0x800103] == 5 && !out[0x800104], "a patch's bytes and its run");
+	CHECK(!base[0x100], "the cartridge as it was");
+	ips[5] = 0xFF;
+	put_file(path, ips, hack->patch_size);
+	CHECK(!rom_file_read(path, out, hack->size), "a record past the hack's end");
+	put_file(path, ips, hack->patch_size - 1);
+	CHECK(rom_file_head(path, head, sizeof head) == ROM_FILE_UNKNOWN, "a patch not known");
+	rom_patch_base(NULL);
+	remove(path);
+	rmdir(dir);
+	free(ips);
+	free(base);
+	free(out);
+}
+
 int test_rom_file(void) {
+	test_patch();
 	test_inflate();
 	test_zips();
 	test_windows();

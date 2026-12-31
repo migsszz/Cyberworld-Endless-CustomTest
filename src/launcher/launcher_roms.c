@@ -23,6 +23,7 @@
 #include "rom.h"
 #include "bn5_ds.h"
 #include "rom_file.h"
+#include "rom_patch.h"
 #include "startup.h"
 
 #define HEAD 0xB0   /* a ROM's header as far as rom_code reads it */
@@ -184,18 +185,38 @@ bool roms_turn(const char *rom_dir, char *out, size_t n) {
 	return true;
 }
 
+#ifdef CW_DESKTOP
+/* A hack picked as its patch: the patch kept beside the cartridge it changes, which is in */
+static bool keep_patch(const RomHack *hack, const char *path, const char *dir) {
+	char name[48];
+	if (!bn6_in(dir, NULL) && !write_edition(SLOT_BN6, dir, R.data)) return false;
+	uint8_t *raw = malloc(hack->patch_size);
+	FILE *f = raw ? fopen(path, "rb") : NULL;
+	snprintf(name, sizeof name, "bn6-%s.ips", hack->folder);
+	bool ok = f && fread(raw, 1, hack->patch_size, f) == hack->patch_size && write_copy(name, dir, raw, hack->patch_size);
+	if (f) fclose(f);
+	free(raw);
+	return ok;
+}
+
+/* The other BN6's copy in the ROM folder, its patch's where that is what was picked and its cartridge is in */
+static bool keep_second(const RomScan *scan, const char *dir, size_t size) {
+	uint8_t *raw = malloc(size);
+	bool ok = raw && rom_file_read(scan->swap, raw, size) && verified(raw, size, SLOT_BN6);
+	if (ok && rom_patch_name(scan->swap) && !R.layout->jp) ok = keep_patch(scan->swap_to, scan->swap, dir);
+	else if (ok) ok = scan->swap_to ? write_hack(scan->swap_to, dir, raw) : write_edition(SLOT_BN6, dir, raw);
+	free(raw);
+	return ok;
+}
+#endif
+
 /* The other BN6 picked: a copy beside the one that is in (which the game
  * holds pointers into, so the next start reads the new one), and the choice */
 static bool swapped(RomScan *scan, const char *rom_dir) {
 	size_t size = bn6_size(scan->swap_to);
 	bool ok = bn6_in(rom_dir, scan->swap_to);
 #ifdef CW_DESKTOP
-	if (!ok) {
-		uint8_t *raw = malloc(size);
-		ok = raw && rom_file_read(scan->swap, raw, size) && verified(raw, size, SLOT_BN6) &&
-			(scan->swap_to ? write_hack(scan->swap_to, rom_dir, raw) : write_edition(SLOT_BN6, rom_dir, raw));
-		free(raw);
-	}
+	if (!ok) ok = keep_second(scan, rom_dir, size);
 #else
 	(void)size;
 #endif
@@ -239,18 +260,23 @@ static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan
 	return false;
 }
 
+/* A file with no ROM to read in it */
+static int no_rom(const char *path, long size, bool packed, RomScan *scan, bool picked) {
+	const char *file = base_name(path);
+	if (size == ROM_FILE_NO_BASE && picked && !scan->patch_last) { snprintf(scan->patch, sizeof scan->patch, "%s", path); return -1; }
+	LauncherWord why = packed ? W_UNPACK : size == ROM_FILE_NONE ? W_NO_MEMBER : size == ROM_FILE_NO_BASE ? W_NO_BASE : size == ROM_FILE_UNKNOWN ? W_NO_PATCH :
+		rom_file_zipped(file) ? W_BAD_ZIP : size == ROM_FILE_BAD ? W_UNREADABLE : W_NOT_ROM;
+	refused(scan, -1, file, launcher_word(why), picked);
+	return -1;
+}
+
 static int read_one(const char *path, RomScan *scan, bool picked) {
 	const char *file = base_name(path);
 	uint8_t head[HEAD];
 	size_t n = strlen(file);
 	bool packed = (n > 3 && !strcasecmp(file + n - 3, ".7z")) || (n > 4 && !strcasecmp(file + n - 4, ".rar"));
 	long size = packed ? 0 : rom_file_head(path, head, sizeof head);
-	if (size < HEAD) {
-		LauncherWord why = packed ? W_UNPACK : size == ROM_FILE_NONE ? W_NO_MEMBER :
-			rom_file_zipped(file) ? W_BAD_ZIP : size == ROM_FILE_BAD ? W_UNREADABLE : W_NOT_ROM;
-		refused(scan, -1, file, launcher_word(why), picked);
-		return -1;
-	}
+	if (size < HEAD) return no_rom(path, size, packed, scan, picked);
 	const char *code = rom_code(head);
 	int x = xrom_of_code(code);
 	int slot = rom_edition(code) ? SLOT_BN6 : x >= 0 ? 1 + x : -1;
@@ -406,6 +432,9 @@ static const char *left_out(const RomScan *scan, unsigned added) {
 /* The set changed only after every file in the drop has had its turn.
  * One bad pick cannot hide the good ones, or vice versa. */
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
+	/* (a patch dropped before the cartridge it changes) */
+	scan->patch_last = true;
+	if (scan->patch[0]) read_one(scan->patch, scan, true);
 	unsigned in = roms_loaded(), added = in & ~scan->before, lost = 0;
 #ifdef CW_DESKTOP
 	for (int i = 0; i < SLOTS; ++i)

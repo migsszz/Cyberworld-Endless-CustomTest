@@ -227,7 +227,7 @@ public class GameActivity extends SDLActivity {
         if (RomLook.allKept(this)) return "0\n";
         RomLook.Look l = r.lookFolder(folder, r.folderName(), false);
         if (l.lost != null) return "-1\n" + r.words(l);
-        return l.bits() + "\n" + (l.bits() != 0 || !l.refused.isEmpty() ? r.words(l) : "");
+        return l.bits() + "\n" + (l.bits() != 0 || l.patch != null || !l.refused.isEmpty() ? r.words(l) : "");
     }
 
     /** The folder kept: its name, null for none. */
@@ -363,7 +363,7 @@ public class GameActivity extends SDLActivity {
         else if (data.getData() != null) files.add(data.getData());
         new Thread(() -> {
             RomLook.Look l = r.lookFiles(files);
-            boolean took = l.bits() != 0 || l.music;
+            boolean took = l.bits() != 0 || l.music || l.patch != null;
             if (took && !l.refused.isEmpty()) done(2, l.refused.get(0));
             else if (took && !l.zipped.isEmpty()) done(2, "Extract the ROM first. " + l.zipped.get(0));
             else done(1, r.words(l));

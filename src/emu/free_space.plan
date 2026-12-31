@@ -84,7 +84,7 @@ FREE_PET_TEXT          +0x154000  +0x155000  -    pet_text.c                game
 FREE_PET_DESCS         +0x155000  +0x158000  -    pet_text.c                game/pet.md                 the key items' descriptions
 FREE_PET_MAILS         +0x158000  +0x15A000  -    pet_text.c                game/pet.md                 the mails' senders and subjects
 FREE_PET_BODIES        +0x15A000  +0x166000  -    pet_text.c                game/pet.md                 the mails' bodies
-FREE_PORTRAITS         +0x166000  +0x167900  end  portrait.c                game/bosses/overview.md     portraits of Falzar's Navis
+FREE_PORTRAITS         +0x166000  +0x167E00  end  portrait.c                game/bosses/overview.md     portraits of Falzar's Navis, and one of a hack's
 FREE_TRADER_LIST       +0x168000  +0x169000  end  trader.c                  multirom/one-net.md         a layer's Chip Trader's prizes of both nets
 FREE_PET_OPTIONS       +0x169000  +0x16A000  end  pet_options.c             game/pet.md                 the PET menu's labels with Comm's made Options
 FREE_BBS               +0x16A000  +0x16B000  end  request_bbs.c             world/home/jobs.md          the visit's requests on BN6's Request BBS: their titles and posts, LZ77

@@ -22,10 +22,23 @@ typedef struct {
 	const char *weak, *strong;
 } RomHackCross;
 
+/* A Navi of a hack in the place of the cartridge's of the same number
+ * (guardians.h): how he is called, his title and its colour, and the window
+ * a face of him is cut from (portrait.c), its top left from his feet; both
+ * 0 where the hack draws his face itself */
+typedef struct {
+	int navi;
+	const char *name, *epithet;
+	unsigned char r, g, b;
+	int8_t wx, wy;
+	int body;             /* his battle sprite's number in list 2 where his record names one that draws nothing, else 0 */
+} RomHackNavi;
+
 typedef struct RomHack {
 	const char *name, *sha1;
 	const char *code;     /* the header's game code, its cartridge's own */
 	size_t size;          /* the patched file's bytes, more than a cartridge's 8 MB */
+	size_t patch_size;    /* its .ips file's (rom_patch.h) */
 	const char *folder;   /* its saves' own folder in the data folder: no run or state of another ROM's fits it */
 	const char *title;    /* what its cartridge is called on the ROMs screen */
 	RomHackCross crosses[ROM_HACK_CROSSES];
@@ -33,6 +46,7 @@ typedef struct RomHack {
 	/* the colours (a bit an index) of MegaMan's armour, suit and accent in his battle body, his field sprite, his chat
 	 * box's face and the emotion window's (look_apply.h's LOOK_SPRITE_ order) */
 	uint16_t look[4][3];
+	const RomHackNavi *navis;   /* to a navi of 0 */
 } RomHack;
 
 /* The one with this game code and size, NULL for none (its SHA-1 still to
@@ -43,6 +57,8 @@ const RomHack *rom_hack_at(int i);
 
 /* The hack's own Cross `cross` (1-5) while its ROM is BN6's, else NULL */
 const RomHackCross *rom_hack_cross(int cross);
+/* ... and its own Navi `navi`, NULL where the cartridge's stays */
+const RomHackNavi *rom_hack_navi(int navi);
 /* BN6_BATTLE_FORM's number and the Cross it is, alone or in Beast Out
  * (BN6_FORM_CROSS_BEAST on): the same on the cartridge, where Cross i is
  * form i; a hack's as its list and its Beast Out commit them. The rest as they came. */

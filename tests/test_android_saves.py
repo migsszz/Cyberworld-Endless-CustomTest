@@ -384,8 +384,14 @@ public class ProviderTest {
         fileSize = RomLook.ROM_SIZE;
         m = adapter.lookFiles(Collections.singletonList(TREE));
         assert m.bits() == 0 && m.refused.isEmpty() : m.refused;
+        // ... its patch by its first bytes, and no other patch
+        byte[] ips = Arrays.copyOf("PATCH".getBytes(java.nio.charset.StandardCharsets.US_ASCII), (int)RomLook.PATCHES[0].size());
+        provider.incoming = ips;
+        fileSize = ips.length;
+        m = adapter.lookFiles(Collections.singletonList(TREE));
+        assert m.patch == null && !new File(roms, RomLook.PATCHES[0].file).exists() && m.refused.get(0).endsWith("not a patch the game knows") : m.refused;
         Files.delete(new File(roms, "bn6g.gba").toPath());
-        checks += 2;
+        checks += 3;
         fileSize = 0;
         provider.children = new ArrayList<>(Collections.singletonList(RomLook.SAVES));
         provider.incoming = INCOMING;

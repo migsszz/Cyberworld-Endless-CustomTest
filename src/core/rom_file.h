@@ -12,9 +12,12 @@
 enum {
 	ROM_FILE_BAD = -1,    /* not opened, or a zip it cannot read (encrypted, zip64, another method) */
 	ROM_FILE_NONE = -2,   /* a zip with no .gba or .nds in it */
+	ROM_FILE_NO_BASE = -3,   /* a hack's patch without the cartridge it changes (rom_patch.h) */
+	ROM_FILE_UNKNOWN = -4,   /* a patch this build does not know */
 };
 
-/* A file name a ROM may be in: .gba, .nds or .zip. */
+/* A file name a ROM may be in: .gba, .nds or .zip, or a hack's .ips where
+ * the build knows one, which reads as the patched ROM (rom_patch.h). */
 bool rom_file_ours(const char *name);
 /* A .zip by its name. */
 bool rom_file_zipped(const char *name);

@@ -5,11 +5,29 @@
 #include "rom.h"
 
 #ifdef CW_BN6_WIDE
+/* (its names' table, BN6's at 0x6EED00, spells them in eight letters) */
+static const RomHackNavi black_ace_navis[] = {
+	{ 1, "TaurusFire", "The Charging Flame", 248, 96, 40, 0, 0, 0 },
+	{ 3, "WolfWoods", "Fang of the Forest", 96, 144, 200, 0, 0, 0 },
+	{ 4, "JackCorvus", "Wings of Black Fire", 232, 120, 40, 0, 0, 0 },
+	{ 6, "ClockMan", "Keeper of the Hours", 80, 200, 120, -20, -46, 0 },
+	{ 7, "WodImpt", "The Heavy Hand", 216, 96, 88, -3, -62, 0 },
+	{ 8, "Rogue", "The Lone Blade", 168, 120, 232, -20, -46, 0 },
+	{ 9, "DreadJoker", "The Iron Terror", 232, 64, 40, -20, -80, 0 },
+	{ 10, "LifeVirus", "Heart of the Swarm", 104, 192, 80, -24, -66, 0 },
+	{ 11, "RogueNoise", "Echo of the Lone Blade", 96, 144, 232, 0, 0, 0 },
+	{ 12, "CygnusWing", "Lord of White Wings", 136, 200, 232, -20, -80, 0 },
+	{ 13, "CancerBubble", "Pincers of the Tide", 240, 120, 56, -22, -42, 0 },
+	{ 15, "HarpNote", "Voice of the Strings", 240, 112, 152, -18, -50, 0 },
+	{ 16, "BugStyle", "The Unfinished Form", 176, 136, 232, -13, -44, 9 },
+	{ 0 },
+};
+
 /* (SF Black Ace's CROSSSELECT reads each row's form from a table of its
  * own, 0x087FE370; its rows' art spells the names; docs/rom/rom-hacks.md) */
 static const RomHack hacks[] = {
 	{ "Mega Man Battle Network 6: SF Black Ace (hack of Cybeast Gregar, USA)", "230148e1d24b64a1806b3c0ea7653ae0799280ba",
-		"BR5E", 15699960, "black-ace", "SF Black Ace", {
+		"BR5E", 15699960, 3307570, "black-ace", "SF Black Ace", {
 			{ "Libra", 6, 0, "Breaker", NULL },
 			{ "Corvus", 9, 1, "Aqua", "Fire chips +30" },
 			{ "Cancer", 8, 2, "Elec", "Aqua chips +30" },
@@ -18,7 +36,7 @@ static const RomHack hacks[] = {
 		},
 		/* (the title's load list, 0x02FCD8, names its picture's; the looks' accent is the visor) */
 		0xDE660C, 0xDEA364, 0xDEA8B4,
-		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } } },
+		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
@@ -43,6 +61,12 @@ const RomHack *rom_hack_at(int i) {
 
 const RomHackCross *rom_hack_cross(int cross) {
 	return R.layout && R.layout->hack && cross >= 1 && cross <= ROM_HACK_CROSSES ? &R.layout->hack->crosses[cross - 1] : NULL;
+}
+
+const RomHackNavi *rom_hack_navi(int navi) {
+	const RomHackNavi *n = R.layout && R.layout->hack ? R.layout->hack->navis : NULL;
+	while (n && n->navi && n->navi != navi) ++n;
+	return n && n->navi ? n : NULL;
 }
 
 #define CROSSES 10       /* the forms that are Crosses, 1-10 */

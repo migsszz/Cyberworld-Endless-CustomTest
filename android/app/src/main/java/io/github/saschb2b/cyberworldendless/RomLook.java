@@ -81,6 +81,11 @@ final class RomLook {
     static final Rom[] HACKS = !BuildConfig.WIDE ? new Rom[0] : new Rom[] {
         new Rom(BN6, "BR5E", "230148e1d24b64a1806b3c0ea7653ae0799280ba", "bn6-black-ace.gba", "SF Black Ace", 15699960),
     };
+    /** The same hacks as their .ips files (src/core/rom_patch.c), in HACKS'
+     *  order: kept beside the cartridge, which the game reads them on. */
+    static final Rom[] PATCHES = !BuildConfig.WIDE ? new Rom[0] : new Rom[] {
+        new Rom(BN6, "PATCH", "613d17e87d69d7cbc49aff39596e11c44b9edf60", "bn6-black-ace.ips", "SF Black Ace's patch", 3307570),
+    };
     /** BN5's GBA version, whichever of OTHERS' it is: kept for its music
      *  alone (src/audio/bn5_gba.h), so no SHA-1 is asked of it. */
     static final Rom BN5_GBA = new Rom(BN5, null, null, "bn5c.gba", "BN5's GBA version");
@@ -150,6 +155,7 @@ final class RomLook {
     /** A size some ROM taken has */
     private static boolean sized(long size) {
         for (Rom r : HACKS) if (size == r.size()) return true;
+        for (Rom r : PATCHES) if (size == r.size()) return true;
         return size == ROM_SIZE || size == DS_SIZE;
     }
 
@@ -240,6 +246,7 @@ final class RomLook {
         String lost;                                    // the folder could not be opened: why
         int files, roms, battleNetwork;                 // files picked; .gba and .nds looked at; Battle Network ROMs refused
         final Rom[] kept = new Rom[SLOTS];              // copied in now
+        Rom patch;                                      // a hack's patch copied in
         boolean music;                                  // BN5's GBA version kept, for its music
         final List<String> refused = new ArrayList<>();    // "name: why", Battle Network ROMs first
         final List<String> zipped = new ArrayList<>();
@@ -322,7 +329,7 @@ final class RomLook {
                     if (depth > 0) dirs.add(id);
                     continue;
                 }
-                if (name == null || zipped(name, l) || (!name.toLowerCase(Locale.ROOT).endsWith(".gba") && !name.toLowerCase(Locale.ROOT).endsWith(".nds"))) continue;
+                if (name == null || zipped(name, l) || !named(name)) continue;
                 long size = c.isNull(3) ? -1 : c.getLong(3), date = c.isNull(4) ? 0 : c.getLong(4);
                 String key = id + "|" + size + "|" + date;
                 ++l.roms;
@@ -331,6 +338,12 @@ final class RomLook {
             }
         }
         for (String d : dirs) walk(tree, d, depth - 1, quick, seen, l);
+    }
+
+    /** A name a ROM, or a hack's patch, may have */
+    private static boolean named(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        return n.endsWith(".gba") || n.endsWith(".nds") || (PATCHES.length > 0 && n.endsWith(".ips"));
     }
 
     private static boolean zipped(String name, Look l) {
@@ -351,6 +364,10 @@ final class RomLook {
         int got = readHead(uri, head);
         if (got < 0) { l.refuse(name, "could not be read", false); return false; }
         if (got < head.length) { l.refuse(name, "not a GBA or DS ROM", false); return true; }
+        if (PATCHES.length > 0 && new String(head, 0, 5, StandardCharsets.US_ASCII).equals("PATCH")) {
+            offerPatch(uri, name, size, l);
+            return true;
+        }
         Rom hack = hack(head, size), edition = hack != null ? hack : edition(head);
         if (edition != null) {
             /* (a hack and its cartridge are kept side by side) */
@@ -375,6 +392,17 @@ final class RomLook {
         }
         l.refuse(name, OTHER_GAME, false);
         return true;
+    }
+
+    private void offerPatch(Uri uri, String name, long size, Look l) {
+        if (among(ctx, HACKS, BN6) || among(ctx, PATCHES, BN6)) return;
+        for (Rom p : PATCHES) {
+            if (size >= 0 && size != p.size()) continue;
+            if (copy(uri, p) != null) continue;
+            l.patch = p;
+            return;
+        }
+        l.refuse(name, "not a patch the game knows", true);
     }
 
     private static String gbaCode(byte[] head) { return new String(head, 0xAC, 4, StandardCharsets.US_ASCII); }
@@ -432,8 +460,15 @@ final class RomLook {
         if (l.lost != null)
             return "The folder " + (l.where != null ? l.where : folderName()) + " can't be opened any more: it was moved or removed, or its access was taken back. Choose it again.";
         StringBuilder s = new StringBuilder();
+        if (l.patch != null) {
+            s.append("Took ").append(l.patch.tag).append(". ").append(new File(romDir(ctx), ROMS[0].file).length() == ROM_SIZE
+                ? "Choose BN6 to switch to it." : "It plays on " + ROMS[0].tag + ": add that too.");
+            if (l.bits() != 0) s.append(' ');
+        }
         if (l.bits() != 0) {
             s.append("Took ").append(tags(l.bits(), l.kept[BN6] != null ? l.kept[BN6].tag : "")).append(l.where != null ? " from " + l.where : "").append('.');
+        } else if (l.patch != null) {
+            /* (said above) */
         } else if (kept(ctx, BN6)) {
             int missing = 0;
             for (int i = 1; i < SLOTS; ++i) if (!kept(ctx, i)) missing |= 1 << i;

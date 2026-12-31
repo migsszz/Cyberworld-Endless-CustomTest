@@ -11,16 +11,19 @@
 
 #include <limits.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "bytes.h"
 #include "emu.h"
 #include "guardians.h"
 #include "rom.h"
+#include "rom_hack.h"
 #include "xnavi.h"
 
 #define PORTRAIT_AT   FREE_PORTRAITS          /* (docs/engine/emulation/) */
 #define PORTRAIT_SIZE 0x500
+_Static_assert(PORTRAIT_AT + 6 * PORTRAIT_SIZE <= FREE_PORTRAITS_END, "six portraits in their room");
 #define BUS           0x08000000u
 #define LIST_BATTLE   0
 #define LIST_FACES    8
@@ -51,6 +54,43 @@ static uint32_t list_entry(int list, int i) {
 	return get32(R.data + R.layout->sprite_lists + (uint32_t)list * 4) - BUS + (uint32_t)i * 4;
 }
 
+/* His window, and the number and the place his portrait takes */
+typedef struct { int wx, wy, face; uint32_t at; } Place;
+
+static uint32_t face_at(int face) { return get32(R.data + list_entry(LIST_FACES, face)); }
+
+/* A hack's Navi past Falzar's five has the cartridge's face at his number
+ * still, another Navi's: his is written over it, in the core's copy */
+static bool place_of(int navi, Place *p) {
+	if (!R.data || !R.layout || !R.layout->sprite_lists || navi < 1) return false;
+	const RomHackNavi *own = rom_hack_navi(navi);
+	if (own && !own->wx && !own->wy) return false;
+	bool falzar = navi >= 6 && navi <= 10;
+	if (!falzar && !own) return false;
+	if (falzar) *p = (Place){ P[navi - 6].wx, P[navi - 6].wy, P[navi - 6].face, PORTRAIT_AT + (uint32_t)(navi - 6) * PORTRAIT_SIZE };
+	else *p = (Place){ 0, 0, guardian_sprite(navi), face_at(guardian_sprite(navi)) };
+	if (own) { p->wx = own->wx; p->wy = own->wy; }
+	/* (the number still black in the player's ROM, as Gregar has it) */
+	return !falzar || face_at(p->face) == face_at(EMPTY_FACE);
+}
+
+/* A compressed one (a hack's), unpacked, the last kept; a word of its length is ahead of its header */
+static const uint8_t *sprite_unpacked(uint32_t p, uint32_t *n) {
+	static uint32_t kept;
+	static uint8_t *data;
+	static size_t len;
+	uint32_t at = (p & 0x7FFFFFFFu) - BUS;
+	if (at + 8 > ROM_SIZE) return NULL;
+	if (kept != p) {
+		free(data);
+		data = lz77_decompress(R.data + at, ROM_SIZE - at, &len);
+		kept = data ? p : 0;
+	}
+	if (!data || len < 16) return NULL;
+	*n = (uint32_t)len - 4;
+	return data + 4;
+}
+
 /* An uncompressed sprite of the player's ROM: its header, the bytes
  * readable from it; NULL for a compressed or a bad pointer. */
 static const uint8_t *sprite_at(int list, int i, uint32_t *n) {
@@ -58,6 +98,13 @@ static const uint8_t *sprite_at(int list, int i, uint32_t *n) {
 	if (p & 0x80000000u || p < BUS || p - BUS + 8 > ROM_SIZE) return NULL;
 	*n = ROM_SIZE - (p - BUS);
 	return R.data + (p - BUS);
+}
+
+static const uint8_t *battle_at(int navi, uint32_t *n) {
+	int i = guardian_battle_sprite(navi);
+	if (i < 0) return NULL;
+	uint32_t p = get32(R.data + list_entry(LIST_BATTLE, i));
+	return p & 0x80000000u ? sprite_unpacked(p, n) : sprite_at(LIST_BATTLE, i, n);
 }
 
 /* The first frame of animation 0 of a sprite (its header `h`, `n` bytes
@@ -78,7 +125,7 @@ static bool first_frame(const uint8_t *h, uint32_t n, Frame *fr) {
 	fr->tiles = 4 + t + 4;
 	fr->tiles_len = get32(b + t);
 	fr->pal = 4 + pl + 4;
-	fr->pal_len = get32(b + pl);
+	fr->pal_len = get32(b + pl) ? get32(b + pl) : 32;   /* (a hack's sprites leave the length at 0) */
 	fr->obj = 4 + tab + get32(b + tab + 4 * list);
 	return fr->tiles + fr->tiles_len <= n && fr->pal + fr->pal_len <= n && fr->obj + 2 <= n;
 }
@@ -158,22 +205,25 @@ static void put_tiles(uint8_t *s, uint32_t n, const Frame *fr, uint8_t px[FACE_H
 }
 
 int portrait_face(int navi) {
-	if (navi < 6 || navi > 10 || !R.data || !R.layout || !R.layout->sprite_lists) return -1;
-	int k = navi - 6;
-	/* (the number still black in the player's ROM, as Gregar has it) */
-	if (get32(R.data + list_entry(LIST_FACES, P[k].face)) != get32(R.data + list_entry(LIST_FACES, EMPTY_FACE))) return -1;
-	uint32_t tn, bn;
-	const uint8_t *th = sprite_at(LIST_FACES, TEMPLATE_FACE, &tn), *bh = sprite_at(LIST_BATTLE, 0x2E + navi, &bn);
+	Place p;
+	if (!place_of(navi, &p)) return -1;
+	uint32_t tn, bn, on = 0;
+	const uint8_t *th = sprite_at(LIST_FACES, TEMPLATE_FACE, &tn), *bh = battle_at(navi, &bn);
 	if (!th || !bh) return -1;
 	uint32_t len = xnavi_sprite_len(th, tn);
 	Frame tf, bf;
 	if (!len || len > PORTRAIT_SIZE || !first_frame(th, len, &tf) || !first_frame(bh, bn, &bf)) return -1;
+	if (p.at < PORTRAIT_AT) {
+		/* (a face too short to hold his, as JudgeMan's: the sixth place, one such alone) */
+		const uint8_t *old = sprite_at(LIST_FACES, p.face, &on);
+		if (!old || xnavi_sprite_len(old, on) < len) p.at = PORTRAIT_AT + 5 * PORTRAIT_SIZE;
+	}
 	if (tf.tiles_len < FACE_W * FACE_H / 2 || tf.pal_len < 32 || bf.pal_len < 32) return -1;
 	static uint8_t s[PORTRAIT_SIZE];
 	memcpy(s, th, len);
 	static uint8_t px[FACE_H][FACE_W];
 	memset(px, 0, sizeof px);
-	draw_frame(px, bh, bn, &bf, P[k].wx, P[k].wy);
+	draw_frame(px, bh, bn, &bf, p.wx, p.wy);
 	uint16_t pal[16];
 	for (int i = 0; i < 16; ++i) pal[i] = (uint16_t)(bh[bf.pal + 2 * (uint32_t)i] | bh[bf.pal + 2 * (uint32_t)i + 1] << 8);
 	int g = ground_index(px, pal);
@@ -184,23 +234,22 @@ int portrait_face(int navi) {
 			if (!px[y][x]) px[y][x] = (uint8_t)g;
 	put_tiles(s, len, &tf, px);
 	for (int i = 0; i < 16; ++i) put16(s + tf.pal + 2 * (uint32_t)i, pal[i]);
-	uint32_t at = PORTRAIT_AT + (uint32_t)k * PORTRAIT_SIZE;
-	emu_write(at, s, len);
-	emu_write32(BUS + list_entry(LIST_FACES, P[k].face), at);
-	return P[k].face;
+	emu_write(p.at, s, len);
+	emu_write32(BUS + list_entry(LIST_FACES, p.face), p.at);
+	return p.face;
 }
 
 bool portrait_pixels(int navi, int x, int y, int w, int h, uint8_t *px, uint16_t pal[16]) {
-	if (navi < 6 || navi > 10 || !R.data || !R.layout || !R.layout->sprite_lists || x < 0 || y < 0 || w <= 0 || h <= 0 ||
+	Place p;
+	if (!place_of(navi, &p) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
 	    x + w > FACE_W || y + h > FACE_H) return false;
-	int k = navi - 6;
 	uint32_t bn;
-	const uint8_t *bh = sprite_at(LIST_BATTLE, 0x2E + navi, &bn);
+	const uint8_t *bh = battle_at(navi, &bn);
 	Frame bf;
 	if (!bh || !first_frame(bh, bn, &bf) || bf.pal_len < 32) return false;
 	static uint8_t win[FACE_H][FACE_W];
 	memset(win, 0, sizeof win);
-	draw_frame(win, bh, bn, &bf, P[k].wx, P[k].wy);
+	draw_frame(win, bh, bn, &bf, p.wx, p.wy);
 	for (int r = 0; r < h; ++r) memcpy(px + r * w, &win[y + r][x], (size_t)w);
 	for (int i = 0; i < 16; ++i) pal[i] = (uint16_t)(bh[bf.pal + 2 * (uint32_t)i] | bh[bf.pal + 2 * (uint32_t)i + 1] << 8);
 	return true;

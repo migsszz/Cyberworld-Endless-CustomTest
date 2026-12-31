@@ -44,6 +44,8 @@ static const char *const words[] = {
 	"Cannot open this zip. Extract the ROM first",   /* W_BAD_ZIP */
 	"Cannot read this file or folder",   /* W_UNREADABLE */
 	"Choose a .gba or .nds ROM",   /* W_NOT_ROM */
+	"This patch needs an unmodified BN6 Cybeast Gregar (USA). Add that too",   /* W_NO_BASE */
+	"This patch is not one the game knows",   /* W_NO_PATCH */
 	"Prefer BN5's GBA music? Press again to add Team Colonel or ProtoMan.",   /* W_GBA_ASK */
 	"BN5's GBA version is in. Choose BN5 music in Options' Audio.",   /* W_GBA_HERE */
 	"BN5 now plays its GBA music. Options' Audio changes it.",   /* W_GBA_ON */
@@ -175,8 +177,8 @@ void note_gba_put(const char *folder, char *out, size_t n) {
 void note_hack_ask(const char *folder, char *out, size_t n) {
 	const RomHack *other = R.layout && R.layout->hack ? NULL : rom_hack_at(0);
 	const char *name = other ? other->title : BESIDE;
-	if (folder) snprintf(out, n, "Play %s in its place? Put the ROM in %s.", name, folder);
-	else snprintf(out, n, "Play %s in its place? Press again to add the ROM.", name);
+	if (folder) snprintf(out, n, "Play %s in its place? Put %s in %s.", name, other ? "its .ips patch or patched ROM" : "the ROM", folder);
+	else snprintf(out, n, "Play %s in its place? Press again to add %s.", name, other ? "its .ips patch or patched ROM" : "the ROM");
 }
 
 void note_turned(const RomHack *hack, bool restart, char *out, size_t n) {

@@ -52,7 +52,7 @@ bool boss_stage_enter(int t, bool there) {
 	if (t == SEAL_LOGIN) {
 		/* Keep the beam, but leave the single map actor out when the
 		 * complete battle body is ready (npc_guardian). */
-		if (g->navi == GUARDIAN_GROUNDMAN && boss_actor_ready()) flag_set(LAYER_SUPER_POSE_FLAG);
+		if (guardian_battle_body(g->navi) && g->navi == GUARDIAN_GROUNDMAN && boss_actor_ready()) flag_set(LAYER_SUPER_POSE_FLAG);
 		flag_set(LAYER_BOSS_APPEAR_FLAG);
 	}
 	if (t == SEAL_LAND) {

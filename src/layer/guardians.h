@@ -9,6 +9,7 @@
 
 #include "bn5.h"
 #include "legend_lines.h"
+#include "rom_hack.h"
 #include "stage_npc.h"
 #include "super_boss.h"
 
@@ -166,6 +167,9 @@ void guardian_meet(int navi, int version);
  * guardian_body). */
 #define GUARDIAN_HEEL_SPRITE 0x43
 int guardian_sprite(int navi);
+/* Sprite list 0's number of the battle sprite of a Navi whose face is cut from it (portrait.c): Falzar's, who stand on
+ * the map in it too, and a hack's own; -1 for any other */
+int guardian_battle_sprite(int navi);
 /* How guardian `navi` stands on the net facing `face` (the overworld's
  * eighths: 1 up-right, 3 down-right, 5 down-left, 7 up-left). */
 NpcBody guardian_body(int navi, int face);
@@ -186,7 +190,7 @@ static inline bool guardian_giant(int navi) {
 }
 /* GroundMan, Gregar and the four legends play their multipart battle sprites.
  * BN6's Bass has his own cloak throw on the map. */
-static inline bool guardian_battle_body(int navi) { return navi == GUARDIAN_GROUNDMAN || (super_grand(navi) && navi != SUPER_BASS); }
+static inline bool guardian_battle_body(int navi) { return (navi == GUARDIAN_GROUNDMAN && !rom_hack_navi(navi)) || (super_grand(navi) && navi != SUPER_BASS); }
 static inline int guardian_spread(int navi) {
 	if (navi == GUARDIAN_BN4_DUO) return GUARDIAN_STAND_DUO;
 	if (guardian_giant(navi)) return GUARDIAN_STAND_GIANT;

@@ -20,6 +20,14 @@
 #include "platform.h"
 #include "rom.h"
 
+#ifdef CW_BN6_WIDE
+#define PATCHES L";*.ips"   /* (a hack's patch, rom_patch.h) */
+#define PATCHES_NAMED L", *.ips"
+#else
+#define PATCHES L""
+#define PATCHES_NAMED L""
+#endif
+
 /* UTF-16 to the program's own paths (compat.h: the ANSI calls' code
  * page, UTF-8 where the manifest is honoured) with '/' */
 static bool narrow(const wchar_t *w, char *out, size_t n) {
@@ -60,7 +68,7 @@ bool desktop_choose_rom(int slot, char *path, size_t n) {
 	SDL_SysWMinfo info;
 	SDL_VERSION(&info.version);
 	if (P.window && SDL_GetWindowWMInfo(P.window, &info) && info.subsystem == SDL_SYSWM_WINDOWS) ofn.hwndOwner = info.info.win.window;
-	ofn.lpstrFilter = L"GBA / DS ROM (*.gba, *.nds, *.zip)\0*.gba;*.nds;*.zip\0All files\0*.*\0";
+	ofn.lpstrFilter = L"GBA / DS ROM (*.gba, *.nds, *.zip" PATCHES_NAMED L")\0*.gba;*.nds;*.zip" PATCHES L"\0All files\0*.*\0";
 	ofn.lpstrFile = file;
 	ofn.nMaxFile = (DWORD)(sizeof file / sizeof *file);
 	/* (its title the game's name, an extra ROM's from its layout: "Mega Man Battle Network 5"; ASCII, widened) */

@@ -20,6 +20,7 @@
 #include "pet_panel.h"
 #include "platform.h"
 #include "rom.h"
+#include "rom_hack.h"
 #include "run.h"
 #include "save.h"
 #include "text.h"
@@ -151,7 +152,9 @@ static void tabs_draw(int x0, int y0) {
 
 /* Resolves the killer's mugshot (BN6 or Falzar portrait, or BN5's ROM), NULL if none. */
 static Sprite *culprit_mugshot(int navi) {
-	if (navi <= 0) return NULL;
+	/* (a hack's made in the core's copy alone, portrait.c) */
+	const RomHackNavi *own = rom_hack_navi(navi);
+	if (navi <= 0 || (own && (own->wx || own->wy))) return NULL;
 	int face = guardian_face(navi);
 	if (face >= 0) return sprite_get(SPR_MUGSHOT, face);
 	int older = guardian_older_sprite(navi);

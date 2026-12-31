@@ -4,10 +4,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bn6_families.h"
+#include "bn6_navis.h"
+#include "bytes.h"
 #include "net.h"
 #include "npc_sprite.h"
 #include "rivals.h"
 #include "rom.h"
+#include "rom_hack.h"
 #include "run.h"
 #include "save.h"
 #include "text.h"
@@ -77,6 +81,9 @@ static const Guardian guardians[] = {
 _Static_assert(GUARDIAN_BN4_LAST + 1 == GUARDIAN_TEAM_FIRST && GUARDIAN_TEAM_LAST + 1 == GUARDIAN_NEBULA_FIRST &&
 	GUARDIAN_NEBULA_LAST + 1 == RIVAL_NAVIS && GUARDIAN_DARKMEGA < RIVAL_NAVIS, "rivals.sav keeps every navi number");
 
+/* (list 0's numbers run on through list 1's into list 2, the Navis' battle sprites) */
+#define LIST_NAVIS_THROUGH 0x2E
+
 bool guardian_known(int navi) {
 	const Rival *rv = rival(navi);
 	return rv->megaman_won + rv->navi_won > 0;
@@ -97,7 +104,35 @@ void guardian_meet(int navi, int version) {
 	profile_save();
 }
 
+/* A hack's Navi: the cartridge's row under his own name, his face the
+ * hack's or one made for him (portrait.c) */
+static const Guardian *hack_guardian(const RomHackNavi *own) {
+	static Guardian g[RIVAL_NAVIS];
+	g[own->navi] = guardians[own->navi];
+	g[own->navi].name = own->name;
+	g[own->navi].epithet = own->epithet;
+	g[own->navi].r = own->r;
+	g[own->navi].g = own->g;
+	g[own->navi].b = own->b;
+	if (own->wx || own->wy) g[own->navi].mugshot = GUARDIAN_NO_MUGSHOT;
+	return &g[own->navi];
+}
+
+int guardian_battle_sprite(int navi) {
+	const RomHackNavi *own = rom_hack_navi(navi);
+	if (!own) return navi >= 6 && navi <= 10 ? LIST_NAVIS_THROUGH + navi : -1;
+	if (own->body) return LIST_NAVIS_THROUGH + own->body;
+	/* (his record names his sprite: the hack's are not all at their own number, as BN6's are) */
+	uint32_t table = get32(R.data + rom_off(BN6_NAVI_REF_STRUCT1));
+	uint32_t traits = rom_is_ptr(table) ? get32(R.data + rom_off(table) + 4 * (uint32_t)navi) : 0;
+	if (!rom_is_ptr(traits)) return -1;
+	const uint8_t *t = R.data + rom_off(traits);
+	return t[BN6_TRAITS_LIST] ? LIST_NAVIS_THROUGH + t[BN6_TRAITS_SPRITE] : t[BN6_TRAITS_SPRITE];
+}
+
 const Guardian *guardian(int navi) {
+	const RomHackNavi *own = rom_hack_navi(navi);
+	if (own) return hack_guardian(own);
 	static const Guardian unknown = { "???", "Guardian", GUARDIAN_NO_MUGSHOT, -1, 200, 200, 200 };
 	/* (BN4's by the proved Navis' list, xguardian_bn4.h) */
 	if (guardian_bn4(navi)) return xguardian_bn4_look(navi) ? xguardian_bn4_look(navi) : &unknown;
@@ -156,7 +191,9 @@ static int toward_camera(int face) {
  *   Falzar's Navis, whom Gregar has no overworld sprite of, in their
  *   battle sprites (list 0, 0x2E + the navi, each uncompressed), which face
  *   right on the map, mirrored to face left, standing in animation 0
- *   and logging in by BN6's warp-in, their animation 3 (docs/rom/). */
+ *   and logging in by BN6's warp-in, their animation 3 (docs/rom/);
+ *   a hack's in Gregar's Navis' place keep the overworld sprite there, as
+ *   it draws none of its own (docs/rom/rom-hacks.md, Its Navis). */
 /* How a Navi's overworld sprite logs in and out on the net, as BN6's
  * scenes play them beside the beam (docs/rom/battle.md, Guardians): its
  * animation 0x19 and 0x21 plus its facing, in Gregar's own Navis and BN5's;
@@ -199,7 +236,8 @@ NpcBody guardian_body(int navi, int face) {
 	if (!npc_sprite_shows(b.list, b.index, b.anim)) b.anim = toward_camera(face);
 	/* (Falzar's in their battle sprites: BN6's warp-in, their animation 3,
 	 * and its reverse, 4) */
-	if (navi >= 6 && navi <= 10) b = (NpcBody){ 0, 0x2E + navi, 0, face >= 5 && face <= 7, false, 3, -1, 4 };
+	int battle = navi >= 6 && navi <= 10 ? guardian_battle_sprite(navi) : -1;
+	if (battle >= 0) b = (NpcBody){ 0, battle, 0, face >= 5 && face <= 7, false, 3, -1, 4 };
 	/* Nebula Grey's flame comes and goes with the beam. The map keeps
 	 * it beneath his six moving parts (docs/game/bosses/legends.md). */
 	int flame = navi == GUARDIAN_NEBULA_GREY ? xnavi_object(XOBJ_DARK_FLAME) : -1;

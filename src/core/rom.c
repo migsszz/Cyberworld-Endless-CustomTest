@@ -4,6 +4,7 @@
 #include "bn4.h"   /* BN4_GROUP_* */
 #include "bn5.h"   /* BN5_NAVI_* */
 #include "rom_file.h"
+#include "rom_patch.h"
 #include "rom_blue.h"
 #include "bn5_ds.h"
 
@@ -308,12 +309,12 @@ static void rom_cache_put(const char *path, long long mtime, unsigned long long 
 }
 
 /* When the file was written, false where nothing is kept of it: no place to
- * keep it, or a loose file that is not `len` bytes long (a zip's is known
- * once unpacked). */
+ * keep it, or a loose file that is not `len` bytes long (a zip's and a
+ * patched one's is known once made). */
 static bool rom_time(const char *path, size_t len, long long *mtime) {
 	struct stat st;
 	*mtime = 0;
-	if (!rom_cache_file[0] || stat(path, &st) != 0 || (!rom_file_zipped(path) && (size_t)st.st_size != len)) return false;
+	if (!rom_cache_file[0] || stat(path, &st) != 0 || (!rom_file_zipped(path) && !rom_patch_name(path) && (size_t)st.st_size != len)) return false;
 	*mtime = (long long)st.st_mtime;
 	return true;
 }
@@ -406,6 +407,7 @@ static void bn6_take(uint8_t *data, int version, const RomLayout *layout, const 
 	R.data = data;
 	R.version = (RomVersion)version;
 	R.layout = layout;
+	rom_patch_base(layout == &layouts[ROM_BN6_GREGAR_US] ? data : NULL);
 	snprintf(R.path, sizeof R.path, "%s", path);
 	xrom_find_beside();
 }
@@ -437,6 +439,8 @@ bool rom_load_file(const char *path, char *msg, size_t msglen) {
 	uint8_t head[0xB0];
 	long size = rom_file_head(path, head, sizeof head);
 	if (size == ROM_FILE_NONE) { snprintf(msg, msglen, "%s holds no .gba or .nds", file); return false; }
+	if (size == ROM_FILE_NO_BASE) { snprintf(msg, msglen, "%s needs an unmodified BN6 Cybeast Gregar (USA) beside it", file); return false; }
+	if (size == ROM_FILE_UNKNOWN) { snprintf(msg, msglen, "%s is not a patch this build knows", file); return false; }
 	if (size < 0) {
 		snprintf(msg, msglen, rom_file_zipped(path) ? "Cannot unzip %s" : "Cannot open %s", file);
 		return false;

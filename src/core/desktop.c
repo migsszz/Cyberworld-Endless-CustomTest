@@ -20,6 +20,12 @@
 #include "platform.h"
 #include "rom.h"
 
+#ifdef CW_BN6_WIDE
+#define PATCHES " *.ips *.IPS"   /* (a hack's patch, rom_patch.h) */
+#else
+#define PATCHES ""
+#endif
+
 /* ---- small helpers ---- */
 
 static bool on_path(const char *prog) {
@@ -258,13 +264,13 @@ bool desktop_choose_rom(int slot, char *path, size_t n) {
 	char titlearg[120];
 	snprintf(titlearg, sizeof titlearg, "--title=%s", title);
 	if (on_path("zenity")) {
-		const char *argv[] = { "zenity", "--file-selection", "--multiple", "--separator=\n", titlearg, "--file-filter=GBA / DS ROM | *.gba *.GBA *.nds *.NDS *.zip *.ZIP",
+		const char *argv[] = { "zenity", "--file-selection", "--multiple", "--separator=\n", titlearg, "--file-filter=GBA / DS ROM | *.gba *.GBA *.nds *.NDS *.zip *.ZIP" PATCHES,
 			"--file-filter=All files | *", NULL };
 		return run_lines(argv, path, n) && path[0];
 	}
 	if (on_path("kdialog")) {
 		const char *home = getenv("HOME");
-		const char *argv[] = { "kdialog", "--title", title, "--multiple", "--separate-output", "--getopenfilename", home ? home : "/", "*.gba *.GBA *.nds *.NDS *.zip *.ZIP|GBA / DS ROM", NULL };
+		const char *argv[] = { "kdialog", "--title", title, "--multiple", "--separate-output", "--getopenfilename", home ? home : "/", "*.gba *.GBA *.nds *.NDS *.zip *.ZIP" PATCHES "|GBA / DS ROM", NULL };
 		return run_lines(argv, path, n) && path[0];
 	}
 	return false;

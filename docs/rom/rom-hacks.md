@@ -159,6 +159,33 @@ guardian from the same seed. SlashManEX has 1500 for 1200, over the fourth
 act's 1000 to 1300, and seed 7's short net has Colonel where the cartridge
 has him: `liberation-route/short-nest` fails on the hack for that alone.
 
+## Its Navis
+
+The hack's patch gives thirteen Navis another battle body and name, and none
+of them an overworld sprite: ProtoMan's on the map (list 6's `0x3B`) is still
+ProtoMan's, while his battle sprite and face are RogueNoise's.
+A scan of what the patch adds past the cartridge's 8 MB found none left
+unlisted either.
+`RomHackNavi` (`src/core/rom_hack.h`) holds a row for each.
+
+- On the map those in the place of Gregar's Navis keep the cartridge's
+  overworld sprite, the owner's call: RogueNoise walks up as ProtoMan. The
+  five in the place of Falzar's, whom Gregar has none of, stand in their
+  battle sprites as those do on the cartridge (`guardian_body`,
+  `src/layer/guardians.c`).
+- Which battle sprite is his is read from his battle record (the list and number at
+  struct1's start, `BN6_NAVI_REF_STRUCT1`), as the hack's are not all at
+  their own number: ClockMan's is list 1's `0x1E`, DreadJoker's list 2's 6.
+  BugStyle's record names one that draws nothing. His battle draws list 2's 9.
+- The names are spelled out from its eight-letter table at `0x6EED00`.
+  WodImpt stays as it is there: what it is short for is not known.
+- Its patch draws faces for TaurusFire, WolfWoods, JackCorvus and
+  RogueNoise. The other nine are cut from their battle sprites
+  (`src/layer/portrait.c`).
+
+They still say the cartridge's Navis' lines, and ProtoMan's duel is still
+told as ProtoMan's.
+
 ## On the ROMs screen
 
 The hack fills BN6's slot there under its own name. Dropped or picked, it is
@@ -176,6 +203,25 @@ copied into the ROM folder as `bn6-black-ace.gba` beside the cartridge's.
 - On Android the app's own look takes it (`RomLook.HACKS`), told from the
   cartridge by its size. Both can be kept, and A on BN6's slot chooses.
 - [Sharing with another device](../engine/rom-sharing.md) leaves it out.
+
+## As a patch
+
+The hack's `.ips` does in place of its patched ROM. It is the smaller file
+and holds no whole game. `src/core/rom_patch.c` makes a known patch read as
+the ROM it gives, so whatever looks for ROMs takes one.
+
+- It is told by its size (`RomHack.patch_size`), and what it gives by the
+  hack's SHA-1, as a patched file is.
+- The cartridge it changes, Gregar (USA) unmodified, is the one that is in,
+  or the first in the patch's own folder with that SHA-1. The result is
+  made in memory at each start. Neither file is written.
+- On the ROMs screen it can come before the cartridge, after it or in the
+  same drop. A copy is kept as `bn6-black-ace.ips` beside the cartridge's.
+  With no BN6 in and both files in one folder, dropping the patch keeps the
+  patched ROM instead.
+- Android takes it the same way (`RomLook.PATCHES`).
+- A zipped patch is not read, and one the build does not know is refused.
+  A new patch needs a row in `src/core/rom_hack.c` first.
 
 ## Its saves
 

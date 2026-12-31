@@ -104,8 +104,8 @@
 #define FREE_PET_DESCS       (EMU_FREE + 0x155000u)  /* the key items' descriptions (pet_text.c) */
 #define FREE_PET_MAILS       (EMU_FREE + 0x158000u)  /* the mails' senders and subjects (pet_text.c) */
 #define FREE_PET_BODIES      (EMU_FREE + 0x15A000u)  /* the mails' bodies (pet_text.c) */
-#define FREE_PORTRAITS       (EMU_FREE + 0x166000u)  /* portraits of Falzar's Navis (portrait.c) */
-#define FREE_PORTRAITS_END   (EMU_FREE + 0x167900u)
+#define FREE_PORTRAITS       (EMU_FREE + 0x166000u)  /* portraits of Falzar's Navis, and one of a hack's (portrait.c) */
+#define FREE_PORTRAITS_END   (EMU_FREE + 0x167E00u)
 #define FREE_TRADER_LIST     (EMU_FREE + 0x168000u)  /* a layer's Chip Trader's prizes of both nets (trader.c) */
 #define FREE_TRADER_LIST_END (EMU_FREE + 0x169000u)
 #define FREE_PET_OPTIONS     (EMU_FREE + 0x169000u)  /* the PET menu's labels with Comm's made Options (pet_options.c) */
@@ -313,7 +313,7 @@
 	X("FREE_PET_DESCS", (EMU_FREE + 0x155000u), (EMU_FREE + 0x158000u), "", "words") \
 	X("FREE_PET_MAILS", (EMU_FREE + 0x158000u), (EMU_FREE + 0x15A000u), "", "words") \
 	X("FREE_PET_BODIES", (EMU_FREE + 0x15A000u), (EMU_FREE + 0x166000u), "", "words") \
-	X("FREE_PORTRAITS", (EMU_FREE + 0x166000u), (EMU_FREE + 0x167900u), "", "words") \
+	X("FREE_PORTRAITS", (EMU_FREE + 0x166000u), (EMU_FREE + 0x167E00u), "", "words") \
 	X("FREE_TRADER_LIST", (EMU_FREE + 0x168000u), (EMU_FREE + 0x169000u), "", "words") \
 	X("FREE_PET_OPTIONS", (EMU_FREE + 0x169000u), (EMU_FREE + 0x16A000u), "", "words") \
 	X("FREE_BBS", (EMU_FREE + 0x16A000u), (EMU_FREE + 0x16B000u), "", "words") \

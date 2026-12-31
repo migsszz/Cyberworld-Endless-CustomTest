@@ -7,6 +7,7 @@ tools/romlab/romlab.bin
 
 # Never commit game data or saves
 *.gba
+*.ips
 *.sav
 *.srm
 *.ss

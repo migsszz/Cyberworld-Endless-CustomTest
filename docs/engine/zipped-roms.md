@@ -80,6 +80,12 @@ The Android and iOS pickers still ask for extracted `.gba` or `.nds` files.
 reads no game code from a zipped ROM (its scanner's own rule), so a zip
 picked there is told by the game at its start, by the SHA-1, as any file.
 
+## A hack's patch
+
+Where a build knows [a hack of BN6](../rom/rom-hacks.md), `rom_file.c` also
+takes its `.ips`, which reads as the patched ROM (`src/core/rom_patch.c`).
+The patch has to be out of its zip.
+
 ## Tests
 
 `tests/test_rom_file.c` (in `test_core`, [the tests](../code/tests.md)):

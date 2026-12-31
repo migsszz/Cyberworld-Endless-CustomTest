@@ -5,6 +5,7 @@
 #include "rom_file.h"
 
 #include "inflate.h"
+#include "rom_patch.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,7 +19,7 @@ static bool ends_with(const char *name, size_t n, const char *ext) {
 
 bool rom_file_zipped(const char *name) { return name && ends_with(name, strlen(name), ".zip"); }
 
-bool rom_file_ours(const char *name) { return name && (ends_with(name, strlen(name), ".gba") || ends_with(name, strlen(name), ".nds") || rom_file_zipped(name)); }
+bool rom_file_ours(const char *name) { return name && (ends_with(name, strlen(name), ".gba") || ends_with(name, strlen(name), ".nds") || rom_file_zipped(name) || rom_patch_name(name)); }
 
 static uint32_t le16(const uint8_t *p) { return (uint32_t)(p[0] | p[1] << 8); }
 static uint32_t le32(const uint8_t *p) { return le16(p) | le16(p + 2) << 16; }
@@ -125,6 +126,7 @@ static bool member_read(FILE *f, const Member *m, uint8_t *out, size_t n) {
 }
 
 long rom_file_head(const char *path, uint8_t *head, size_t n) {
+	if (rom_patch_name(path)) return rom_patch_head(path, head, n);
 	FILE *f = fopen(path, "rb");
 	if (!f) return ROM_FILE_BAD;
 	long size = ROM_FILE_BAD;
@@ -144,6 +146,7 @@ long rom_file_head(const char *path, uint8_t *head, size_t n) {
 }
 
 bool rom_file_read(const char *path, uint8_t *out, size_t n) {
+	if (rom_patch_name(path)) return rom_patch_read(path, out, n);
 	FILE *f = fopen(path, "rb");
 	if (!f) return false;
 	bool ok;

@@ -1,0 +1,28 @@
+/* A hack of BN6 as its patch: an .ips beside an unmodified Cybeast Gregar
+ * (USA) reads as the hack's ROM, put together in memory
+ * (docs/rom/rom-hacks.md, As a patch). rom_file.c asks here for an .ips, so
+ * every way to a ROM takes one. Neither file is ever written. */
+#ifndef CW_ROM_PATCH_H
+#define CW_ROM_PATCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "rom_hack.h"
+
+/* An .ips by its name, in a build that knows a hack */
+bool rom_patch_name(const char *name);
+/* The hack the file at `path` is the patch of, by its first bytes and its
+ * size; NULL for any other */
+const RomHack *rom_patch_of(const char *path);
+/* rom_file_head and rom_file_read for an .ips: ROM_FILE_UNKNOWN where it is
+ * no known hack's, ROM_FILE_NO_BASE where the cartridge it changes is neither
+ * beside it nor in */
+long rom_patch_head(const char *path, uint8_t *head, size_t n);
+bool rom_patch_read(const char *path, uint8_t *out, size_t n);
+/* The cartridge that is in, `data` its GBA_ROM_SIZE bytes, for a patch in
+ * another folder; NULL where what is in is not Gregar (USA) as it came */
+void rom_patch_base(const uint8_t *data);
+
+#endif
