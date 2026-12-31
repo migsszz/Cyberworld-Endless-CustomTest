@@ -448,7 +448,7 @@ static bool hack_load(const char *path, const RomHack *hack) {
 	if (!beside || !rom_hack_mix(data, cartridge, hack, parts)) parts = HACK_ALL;
 	free(plain);
 	plain = NULL;
-	if (parts & (1u << HACK_MECHANICS | 1u << HACK_CROSSES) && !(parts & 1u << HACK_SPRITES)) {
+	if (parts & HACK_CODE && !(parts & 1u << HACK_SPRITES)) {
 		memset(cartridge + GBA_ROM_SIZE, 0xFF, ROM_SIZE - GBA_ROM_SIZE);
 		plain = cartridge;
 	} else free(cartridge);
@@ -463,7 +463,7 @@ static bool hack_load(const char *path, const RomHack *hack) {
 		layout.title.bg_pal = hack->title_pal;
 	}
 	bn6_take(data, ROM_BN6_GREGAR_US, &layout, path);
-	rom_hack_twin_read(path, parts & (1u << HACK_CROSSES | 1u << HACK_SPRITES) ? hack : NULL);
+	rom_hack_twin_read(path, parts & (1u << HACK_CROSSES | 1u << HACK_SPRITES) || rom_hack_unified_wanted() ? hack : NULL);
 	return true;
 }
 

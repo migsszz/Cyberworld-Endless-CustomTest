@@ -170,8 +170,16 @@ void data_dir_setup(bool given) {
 	char path[600], chosen[32] = "", word[8];
 	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
 	if (rom_hack_at(0)) settings_line_read(path, ROM_CHOICE, chosen, sizeof chosen);
+	if (rom_hack_at(0) && settings_line_read(path, ROM_HACK_MECHANICS_KEY, word, sizeof word) && !strcmp(word, "off")) {
+		rom_hack_want(HACK_ENEMIES, false);
+		rom_hack_want(HACK_CHIPS, false);
+	}
 	for (int p = 0; rom_hack_at(0) && p < HACK_PARTS; ++p)
 		if (settings_line_read(path, rom_hack_part_key((HackPart)p), word, sizeof word)) rom_hack_want((HackPart)p, strcmp(word, "off") != 0);
+	if (rom_hack_at(0) && !strcmp(chosen, ROM_HACK_UNIFIED)) {
+		rom_hack_unified_want(true);
+		snprintf(chosen, sizeof chosen, "%s", rom_hack_at(0)->folder);
+	}
 	rom_prefer(!strcmp(chosen, ROM_CARTRIDGE) ? "" : chosen);
 }
 
@@ -179,11 +187,12 @@ static char home[512];
 
 const char *data_home(void) { return home[0] ? home : g_data_dir; }
 
-bool rom_choice_write(const RomHack *hack) {
+bool rom_choice_write(const RomHack *hack, bool unified) {
 	char path[600];
 	snprintf(path, sizeof path, "%s/settings.ini", data_home());
-	if (!settings_line_write(path, ROM_CHOICE, hack ? hack->folder : ROM_CARTRIDGE,
-		"\n# The BN6 to play where its cartridge and a hack of it are both in\n# the ROM folder: cartridge, or the hack's folder of saves.\n")) return false;
+	if (!settings_line_write(path, ROM_CHOICE, unified ? ROM_HACK_UNIFIED : hack ? hack->folder : ROM_CARTRIDGE,
+		"\n# The BN6 to play where its cartridge and a hack of it are both in\n# the ROM folder: cartridge, the hack's folder of saves, or unified\n# for both versions of it as one.\n")) return false;
+	rom_hack_unified_want(unified);
 	rom_prefer(hack ? hack->folder : "");
 	platform_persist();
 	return true;
@@ -218,8 +227,8 @@ static void files_load(void) {
 }
 
 void data_dir_hack(void) {
-	/* (what a save holds is the code's: a hack's other parts play on the player's own) */
-	if (home[0] || !rom_hack_with(HACK_MECHANICS)) return;
+	/* (what a save holds is chips by number: a hack's other parts play on the player's own) */
+	if (home[0] || !rom_hack_with(HACK_CHIPS)) return;
 	snprintf(home, sizeof home, "%s", g_data_dir);
 	size_t n = strlen(g_data_dir);
 	snprintf(g_data_dir + n, sizeof g_data_dir - n, "/%s", R.layout->hack->folder);

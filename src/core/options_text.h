@@ -66,12 +66,13 @@ typedef enum {
 	OW_ASK_SHORTCUTS,   /* ... START's question, for the tab shown */
 	OW_ACCESS, OW_ACCESSIBILITY, OW_ASK_ACCESS,   /* the Accessibility page (options_assist_text.h): its tab, its band, START's question */
 	OW_ADDONS, OW_ADDONS_NOTE,   /* the title's Add-ons line under ROMs, a page of its own (options_addons.c) */
-	OW_ADDON, OW_SPRITES, OW_SOUNDS, OW_UI, OW_MECHANICS, OW_CROSSES,   /* ... its lines, with OW_MUSIC before OW_UI */
+	OW_ADDON, OW_SPRITES, OW_SOUNDS, OW_UI, OW_ENEMIES, OW_ADDON_CHIPS, OW_CROSSES,   /* ... its lines, with OW_MUSIC before OW_UI */
 	OW_ADDON_ON_NOTE, OW_ADDON_OFF_NOTE, OW_SPRITES_ON_NOTE, OW_SPRITES_OFF_NOTE, OW_SOUNDS_ON_NOTE, OW_SOUNDS_OFF_NOTE,   /* ... each on, then off, in the lines' order */
-	OW_SONGS_ON_NOTE, OW_SONGS_OFF_NOTE, OW_UI_ON_NOTE, OW_UI_OFF_NOTE, OW_MECHANICS_ON_NOTE, OW_MECHANICS_OFF_NOTE, OW_CROSSES_ON_NOTE, OW_CROSSES_OFF_NOTE,
-	OW_ADDON_NONE, OW_ADDON_WHICH_NOTE,   /* ... with several there, the name of none and what the line does */
+	OW_SONGS_ON_NOTE, OW_SONGS_OFF_NOTE, OW_UI_ON_NOTE, OW_UI_OFF_NOTE, OW_ENEMIES_ON_NOTE, OW_ENEMIES_OFF_NOTE,
+	OW_ADDON_CHIPS_ON_NOTE, OW_ADDON_CHIPS_OFF_NOTE, OW_CROSSES_ON_NOTE, OW_CROSSES_OFF_NOTE,
+	OW_ADDON_NONE, OW_ADDON_UNIFIED, OW_ADDON_WHICH_NOTE, OW_ADDON_ALONE_NOTE, OW_ADDON_UNIFIED_NOTE,   /* ... with several there, the names of none and of both as one, and what each choice is */
 	OW_ADDON_MISSING_NOTE, OW_ADDON_PUT_NOTE, OW_ADDON_WHOLE_NOTE,   /* ... no hack in the folder (added on the ROMs page, or by hand), or no cartridge beside it */
-	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Mechanics and Crosses the same */
+	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Enemies, Chips and Crosses the same */
 	OW_NEXT_START, OW_ASK_ADDONS,   /* ... its box's label on a line that plays from the next start on, START's question */
 	OW_COUNT
 } OptionsWord;

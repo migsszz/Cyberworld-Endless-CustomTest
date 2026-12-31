@@ -181,7 +181,7 @@ bool roms_turn(const char *rom_dir, char *out, size_t n) {
 		next = at < 0 ? NULL : rom_hack_at(at);
 		/* (back to the one that is in, no restart needed) */
 		if (next != in && !bn6_in(rom_dir, next)) continue;
-		if (!rom_choice_write(next)) return false;
+		if (!rom_choice_write(next, false)) return false;
 		note_turned(next, next != in, out, n);
 		return true;
 	}
@@ -223,7 +223,7 @@ static bool swapped(RomScan *scan, const char *rom_dir) {
 #else
 	(void)size;
 #endif
-	return ok && rom_choice_write(scan->swap_to);
+	return ok && rom_choice_write(scan->swap_to, false);
 }
 
 /* Explicit picks get an answer even for an unrelated file. In a library
@@ -259,7 +259,7 @@ static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan
 		scan->swap_to = hack;
 		return true;
 	}
-	if (!rom_preferred(hack)) rom_choice_write(hack);
+	if (!rom_preferred(hack)) rom_choice_write(hack, false);
 	return false;
 }
 

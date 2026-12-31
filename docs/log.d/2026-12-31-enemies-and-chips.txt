@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2026-12-31T18:20:00Z
+
+* **Update**: rom/rom-hacks.md (the add-on's Mechanics split into Enemies and Chips, Unified beside the two versions, a Cross's shot by a record of its own, blank sprites and the poses of its figures).

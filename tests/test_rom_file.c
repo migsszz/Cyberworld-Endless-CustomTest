@@ -344,12 +344,14 @@ static uint8_t cart[ROM_SIZE], hacked[ROM_SIZE], mixed[ROM_SIZE];
 
 /* the hack with `parts` of it */
 static bool parts_made(unsigned parts) {
-	static const RomHackSpan map[] = { { 0x400, HACK_MECHANICS }, { 0x800, HACK_UI }, { SONGS_AT, HACK_SPAN_ALWAYS }, { SONGS_END, HACK_SPAN_SONGS },
-		{ LIST, HACK_MUSIC }, { 0x3800, HACK_SPRITES }, { 0x4000, HACK_CROSSES }, { 0, 0 } };
+	static const RomHackSpan map[] = { { 0x200, 1u << HACK_ENEMIES | 1u << HACK_CHIPS }, { 0x400, 1u << HACK_CHIPS }, { 0x800, 1u << HACK_UI }, { SONGS_AT, HACK_SPAN_ALWAYS },
+		{ SONGS_END, HACK_SPAN_SONGS }, { LIST, 1u << HACK_MUSIC }, { 0x3800, 1u << HACK_SPRITES }, { 0x4000, 1u << HACK_CROSSES },
+		{ 0x10000, HACK_SPAN_ALWAYS }, { 0x30000, 1u << HACK_CHIPS }, { 0, 0 } };
 	static const RomHackRange draws[] = { { LIST, LIST + 8 }, { 0, 0 } }, worn[] = { { LIST + 16, LIST + 20 }, { 0, 0 } };
 	static const uint16_t sounds[] = { 2, 0 };   /* (song 0 is music, 1 a sound, 2 a sound of the hack's own code) */
-	const RomHack hack = { .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE,
-		.cross_sprites = draws, .cross_worn = worn };
+	static const RomHackPose poses[] = { { 1, 2 }, { 0, 0 } };
+	const RomHack hack = { .size = 0x900000, .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE,
+		.cross_sprites = draws, .cross_worn = worn, .poses = poses };
 	memcpy(mixed, hacked, ROM_SIZE);
 	return rom_hack_mix(mixed, cart, &hack, parts);
 }
@@ -357,6 +359,51 @@ static bool parts_made(unsigned parts) {
 /* the lists' first four words, whichever game's sprites: the fuller of two, never none */
 static bool lists_fit(void) {
 	return get32(mixed + LIST) == MANY && get32(mixed + LIST + 4) == MANY && get32(mixed + LIST + 8) == FEW && get32(mixed + LIST + 12) == FEW;
+}
+
+/* MegaMan's sprite, the hack's, under the cartridge's Crosses: a pose it lacks is another of its */
+static void test_poses(void) {
+	uint32_t at = MANY - 0x08000000 + 4;
+	for (int r = 0; r < 2; ++r) put32((r ? hacked : cart) + LIST, MANY);
+	CHECK(parts_made(1u << HACK_SPRITES) && get32(mixed + at + 4) == get32(hacked + at + 8) && get32(mixed + at + 8) == get32(hacked + at + 8), "a pose turned into another");
+	CHECK(parts_made(1u << HACK_SPRITES | 1u << HACK_CROSSES) && get32(mixed + at + 4) == get32(hacked + at + 4), "... but not for its own Crosses");
+}
+
+/* A Cross's attack by a chip's record: the hack's own one, whoever's chips play */
+static void test_attacks(void) {
+	enum { TABLE = 0x117D4, ROUTINE = 0x4500, RECORD = 0x21DA8 + 0x2C * 380, WRITE = 0x126EA - (ROUTINE + 8) };
+	if (ROM_SIZE == GBA_ROM_SIZE) return;   /* (no room past a cartridge's end) */
+	for (int r = 0; r < 2; ++r) {
+		uint8_t *rom = r ? hacked : cart;
+		put32(rom + ROUTINE, 0x4802B500);   /* push {lr}; ldr r0,=380 */
+		put32(rom + ROUTINE + 4, 0xF800F000u | (uint32_t)(WRITE >> 1 & 0x7FF) << 16 | (WRITE >> 12 & 0x7FF));   /* bl */
+		put32(rom + ROUTINE + 8, 0xBD00);   /* pop {pc} */
+		put32(rom + ROUTINE + 12, 380);
+		put32(rom + TABLE, 0x08000000 + ROUTINE + 1);
+	}
+	CHECK(parts_made(1u << HACK_CROSSES), "its Crosses without its chips");
+	uint32_t at = get32(mixed + TABLE) - 0x08000001;
+	bool past = at - 0x900000 < 0x100000;
+	CHECK(past && get32(mixed + RECORD) == 0x01010101, "a routine of its own past the hack, the cartridge's chip in its place (%x)", at);
+	if (past) {
+		uint32_t record = get32(mixed + at + 8) - 0x08000000;
+		CHECK(record == at + 16 && !memcmp(mixed + record, hacked + RECORD, 0x2C) && mixed[record + 0x2C] == (380 & 0xFF) && mixed[record + 0x2D] == 380 >> 8, "... with the hack's record and its number");
+	}
+	CHECK(parts_made(1u << HACK_CROSSES | 1u << HACK_CHIPS) && get32(mixed + TABLE) == 0x08000000 + ROUTINE + 1, "... and none with its chips");
+}
+
+/* An enemy's strike by a chip's number: from the records of the ROM the enemies are, whoever's chips play */
+static void test_strikes(void) {
+	enum { STRIKE = 0x126E4, RECORD = 0x21DA8 + 0x2C * 277 };
+	if (ROM_SIZE == GBA_ROM_SIZE) return;
+	for (int r = 0; r < 2; ++r) put32((r ? hacked : cart) + STRIKE, 0x2401B5D0);
+	for (int r = 0; r < 2; ++r) {
+		CHECK(parts_made(1u << (r ? HACK_ENEMIES : HACK_CHIPS)) && get32(mixed + STRIKE) == 0x47184B02, "enemies of one, chips of the other");
+		uint32_t at = get32(mixed + STRIKE + 12) - 0x08000001;
+		CHECK(at - 0x900000 < 0x100000 && get32(mixed + at + 0x100 + 0x2C * 277) == get32((r ? hacked : cart) + RECORD) &&
+			get32(mixed + RECORD) == get32((r ? cart : hacked) + RECORD), "... the enemies' records are their own (%x)", at);
+	}
+	CHECK(parts_made(1u << HACK_ENEMIES | 1u << HACK_CHIPS) && get32(mixed + STRIKE) == 0x2401B5D0, "... and as it was with both");
 }
 
 static void test_parts(void) {
@@ -372,11 +419,15 @@ static void test_parts(void) {
 	CHECK(parts_made(HACK_ALL) && !memcmp(mixed, hacked, ROM_SIZE), "every part: the hack as it is");
 	CHECK(parts_made(1u << HACK_UI) && mixed[0] == 1 && mixed[0x400] == 2 && mixed[0x800] == 2 && !memcmp(mixed + SONGS_AT, cart + SONGS_AT, 24) && mixed[LIST - 1] == 1 &&
 		!memcmp(mixed + LIST, cart + LIST, 20) && mixed[0x4000] == 2, "one part, the rest the cartridge's");
-	CHECK(parts_made(1u << HACK_MECHANICS) && mixed[0] == 2 && mixed[SONGS_AT] == 1 && mixed[SONGS_AT + 8] == 1 && mixed[SONGS_AT + 16] == 2, "a sound of its code's goes with its code");
+	CHECK(parts_made(1u << HACK_CHIPS) && mixed[0] == 2 && mixed[0x200] == 2 && mixed[SONGS_AT] == 1 && mixed[SONGS_AT + 8] == 1 && mixed[SONGS_AT + 16] == 2, "a sound of its code's goes with its code");
+	CHECK(parts_made(1u << HACK_ENEMIES) && mixed[0] == 2 && mixed[0x200] == 1, "a stretch of two parts' comes with either, one of the other's does not");
 	CHECK(lists_fit(), "the cartridge's sprites but where they have too few animations or none");
 	CHECK(parts_made(1u << HACK_SPRITES) && mixed[0] == 1 && lists_fit(), "the hack's sprites on the cartridge's code, by the same rule");
 	CHECK(parts_made(1u << HACK_CROSSES) && mixed[0] == 1 && mixed[0x3800] == 2 && mixed[SONGS_AT + 16] == 2 && get32(mixed + LIST) == MANY && get32(mixed + LIST + 8) == NONE,
 		"its Crosses alone: their stretch, their sounds and only the sprites they draw");
+	test_poses();
+	test_attacks();
+	test_strikes();
 }
 
 int test_rom_file(void) {

@@ -10,11 +10,13 @@
 
 #include "rom_hack.h"
 
-/* The parts, in the page's order. Mechanics is its code and its records:
- * every moveset of its enemies and bosses, its chips and its names. Crosses
+/* The parts, in the page's order. Enemies is the movesets, HP and names of
+ * its viruses and Navis. Chips is its chips' records, pictures and words, its
+ * NaviCust programs and MegaMan's buster, and a save goes with them. Crosses
  * is what each form of MegaMan does, and which are listed; how they look in
- * the list and the emotion window is Sprites */
-typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_MECHANICS, HACK_CROSSES, HACK_PARTS } HackPart;
+ * the list and the emotion window is Sprites. */
+typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_ENEMIES, HACK_CHIPS, HACK_CROSSES, HACK_PARTS } HackPart;
+#define HACK_CODE (1u << HACK_ENEMIES | 1u << HACK_CHIPS | 1u << HACK_CROSSES)   /* those with code of its own */
 #define HACK_ALL ((1u << HACK_PARTS) - 1)
 
 /* The parts the next start takes (a bit each), all until settings.ini says
@@ -22,16 +24,24 @@ typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_MECHANICS, H
 unsigned rom_hack_wanted(void);
 void rom_hack_want(HackPart part, bool on);
 const char *rom_hack_part_key(HackPart part);
+/* ... and Enemies and Chips as one, in a settings.ini of before they were two */
+#define ROM_HACK_MECHANICS_KEY "addon_mechanics"
+/* Whether the next start plays both versions of a hack as one, with all ten
+ * Crosses (settings.ini's BN6 is ROM_HACK_UNIFIED), and whether they do now */
+#define ROM_HACK_UNIFIED "unified"
+bool rom_hack_unified_wanted(void);
+void rom_hack_unified_want(bool on);
+bool rom_hack_unified(void);
 
 /* `data`, the ROM of `hack`, with every part not in `parts` as `cartridge`
  * (GBA_ROM_SIZE bytes) has it. A character's sprite is the chosen part's only
- * where it has every animation the code that plays asks for.
+ * where it has, and draws, the animations the code that plays asks for.
  * False, and `data` as it was, without the memory for it. */
 bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, unsigned parts);
 
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
-/* ... where any of its code does: its Mechanics or its Crosses */
+/* ... where any of its code does (HACK_CODE) */
 const RomHack *rom_hack_with_code(void);
 
 /* The other version's file beside `path`, where `hack` plays from it with its

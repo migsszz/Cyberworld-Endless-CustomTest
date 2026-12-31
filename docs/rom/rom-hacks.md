@@ -181,18 +181,23 @@ mark take its own palette (`art_joker`, `src/scenes/scene_title.c`), and the
 number taken out is blue. Checked in play on 31 December 2026: the five
 forms, their faces, Beast Out, the title and the PET's Forms page.
 
-With both in the folder, the Add-on line names the one that plays and turns
-through them and none, as A on BN6's slot of the ROMs screen does.
+With both in the folder, the Add-on line turns through SF Black Ace, SF Red
+Joker, Unified and none. A on BN6's slot of the ROMs screen turns through
+the two alone and the cartridge.
 
 ## Both versions' forms
 
-With both versions in the folder, as patches or patched ROMs, either plays
-with all ten forms and either's Beast Out. The start reads the other
+Unified (`bn6_rom = unified`, the owner's call) plays both versions as one,
+with all ten forms and either's Beast Out: Black Ace, its title and its
+folder of saves, and Red Joker's five beside its own (`rom_hack_unified`).
+A version chosen by name lists its own five. Unified needs both in the
+folder, as patches or patched ROMs. With one gone it plays as Black Ace
+alone. The start reads the other
 version's file (`rom_hack_twin_read`, `src/core/rom_hack_parts.c`), checks
 its SHA-1 and keeps `0x6E5900` to `0x72B000` of it in memory: the list's rows
 and Beast Out's pictures, the only parts of it the one that plays lacks.
-Without the file nothing changes. This is the add-on's Crosses part, and the
-file is read for its Sprites too, as the ten's looks are both versions'
+This is the add-on's Crosses part. The file is read for its Sprites too,
+whichever version plays, as the ten's looks are both versions'
 ([in parts](#in-parts)).
 
 - **The list.** The other version's five are Crosses 6 to 10, in the place
@@ -329,21 +334,35 @@ the ROM it gives, so whatever looks for ROMs takes one.
 ## In parts
 
 Options' Add-ons page, under ROMs on the title, turns the hack on and off
-(the same choice the ROMs screen makes) and each of six parts of it:
-Sprites, Sounds, Music, UI, Mechanics and Crosses. The start puts the ROM together
+(the same choice the ROMs screen makes) and each of seven parts of it:
+Sprites, Sounds, Music, UI, Enemies, Chips and Crosses. The start puts the ROM together
 (`src/core/rom_hack_parts.c`), so a change plays from the next start on,
 and the page's box says NEXT START until then.
 
-- **Mechanics is its code and records**: its movesets for enemies and
-  bosses, its chips, its Navis' names (`rom_hack_navi`, `rom_hack_chip`),
-  and MegaMan's plain buster. With it off the cartridge's own movesets play.
+- **Enemies** is its viruses' and bosses' movesets, HP and names
+  (`rom_hack_navi`).
+- **Chips** is its chips' records, pictures and words (`rom_hack_chip`), its
+  NaviCust programs and MegaMan's plain buster. The two were one part,
+  Mechanics, until the owner asked for them apart. An `addon_mechanics = off`
+  in an older `settings.ini` turns both off.
+- **A stretch can be several parts'** (`RomHackSpan.parts`), and is the hack's
+  with any of them on. Enemies and chips strike through the same attack
+  objects (`0x0BA470` to `0x0F1800`), and the Crosses' shots run through some
+  of them. So with one of the two on, a few timings and sounds of the other's
+  are the hack's.
 - **Crosses is what the forms do and nothing of how they look**: which are
   listed, their charged and B attacks, elements, weaknesses, chip bonuses
   and passives, and Beast Out's (`rom_hack_cross`, `rom_cross_of_form`).
-  Their stretches among the code are cut out of Mechanics' in
-  `black_ace_map`. The biggest are `0x0117D8` to `0x012E1A` and `0x02035A`
+  Their stretches among the code are in `black_ace_map`. The biggest are `0x0117D8` to `0x012E1A` and `0x02035A`
   to `0x0209CC`. The sounds only the hack's own code plays are there with
-  either part.
+  any of the three.
+- **A Cross's shot is a chip's record by number**, through MegaMan's table of
+  attacks (`0x0117D4`, 148 routines). Cancer's bubble is record 380, which on
+  the cartridge is an ice cube, so with the cartridge's chips the Cross threw
+  that. With Crosses on and Chips off each such routine is made anew past the
+  hack's file with a copy of the hack's record (`attacks_mix`). 203 to 207,
+  which more of its code strikes with, are the hack's with any of the three
+  (`RomHack.attacks`).
 - **Sprites has the Crosses' looks**: the emotion window's faces (the words
   at `0x01CD04` and `0x01CD74`, the face by form at `0x01E700`) and the
   rows' name tabs (`0x6E5D50` to `0x6E7510`), the owner's call.
@@ -358,27 +377,42 @@ and the page's box says NEXT START until then.
 - **A part that is off is put back** from the cartridge, whole and
   unmodified beside the hack, after the hack's SHA-1 is checked. Without
   the cartridge the hack plays whole, and the page says what is missing.
+- **Enemies strike with chips by number too**, through `0x080126E4`, 14
+  places in their code and the player's own picks. With one of Enemies and
+  Chips on, that entry is led past the hack's file, where a caller above
+  1 MB is an enemy and reads the records of its own ROM (`strikes_mix`).
+  Without it three of 24 enemies struck with the other game's move. The name such a move shows is still the player's chip's.
 - **What stands past 8 MB stays**, as only the hack's own tables and code
   name it. The 8 MB below are cut in stretches, a part each
   (`black_ace_map` in `src/core/rom_hack.c`), the song table row by row: a
   song on player 31 is Music, any other a sound.
 - **What a record names goes with the record.** Chip pictures and icons
-  (from `0x6F3000`) are Mechanics, not Sprites: the hack's code names its
+  (from `0x6F3000`) are Chips', not Sprites: the hack's code names its
   own palettes past 8 MB for them. The faces move with the words that name
   them and their palettes, as a cartridge's face under the hack's came out
   in wrong colours. The HP box's map (`0x01EE06`) is UI's, as its art is.
 - **A sprite is taken only where it fits the code.** A move asks for an
   animation by number, and a sprite with fewer than the one it stands for
-  ran into data and froze the fight. Entry by entry of the sprite lists
-  (ROM `0x031CEC` to `0x032970`), the chosen game's sprite is used if it has at
-  least as many animations. With Mechanics and Crosses on and Sprites off, 53 of 110
-  are the cartridge's; MegaMan, his Crosses and most bosses need the
-  hack's. What a Cross draws from (`cross_sprites`) goes by Crosses, the rest
-  by Mechanics. The armour over a Cross's body (`cross_worn`) is blank in the
-  hack and always goes with its Crosses, and the ring that stands for a place
-  with no sprite (`0x4DC040`) is blank with any part. With Sprites on and both off, 94 are the hack's.
-- **Saves go with Mechanics**: on, the hack's own folder, off, the
-  player's BN6 saves. A run begun with other parts goes on, its map made
+  ran into data and froze the fight. One with as many can still be blank
+  where the other draws: ElementMan (`0x031DE4`) was unseen under the
+  cartridge's code, as the hack put another Navi there. Entry by entry of
+  the sprite lists (ROM `0x031CEC` to `0x032970`), the chosen game's sprite is
+  used if it has at least as many animations and no more than one in eight
+  of them blank where the other's is drawn (`sprite_fits`).
+- **What a Cross wears goes with the Crosses.** The words of the armour over
+  his body (`cross_worn`) hold whole figures in the hack, and those of the
+  barrel and the shield on his arm are blank in part. The blank rule leaves
+  them out. The ring that stands for a place with no sprite (`0x4DC040`) is
+  blank with any part.
+- **The hack's figures have other poses.** 18 to 22 are an axe, a dash and a
+  dive on the cartridge, and a shot, a hurt and unfinished lunges in the
+  hack. With Sprites on and Crosses off, ChargeCross drew up in the hurt
+  one. There the poses are turned into a stand and the sword's swing
+  (`RomHack.poses`). GroundCross going under the floor on its charged shot is
+  BN6's own move.
+- **Saves go with Chips**: on, the hack's own folder, off, the player's BN6
+  saves. A save holds chips by number, and many numbers are other chips in
+  the hack, so the folder is no part of its own. A run begun with other parts goes on, its map made
   again as it is continued. Online play stays off with any part of the hack.
 
 How the map was found: each changed stretch by the code that reads it, then
@@ -390,6 +424,12 @@ same presses. With the hack's code none stuck and every HP was the same.
 With the cartridge's the same held but for Cybeast Falzar's four (0x179, 0x17A,
 0x17C, 0x17D), whom the cartridge has no picture of and the hack draws: the
 two drift apart by their lag, and the fight goes on.
+
+With Enemies and Chips apart, checked on 31 December 2026: 24 enemies left to
+themselves kept the hack's HP and dice frame by frame with Enemies alone, and
+the cartridge's with Chips alone. The ten charged shots were compared
+with the whole hack's by picture, twelve frames each, with Crosses beside
+neither, Enemies or Chips, and all 30 were the same.
 
 The Crosses part was checked the same way: the ten forms and both Beast Outs
 with Crosses alone and with all but Crosses, 11 cases each way in each version,

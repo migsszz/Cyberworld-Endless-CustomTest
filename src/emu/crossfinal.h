@@ -8,7 +8,7 @@
 
 #include <stdbool.h>
 
-/* Whether both can be had: a hack with its Mechanics, its other version beside it */
+/* Whether both can be had: a hack with its Crosses, playing as one with its other version */
 bool crossfinal_there(void);
 /* The one the next Custom screen gives: the hack's own, or its other
  * version's. The engine's, not the core's state: set again as often as

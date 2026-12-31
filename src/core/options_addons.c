@@ -33,8 +33,13 @@ static const RomHack *chosen(void) {
 	return found.cartridge ? NULL : R.layout->hack;
 }
 
+/* Both versions there, and chosen to play as one from the first of them */
+static bool pair(void) { return there(0) && there(1); }
+static bool unified(void) { return pair() && rom_hack_unified_wanted() && chosen() == there(0); }
+
 const char *options_addons_title(void) {
 	const RomHack *plays = chosen();
+	if (unified()) return options_word(OW_ADDON_UNIFIED);
 	if (plays) return plays->title;
 	for (int i = 0; !several() && rom_hack_at(i); ++i)
 		if (there(i)) return rom_hack_at(i)->title;
@@ -43,7 +48,7 @@ const char *options_addons_title(void) {
 
 const char *options_addons_value(int kind) {
 	const RomHack *plays = kind == LINE_ADDON && several() ? chosen() : NULL;
-	return plays ? plays->title : NULL;
+	return !plays ? NULL : unified() ? options_word(OW_ADDON_UNIFIED) : plays->title;
 }
 
 /* The next of the hacks there on from the one chosen (or back), the cartridge between the last and the first */
@@ -63,6 +68,16 @@ int options_addons_lines(int *kinds) {
 	return n;
 }
 
+/* The line's next choice: none, each there, then both as one */
+static bool choose_next(int dir) {
+	const bool both = unified();
+	const RomHack *next = both && dir < 0 ? there(1) : both ? NULL : next_of(dir);
+	/* (past the last, or back from none) */
+	bool to_both = !both && pair() && (dir < 0 ? !chosen() || (!found.cartridge && chosen() == there(0)) : chosen() == there(1));
+	if (both && dir >= 0 && !found.cartridge) next = there(0);
+	return rom_choice_write(to_both ? there(0) : next, to_both);
+}
+
 static HackPart part_of(int kind) { return (HackPart)(kind - LINE_ADDON - 1); }
 
 /* Both files there: without the hack nothing turns on, without its cartridge it plays, and whole */
@@ -77,7 +92,7 @@ bool options_addons_rests(int kind) { return kind == LINE_ADDON ? !turns() && !s
 
 /* Whether the line as it stands is not what plays now */
 static bool waits(int kind) {
-	if (chosen() != R.layout->hack) return true;
+	if (chosen() != R.layout->hack || (chosen() && pair() && unified() != rom_hack_unified())) return true;
 	if (kind == LINE_ADDON || !turns() || !chosen()) return false;
 	return options_addons_on(kind) != !!(R.layout->hack_parts & 1u << part_of(kind));
 }
@@ -91,7 +106,7 @@ static void part_keep(HackPart part, bool on) {
 }
 
 bool options_addons_turn(int kind, int dir) {
-	if (kind == LINE_ADDON) return (turns() || several()) && rom_choice_write(next_of(dir));
+	if (kind == LINE_ADDON) return (turns() || several()) && choose_next(dir);
 	if (!turns()) return false;
 	part_keep(part_of(kind), !options_addons_on(kind));
 	return true;
@@ -109,14 +124,15 @@ const char *options_addons_label(int kind) { return waits(kind) ? options_word(O
 const char *options_addons_note(int kind) {
 	if (!found.hacks) return options_word(launcher_here() ? OW_ADDON_MISSING_NOTE : OW_ADDON_PUT_NOTE);
 	if (!found.cartridge) return options_word(OW_ADDON_WHOLE_NOTE);
-	if (kind == LINE_ADDON && several()) return options_word(OW_ADDON_WHICH_NOTE);
+	if (kind == LINE_ADDON && several()) return options_word(unified() ? OW_ADDON_UNIFIED_NOTE : pair() && chosen() ? OW_ADDON_ALONE_NOTE : OW_ADDON_WHICH_NOTE);
 	/* (with the code of the same ROM every one of its characters fits) */
 	bool on = options_addons_on(kind);
-	if (kind == LINE_ADDON_SPRITES && on == options_addons_on(LINE_ADDON_MECHANICS) && on == options_addons_on(LINE_ADDON_LAST)) return options_word(on ? OW_SPRITES_ALL_NOTE : OW_SPRITES_NONE_NOTE);
+	if (kind == LINE_ADDON_SPRITES && on == options_addons_on(LINE_ADDON_ENEMIES) && on == options_addons_on(LINE_ADDON_CHIPS) && on == options_addons_on(LINE_ADDON_LAST))
+		return options_word(on ? OW_SPRITES_ALL_NOTE : OW_SPRITES_NONE_NOTE);
 	return options_word((OptionsWord)(OW_ADDON_ON_NOTE + 2 * (kind - LINE_ADDON) + !on));
 }
 
 const char *options_addons_word(int kind) {
-	static const char *const words[] = { "addon", "sprites", "sounds", "music", "ui", "mechanics", "crosses" };
+	static const char *const words[] = { "addon", "sprites", "sounds", "music", "ui", "enemies", "chips", "crosses" };
 	return words[kind - LINE_ADDON];
 }

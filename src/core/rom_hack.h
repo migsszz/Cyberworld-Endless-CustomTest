@@ -35,12 +35,16 @@ typedef struct {
 } RomHackNavi;
 
 /* A stretch of the cartridge's 8 MB, from the last one's end to `end`: the
- * part of the hack that its changes there are (rom_hack_parts.h's HackPart),
- * the songs' table, row by row, or none, as it is in any */
+ * parts of the hack that need its changes there (a bit each of
+ * rom_hack_parts.h's HackPart; any of them brings them), the songs' table,
+ * row by row, or none, as it is in any */
 enum { HACK_SPAN_SONGS = 0xFE, HACK_SPAN_ALWAYS = 0xFF };
-typedef struct { uint32_t end; uint8_t part; } RomHackSpan;
+typedef struct { uint32_t end; uint8_t parts; } RomHackSpan;
 /* ... and a stretch of it alone */
 typedef struct { uint32_t from, end; } RomHackRange;
+/* A pose of MegaMan's by its number in his battle sprite, and the hack's own
+ * to stand for it where the cartridge's Crosses ask for it */
+typedef struct { uint8_t pose, by; } RomHackPose;
 
 typedef struct RomHack {
 	const char *name, *sha1;
@@ -56,12 +60,14 @@ typedef struct RomHack {
 	uint16_t look[4][3];
 	const RomHackNavi *navis;   /* to a navi of 0 */
 	const uint16_t *chips;      /* the chip records it made its own where the engine lays another game's chip or art, to 0 */
+	const uint16_t *attacks;    /* ... those of them any of its code strikes with, no chip of its own, to 0 */
 	const uint16_t *sounds;     /* the cartridge's empty song slots its own code plays a sound of its own from, to 0 */
 	const uint32_t *splits;     /* its code's own copies of the cartridge's split of a chip entry at nine bits (xchips_wide.c), to 0 */
 	const RomHackSpan *map;     /* which part each stretch it changes is, to an end of 0 */
 	uint32_t sprites_first, sprites_end, sprite_none;   /* the sprites' lists, a word each, and the word of a place in them with no sprite */
 	const RomHackRange *cross_sprites;   /* ... those of them its Crosses draw from, {0, 0} last, */
 	const RomHackRange *cross_worn;      /* ... and those one wears, the hack's wherever its Crosses play */
+	const RomHackPose *poses;            /* {0, 0} last */
 	uint8_t mark;              /* its byte at ROM_HACK_MARK */
 	const char *beast;         /* its Beast Out in no Cross, by name */
 } RomHack;
@@ -82,17 +88,17 @@ const RomHack *rom_hack_at(int i);
 const RomHack *rom_hack_twin(const RomHack *hack);
 
 /* Whether Cross `cross` (1-10) can be listed as far as the ROM goes: not a
- * hack's other version's without its file (rom_hack_parts.h) */
+ * hack's other version's where one plays alone (rom_hack_parts.h) */
 bool rom_cross_there(int cross);
 
 /* The hack whose Crosses are in play (rom_hack_parts.h): its own Cross `cross` (1-5), or its
- * twin's (6-10, in the place of Falzar's) while its ROM is BN6's, else NULL */
+ * twin's (6-10, in the place of Falzar's) while both play as one, else NULL */
 const RomHackCross *rom_hack_cross(int cross);
-/* The hack whose code and records are in play (its Mechanics): its own Navi `navi`, NULL where the cartridge's stays */
+/* The hack whose Enemies are in play: its own Navi `navi`, NULL where the cartridge's stays */
 const RomHackNavi *rom_hack_navi(int navi);
 /* ... as `hack` has him, whatever plays */
 const RomHackNavi *rom_hack_navi_of(const RomHack *hack, int navi);
-/* ... and whether chip record `id` is its own (RomHack.chips) */
+/* Whether chip record `id` is the hack's own as its parts play (RomHack.chips, or its .attacks alone without its Chips) */
 bool rom_hack_chip(int id);
 /* Whose name, row in the list and face Cross `cross` (1-10) wears, which go
  * with the hack's Sprites, by the form it becomes, whoever's moves that has:

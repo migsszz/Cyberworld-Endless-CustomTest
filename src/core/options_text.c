@@ -176,7 +176,8 @@ static const char *const words[] = {
 	"Sprites",   /* OW_SPRITES */
 	"Sounds",   /* OW_SOUNDS */
 	"UI",   /* OW_UI */
-	"Mechanics",   /* OW_MECHANICS */
+	"Enemies",   /* OW_ENEMIES */
+	"Chips",   /* OW_ADDON_CHIPS */
 	"Crosses",   /* OW_CROSSES */
 	"It plays in BN6's place, with the parts below that are on",   /* OW_ADDON_ON_NOTE */
 	"BN6 plays as its cartridge has it",   /* OW_ADDON_OFF_NOTE */
@@ -188,12 +189,17 @@ static const char *const words[] = {
 	"BN6's songs",   /* OW_SONGS_OFF_NOTE */
 	"Its title, PET screens and windows",   /* OW_UI_ON_NOTE */
 	"BN6's title, PET screens and windows",   /* OW_UI_OFF_NOTE */
-	"Its own movesets for enemies and bosses, its chips, its own saves",   /* OW_MECHANICS_ON_NOTE */
-	"BN6's movesets for enemies and bosses, its chips, your BN6 saves",   /* OW_MECHANICS_OFF_NOTE */
+	"Its viruses' and bosses' movesets, HP and names",   /* OW_ENEMIES_ON_NOTE */
+	"BN6's viruses' and bosses' movesets, HP and names",   /* OW_ENEMIES_OFF_NOTE */
+	"Its chips, programs and buster, with saves of their own",   /* OW_ADDON_CHIPS_ON_NOTE */
+	"BN6's chips, programs and buster, with your BN6 saves",   /* OW_ADDON_CHIPS_OFF_NOTE */
 	"Its Crosses' attacks and elements. How they look is Sprites",   /* OW_CROSSES_ON_NOTE */
 	"BN6's Crosses' attacks and elements. How they look is Sprites",   /* OW_CROSSES_OFF_NOTE */
 	"None",   /* OW_ADDON_NONE */
+	"Unified",   /* OW_ADDON_UNIFIED */
 	"Which add-on plays in BN6's place, or none. Each keeps its own saves",   /* OW_ADDON_WHICH_NOTE */
+	"This version alone, with its own five Crosses and its own saves",   /* OW_ADDON_ALONE_NOTE */
+	"Both versions as one, with all ten Crosses and Black Ace's saves",   /* OW_ADDON_UNIFIED_NOTE */
 	"Not found. On the ROMs page press A on BN6 to add its patch",   /* OW_ADDON_MISSING_NOTE */
 	"Not found. Put its .ips patch beside Cybeast Gregar (USA)",   /* OW_ADDON_PUT_NOTE */
 	"Plays whole. Put Cybeast Gregar (USA) beside it to turn parts off",   /* OW_ADDON_WHOLE_NOTE */

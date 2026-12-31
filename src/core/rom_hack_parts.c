@@ -22,7 +22,7 @@ unsigned rom_hack_wanted(void) { return wanted; }
 void rom_hack_want(HackPart part, bool on) { wanted = on ? wanted | 1u << part : wanted & ~(1u << part); }
 
 const char *rom_hack_part_key(HackPart part) {
-	static const char *const keys[HACK_PARTS] = { "addon_sprites", "addon_sounds", "addon_music", "addon_ui", "addon_mechanics", "addon_crosses" };
+	static const char *const keys[HACK_PARTS] = { "addon_sprites", "addon_sounds", "addon_music", "addon_ui", "addon_enemies", "addon_chips", "addon_crosses" };
 	return keys[part];
 }
 
@@ -31,8 +31,7 @@ const RomHack *rom_hack_with(HackPart part) {
 }
 
 const RomHack *rom_hack_with_code(void) {
-	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
-	return hack ? hack : rom_hack_with(HACK_CROSSES);
+	return R.layout && R.layout->hack && R.layout->hack_parts & HACK_CODE ? R.layout->hack : NULL;
 }
 
 /* ---- the Crosses' rows ---- */
@@ -59,7 +58,7 @@ static uint32_t word_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[
 /* The parts a row plays with, a bit each: a sound the hack's own code plays (RomHack.sounds) goes with any of its code */
 static unsigned song_parts(const RomHack *hack, const uint8_t *row, int song) {
 	for (const uint16_t *own = hack->sounds; *own; ++own)
-		if (*own == song) return 1u << HACK_MECHANICS | 1u << HACK_CROSSES;
+		if (*own == song) return HACK_CODE;
 	return 1u << (row[4] == PLAYER_MUSIC ? HACK_MUSIC : HACK_SOUNDS);
 }
 
@@ -74,23 +73,74 @@ static void songs_back(uint8_t *at, const uint8_t *cartridge, const RomHack *hac
 #define COMPRESSED 0x80000000u
 #define ANIMS_MOST 0x4000u   /* (far past the longest table of them) */
 
-/* The animations of the sprite a list's word names: as many as its table of
- * offsets has before the first thing one of them points at; 0 for no sprite */
-static int animations(const uint8_t *rom, uint32_t word) {
-	uint32_t at = (word & ~COMPRESSED) - BUS, least = ANIMS_MOST;
-	uint8_t *open = NULL;
-	if (at >= ROM_SIZE) return 0;
-	const uint8_t *p = rom + at;
-	size_t len = ROM_SIZE - at;
+/* A list's sprite as it is read: its bytes from its animations' table on */
+typedef struct { const uint8_t *p; size_t len; uint8_t *open; int n; } Sprite;
+
+static uint32_t in_sprite(const Sprite *s, uint32_t at) { return s->len >= 4 && at <= s->len - 4 ? word_at(s->p + at) : ~0u; }
+
+/* The sprite of the list's word at `at`: `n` its animations, as many as its
+ * table of offsets has before the first thing one of them points at, 0 for no sprite */
+static Sprite sprite_open(const uint8_t *rom, uint32_t at, const RomHack *hack) {
+	Sprite s = { 0 };
+	uint32_t word = word_at(rom + at), from = (word & ~COMPRESSED) - BUS, least = ANIMS_MOST;
+	if (word == hack->sprite_none || from >= ROM_SIZE) return s;
+	s.p = rom + from;
+	s.len = ROM_SIZE - from;
 	/* (compressed, a word of its length is ahead of its header) */
-	if (word & COMPRESSED) p = open = lz77_decompress(rom + at, ROM_SIZE - at, &len);
-	uint32_t head = open ? 8 : 4, n = 0;
-	while (p && 4 * n < least && head + 4 * n + 4 <= len) {
-		uint32_t off = word_at(p + head + 4 * n++);
+	if (word & COMPRESSED) s.p = s.open = lz77_decompress(rom + from, ROM_SIZE - from, &s.len);
+	size_t head = s.open ? 8 : 4;
+	if (!s.p || s.len <= head) return s;
+	s.p += head;
+	s.len -= head;
+	for (; 4 * (uint32_t)s.n < least && 4 * (size_t)s.n + 4 <= s.len; ++s.n) {
+		uint32_t off = in_sprite(&s, 4 * (uint32_t)s.n);
 		if (off < least) least = off;
 	}
-	free(open);
-	return (int)n;
+	return s;
+}
+
+#define FRAME 20          /* a frame: its tiles, colours, small picture and objects, by offset, its frames shown, then its flags */
+#define FRAME_FLAGS 18
+#define FRAME_LAST 0xC0   /* (the last, or the last before it goes round) */
+#define FRAMES_MOST 64
+#define OBJECTS_MOST 128
+
+/* Whether a frame has a pixel that is not clear: one in the first tiles of an object of its */
+static bool frame_draws(const Sprite *s, uint32_t at) {
+	uint32_t tiles = in_sprite(s, at), small = in_sprite(s, at + 8), lists = in_sprite(s, at + 12);
+	uint32_t bytes = in_sprite(s, tiles), pick = small + in_sprite(s, small);
+	if (bytes > s->len || tiles + 4 > s->len || pick >= s->len || lists > s->len) return false;
+	uint32_t obj = lists + in_sprite(s, lists + 4u * s->p[pick]);
+	for (int i = 0; i < OBJECTS_MOST && (size_t)obj + 5 <= s->len; ++i, obj += 5) {
+		const uint8_t *o = s->p + obj;
+		if (o[0] == 0xFF && o[1] == 0xFF) break;
+		static const uint8_t area[3][4] = { { 1, 4, 16, 64 }, { 2, 4, 8, 32 }, { 2, 4, 8, 32 } };
+		uint32_t first = o[0] * 32u, n = (o[4] & 3) < 3 ? area[o[4] & 3][o[3] & 3] * 32u : 0;
+		for (uint32_t b = first; b < first + n && b < bytes && tiles + 4 + b < s->len; ++b)
+			if (s->p[tiles + 4 + b]) return true;
+	}
+	return false;
+}
+
+static bool animation_draws(const Sprite *s, int i) {
+	uint32_t at = in_sprite(s, 4 * (uint32_t)i);
+	for (int f = 0; f < FRAMES_MOST && at < s->len && s->len - at >= FRAME; ++f, at += FRAME) {
+		if (frame_draws(s, at)) return true;
+		if (s->p[at + FRAME_FLAGS] & FRAME_LAST) break;
+	}
+	return false;
+}
+
+/* Whether `look` does for the code `other` was drawn for: no fewer
+ * animations, and of those not one in eight blank where the other draws */
+static bool sprite_fits(const uint8_t *look, const uint8_t *other, uint32_t at, const RomHack *hack, bool drawn) {
+	Sprite l = sprite_open(look, at, hack), o = sprite_open(other, at, hack);
+	bool fits = l.n >= o.n;
+	int blank = 0;
+	for (int i = 0; fits && drawn && i < o.n; ++i) blank += !animation_draws(&l, i) && animation_draws(&o, i);
+	free(l.open);
+	free(o.open);
+	return fits && 8 * blank <= o.n;
 }
 
 static bool within(const RomHackRange *r, uint32_t at) {
@@ -99,38 +149,163 @@ static bool within(const RomHackRange *r, uint32_t at) {
 	return false;
 }
 
-static int sprite_animations(const uint8_t *rom, uint32_t at, const RomHack *hack) {
-	uint32_t word = word_at(rom + at);
-	return word == hack->sprite_none ? 0 : animations(rom, word);
-}
-
 /* The lists' words where the sprites and the code are not all one ROM's: `look`'s wherever the code of
  * `other` that asks for them is served by it. Where each game's code asks for one, the fuller does */
 static void sprites_mix(uint8_t *data, const uint8_t *own, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
-	bool sprites = parts & 1u << HACK_SPRITES, code = parts & 1u << HACK_MECHANICS, crosses = parts & 1u << HACK_CROSSES;
+	bool sprites = parts & 1u << HACK_SPRITES, crosses = parts & 1u << HACK_CROSSES;
+	bool code = sprites != !!(parts & 1u << HACK_ENEMIES) || sprites != !!(parts & 1u << HACK_CHIPS);
 	const uint8_t *look = sprites ? own : cartridge, *other = sprites ? cartridge : own;
 	for (uint32_t at = hack->sprites_first; at < hack->sprites_end; at += 4) {
 		/* (whether a move of the ROM the look is not from asks for it) */
-		bool asked = code != sprites || (crosses != sprites && within(hack->cross_sprites, at));
-		bool fits = !asked || word_at(look + at) == word_at(other + at) || sprite_animations(look, at, hack) >= sprite_animations(other, at, hack);
-		bool worn = crosses && within(hack->cross_worn, at);
-		memcpy(data + at, (worn ? own : fits ? look : other) + at, 4);
+		bool asked = code || (crosses != sprites && within(hack->cross_sprites, at));
+		bool armour = within(hack->cross_worn, at);
+		bool fits = !asked || word_at(look + at) == word_at(other + at) || sprite_fits(look, other, at, hack, !armour);
+		memcpy(data + at, (crosses && armour ? own : fits ? look : other) + at, 4);
 	}
 }
 
+/* The animations of the sprite of the list's word at `at` */
+static int animations(const uint8_t *rom, uint32_t at, const RomHack *hack) {
+	Sprite s = sprite_open(rom, at, hack);
+	free(s.open);
+	return s.n;
+}
+
+/* Poses of the sprite of the list's word at `at` turned into its others, if it is the hack's own figure of him: laid out plain, with no fewer than `most` */
+static void poses_turn(uint8_t *data, const uint8_t *hacks, uint32_t at, const RomHack *hack, int most) {
+	uint32_t word = word_at(data + at), table = word - BUS + 4;
+	if (word != word_at(hacks + at) || word & COMPRESSED || table >= ROM_SIZE - 4 * ANIMS_MOST || animations(hacks, at, hack) < most) return;
+	for (const RomHackPose *p = hack->poses; p && p->by; ++p)
+		if (p->pose < most && p->by < most) memcpy(data + table + 4 * p->pose, hacks + table + 4 * p->by, 4);
+}
+
+/* The cartridge's Crosses on the hack's figures: MegaMan's body, the first
+ * of the lists, and each Cross's own over it, whose later poses are other ones */
+static void poses_mix(uint8_t *data, const uint8_t *hacks, const RomHack *hack) {
+	int most = animations(hacks, hack->sprites_first, hack);
+	poses_turn(data, hacks, hack->sprites_first, hack, most);
+	for (const RomHackRange *w = hack->cross_worn; w && w->end; ++w)
+		for (uint32_t at = w->from; at < w->end; at += 4) poses_turn(data, hacks, at, hack, most);
+}
+
+/* ---- the attacks its Crosses strike with ---- */
+
+#define ATTACKS_REF 0x0117D4u     /* MegaMan's attacks by number: a routine each, 148 */
+#define ATTACKS 148
+#define CHIP_WRITE 0x0126EAu      /* an attack's variables from chip record r0, its family back in r0 */
+#define CHIPS_AT 0x021DA8u
+#define CHIP_SIZE 0x2Cu
+#define CHIP_COUNT 411
+#define ATTACK_SIZE 0x40u         /* one here: its jump, its record, its number */
+#define WRITE_SIZE 0x40u
+#define STRIKE 0x0126E4u          /* CHIP_WRITE's first entry, for a chip picked: the player's one, and every enemy's by number */
+#define STRIKE_POOL 0x0126F0u     /* (its third, which nothing calls: room for an address) */
+#define STRIKES_FROM 0x3000u      /* past the attacks: an entry for enemies, then their records */
+
+/* Where code and data of the mix's own go: past the hack's file, 0 with no room there */
+static uint32_t room_at(const RomHack *hack) {
+	uint32_t base = ((uint32_t)hack->size + 0xFFFu) & ~0xFFFu;
+	return base >= GBA_ROM_SIZE && base + STRIKES_FROM + 0x100u + CHIP_COUNT * CHIP_SIZE <= ROM_SIZE ? base : 0;
+}
+
+static uint32_t half_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
+static void word_put(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(v >> 8 * i); }
+static void half_put(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+
+/* The record routine `at` strikes with where that is all it does (push {lr}; r0 the record; bl CHIP_WRITE; pop {pc}), else -1 */
+static int attack_record(const uint8_t *data, uint32_t at) {
+	if (at >= GBA_ROM_SIZE - 10 || half_at(data + at) != 0xB500 || half_at(data + at + 8) != 0xBD00) return -1;
+	uint32_t load = half_at(data + at + 2), high = half_at(data + at + 4), low = half_at(data + at + 6);
+	if (high >> 11 != 0x1E || low >> 11 != 0x1F || at + 8 + ((high & 0x7FF) << 12 | (low & 0x7FF) << 1) != CHIP_WRITE) return -1;
+	uint32_t id = load >> 8 == 0x20 ? load & 0xFF : load >> 8 == 0x48 ? word_at(data + ((at + 6) & ~3u) + 4 * (load & 0xFF)) : CHIP_COUNT;
+	return id < CHIP_COUNT ? (int)id : -1;
+}
+
+/* Its Crosses without its Chips: a charged shot is a chip's record, by
+ * number, which on the cartridge is another attack (its ice cube for
+ * Cancer's bubble). Each strikes with a copy of the hack's own, past the
+ * hack's file, by a routine that writes what CHIP_WRITE does of a record given by address */
+static void attacks_mix(uint8_t *data, const uint8_t *own, const RomHack *hack) {
+	static const uint16_t write[] = {
+		0xB550, 0x1C06,           /* push {r4,r6,lr}; adds r6,r0,#0 */
+		0x8DB0, 0x82B8,           /* the record's number to the attack's +0x14 */
+		0x6931, 0x60F9,           /* +0x10 to +0xC */
+		0x8B70, 0x7AB1, 0x0409, 0x1809, 0x60B9,   /* its damage and +0xA above it to +8 */
+		0x7D31, 0x7179,           /* +0x14 to +5 */
+		0x2100, 0x80F9, 0x7139,   /* +6 and +4 clear */
+		0x7B31, 0x70F9,           /* +0xC to +3 */
+		0x7931, 0x79B2, 0x4803, 0x5C80, 0x4301, 0x70B9,   /* +4 with its element's bit to +2 */
+		0x7AF0, 0xBD50,           /* its family; pop {r4,r6,pc} */
+		0x46C0, 0x46C0 };         /* (to a word: the elements' bits') */
+	uint32_t base = room_at(hack), to = base + WRITE_SIZE;
+	_Static_assert(WRITE_SIZE + ATTACKS * ATTACK_SIZE <= STRIKES_FROM, "the attacks end before the enemies' records");
+	if (!base) return;
+	for (size_t i = 0; i < sizeof write / sizeof *write; ++i) half_put(data + base + 2 * i, write[i]);
+	word_put(data + base + sizeof write, 0x080129E4u);
+	for (int i = 0; i < ATTACKS; ++i) {
+		int id = attack_record(data, (word_at(data + ATTACKS_REF + 4 * i) & ~1u) - BUS);
+		const uint8_t *record = own + CHIPS_AT + CHIP_SIZE * (uint32_t)(id < 0 ? 0 : id);
+		if (id < 0 || !memcmp(record, data + (record - own), CHIP_SIZE)) continue;
+		/* ldr r0,=the record; ldr r3,=the routine; bx r3 */
+		half_put(data + to, 0x4801);
+		half_put(data + to + 2, 0x4B02);
+		half_put(data + to + 4, 0x4718);
+		half_put(data + to + 6, 0x46C0);
+		word_put(data + to + 8, BUS + to + 16);
+		word_put(data + to + 12, BUS + base + 1);
+		memcpy(data + to + 16, record, CHIP_SIZE);
+		half_put(data + to + 16 + CHIP_SIZE, (uint32_t)id);
+		word_put(data + ATTACKS_REF + 4 * i, BUS + to + 1);
+		to += ATTACK_SIZE;
+	}
+}
+
+/* Enemies of one ROM beside the other's chips: many a Navi strikes with a
+ * chip by number, through STRIKE. It asks who calls there (no enemy's code is
+ * below 1 MB, the player's is), and an enemy's number is looked up in the
+ * records of the ROM `from` it came from */
+static void strikes_mix(uint8_t *data, const uint8_t *from, const RomHack *hack) {
+	static const uint16_t strike[] = {
+		0xB5D0, 0x2401,           /* push {r4,r6,r7,lr}; movs r4,#1 */
+		0x4673, 0x0D1B, 0x2B81,   /* the caller's megabyte */
+		0xD201, 0x4B0B, 0x4718,   /* the player's: on as it was */
+		0x82B8, 0x212C, 0x4341, 0x4E0A, 0x1876,   /* the number to the attack's +0x14, r6 its record */
+		0x6931, 0x60F9,           /* +0x10 to +0xC */
+		0x8B70, 0x22FA, 0x0092, 0x4290, 0xDB07,   /* its damage, */
+		0x1A80, 0x0080, 0x4A05, 0x5812,           /* ... from 1000 on a routine that says it */
+		0x8AB8, 0x7DA9, 0x46FE, 0x4710,
+		0x4B03, 0x4718 }; /* the rest as it was */
+	uint32_t base = room_at(hack), at = base + STRIKES_FROM, records = at + 0x100u;
+	static const uint16_t is[] = { 0xB5D0, 0x2401 };
+	if (!base || half_at(data + STRIKE) != is[0] || half_at(data + STRIKE + 2) != is[1]) return;
+	const uint32_t pool[] = { 0x080126F7u, BUS + records, 0x080109DCu, 0x0801270Bu };
+	for (size_t i = 0; i < sizeof strike / sizeof *strike; ++i) half_put(data + at + 2 * i, strike[i]);
+	for (size_t i = 0; i < sizeof pool / sizeof *pool; ++i) word_put(data + at + sizeof strike + 4 * i, pool[i]);
+	memcpy(data + records, from + CHIPS_AT, CHIP_COUNT * CHIP_SIZE);
+	/* ldr r3,=the entry; bx r3 */
+	half_put(data + STRIKE, 0x4B02);
+	half_put(data + STRIKE + 2, 0x4718);
+	word_put(data + STRIKE_POOL, BUS + at + 1);
+}
+
 bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
-	bool sprites = parts & 1u << HACK_SPRITES;
+	const unsigned drawn = 1u << HACK_SPRITES | HACK_CODE;
+	bool sprites_on = parts & 1u << HACK_SPRITES, crosses = parts & 1u << HACK_CROSSES;
 	uint8_t *own = NULL;
-	if (sprites != !!(parts & 1u << HACK_MECHANICS) || sprites != !!(parts & 1u << HACK_CROSSES)) {
+	if ((parts & drawn) != 0 && (parts & drawn) != drawn) {
 		if (!(own = malloc(ROM_SIZE))) return false;
 		memcpy(own, data, ROM_SIZE);
 	}
 	uint32_t from = 0;
 	for (const RomHackSpan *s = hack->map; s->end; from = s++->end) {
-		if (s->part == HACK_SPAN_SONGS) songs_back(data + from, cartridge + from, hack, parts);
-		else if (s->part < HACK_PARTS && !(parts & 1u << s->part)) memcpy(data + from, cartridge + from, s->end - from);
+		if (s->parts == HACK_SPAN_SONGS) songs_back(data + from, cartridge + from, hack, parts);
+		else if (s->parts != HACK_SPAN_ALWAYS && !(parts & s->parts)) memcpy(data + from, cartridge + from, s->end - from);
 	}
 	if (own) sprites_mix(data, own, cartridge, hack, parts);
+	if (own && sprites_on && !crosses) poses_mix(data, own, hack);
+	if (own && crosses && !(parts & 1u << HACK_CHIPS)) attacks_mix(data, own, hack);
+	bool enemies = parts & 1u << HACK_ENEMIES;
+	if (own && enemies != !!(parts & 1u << HACK_CHIPS)) strikes_mix(data, enemies ? own : cartridge, hack);
 	free(own);
 	return true;
 }
@@ -190,6 +365,13 @@ HackFound rom_hack_look(void) {
 #define TWIN_FIRST 0x6E5900u
 #define TWIN_END 0x72B000u
 static uint8_t *twin;
+static bool unified_wanted, unified;
+
+bool rom_hack_unified_wanted(void) { return unified_wanted; }
+
+void rom_hack_unified_want(bool on) { unified_wanted = on; }
+
+bool rom_hack_unified(void) { return unified && twin; }
 
 static bool twin_took(const char *path, void *user) {
 	const RomHack *want = user;
@@ -209,6 +391,7 @@ static bool twin_took(const char *path, void *user) {
 void rom_hack_twin_read(const char *path, const RomHack *hack) {
 	free(twin);
 	twin = NULL;
+	unified = unified_wanted;
 	const RomHack *other = rom_hack_twin(hack);
 	if (!other) return;
 	files_beside(path, twin_took, (void *)(uintptr_t)other);

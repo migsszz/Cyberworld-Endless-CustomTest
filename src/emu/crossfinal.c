@@ -26,7 +26,7 @@ static bool other_now;
 bool crossfinal_there(void) {
 	for (size_t i = 0; i < ARTS; ++i)
 		if (!rom_hack_twin_at(art[i].at, art[i].size)) return false;
-	return rom_hack_with(HACK_CROSSES) != NULL;
+	return rom_hack_with(HACK_CROSSES) && rom_hack_unified();
 }
 
 void crossfinal_set(bool other) {

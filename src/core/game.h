@@ -194,8 +194,9 @@ const char *data_home(void);
 /* g_data_dir moved into the folder of the hack that is in, once, its
  * settings begun as the player's; asked wherever a ROM may have come in */
 void data_dir_hack(void);
-/* Which BN6 the next start reads where there are two (rom.h's rom_prefer) */
+/* Which BN6 the next start reads where there are two (rom.h's rom_prefer),
+ * and whether a hack's other version plays with it (rom_hack_unified) */
 struct RomHack;
-bool rom_choice_write(const struct RomHack *hack);
+bool rom_choice_write(const struct RomHack *hack, bool unified);
 
 #endif

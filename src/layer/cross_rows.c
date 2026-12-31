@@ -274,6 +274,7 @@ void cross_rows_install(void) {
 		return;
 	}
 	/* (a hack's other version draws its own five's, laid out the same) */
+	if (crosses && !rom_hack_unified()) return;
 	if (crosses) crossselect_install(rom_hack_twin_at(BN6_CROSS_ART - BUS, sizeof art), rom_hack_twin_at(BN6_CROSS_PALS - BUS, sizeof pals));
 	else if (cross_rows_make(art, pals)) crossselect_install(art, pals);
 }
