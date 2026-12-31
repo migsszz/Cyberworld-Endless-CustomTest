@@ -104,6 +104,20 @@ battle go by the Cross. What follows:
 - [The tricks in an area's game](../game/field-games.md) stay with the Navi
   whose data gives the Cross: the engine glows sooner for Ophiuca.
 
+## Its foes
+
+Compared record for record with the cartridge's (`enemy_record`,
+`src/core/data.c`), 185 of its virus records differ, in HP and never in
+damage: Shrubby2 has 320 for 160, Shrubby3 420 for 210. Fights last
+longer, so more blows land.
+
+Its Navis' first versions mostly keep their HP, and their EX and SP
+versions have more. Guardians are drawn by HP
+(`pacing_guardian_band`, `src/core/pacing.c`), so the hack can draw another
+guardian from the same seed. SlashManEX has 1500 for 1200, over the fourth
+act's 1000 to 1300, and seed 7's short net has Colonel where the cartridge
+has him: `liberation-route/short-nest` fails on the hack for that alone.
+
 ## On the ROMs screen
 
 The hack fills BN6's slot there under its own name. Dropped or picked, it is

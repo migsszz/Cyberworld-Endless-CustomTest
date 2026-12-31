@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T06:21:04Z
+* **Update**: rom/rom-hacks.md (SF Black Ace's foes: their HP beside the cartridge's, and why a seed's guardian can differ).

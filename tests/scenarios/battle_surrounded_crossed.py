@@ -10,8 +10,9 @@ engine does too (docs/rom/liberation.md, A foe's facing after a move;
 src/emu/moved_facing.h), and the battle can be won. The whole sweep of
 families and fields is tools/field_check.py (docs/devtools/field-check.md)."""
 
-# (the autopilot through the Custom screen and buster; MegaMan unable to fall while the Shrubbies move and attack)
-START = 'CYBERWORLD_AUTOPILOT=1 --scene emu --seed 1 --net-biome 0 --dev god,quiet'
+# (the autopilot through the Custom screen and buster; MegaMan unable to fall while the Shrubbies move and attack:
+# god fills his HP again only while he has some left, and Shrubby3's blow takes 100, all he starts with, so 1000)
+START = 'CYBERWORLD_AUTOPILOT=1 --scene emu --seed 1 --net-biome 0 --dev god,quiet,hp=1000'
 
 # (Shrubby2 and Shrubby3, BN6's AI 21, which hold AreaGrab: two on the right pair, one on the left, MegaMan at column 3)
 FOES = '7A@52 7B@12 7A@23 sides@33 mm@32'
