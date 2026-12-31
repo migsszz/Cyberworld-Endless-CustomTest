@@ -140,7 +140,17 @@ final class RomLook {
     /** Whether every ROM taken has its copy kept */
     static boolean allKept(Context c) {
         for (int i = 0; i < SLOTS; ++i) if (!kept(c, i)) return false;
-        return true;
+        return !patchOpen(c, -1);
+    }
+
+    /** Whether a hack of this patch size (-1: any) is not kept in either form */
+    private static boolean patchOpen(Context c, long size) {
+        for (int i = 0; i < PATCHES.length; ++i) {
+            if (size >= 0 && size != PATCHES[i].size()) continue;
+            if (new File(romDir(c), PATCHES[i].file).length() != PATCHES[i].size()
+                && new File(romDir(c), HACKS[i].file).length() != HACKS[i].size()) return true;
+        }
+        return false;
     }
     static final String[] COLUMNS = {
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED,
@@ -336,7 +346,8 @@ final class RomLook {
                 long size = c.isNull(3) ? -1 : c.getLong(3), date = c.isNull(4) ? 0 : c.getLong(4);
                 String key = id + "|" + size + "|" + date;
                 ++l.roms;
-                if (quick && (!sized(size) || seen.contains(key))) continue;
+                /* (a patch an earlier version refused is looked at again) */
+                if (quick && (!sized(size) || (seen.contains(key) && !(size > 0 && patchOpen(ctx, size))))) continue;
                 if (offer(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, size, l)) seen.add(key);
             }
         }

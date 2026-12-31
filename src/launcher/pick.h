@@ -11,8 +11,9 @@
 #include <stdint.h>
 
 /* What a picker chooses: a desktop file selection, the folder the
- * ROMs are in, or a phone's file selection */
-enum { PICK_FILE = 1, PICK_FOLDER = 2, PICK_FILES = 4 };
+ * ROMs are in, a phone's file selection, or the folder a hack's patches
+ * are in, which is only looked in, not kept (a build that knows a hack) */
+enum { PICK_FILE = 1, PICK_FOLDER = 2, PICK_FILES = 4, PICK_PATCHES = 8 };
 
 typedef struct {
 	int status;        /* 1 chosen, 2 partial (text explains), -1 cancelled, -2 failed */

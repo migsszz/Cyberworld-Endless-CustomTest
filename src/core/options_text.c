@@ -179,7 +179,7 @@ static const char *const words[] = {
 	"Enemies",   /* OW_ENEMIES */
 	"Chips",   /* OW_ADDON_CHIPS */
 	"Crosses",   /* OW_CROSSES */
-	"Plays in BN6's place. Add its other version on the ROMs page for Unified",   /* OW_ADDON_ON_NOTE */
+	"Plays in BN6's place. Unified needs its other version too: see Patches",   /* OW_ADDON_ON_NOTE */
 	"BN6 plays as its cartridge has it",   /* OW_ADDON_OFF_NOTE */
 	"Its characters and sync windows, but for what BN6's moves need",   /* OW_SPRITES_ON_NOTE */
 	"BN6's characters and windows, but for what its own moves need",   /* OW_SPRITES_OFF_NOTE */
@@ -200,9 +200,17 @@ static const char *const words[] = {
 	"Which add-on plays in BN6's place, or none. Each keeps its own saves",   /* OW_ADDON_WHICH_NOTE */
 	"This version alone, with its own five Crosses and its own saves",   /* OW_ADDON_ALONE_NOTE */
 	"Both versions as one, with all ten Crosses and Black Ace's saves",   /* OW_ADDON_UNIFIED_NOTE */
-	"Not found. On the ROMs page press A on BN6 to add its patch",   /* OW_ADDON_MISSING_NOTE */
+	"No patch found. Choose the folder it is in under Patches",   /* OW_ADDON_MISSING_NOTE */
 	"Not found. Put its .ips patch beside Cybeast Gregar (USA)",   /* OW_ADDON_PUT_NOTE */
 	"Plays whole. Put Cybeast Gregar (USA) beside it to turn parts off",   /* OW_ADDON_WHOLE_NOTE */
+	"Patches",   /* OW_PATCHES */
+	"found",   /* OW_PATCHES_FOUND */
+	"missing",   /* OW_PATCHES_MISSING */
+	"A: choose their folder",   /* OW_PATCHES_PICK */
+	"Put them in a Patches folder among the ROMs",   /* OW_PATCHES_PUT */
+	"Choose the folder your patches are in",   /* OW_PATCHES_OPEN */
+	"No other patch the game knows is in that folder",   /* OW_PATCHES_SAME */
+	"A patch there could not be added. It needs Cybeast Gregar (USA)",   /* OW_PATCHES_LOST */
 	"Its characters, sync windows and Cross names",   /* OW_SPRITES_ALL_NOTE */
 	"BN6's characters, sync windows and Cross names",   /* OW_SPRITES_NONE_NOTE */
 	"NEXT START",   /* OW_NEXT_START */

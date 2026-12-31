@@ -60,10 +60,10 @@ const uint8_t *rom_hack_twin_at(uint32_t at, size_t n);
 void rom_hack_rows_keep(const uint8_t *hack, const uint8_t *cartridge);
 const uint8_t *rom_hack_rows(bool cartridge);
 
-/* What the folder of the BN6 that is in holds: the known hacks (a bit each,
+/* What the folder of the BN6 that is in, and `rom_dir`, hold: the known hacks (a bit each,
  * rom_hack_at's), a file or a patch, and the cartridge they are made from,
  * without which one plays whole */
 typedef struct { unsigned hacks; bool cartridge; } HackFound;
-HackFound rom_hack_look(void);
+HackFound rom_hack_look(const char *rom_dir);
 
 #endif

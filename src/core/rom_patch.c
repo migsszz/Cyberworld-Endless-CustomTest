@@ -40,14 +40,19 @@ static bool base_like(const char *path, const RomHack *hack, uint8_t head[HEAD])
 	return rom_file_head(path, head, HEAD) == GBA_ROM_SIZE && !memcmp(rom_code(head), hack->code, 4);
 }
 
-/* The first cartridge in `patch`'s folder: its header into `head`, or, where `out` is given, the whole of it, unmodified */
-static bool base_in_folder(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
-	char dir[1024], path[1300], hex[41];
-	snprintf(dir, sizeof dir, "%s", patch);
+/* The folder `path` is in, with its slash */
+static void folder_of(const char *path, char *dir, size_t n) {
+	snprintf(dir, n, "%s", path);
 	char *slash = strrchr(dir, '/'), *back = strrchr(dir, '\\');
 	if (back > slash) slash = back;
 	if (slash) slash[1] = 0;
-	else snprintf(dir, sizeof dir, "./");
+	else snprintf(dir, n, "./");
+}
+
+/* The first cartridge in `patch`'s folder: its header into `head`, or, where `out` is given, the whole of it, unmodified */
+static bool base_in_folder(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
+	char dir[1024], path[1300], hex[41];
+	folder_of(patch, dir, sizeof dir);
 	DIR *d = opendir(dir);
 	struct dirent *e;
 	bool found = false;
@@ -65,9 +70,48 @@ static bool base_in_folder(const char *patch, const RomHack *hack, uint8_t head[
 	return found;
 }
 
-/* ... or in the folder of the BN6 that is in, a hack: a patch comes from anywhere */
+void rom_patch_home(const char *path, char *dir, size_t n) {
+	uint8_t head[HEAD];
+	folder_of(path, dir, n);
+	const RomHack *hack = rom_patch_of(path);
+	if (!hack || base_in_folder(path, hack, head, NULL)) return;
+	/* (one level up: its last slash off, and what is before it a file's place) */
+	char up[1024], at[1024];
+	snprintf(at, sizeof at, "%s", dir);
+	at[strlen(at) - 1] = 0;
+	if (!strcmp(at, ".") || !strcmp(at, "..") || !at[0]) return;
+	folder_of(at, up, sizeof up);
+	if (base_in_folder(up, hack, head, NULL)) snprintf(dir, n, "%s", up);
+}
+
+bool rom_patch_each(const char *dir, bool (*take)(const char *path, void *user), void *user) {
+	DIR *d = rom_hack_at(0) ? opendir(dir) : NULL;
+	struct dirent *e, *f;
+	bool done = false;
+	while (d && !done && (e = readdir(d))) {
+		char sub[1300], path[1600];
+		if (e->d_name[0] == '.' || rom_file_ours(e->d_name)) continue;
+		snprintf(sub, sizeof sub, "%s/%s", dir, e->d_name);
+		DIR *in = opendir(sub);
+		while (in && !done && (f = readdir(in))) {
+			if (f->d_name[0] == '.' || !rom_patch_name(f->d_name)) continue;
+			snprintf(path, sizeof path, "%s/%s", sub, f->d_name);
+			done = rom_patch_of(path) && take(path, user);
+		}
+		if (in) closedir(in);
+	}
+	if (d) closedir(d);
+	return done;
+}
+
+/* ... or in the folder over it, or in that of the BN6 that is in, a hack: a patch comes from anywhere */
 static bool base_beside(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
-	return base_in_folder(patch, hack, head, out) || (R.path[0] && base_in_folder(R.path, hack, head, out));
+	char home[1024];
+	rom_patch_home(patch, home, sizeof home);
+	if (base_in_folder(home, hack, head, out)) return true;
+	if (!R.path[0]) return false;
+	rom_patch_home(R.path, home, sizeof home);
+	return base_in_folder(home, hack, head, out);
 }
 
 bool rom_patch_cartridge(const char *path, const RomHack *hack, uint8_t *out) {
@@ -139,4 +183,26 @@ bool rom_patch_read(const char *path, uint8_t *out, size_t n) {
 	bool ok = f && apply(f, out, n);
 	if (f) fclose(f);
 	return ok;
+}
+
+/* ---- the BN6 chosen ---- */
+
+static char prefer[32];
+
+void rom_prefer(const char *folder) { snprintf(prefer, sizeof prefer, "%s", folder); }
+
+bool rom_preferred(const RomHack *hack) { return !strcmp(prefer, hack ? hack->folder : ""); }
+
+bool rom_second_choice(const char *path) {
+	uint8_t head[0xB0];
+	if (!rom_hack_at(0)) return false;
+	long size = rom_file_head(path, head, sizeof head);
+	return size >= (long)sizeof head && rom_edition(rom_code(head)) && !rom_preferred(rom_patch_hack(path, head, size));
+}
+
+bool rom_patch_found(const char *path, void *user) {
+	char why[512];
+	if (!rom_second_choice(path)) return rom_load_file(path, why, sizeof why);
+	snprintf(user, 1024, "%s", path);
+	return false;
 }

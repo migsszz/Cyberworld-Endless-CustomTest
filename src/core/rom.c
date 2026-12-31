@@ -930,26 +930,9 @@ int xrom_find(const char *dir) {
 
 int xrom_find_beside(void) {
 	char dir[1024];
-	snprintf(dir, sizeof dir, "%s", R.path);
-	char *slash = strrchr(dir, '/'), *back = strrchr(dir, '\\');
-	if (back > slash) slash = back;
-	if (slash) *slash = 0;
-	else snprintf(dir, sizeof dir, ".");
+	rom_patch_home(R.path, dir, sizeof dir);
+	if (dir[1]) dir[strlen(dir) - 1] = 0;
 	return xrom_find(dir);
-}
-
-static char prefer[32];
-
-void rom_prefer(const char *folder) { snprintf(prefer, sizeof prefer, "%s", folder); }
-
-bool rom_preferred(const RomHack *hack) { return !strcmp(prefer, hack ? hack->folder : ""); }
-
-/* A BN6 that is not the one chosen (only a build that knows a hack asks) */
-static bool second_choice(const char *path) {
-	uint8_t head[0xB0];
-	if (!rom_hack_at(0)) return false;
-	long size = rom_file_head(path, head, sizeof head);
-	return size >= (long)sizeof head && rom_edition(rom_code(head)) && !rom_preferred(rom_patch_hack(path, head, size));
 }
 
 bool rom_find(const char *dir, char *msg, size_t msglen) {
@@ -965,7 +948,7 @@ bool rom_find(const char *dir, char *msg, size_t msglen) {
 		if (!rom_file_ours(e->d_name)) continue;
 		char path[1024];
 		snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
-		if (second_choice(path)) {
+		if (rom_second_choice(path)) {
 			snprintf(second, sizeof second, "%s", path);
 			continue;
 		}
@@ -980,6 +963,11 @@ bool rom_find(const char *dir, char *msg, size_t msglen) {
 		snprintf(last, sizeof last, "%s", why);
 	}
 	closedir(d);
+	if (!found) {
+		char patch[1024] = "";
+		found = rom_patch_each(dir, rom_patch_found, patch);
+		if (!found && !second[0]) snprintf(second, sizeof second, "%s", patch);
+	}
 	if (!found && second[0]) found = rom_load_file(second, last, sizeof last);
 	/* Show the other verified slots even when Gregar is missing. */
 	if (!found) xrom_find(dir);

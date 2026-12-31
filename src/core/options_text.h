@@ -72,6 +72,8 @@ typedef enum {
 	OW_ADDON_CHIPS_ON_NOTE, OW_ADDON_CHIPS_OFF_NOTE, OW_CROSSES_ON_NOTE, OW_CROSSES_OFF_NOTE,
 	OW_ADDON_NONE, OW_ADDON_UNIFIED, OW_ADDON_WHICH_NOTE, OW_ADDON_ALONE_NOTE, OW_ADDON_UNIFIED_NOTE,   /* ... with several there, the names of none and of both as one, and what each choice is */
 	OW_ADDON_MISSING_NOTE, OW_ADDON_PUT_NOTE, OW_ADDON_WHOLE_NOTE,   /* ... no hack in the folder (added on the ROMs page, or by hand), or no cartridge beside it */
+	OW_PATCHES, OW_PATCHES_FOUND, OW_PATCHES_MISSING, OW_PATCHES_PICK, OW_PATCHES_PUT,   /* ... Patches: its value, what was found, what A does (or where to put them) */
+	OW_PATCHES_OPEN, OW_PATCHES_SAME, OW_PATCHES_LOST,   /* ... its chooser open, nothing new in the folder, one not kept */
 	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Enemies, Chips and Crosses the same */
 	OW_NEXT_START, OW_ASK_ADDONS,   /* ... its box's label on a line that plays from the next start on, START's question */
 	OW_COUNT

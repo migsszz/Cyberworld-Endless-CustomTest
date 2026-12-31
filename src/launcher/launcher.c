@@ -45,6 +45,22 @@ bool launcher_here(void) {
 #endif
 }
 
+const char *launcher_rom_dir(void) { return start_rom_dir; }
+
+/* ---- the Add-ons page's Patches ---- */
+
+bool launcher_patches_can(void) { return pick_kinds() & PICK_PATCHES; }
+
+bool launcher_patches_open(void) { return launcher_patches_can() && !pick_busy() && !pick_saves_busy() && pick_open(PICK_PATCHES, 0); }
+
+int launcher_patches_done(void) {
+	PickResult r;
+	if (!pick_done(&r)) return pick_busy() ? PATCHES_OPEN : PATCHES_CANCELLED;
+	if (r.status <= 0) return PATCHES_CANCELLED;
+	/* (a phone's copied them in already) */
+	return !r.path || roms_patches(r.text, start_rom_dir) ? PATCHES_LOOKED : PATCHES_LOST;
+}
+
 /* ---- notes ---- */
 
 static void say(const char *s, int kind) {

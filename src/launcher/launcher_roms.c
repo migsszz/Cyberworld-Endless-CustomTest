@@ -123,8 +123,11 @@ static bool rebased(int slot) {
 	return slot == SLOT_BN5 || XR[slot - 1].layout->jp || xrom_blue_moon();
 }
 
+static bool keep_patch(const RomHack *hack, const char *path, const char *dir);
+
 static bool keep_copy(int slot, const char *dir) {
 	const RomHack *hack = slot == SLOT_BN6 ? R.layout->hack : NULL;
+	if (hack && rom_patch_name(R.path)) return keep_patch(hack, R.path, dir);
 	if (!hack && !rebased(slot)) return write_edition(slot, dir, slot == SLOT_BN6 ? R.data : XR[slot - 1].data);
 	/* (a hack's from its file too: parts of it may be put back in the buffer, rom_hack_parts.h) */
 	size_t size = hack ? hack->size : roms_file_size(slot);
@@ -150,6 +153,8 @@ bool roms_hacks(void) { return rom_hack_at(0) != NULL; }
 /* The bytes of a BN6 file: a hack's its own, else a cartridge's */
 static size_t bn6_size(const RomHack *hack) { return hack ? hack->size : GBA_ROM_SIZE; }
 
+static bool is_hack(const char *path, void *hack) { return rom_patch_of(path) == hack && same_rom(path, SLOT_BN6, bn6_size(hack)); }
+
 /* Whether `dir` holds `hack` whole (NULL: a cartridge) */
 static bool bn6_in(const char *dir, const RomHack *hack) {
 	DIR *d = opendir(dir);
@@ -165,7 +170,7 @@ static bool bn6_in(const char *dir, const RomHack *hack) {
 		found = size == (long)bn6_size(hack) && rom_edition(rom_code(head)) && rom_patch_hack(path, head, size) == hack && same_rom(path, SLOT_BN6, (size_t)size);
 	}
 	closedir(d);
-	return found;
+	return found || (hack && rom_patch_each(dir, is_hack, (void *)(uintptr_t)hack));
 }
 
 bool roms_turn(const char *rom_dir, char *out, size_t n) {
@@ -227,10 +232,9 @@ static bool kept_beside(const char *path, const RomHack *hack, const char *rom_d
 /* All those of one go kept, and the last the choice: the game holds
  * pointers into the one that is in, so the next start reads the new one */
 static bool swapped(RomScan *scan, const char *rom_dir) {
-	bool ok = !scan->also[0] || kept_beside(scan->also, scan->also_to, rom_dir);
 	/* (and the one that is in, where it came from another folder: the Add-ons page offers what stands together) */
 	if (R.path[0]) kept_beside(R.path, R.layout->hack, rom_dir);
-	return kept_beside(scan->swap, scan->swap_to, rom_dir) && rom_choice_write(scan->swap_to, false) && ok;
+	return kept_beside(scan->swap, scan->swap_to, rom_dir) && rom_choice_write(scan->swap_to, false);
 }
 
 /* Explicit picks get an answer even for an unrelated file. In a library
@@ -259,13 +263,20 @@ static bool slot_takes(const char *path, int slot, size_t size, const RomHack *h
 	return slot == SLOT_BN6 ? rom_load_file(path, msg, sizeof msg) : xrom_load(path);
 }
 
+/* One more BN6 to keep beside the choice */
+static void also(RomScan *scan, const char *path, const RomHack *hack) {
+	for (int i = 0; i < 3; ++i) {
+		if (scan->also[i][0] && scan->also_to[i] != hack) continue;
+		snprintf(scan->also[i], sizeof scan->also[i], "%s", path);
+		scan->also_to[i] = hack;
+		return;
+	}
+}
+
 /* A picked BN6 becomes the one chosen; true where the other is in, and it waits for the next start */
 static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan *scan) {
 	if (have && hack != R.layout->hack) {
-		if (scan->swap[0] && scan->swap_to != hack) {
-			snprintf(scan->also, sizeof scan->also, "%s", scan->swap);
-			scan->also_to = scan->swap_to;
-		}
+		if (scan->swap[0] && scan->swap_to != hack) also(scan, scan->swap, scan->swap_to);
 		snprintf(scan->swap, sizeof scan->swap, "%s", path);
 		scan->swap_to = hack;
 		return true;
@@ -315,6 +326,29 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 	return slot;
 }
 
+/* A patch in a folder of the ROM folder, as if it were beside the ROMs */
+static bool patch_there(const char *path, void *scan) {
+	read_one(path, scan, false);
+	return roms_have(SLOT_BN6);
+}
+
+static bool patch_also(const char *path, void *scan) {
+	also(scan, path, rom_patch_of(path));
+	return false;
+}
+
+/* The known patches of a folder picked, kept without being chosen: the Add-ons page offers them */
+static void folder_patches(const char *dir, RomScan *scan) {
+	DIR *d = rom_hack_at(0) ? opendir(dir) : NULL;
+	struct dirent *e;
+	char path[1024];
+	while (d && (e = readdir(d)))
+		if (rom_patch_name(e->d_name) && snprintf(path, sizeof path, "%s/%s", dir, e->d_name) < (int)sizeof path && rom_patch_of(path))
+			patch_also(path, scan);
+	if (d) closedir(d);
+	rom_patch_each(dir, patch_also, scan);
+}
+
 /* A folder deliberately picked or dropped includes its immediate children.
  * Never follow a tree on a background search or on a single file pick. */
 static bool scan_folder(const char *dir, RomScan *scan, bool children) {
@@ -333,6 +367,7 @@ static bool scan_folder(const char *dir, RomScan *scan, bool children) {
 		else if (children && S_ISDIR(st.st_mode)) scan_folder(path, scan, false);
 	}
 	closedir(d);
+	if (!children && !roms_have(SLOT_BN6)) rom_patch_each(dir, patch_there, scan);
 	return true;
 }
 
@@ -348,6 +383,7 @@ void roms_take(const char *path, RomScan *scan) {
 	if (!stat(path, &st) && S_ISDIR(st.st_mode)) {
 		if (!scan_folder(path, scan, true)) refused(scan, -1, base_name(path), launcher_word(W_UNREADABLE), true);
 		second_in(scan);
+		folder_patches(path, scan);
 		return;
 	}
 	int slot = read_one(path, scan, true);
@@ -447,6 +483,19 @@ static const char *left_out(const RomScan *scan, unsigned added) {
 	return why;
 }
 
+static bool also_kept(const RomScan *scan, const char *rom_dir) {
+	bool ok = true;
+	for (int i = 0; i < 3 && scan->also[i][0]; ++i)
+		if (roms_have(SLOT_BN6) && !kept_beside(scan->also[i], scan->also_to[i], rom_dir)) ok = false;
+	return ok;
+}
+
+bool roms_patches(const char *dir, const char *rom_dir) {
+	RomScan scan = { 0 };
+	folder_patches(dir, &scan);
+	return also_kept(&scan, rom_dir) && (!scan.also[0][0] || kept_beside(R.path, R.layout->hack, rom_dir));
+}
+
 /* The set changed only after every file in the drop has had its turn.
  * One bad pick cannot hide the good ones, or vice versa. */
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
@@ -461,8 +510,9 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 			if (!keep_copy(i, rom_dir)) lost |= 1u << i;
 #endif
 	gba_in(scan, rom_dir);
+	bool kept = also_kept(scan, rom_dir);
 	bool turned = scan->swap[0] && swapped(scan, rom_dir);
-	if (scan->swap[0] && !turned && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
+	if ((!kept || (scan->swap[0] && !turned)) && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
 	const char *why = left_out(scan, added);
 	scan->copy_failed = lost != 0;
 	char games[600] = "";

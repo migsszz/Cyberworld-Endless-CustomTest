@@ -436,6 +436,7 @@ static void choose(void) {
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
 	case LINE_ADDONS: options_addons_look(); show_page(PAGE_ADDONS, SFX_SELECT); break;
+	case LINE_PATCHES: audio_sfx(options_addons_choose() ? SFX_SELECT : SFX_CANCEL); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;
 	case LINE_SHORTCUTS: shortcuts_open(); break;
 	/* (the statistics' question over the page, its cursor on the answer as
@@ -504,7 +505,7 @@ void options_update(void) {
 	if (navi_log_shown()) { navi_log_update(); return; }
 	if (O.open) {
 		++O.t;
-		nav_update();
+		if (!options_addons_choosing()) nav_update();
 	}
 	options_scene_update();
 }

@@ -16,10 +16,15 @@
 #include "settings_line.h"
 
 static HackFound found;   /* (as the page opened) */
+static bool choosing;      /* (Patches' chooser is open) */
+static int said;           /* (what it came to, an OptionsWord, till the page is looked through again; 0 none) */
 
 bool options_addons_here(void) { return rom_hack_at(0) != NULL; }
 
-void options_addons_look(void) { found = rom_hack_look(); }
+void options_addons_look(void) {
+	found = rom_hack_look(launcher_rom_dir());
+	said = 0;
+}
 
 /* The i-th hack where it is there, else NULL */
 static const RomHack *there(int i) { return found.hacks & 1u << i ? rom_hack_at(i) : NULL; }
@@ -46,7 +51,20 @@ const char *options_addons_title(void) {
 	return options_word(OW_ADDON_NONE);
 }
 
+/* How many hacks there are, `in` how many of them are found */
+static int counted(int *in) {
+	int all = 0;
+	for (*in = 0; rom_hack_at(all); ++all) *in += there(all) != NULL;
+	return all;
+}
+
 const char *options_addons_value(int kind) {
+	if (kind == LINE_PATCHES) {
+		static char s[24];
+		int in, all = counted(&in);
+		snprintf(s, sizeof s, "%d/%d %s", in, all, options_word(OW_PATCHES_FOUND));
+		return s;
+	}
 	const RomHack *plays = kind == LINE_ADDON && several() ? chosen() : NULL;
 	return !plays ? NULL : unified() ? options_word(OW_ADDON_UNIFIED) : plays->title;
 }
@@ -64,7 +82,10 @@ static const RomHack *next_of(int dir) {
 
 int options_addons_lines(int *kinds) {
 	int n = 0;
-	for (int k = LINE_ADDON; k <= LINE_ADDON_LAST; ++k) kinds[n++] = k;
+	for (int k = LINE_ADDON; k <= LINE_ADDON_LAST; ++k) {
+		kinds[n++] = k;
+		if (k == LINE_ADDON) kinds[n++] = LINE_PATCHES;
+	}
 	return n;
 }
 
@@ -88,10 +109,11 @@ bool options_addons_on(int kind) {
 	return !found.cartridge || rom_hack_wanted() & 1u << part_of(kind);
 }
 
-bool options_addons_rests(int kind) { return kind == LINE_ADDON ? !turns() && !several() : !turns() || !chosen(); }
+bool options_addons_rests(int kind) { return kind == LINE_PATCHES ? false : kind == LINE_ADDON ? !turns() && !several() : !turns() || !chosen(); }
 
 /* Whether the line as it stands is not what plays now */
 static bool waits(int kind) {
+	if (kind == LINE_PATCHES) return false;
 	if (chosen() != R.layout->hack || (chosen() && pair() && unified() != rom_hack_unified())) return true;
 	if (kind == LINE_ADDON || !turns() || !chosen()) return false;
 	return options_addons_on(kind) != !!(R.layout->hack_parts & 1u << part_of(kind));
@@ -112,6 +134,40 @@ bool options_addons_turn(int kind, int dir) {
 	return true;
 }
 
+/* ---- Patches ---- */
+
+bool options_addons_choose(void) {
+	said = 0;
+	return choosing = launcher_patches_open();
+}
+
+bool options_addons_choosing(void) {
+	if (!choosing) return false;
+	int end = launcher_patches_done();
+	if (!end) return true;
+	choosing = false;
+	if (end == PATCHES_CANCELLED) return true;
+	unsigned was = found.hacks;
+	options_addons_look();
+	if (found.hacks == was) said = end == PATCHES_LOST ? OW_PATCHES_LOST : OW_PATCHES_SAME;
+	audio_sfx(said ? SFX_ERROR : SFX_CONFIRM);
+	return true;   /* (the dialog's confirming key on this frame is not the page's) */
+}
+
+/* What was found, and how the rest is added */
+static const char *patches_note(void) {
+	static char s[160];
+	if (choosing) return options_word(OW_PATCHES_OPEN);
+	if (said) return options_word((OptionsWord)said);
+	int in, all = counted(&in);
+	size_t n = 0;
+	for (int i = 0; i < all; ++i)
+		n += (size_t)snprintf(s + n, sizeof s - n, "%s%s: %s.", i ? " " : "", rom_hack_at(i)->title, options_word(there(i) ? OW_PATCHES_FOUND : OW_PATCHES_MISSING));
+	if (in < all || launcher_patches_can())
+		snprintf(s + n, sizeof s - n, " %s", options_word(launcher_patches_can() ? OW_PATCHES_PICK : OW_PATCHES_PUT));
+	return s;
+}
+
 bool options_addons_resets(void) { return turns() && rom_hack_wanted() != HACK_ALL; }
 
 void options_addons_defaults(void) {
@@ -122,6 +178,7 @@ void options_addons_defaults(void) {
 const char *options_addons_label(int kind) { return waits(kind) ? options_word(OW_NEXT_START) : NULL; }
 
 const char *options_addons_note(int kind) {
+	if (kind == LINE_PATCHES) return patches_note();
 	if (!found.hacks) return options_word(launcher_here() ? OW_ADDON_MISSING_NOTE : OW_ADDON_PUT_NOTE);
 	if (!found.cartridge) return options_word(OW_ADDON_WHOLE_NOTE);
 	if (kind == LINE_ADDON && several()) return options_word(unified() ? OW_ADDON_UNIFIED_NOTE : pair() && chosen() ? OW_ADDON_ALONE_NOTE : OW_ADDON_WHICH_NOTE);
@@ -133,6 +190,7 @@ const char *options_addons_note(int kind) {
 }
 
 const char *options_addons_word(int kind) {
+	if (kind == LINE_PATCHES) return "patches";
 	static const char *const words[] = { "addon", "sprites", "sounds", "music", "ui", "enemies", "chips", "crosses" };
 	return words[kind - LINE_ADDON];
 }

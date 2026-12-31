@@ -327,7 +327,14 @@ the ROM it gives, so whatever looks for ROMs takes one.
   same drop. A copy is kept as `bn6-black-ace.ips` beside the cartridge's.
   The cartridge it changes is looked for beside it, then beside the hack that
   is in, so Red Joker's can be added while Black Ace plays. Both patches of
-  one drop are kept, and the last is the choice.
+  one drop are kept, and the last is the choice. Patches may also sit in a
+  folder of the ROM folder, such as `Patches/`, one level down
+  (`rom_patch_each`); its cartridge is then looked for in the folder above
+  (`rom_patch_home`). A folder picked or dropped keeps every known patch in
+  it without choosing one. The Add-ons page's Patches line says how many are
+  found and which is not, and A chooses their folder (`PICK_PATCHES`): what is
+  in it is copied to the ROM folder. Android looks in the folder chosen at each start
+  while a hack's patch is missing.
   With no BN6 in and both files in one folder, dropping the patch keeps the
   patched ROM instead.
 - Android takes it the same way (`RomLook.PATCHES`).

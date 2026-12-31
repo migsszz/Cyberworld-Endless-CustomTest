@@ -318,14 +318,11 @@ static unsigned bit_of(const RomHack *hack) {
 	return 0;
 }
 
-/* `take` on each of the files beside `beside` that may be a ROM, until it is done */
+/* `take` on each of the files beside `beside` that may be a ROM, and the
+ * patches in the folders there, until it is done */
 static void files_beside(const char *beside, bool (*take)(const char *path, void *user), void *user) {
 	char dir[1024], path[1300];
-	snprintf(dir, sizeof dir, "%s", beside);
-	char *slash = strrchr(dir, '/'), *back = strrchr(dir, '\\');
-	if (back > slash) slash = back;
-	if (slash) slash[1] = 0;
-	else snprintf(dir, sizeof dir, "./");
+	rom_patch_home(beside, dir, sizeof dir);
 	DIR *d = opendir(dir);
 	struct dirent *e;
 	bool done = false;
@@ -335,6 +332,7 @@ static void files_beside(const char *beside, bool (*take)(const char *path, void
 		done = take(path, user);
 	}
 	if (d) closedir(d);
+	if (!done) rom_patch_each(dir, take, user);
 }
 
 /* The known hack the file is, NULL for another; its header in `head` where it has one */
@@ -353,9 +351,14 @@ static bool looked(const char *path, void *user) {
 	return false;
 }
 
-HackFound rom_hack_look(void) {
+HackFound rom_hack_look(const char *rom_dir) {
 	HackFound f = { R.layout ? bit_of(R.layout->hack) : 0, R.layout && !R.layout->hack && R.version == ROM_BN6_GREGAR_US };
-	if (rom_hack_at(0)) files_beside(R.path, looked, &f);
+	char in[1024];
+	if (!rom_hack_at(0)) return f;
+	files_beside(R.path, looked, &f);
+	if (!rom_dir[0]) return f;
+	snprintf(in, sizeof in, "%s/", rom_dir);
+	files_beside(in, looked, &f);
 	return f;
 }
 

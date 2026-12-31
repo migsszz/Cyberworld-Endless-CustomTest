@@ -278,7 +278,8 @@ static bool ios_rom_start(char *msg, size_t msglen) {
  * lack. A new .gba or .nds can fill any open slot */
 static bool android_rom_start(const char *rom_dir, char *msg, size_t msglen) {
 	bool found = rom_find(rom_dir, msg, msglen);
-	if (!roms_missing()) return true;
+	/* (a hack's patch put in that folder since comes in too, for the Add-ons page) */
+	if (!roms_missing() && !rom_hack_at(0)) return true;
 	char said[1024];
 	if (pick_look(said, sizeof said) > 0) {
 		if (!found) found = rom_find(rom_dir, msg, msglen);

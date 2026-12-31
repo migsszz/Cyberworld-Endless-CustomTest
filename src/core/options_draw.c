@@ -176,7 +176,7 @@ static const char *line_name(int kind) {
 		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_CHIPS] = OW_CHIPS, [LINE_JACK] = OW_JACK,
 		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS,
 		[LINE_ADDONS] = OW_ADDONS, [LINE_ADDON] = OW_ADDON, [LINE_ADDON_SPRITES] = OW_SPRITES, [LINE_ADDON_SOUNDS] = OW_SOUNDS, [LINE_ADDON_MUSIC] = OW_MUSIC,
-		[LINE_ADDON_UI] = OW_UI, [LINE_ADDON_ENEMIES] = OW_ENEMIES, [LINE_ADDON_CHIPS] = OW_ADDON_CHIPS, [LINE_ADDON_LAST] = OW_CROSSES };
+		[LINE_ADDON_UI] = OW_UI, [LINE_ADDON_ENEMIES] = OW_ENEMIES, [LINE_ADDON_CHIPS] = OW_ADDON_CHIPS, [LINE_ADDON_LAST] = OW_CROSSES, [LINE_PATCHES] = OW_PATCHES };
 	if (kind >= LINE_ASSIST) return options_assist_name(kind);
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
@@ -205,7 +205,7 @@ void options_describe(FILE *f) {
 	if (navi_log_shown()) { navi_log_describe(f); return; }
 	if (!O.open) return;
 	int kind = options_line_kind();
-	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
+	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_PATCHES ? options_addons_value(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
 	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : kind >= LINE_ADDON ? options_addons_word(kind) : lines[kind], value);
 	if (kind >= LINE_ADDON) fprintf(f, "rests %s\n", rests(kind) ? "yes" : "no");
 	if (O.page == PAGE_ADDONS) fprintf(f, "nextstart %s\n", options_addons_label(kind) ? "yes" : "no");
@@ -221,7 +221,7 @@ static void line_draw(int x0, int y, int kind, bool on) {
 	if (on) look_cursor(x0 + 10, y + 2);
 	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
-		kind == LINE_UPDATE ? update_value() : NULL;
+		kind == LINE_UPDATE ? update_value() : kind == LINE_PATCHES ? options_addons_value(kind) : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
 	bool chevron = kind != LINE_UPDATE || update_way() == UPDATE_WAY_INSTALL || update_way() == UPDATE_WAY_PAGE || update_way() == UPDATE_WAY_DEB;
 	if (chevron) look_pointer(x0 + VALUE_R + 6, y + 1, 3, false, on ? LOOK_GOLD : LOOK_DIM);

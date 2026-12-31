@@ -49,6 +49,15 @@ bool launcher_start(int mode, const char *rom_dir, bool defaults, void (*begin)(
 /* ... whether this build has it: the desktops and the phones, not the 3DS,
  * a PortMaster handheld or the browser (whose page chooses the ROMs) */
 bool launcher_here(void);
+/* ... where it keeps its copies, "" where it was not started */
+const char *launcher_rom_dir(void);
+/* The Add-ons page's Patches (options_addons.c): whether a folder can be
+ * chosen here, the system's chooser opened for it, and, each frame, how that
+ * went: the known patches in it, or in the folders there, kept with the ROMs */
+enum { PATCHES_OPEN, PATCHES_LOOKED, PATCHES_CANCELLED, PATCHES_LOST };
+bool launcher_patches_can(void);
+bool launcher_patches_open(void);
+int launcher_patches_done(void);
 /* ... over the title, to add or see the ROMs (its R); false where there is none */
 bool launcher_open(void);
 /* A drop on the title brings up the ROMs screen with the files already checked. */

@@ -54,7 +54,7 @@ public class GameActivity extends SDLActivity {
 
     /** Starts the launcher open (RomActivity's: the icon's ROMs shortcut). */
     static final String EXTRA_LAUNCHER = "launcher";
-    static final int PICK_FOLDER = 1, PICK_FILES = 2;
+    static final int PICK_FOLDER = 1, PICK_FILES = 2, PICK_PATCHES = 6;
     static final int SAVES_IMPORT = 3, SAVES_EXPORT = 4, SAVES_FOLDER = 5;
 
     /* the layer's map on a display beside this one, where there is one */
@@ -181,7 +181,7 @@ public class GameActivity extends SDLActivity {
     }
 
     /** Opens Android's picker: the folder the ROMs are in (0), or the files
-     *  themselves, several at once (1). False where one is open already. */
+     *  themselves, several at once (1), or the folder a hack's patches are in (2: looked in once, not kept). False where one is open already. */
     public boolean romsPick(int kind) {
         if (picking) return false;
         picking = true;
@@ -200,7 +200,7 @@ public class GameActivity extends SDLActivity {
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             }
             try {
-                startActivityForResult(i, kind == 1 ? PICK_FILES : PICK_FOLDER);
+                startActivityForResult(i, kind == 1 ? PICK_FILES : kind == 2 ? PICK_PATCHES : PICK_FOLDER);
             } catch (ActivityNotFoundException e) {
                 done(0, kind == 1 ? "This device has no file picker." : "No folder picker here. Use ADD FILES.");
             }
@@ -338,13 +338,18 @@ public class GameActivity extends SDLActivity {
             savesEnd(request, result, data);
             return;
         }
-        if (request != PICK_FOLDER && request != PICK_FILES) return;
+        if (request != PICK_FOLDER && request != PICK_FILES && request != PICK_PATCHES) return;
         if (result != RESULT_OK || data == null) {
             done(0, request == PICK_FOLDER && Build.VERSION.SDK_INT >= 30
                 ? "No folder chosen. For ROMs in Download, use ADD FILES." : "");
             return;
         }
         RomLook r = roms();
+        if (request == PICK_PATCHES && data.getData() != null) {
+            Uri tree = data.getData();
+            new Thread(() -> done(1, r.words(r.lookFolder(tree, r.nameOf(tree), true)))).start();
+            return;
+        }
         if (request == PICK_FOLDER && data.getData() != null) {
             Uri tree = data.getData();
             int flags = data.getFlags();

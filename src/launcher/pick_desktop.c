@@ -23,7 +23,7 @@ static int chosen_slot, chosen_kind;
 static int choose(void *user) {
 	(void)user;
 	bool ok;
-	if (chosen_kind == PICK_FOLDER) {
+	if (chosen_kind != PICK_FILE) {
 		char start[1024];
 		if (!desktop_saves_default(start, sizeof start)) snprintf(start, sizeof start, "%s", g_data_dir);
 		ok = desktop_choose_path(2, pick_text_rom_folder(), start, chosen, sizeof chosen);
@@ -35,7 +35,7 @@ static int choose(void *user) {
 unsigned pick_kinds(void) {
 	static int can = -1;
 	if (can < 0) can = !desktop_big_screen() && desktop_can_choose();
-	return can ? PICK_FILE | PICK_FOLDER : 0;
+	return can ? PICK_FILE | PICK_FOLDER | PICK_PATCHES : 0;
 }
 
 bool pick_open(int kind, int slot) {
