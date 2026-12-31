@@ -1868,7 +1868,7 @@ static const XvImm timebomb_imms[] = {
 	{ 0x080E4E56, THUMB_MOVS, 4, 0, 0x2, 0xC5 },   /* its effect: 0x2 in BN4, 0xc5 in BN6 (moved) */
 };
 static const XvNumber timebomb_numbers[] = {
-	{ 0x080D6CC8, 0x080D6CCC, 0x088F4380 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
+	{ 0x080D6CC8, 0x080D6CCC, EMU_FREE + 0xF4380 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
 };
 static const XvRef timebomb_states[] = {
 	{ 0x080D6CE9, true, 0, false },   /* 0: its own */
@@ -3202,7 +3202,7 @@ static const XvImm bighamr_imms[] = {
 	{ 0x080E4C2A, THUMB_STRB, 3, 0, 0x17, 0xE },   /* the object it spawned: element: BN4 +0x17, BN6 +0x0E */
 };
 static const XvNumber bighamr_numbers[] = {
-	{ 0x080D6988, 0x080D698C, 0x088F7B80 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
+	{ 0x080D6988, 0x080D698C, EMU_FREE + 0xF7B80 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
 	{ 0x080D6B1C, 0x0A050A01, 0x0A050A01 },   /* a collision region's spawn word (object_spawnCollisionRegion's r4, read by the third kind's 3's init, the same code in both: +4 its region kind 1, +5 its hit kind 0x0A, +6 and +7 the collision set-up's 5 and 0x0A): BN6's own attacks pass each byte the same, hit kind 0x0A in 0x06050A01 (six of its pools) and 0x15050A01 (two), which BN4 passes too, and 0x0A at +7 in 0x0A050101, 0x0A050701 and 0x0A05FF01 (BigHamr's, 0x080D6B1C) */
 };
 static const XvRef bighamr_states[] = {
@@ -3277,8 +3277,8 @@ static const XvPair navipowers_calls[] = {
 	{ 0x080406A4, XC_STUBS },   /* flag 0x1187 tested (BN4_FLAG_1187_TEST): set, an SP's column is 5 whatever the time and RedSun and BlueMoon give 300 and 400. A run never sets it, so use the stub (movs r0,#0: its Z set, as BN4's clear flag leaves it for the bne after it) */
 };
 static const XvPair navipowers_words[] = {
-	{ 0x0203BE70, 0x08E00C30 },   /* RedSun and BlueMoon read a signed count at +2 and +10. In BN4's guest the count is below ten. No BN4 save is loaded, so use the same empty record as the SP powers, signed -1, below the first bonus in both routines. */
-	{ 0x02037C80, 0x08E00C30 },   /* BN4's best deletion times of its Navis (the save's rows, 0x2C a side, a u16 a Navi), which BN6 keeps none of: XC_SP_TIMES, 0xFFFF each (none), past every limit, so an SP's power is his row's last column, as BN5's SPs' are */
+	{ 0x0203BE70, EMU_FREE + 0x600C30 },   /* RedSun and BlueMoon read a signed count at +2 and +10. In BN4's guest the count is below ten. No BN4 save is loaded, so use the same empty record as the SP powers, signed -1, below the first bonus in both routines. */
+	{ 0x02037C80, EMU_FREE + 0x600C30 },   /* BN4's best deletion times of its Navis (the save's rows, 0x2C a side, a u16 a Navi), which BN6 keeps none of: XC_SP_TIMES, 0xFFFF each (none), past every limit, so an SP's power is his row's last column, as BN5's SPs' are */
 };
 static const XvImm navipowers_imms[] = {
 	{ 0x0801951C, THUMB_MOVS, 0, 0, 0xB, 0x10 },   /* the Hole panel counted on side 0: BN4's type 0xB, BN6's 16 (XPANEL_HOLE) */
@@ -5339,7 +5339,7 @@ static const XvImm metlger_imms[] = {
 	{ 0x080E7300, THUMB_STRB, 3, 0, 0x17, 0xE },   /* the object it spawned: element: BN4 +0x17, BN6 +0x0E */
 };
 static const XvNumber metlger_numbers[] = {
-	{ 0x080DBED8, 0x080DBEDC, 0x088FCF80 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
+	{ 0x080DBED8, 0x080DBEDC, EMU_FREE + 0xFCF80 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
 	{ 0x080DBFF0, 0x03800000, 0x03800000 },   /* a panel's flags it may not have (object_checkPanelParameters' r3, BN6's 0x0800CC86 the same body): 0x0B800000's bits but 0x08000000 (GutsMan's objects, 0x080D07C4) */
 };
 static const XvRef metlger_states[] = {
@@ -5557,7 +5557,7 @@ static const XvImm signlred_imms[] = {
 	{ 0x080E8486, THUMB_STRB, 3, 0, 0x17, 0xE },   /* the object it spawned: element: BN4 +0x17, BN6 +0x0E */
 };
 static const XvNumber signlred_numbers[] = {
-	{ 0x080DD5F4, 0x080DD5F8, 0x088FD780 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
+	{ 0x080DD5F4, 0x080DD5F8, EMU_FREE + 0xFD780 },   /* its state table: the unit's in BN6's layout, at its home's XC4_HOME_STATES */
 };
 static const XvRef signlred_states[] = {
 	{ 0x080DD615, true, 0, false },   /* 0: its own */

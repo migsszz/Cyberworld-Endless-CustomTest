@@ -8,6 +8,7 @@
 
 #include "audio.h"
 #include "bn5_gba.h"
+#include "compat.h"
 #include "capture.h"
 #include "desktop.h"
 #include "devtools.h"
@@ -315,6 +316,22 @@ static void start_scene(const Options *o) {
 	frame_loop_game_on();
 }
 
+/* A hack of BN6 keeps its saves and the core's states apart: none of a
+ * cartridge's run fits it (rom_hack.h). Its settings begin as the player's. */
+static void hack_folder(void) {
+	if (!R.layout || !R.layout->hack) return;
+	char from[600], to[600], buf[1024];
+	snprintf(from, sizeof from, "%s/settings.ini", g_data_dir);
+	size_t n = strlen(g_data_dir), got;
+	snprintf(g_data_dir + n, sizeof g_data_dir - n, "/%s", R.layout->hack->folder);
+	cw_mkdir(g_data_dir);
+	snprintf(to, sizeof to, "%s/settings.ini", g_data_dir);
+	FILE *in = access(to, F_OK) ? fopen(from, "rb") : NULL, *out = in ? fopen(to, "wb") : NULL;
+	while (out && (got = fread(buf, 1, sizeof buf, in)) > 0 && fwrite(buf, 1, got, out) == got) {}
+	if (out) fclose(out);
+	if (in) fclose(in);
+}
+
 /* The game from the ROM read: its font, the saves, the dev tools' veteran
  * and marks; false where it cannot be decoded (the error says so) */
 static bool game_ready(const Options *o) {
@@ -404,6 +421,7 @@ static int game_main(int argc, char **argv) {
 	rom_set_cache_dir(g_data_dir);
 	char msg[512];
 	bool rom_ok = rom_at_start(&o, msg, sizeof msg);
+	hack_folder();
 #ifdef CW_DESKTOP
 	desktop_start(&o);
 #endif

@@ -76,11 +76,11 @@ static void part_take(void *ctx, const uint8_t *data, size_t n) {
 
 /* The cartridge's bytes from `from` on, a chunk's start */
 static bool part_read(const char *path, uint32_t from, uint8_t *out) {
-	uint8_t wanted[ROM_SIZE / ROM_FILE_CHUNK] = { 0 };
+	uint8_t wanted[GBA_ROM_SIZE / ROM_FILE_CHUNK] = { 0 };
 	Part p = { out, from, 0 };
-	if (from > ROM_SIZE - PART) return false;
+	if (from > GBA_ROM_SIZE - PART) return false;
 	memset(wanted + from / ROM_FILE_CHUNK, 1, PART / ROM_FILE_CHUNK);
-	return rom_file_chunks(path, ROM_SIZE, wanted, part_take, &p);
+	return rom_file_chunks(path, GBA_ROM_SIZE, wanted, part_take, &p);
 }
 
 /* The songs of the part read, their table at `table`, laid out in the
@@ -112,7 +112,7 @@ static bool songs_read(const char *path) {
 	if (ok) look_on(&l, part, PART);
 	if (ok && !l.table) {
 		l = (Look){ 0 };
-		ok = rom_file_chunks(path, ROM_SIZE, NULL, look_on, &l) && l.table >= PART_LEAD;
+		ok = rom_file_chunks(path, GBA_ROM_SIZE, NULL, look_on, &l) && l.table >= PART_LEAD;
 		from = ok ? (l.table - PART_LEAD) / ROM_FILE_CHUNK * ROM_FILE_CHUNK : 0;
 		ok = ok && part_read(path, from, part);
 	}

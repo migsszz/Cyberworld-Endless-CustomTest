@@ -12,7 +12,7 @@
 
 #define EMU_W 240
 #define EMU_H 160
-#define EMU_ROM_SIZE 0x1000000u  /* the in-memory ROM: the game, then free space (free_space.h) */
+#define EMU_ROM_SIZE (FREE_END - 0x08000000u)  /* the in-memory ROM: the game, then free space (free_space.h) */
 
 /* GBA key bits */
 enum {

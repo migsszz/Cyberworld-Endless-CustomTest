@@ -81,7 +81,7 @@ static bool lay(uint8_t *d, const RomJp *jp, const uint16_t *order) {
 		if (p[VIEW] > end) memset(d + end, 0, p[VIEW] - end);
 		end = p[VIEW] + p[SIZE];
 	}
-	memset(d + end, 0, ROM_SIZE - end);
+	memset(d + end, 0, GBA_ROM_SIZE - end);
 	return true;
 }
 

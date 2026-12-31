@@ -14,8 +14,14 @@
 #ifndef CW_FREE_SPACE_H
 #define CW_FREE_SPACE_H
 
+/* (CW_BN6_WIDE: a build that also takes a hack of BN6 of up to 16 MB, core/rom_hack.h,
+ * and keeps the same plan past it) */
+#ifdef CW_BN6_WIDE
+#define EMU_FREE             0x09000000u             /* first free bus address past a 16 MB game */
+#else
 #define EMU_FREE             0x08800000u             /* first free bus address past an 8 MB game */
-#define FREE_END             (EMU_FREE + 0x800000u)  /* the copy's end: 16 MB (EMU_ROM_SIZE) */
+#endif
+#define FREE_END             (EMU_FREE + 0x800000u)  /* the copy's end: 8 MB past the game (EMU_ROM_SIZE) */
 
 /* ---- engine: +0x000000-+0x002F00, the engine's own records, hooks and stubs, and BN6's small tables grown ---- */
 #define FREE_WARP            (EMU_FREE + 0x000000u)  /* a warp record and a one-entry warp list (gamecall.c) */

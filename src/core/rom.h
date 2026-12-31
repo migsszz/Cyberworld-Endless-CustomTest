@@ -8,10 +8,19 @@
 #include <stdint.h>
 
 #include "rom_ds.h"
+#include "rom_hack.h"
 #include "rom_jp.h"
 #include "rom_text.h"
 
-#define ROM_SIZE 0x800000
+#define GBA_ROM_SIZE 0x800000   /* a cartridge's file */
+/* What is held of each game in memory: its cartridge; in a build with the
+ * wide layout (CW_BN6_WIDE, free_space.h) twice that, 0xFF past the file's
+ * end, for a hack of BN6 that is larger than its cartridge (rom_hack.h). */
+#ifdef CW_BN6_WIDE
+#define ROM_SIZE 0x1000000
+#else
+#define ROM_SIZE GBA_ROM_SIZE
+#endif
 
 typedef enum { ROM_BN6_GREGAR_US, ROM_BN6_GREGAR_J } RomVersion;
 
@@ -139,6 +148,7 @@ typedef struct {
 	uint32_t map_enters;       /* the internet map groups' EnterMapGroup routines, one a group from 0x80 (docs/rom/) */
 	uint32_t map_anims;        /* ... and their LoadGFXAnims routines: through both, a net map's backdrop and animation tables */
 	const RomJp *jp;           /* a Japanese cartridge: how it is laid out at these places (rom_jp.h); NULL, as the file has it */
+	const RomHack *hack;       /* a hack of the cartridge these tables are (rom_hack.h); NULL, the cartridge */
 } RomLayout;
 
 typedef struct {

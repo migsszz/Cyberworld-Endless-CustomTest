@@ -1992,7 +1992,7 @@ def c_unit(u, slot):
     L.append('};')
     if u.words:
         L.append(f'static const XvPair {n}_words[] = {{')
-        L += [f'\t{{ 0x{v:08X}, 0x{to:08X} }},' for v, to in u.words]
+        L += [f'\t{{ 0x{v:08X}, {X.free_text(to)} }},' for v, to in u.words]
         L.append('};')
     if u.imms:
         L.append(f'static const XvImm {n}_imms[] = {{')

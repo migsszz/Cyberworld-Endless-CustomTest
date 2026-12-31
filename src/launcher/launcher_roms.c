@@ -38,7 +38,7 @@ static const char *base_name(const char *path) {
 	return a ? a + 1 : path;
 }
 
-size_t roms_file_size(int slot) { return slot == SLOT_BN5 ? BN5_DS_SIZE : ROM_SIZE; }
+size_t roms_file_size(int slot) { return slot == SLOT_BN5 ? BN5_DS_SIZE : GBA_ROM_SIZE; }
 
 #if defined(CW_DESKTOP) || CW_SHARE
 /* Write the bytes we checked, even if a removable drive has gone away.
@@ -255,8 +255,8 @@ bool roms_picked_gba(RomScan *scan) {
 #ifdef CW_DESKTOP
 static bool keep_gba(const char *path, const char *dir) {
 	if (bn5_gba_in(dir)) return true;
-	uint8_t *raw = malloc(ROM_SIZE);
-	bool ok = raw && rom_file_read(path, raw, ROM_SIZE) && write_copy(GBA_COPY, dir, raw, ROM_SIZE);
+	uint8_t *raw = malloc(GBA_ROM_SIZE);
+	bool ok = raw && rom_file_read(path, raw, GBA_ROM_SIZE) && write_copy(GBA_COPY, dir, raw, GBA_ROM_SIZE);
 	free(raw);
 	return ok;
 }

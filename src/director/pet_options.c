@@ -36,6 +36,8 @@
 #define VRAM_BLANK 0x0600DFE0u     /* tile 0x2FF, zero: BG0's every entry on the Chip Folder's screens (docs/rom/), so no added tile reaches it */
 #define BLOCK ((BN6_PET_LABEL_COUNT + ADDED) * TILE)
 #define CHIPFOLDER 0
+#define SUBCHIP 1
+#define CARDFOLDER_CUT 8
 #define MEGAMAN 3
 
 _Static_assert(VRAM_LABELS + BLOCK <= VRAM_BLANK, "the added tiles stop short of BN6's blank tile");
@@ -138,7 +140,7 @@ static bool cut_as_read(uint8_t labels[][LH][LW]) {
 	for (size_t i = 0; i < sizeof cuts / sizeof *cuts; ++i) {
 		int at[16][2];
 		LetterStrip s = { &labels[cuts[i].entry][0][0], LW, LH, ink(cuts[i].entry) };
-		if (letters_cut(&s, at, 16) != cuts[i].letters) return false;
+		if (letters_cut(&s, at, 16) != (R.layout->hack && cuts[i].entry == CHIPFOLDER ? CARDFOLDER_CUT : cuts[i].letters)) return false;
 	}
 	return true;
 }
@@ -171,6 +173,15 @@ static bool set_kana(uint8_t labels[][LH][LW], const char *s, int on, uint8_t to
 	return x >= 0;
 }
 
+/* ChipFolder's letters where SF Black Ace (rom_hack.h) has CardFolder, its
+ * Ca and rd touching: SubChip's C, i and p, and CardFolder's own F, l and r */
+static const Pick cardfolder[10] = {
+	[0] = { SUBCHIP, 3, false }, [2] = { SUBCHIP, 5, false }, [3] = { SUBCHIP, 6, false },
+	[4] = { CHIPFOLDER, 2, false }, [6] = { CHIPFOLDER, 4, false }, [9] = { CHIPFOLDER, 7, false },
+};
+
+static Pick lettered(Pick p) { return R.layout->hack && p.entry == CHIPFOLDER ? cardfolder[p.letter] : p; }
+
 /* A word of `n` picks on label `on`'s blank columns, its letters in
  * colour `to`; false where a letter does not fit */
 static bool set_word(uint8_t labels[][LH][LW], const Pick *p, size_t n, int on, uint8_t to, uint8_t word[LH][COLS * 8]) {
@@ -184,12 +195,13 @@ static bool set_word(uint8_t labels[][LH][LW], const Pick *p, size_t n, int on, 
 		x = letters_shape(&w, 0, letters_top(&m), (LetterShape){ cap, 5, 7 }, to, BN6_PET_LABEL_SHADE);
 	}
 	for (size_t i = 0; i < n && x >= 0; ++i) {
-		int e = p[i].entry;
+		Pick pick = lettered(p[i]);
+		int e = pick.entry, letter = pick.letter;
 		LetterStrip s = { &labels[e][0][0], LW, LH, ink(e) };
 		uint8_t map[16] = { 0 };
 		map[ink(e)] = to;
 		map[BN6_PET_LABEL_SHADE] = BN6_PET_LABEL_SHADE;
-		x = p[i].closed ? letters_put_closed(&s, p[i].letter, &w, x, to, BN6_PET_LABEL_SHADE) : letters_put(&s, p[i].letter, &w, x, 0, map);
+		x = p[i].closed ? letters_put_closed(&s, letter, &w, x, to, BN6_PET_LABEL_SHADE) : letters_put(&s, letter, &w, x, 0, map);
 	}
 	return x >= 0;
 }

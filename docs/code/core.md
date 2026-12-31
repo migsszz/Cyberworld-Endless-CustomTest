@@ -23,6 +23,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 | `src/core/rom_spare.c`, `rom_spare.h` | Room for the pages gpSP copies in what the engine never reads of BN5's and BN4's views ([the PSP's memory](../engine/emulation/small-handhelds.md#the-psps-memory)), and the poison a developer's build writes there. |
 | `src/core/rom_ds_jp.inc` | Where [Twin Leaders](../rom/bn5-ds.md#twin-leaders-japan) keeps what the DS tables name, and its own texts. |
 | `src/core/rom_jp.c`, `rom_jp.h`, `rom_jp_bn6.inc`, `rom_jp_bn4rs.inc`, `rom_jp_bn4bm.inc` | Lays a verified [Japanese cartridge](../rom/japan.md) out in memory at the USA build's addresses. `tools/rom_jp.py` writes the tables. |
+| `src/core/rom_hack.c`, `rom_hack.h` | The [hacks of BN6](../rom/rom-hacks.md) a build with the wide layout (`WIDE=1`) takes in BN6's slot, by size and SHA-1. |
 | `src/core/rom_text.c`, `rom_text.h` | The games' text: each cartridge's letter codes, the engine's strings with [Japanese letters](../rom/japan.md#the-letters) in UTF-8, and the archives' entries read from one game's codes into another's. BN6's fonts are named in `bn6_chips.h` and `bn6_letters.h` of `src/emu/`. |
 | `src/core/xchips_names.inc` | The chips' names as numbers, for [namesakes](../rom/japan.md#namesakes) across games and languages. `tools/chip_namesakes.py` writes it. |
 | `src/core/chip_worth.c`, `chip_worth.h` | [What a chip is worth](../game/progression/chip-worth.md) to a run beside the others, and whether it attacks or helps. A Server and Tab's boxes choose by it. |

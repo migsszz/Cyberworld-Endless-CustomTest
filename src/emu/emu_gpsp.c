@@ -345,6 +345,9 @@ static struct mLogger logger = { .log = quiet };
 void emu_log_quiet(void) { mLogSetDefaultLogger(&logger); }
 #endif
 
+/* (cart pages are masked by the size: a power of two, so no wide layout here) */
+_Static_assert((EMU_ROM_SIZE & (EMU_ROM_SIZE - 1)) == 0, "gpSP: the ROM copy is no power of two (CW_BN6_WIDE)");
+
 bool emu_init(const uint8_t *rom, size_t len) {
 	if (ready) return true;
 	if (len > EMU_ROM_SIZE || len % PAGE) return false;

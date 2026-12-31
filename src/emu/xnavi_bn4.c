@@ -3871,7 +3871,7 @@ static const XvNumber coldman_numbers[] = {
 	{ 0x080C9EE4, 0x03800000, 0x03800000 },   /* a panel's flags it may not have (object_checkPanelParameters' r3, BN6's 0x0800CC86 the same body): 0x0B800000's bits but 0x08000000 (GutsMan's objects, 0x080D07C4) */
 	{ 0x080CA2DC, 0x03800000, 0x03800000 },   /* a panel's flags it may not have (object_checkPanelParameters' r3, BN6's 0x0800CC86 the same body): 0x0B800000's bits but 0x08000000 (GutsMan's objects, 0x080D07C4) */
 	{ 0x080CA444, 0x0405FF01, 0x0405FF01 },   /* a collision region's spawn word (object_spawnCollisionRegion's r4: its hit's kinds), which BN6's own attacks pass the same (eight of its pools) */
-	{ 0x080D8AB8, 0x080D8ABC, 0x08F27FC0 },   /* its actor's state table: in BN6's layout, at its home's XN_HOME_ACTOR */
+	{ 0x080D8AB8, 0x080D8ABC, EMU_FREE + 0x727FC0 },   /* its actor's state table: in BN6's layout, at its home's XN_HOME_ACTOR */
 	{ 0x080E0B08, 0x03800000, 0x03800000 },   /* a panel's flags it may not have (object_checkPanelParameters' r3, BN6's 0x0800CC86 the same body): 0x0B800000's bits but 0x08000000 (GutsMan's objects, 0x080D07C4) */
 	{ 0x080E0B40, 0x0A800000, 0x0A800000 },   /* the flags its hits left it, tested (BN4_COLL_FROM_COLLISION): BN6's bits at FlagsFromCollision (+0x70), where the thunder's update tests the same mask, 0xFF800000, in both games */
 	{ 0x080EA058, 0x0000017E, 0x000002E0 },   /* its attack's name, BN4's chip 382, at BN6's id 736 (xreg4_names: a name alone) */
@@ -4254,7 +4254,7 @@ static const XvImm metalman_imms[] = {
 	{ 0x080F3EBA, THUMB_MOVS, 7, 0, 0x70, 0xA0 },   /* its AI data's +0x70 in BN4, +0xa0 in BN6 (AI_BLOCKS) */
 };
 static const XvNumber metalman_numbers[] = {
-	{ 0x080DBED8, 0x080DBEDC, 0x08F247C0 },   /* its actor's state table: in BN6's layout, at its home's XN_HOME_ACTOR */
+	{ 0x080DBED8, 0x080DBEDC, EMU_FREE + 0x7247C0 },   /* its actor's state table: in BN6's layout, at its home's XN_HOME_ACTOR */
 	{ 0x080DBFF0, 0x03800000, 0x03800000 },   /* a panel's flags it may not have (object_checkPanelParameters' r3, BN6's 0x0800CC86 the same body): 0x0B800000's bits but 0x08000000 (GutsMan's objects, 0x080D07C4) */
 	{ 0x080DF364, 0x0A800000, 0x0A800000 },   /* the flags its hits left it, tested (BN4_COLL_FROM_COLLISION): BN6's bits at FlagsFromCollision (+0x70), where the thunder's update tests the same mask, 0xFF800000, in both games */
 	{ 0x080DF368, 0x05800000, 0x05800000 },   /* SearchMan's shot's test (0x080DF332): the hits word's bits of a side 0 object's foes (0x0A800000 a side 1 one's), as BN4_COLL_MASKS' and BN6_COLL_MASKS' alliance bits */

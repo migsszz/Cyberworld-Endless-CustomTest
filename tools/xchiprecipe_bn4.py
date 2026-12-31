@@ -36,6 +36,7 @@ import xnavirecipe_bn4_objects as C  # noqa: E402
 import xrecipe_bn4 as X4  # noqa: E402
 import xrecipe_thumb as T  # noqa: E402
 from xchiprecipe import XC_SP_TIMES  # noqa: E402
+from xrecipe import free_text  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_C = os.path.join(ROOT, 'src', 'emu', 'xchips_bn4.c')
@@ -2306,7 +2307,7 @@ def c_unit(f):
     L += ['};', f'static const XvPair {n}_calls[] = {{']
     L += [X4.pair_text(t, tw, how, cls, audited) for t, tw, how, cls, sites, audited in f.pairs]
     L += ['};', f'static const XvPair {n}_words[] = {{']
-    L += [f'\t{{ 0x{a:08X}, 0x{b:08X} }},   /* {why} */' for a, b, why in f.words]
+    L += [f'\t{{ 0x{a:08X}, {free_text(b)} }},   /* {why} */' for a, b, why in f.words]
     calls_in = sorted(UNIT_CALLS_IN.get(f.name, {}).items())
     imms = [i for i in f.imms if not any(at <= i['at'] < at + 4 for at, _ in calls_in)]
     L += ['};', f'static const XvImm {n}_imms[] = {{']
@@ -2318,7 +2319,7 @@ def c_unit(f):
         L.append('};')
     if f.numbers:
         L.append(f'static const XvNumber {n}_numbers[] = {{')
-        L += [f'\t{{ 0x{lit:08X}, 0x{was:08X}, 0x{now:08X} }},   /* {why} */' for lit, was, now, why in f.numbers]
+        L += [f'\t{{ 0x{lit:08X}, 0x{was:08X}, {f"0x{now:08X}" if was == now else free_text(now)} }},   /* {why} */' for lit, was, now, why in f.numbers]
         L.append('};')
     if f.states:
         # (its moved actor's state table, BN6's layout: { address, its own, no clone, not entered })

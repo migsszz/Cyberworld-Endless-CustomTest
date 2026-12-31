@@ -1019,12 +1019,18 @@ def ref_text(ref):
     return f'{k}(0x{a:08X})'
 
 
+def free_text(a):
+    """an address the C file writes: a place in the free space by its distance from EMU_FREE, which a wide build moves
+    (src/emu/free_space.h), else the number"""
+    return f'EMU_FREE + 0x{a - EMU_FREE:X}' if EMU_FREE <= a < EMU_FREE + 0x800000 else f'0x{a:08X}'
+
+
 def addr_text(a):
     """an address the C file writes: one of the moved objects' copies by its place (XN_OBJECTS, tools/bn5_objects.py), else
     the number"""
     if OB.OBJECTS_AT <= (a & ~1) < OB.OBJECTS_END:
         return f'XN_OBJECTS + 0x{a - OB.OBJECTS_AT:X}'
-    return f'0x{a:08X}'
+    return free_text(a)
 
 
 def c_recipe(r):

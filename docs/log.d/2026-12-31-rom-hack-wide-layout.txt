@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T05:30:00Z
+* **Creation**: rom/rom-hacks.md (a hack of Gregar in BN6's slot, the wide layout that moves the free space past 16 MB, SF Black Ace compared with its cartridge), code/core.md (`rom_hack.c`'s row).

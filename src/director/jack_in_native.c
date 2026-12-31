@@ -170,7 +170,7 @@ JackFilm *jack_film_read(JackStyle style) {
 		r.data = want(&r, start, start + 3 * ROM_FILE_CHUNK, 3 * ROM_FILE_CHUNK);
 		if (!r.data) return NULL;
 	}
-	bool ok = rom_file_chunks(XR[id].path, ds ? BN5_DS_SIZE : ROM_SIZE, r.wanted, receive, &r) && r.data;
+	bool ok = rom_file_chunks(XR[id].path, ds ? BN5_DS_SIZE : GBA_ROM_SIZE, r.wanted, receive, &r) && r.data;
 	int count = ds ? FIVE : FOUR;
 	JackFilm *film = ok ? malloc(sizeof *film + (size_t)count * sizeof(Frame)) : NULL;
 	if (film) {

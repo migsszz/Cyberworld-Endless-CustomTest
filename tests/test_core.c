@@ -8745,13 +8745,20 @@ static void test_launcher(void) {
 	for (int i = 0; i < 6; ++i) {
 		memcpy(head + 0xAC, i & 1 ? "BRK" : "BRB", 3);
 		head[0xAF] = (uint8_t)"EEJJPP"[i];
-		CHECK(rom_bn5_gba(head, ROM_SIZE) && !rom_bn5_gba(head, 2 * ROM_SIZE), "BN5's GBA versions told by their code and size (%d)", i);
+		CHECK(rom_bn5_gba(head, GBA_ROM_SIZE) && !rom_bn5_gba(head, 2 * GBA_ROM_SIZE), "BN5's GBA versions told by their code and size (%d)", i);
 	}
 	memcpy(head + 0xAC, "BR6E", 4);
-	CHECK(!rom_bn5_gba(head, ROM_SIZE), "... and Falzar is none of them");
+	CHECK(!rom_bn5_gba(head, GBA_ROM_SIZE), "... and Falzar is none of them");
 	CHECK(!strcmp(refuse_why("XXXX", -1), "not BN6 Gregar, BN5 Double Team DS or BN4 Red Sun or Blue Moon"), "launcher: another game refused, BN4 shown");
 	CHECK(refuse_slot("B4BE") < 0 && strstr(refuse_why("B4BE", SLOT_BN4), "Blue Moon (USA)"), "launcher: damaged Blue Moon named");
 	CHECK(rom_edition("BR5E") && rom_edition("BR5J") && !rom_edition("BR5P"), "Gregar's two regions, not Europe's");
+#ifdef CW_BN6_WIDE
+	const RomHack *ace = rom_hack_of("BR5E", 15699960);
+	CHECK(ace && ace->size <= ROM_SIZE && ace->folder[0] && strcmp(ace->sha1, rom_edition("BR5E")->sha1), "a hack: known by its size, held whole, its saves apart");
+#else
+	CHECK(!rom_hack_of("BR5E", 15699960), "a hack: none outside a wide build");
+#endif
+	CHECK(!rom_hack_of("BR5E", GBA_ROM_SIZE) && !rom_hack_of("BR6E", 15699960) && !rom_hack_of("BR5E", -1), "a hack: no cartridge, no other game's, no unread file");
 	static const struct { char code[5]; int slot; const char *tag; } taken[] = {
 		{ "BR5E", SLOT_BN6, "BN6 Cybeast Gregar (USA)" }, { "BR5J", SLOT_BN6, "BN6 Gregar (Japan)" },
 		{ "A5TE", SLOT_BN5, "BN5 Double Team DS (USA)" }, { "A5TJ", SLOT_BN5, "BN5 Twin Leaders DS (Japan)" },

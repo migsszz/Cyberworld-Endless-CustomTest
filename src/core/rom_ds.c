@@ -159,7 +159,7 @@ static bool spans(DsSource *src, uint8_t *view, const uint8_t *data, uint32_t of
 	}
 	for (; lo < ROWS(ds_span) && ds_span[lo][0] < end; ++lo) {
 		const uint32_t *r = ds_span[lo];
-		if (r[1] < ROM_SIZE && r[2] <= ROM_SIZE - r[1]) any |= part(view + r[1], r[0], r[2], data, off, end);
+		if (r[1] < GBA_ROM_SIZE && r[2] <= GBA_ROM_SIZE - r[1]) any |= part(view + r[1], r[0], r[2], data, off, end);
 	}
 	return any;
 }
@@ -276,7 +276,7 @@ static bool face_pack(uint8_t *file, uint32_t bytes, DsFace *f) {
 
 static bool portraits(uint8_t *view) {
 	uint32_t list = get32(view + BN5_DS_VIEW_LISTS + 8 * 4) - 0x08000000u;
-	if (list > ROM_SIZE - 78 * 4) return false;
+	if (list > GBA_ROM_SIZE - 78 * 4) return false;
 	DsFace *f = malloc(sizeof *f);
 	if (!f) return false;
 	bool ok = true;
@@ -284,7 +284,7 @@ static bool portraits(uint8_t *view) {
 		if (face == 61 || face == 63) continue;
 		uint32_t pos = get32(view + list + 4 * face) - 0x08000000u;
 		ok = false;
-		EACH(ds_span) if (r[1] == pos && pos < ROM_SIZE && r[2] <= ROM_SIZE - pos) {
+		EACH(ds_span) if (r[1] == pos && pos < GBA_ROM_SIZE && r[2] <= GBA_ROM_SIZE - pos) {
 			ok = face_pack(view + pos, r[2], f);
 			break;
 		}
@@ -328,7 +328,7 @@ bool rom_ds_prepare(uint8_t *view, const DsSource *src) {
  * page boundaries, so track space in smaller blocks. Reserve every
  * source span, even zero-filled ones, plus records and converted music. */
 #define DS_BLOCK 4096u
-static uint8_t reserved[ROM_SIZE / DS_BLOCK];
+static uint8_t reserved[GBA_ROM_SIZE / DS_BLOCK];
 
 static void reserve_view(uint32_t start, uint32_t end) {
 	for (uint32_t i = start / DS_BLOCK; i < sizeof reserved && i * DS_BLOCK < end; ++i) reserved[i] = 1;
@@ -347,7 +347,7 @@ uint8_t *rom_ds_spare_page(void) {
 	if (!next) reserve_data();
 	uint8_t *view = XR[XROM_BN5_DS_US].data;
 	uint32_t gap = 0;
-	while (next < ROM_SIZE) {
+	while (next < GBA_ROM_SIZE) {
 		uint32_t start = next;
 		next += DS_BLOCK;
 		/* The view has passed its digest. Skip fixups outside the spans too. */

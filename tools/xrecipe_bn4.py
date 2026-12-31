@@ -37,7 +37,7 @@ import xrecipe_bn4_copy  # noqa: E402
 import xrecipe_thumb as T  # noqa: E402
 from xrecipe_family import BN6, GENERIC6  # noqa: E402
 from xrecipe_pairs import Pairs  # noqa: E402
-from xrecipe import song_bytes, song_sig, sprite  # noqa: E402
+from xrecipe import free_text, song_bytes, song_sig, sprite  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_C = os.path.join(ROOT, 'src', 'emu', 'xvirus_bn4.c')
@@ -1744,7 +1744,7 @@ def c_recipe(f):
         L.append('};')
     if f.numbers:
         L.append(f'static const XvNumber {n}_numbers[] = {{')
-        L += [f'\t{{ 0x{lit:08X}, 0x{was:08X}, 0x{now:08X} }},   /* {why} */' for lit, was, now, why in f.numbers]
+        L += [f'\t{{ 0x{lit:08X}, 0x{was:08X}, {f"0x{now:08X}" if was == now else free_text(now)} }},   /* {why} */' for lit, was, now, why in f.numbers]
         L.append('};')
     if f.words:
         L.append(f'static const XvPair {n}_words[] = {{')

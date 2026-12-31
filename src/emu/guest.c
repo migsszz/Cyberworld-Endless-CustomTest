@@ -216,10 +216,10 @@ static bool guest_colonel(uint8_t *copy) {
 	snprintf(path, sizeof path, "%.*sbn5.gba", base ? (int)(base - R.path + 1) : 0, R.path);
 	FILE *f = fopen(path, "rb");
 	if (!f) return false;
-	bool ok = fread(copy, 1, ROM_SIZE, f) == ROM_SIZE && fgetc(f) == EOF && !ferror(f);
+	bool ok = fread(copy, 1, GBA_ROM_SIZE, f) == GBA_ROM_SIZE && fgetc(f) == EOF && !ferror(f);
 	fclose(f);
 	if (!ok) return false;
-	sha1_hex(copy, ROM_SIZE, hash);
+	sha1_hex(copy, GBA_ROM_SIZE, hash);
 	return !strcmp(hash, "5f472f78d8de2df01d5039e045c043cb40969a39");
 }
 
@@ -229,11 +229,11 @@ static bool core_make(int xrom) {
 	if (!copy) return false;
 	if (xrom == XROM_BN5_DS_US) {
 		if (!guest_colonel(copy)) { free(copy); return false; }
-	} else if (!rom_file_read(XR[xrom].path, copy, ROM_SIZE)) {   /* (its file: a developer's build writes over what the engine never reads of the view, rom_spare.h) */
+	} else if (!rom_file_read(XR[xrom].path, copy, GBA_ROM_SIZE)) {   /* (its file: a developer's build writes over what the engine never reads of the view, rom_spare.h) */
 		free(copy);
 		return false;
 	}
-	memset(copy + ROM_SIZE, 0xFF, EMU_ROM_SIZE - ROM_SIZE);
+	memset(copy + GBA_ROM_SIZE, 0xFF, EMU_ROM_SIZE - GBA_ROM_SIZE);
 	struct VFile *vf = VFileMemChunk(copy, EMU_ROM_SIZE);
 	free(copy);
 	if (!vf) return false;

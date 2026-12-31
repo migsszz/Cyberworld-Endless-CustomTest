@@ -367,7 +367,7 @@ const RomRefusal *rom_other(const char code[4]) {
 
 bool rom_bn5_gba(const uint8_t *head, long size) {
 	const RomRefusal *r = rom_other((const char *)head + 0xAC);
-	return r && r->slot == SLOT_BN5 && size == ROM_SIZE;
+	return r && r->slot == SLOT_BN5 && size == GBA_ROM_SIZE;
 }
 
 static const char *rejected[ROM_SLOTS];
@@ -392,6 +392,39 @@ const RomLayout *rom_edition(const char code[4]) {
 	return NULL;
 }
 
+/* BN6 as it is held: `size` bytes of its file, 0xFF past them */
+static uint8_t *bn6_read(const char *path, size_t size) {
+	uint8_t *data = malloc(ROM_SIZE);
+	if (!data) return NULL;
+	if (!rom_file_read(path, data, size)) { free(data); return NULL; }
+	memset(data + size, 0xFF, ROM_SIZE - size);
+	return data;
+}
+
+static void bn6_take(uint8_t *data, int version, const RomLayout *layout, const char *path) {
+	free(R.data);
+	R.data = data;
+	R.version = (RomVersion)version;
+	R.layout = layout;
+	snprintf(R.path, sizeof R.path, "%s", path);
+	xrom_find_beside();
+}
+
+/* A hack of Gregar (USA): its tables where the cartridge has them */
+static bool hack_load(const char *path, const RomHack *hack) {
+	static RomLayout layout;
+	char hex[41] = "";
+	uint8_t *data = bn6_read(path, hack->size);
+	if (!data) return false;
+	if (!rom_hash_check(path, data, hack->size, hack->sha1, hex)) { free(data); return false; }
+	layout = layouts[ROM_BN6_GREGAR_US];
+	layout.name = hack->name;
+	layout.sha1 = hack->sha1;
+	layout.hack = hack;
+	bn6_take(data, ROM_BN6_GREGAR_US, &layout, path);
+	return true;
+}
+
 bool rom_load_file(const char *path, char *msg, size_t msglen) {
 	const char *file = strrchr(path, '/');
 	file = file ? file + 1 : path;
@@ -412,26 +445,26 @@ bool rom_load_file(const char *path, char *msg, size_t msglen) {
 		else snprintf(msg, msglen, "%s is %s, not BN6 Gregar", file, xrom_edition(code)->name);
 		return false;
 	}
-	if (size != ROM_SIZE) { snprintf(msg, msglen, "%s is not an 8 MB GBA ROM", file); return false; }
+	const RomHack *hack = rom_hack_of(code, size);
+	if (hack) {
+		if (hack_load(path, hack)) return true;
+		snprintf(msg, msglen, "%s is not the version of its hack this build knows", file);
+		return false;
+	}
+	if (size != GBA_ROM_SIZE) { snprintf(msg, msglen, "%s is not an 8 MB GBA ROM", file); return false; }
 	if (!rom_edition(code)) { snprintf(msg, msglen, "%s is not a supported ROM (game code %.4s)", file, code); return false; }
-	uint8_t *data = malloc(ROM_SIZE);
-	if (!data) { snprintf(msg, msglen, "Not enough memory to read %s", file); return false; }
-	if (!rom_file_read(path, data, ROM_SIZE)) { free(data); snprintf(msg, msglen, "Short read on %s", file); return false; }
+	uint8_t *data = bn6_read(path, GBA_ROM_SIZE);
+	if (!data) { snprintf(msg, msglen, "Short read on %s, or not enough memory", file); return false; }
 	char hex[41] = "";
 	for (size_t i = 0; i < sizeof layouts / sizeof *layouts; ++i) {
-		if (!memcmp(code, layouts[i].code, 4) && rom_hash_check(path, data, ROM_SIZE, layouts[i].sha1, hex)) {
+		if (!memcmp(code, layouts[i].code, 4) && rom_hash_check(path, data, GBA_ROM_SIZE, layouts[i].sha1, hex)) {
 			if (layouts[i].jp && !rom_jp_prepare(data, layouts[i].jp)) {
 				free(data);
 				snprintf(msg, msglen, "Not enough memory to read %s", file);
 				return false;
 			}
 			if (layouts[i].jp) rom_letters(data);
-			free(R.data);
-			R.data = data;
-			R.version = (RomVersion)i;
-			R.layout = &layouts[i];
-			snprintf(R.path, sizeof R.path, "%s", path);
-			xrom_find_beside();
+			bn6_take(data, (int)i, &layouts[i], path);
 			return true;
 		}
 	}
@@ -660,7 +693,7 @@ EMSCRIPTEN_KEEPALIVE const char *cw_rom_digest(void) {
 	uint8_t head[1];
 	long len = rom_file_head(path, head, sizeof head);
 	hex[0] = 0;
-	if (len != ROM_SIZE && len != BN5_DS_SIZE) return hex;
+	if (len != GBA_ROM_SIZE && len != BN5_DS_SIZE) return hex;
 	size_t n = (size_t)len;
 	uint8_t *data = malloc(n);
 	if (data && rom_file_read(path, data, n)) sha1_hex(data, n, hex);
@@ -676,7 +709,7 @@ EMSCRIPTEN_KEEPALIVE int cw_rom_unpack(void) {
 	uint8_t head[0xB0];
 	long size = rom_file_head(zip, head, sizeof head);
 	if (size == ROM_FILE_NONE) return 0;
-	if (size != ROM_SIZE && size != BN5_DS_SIZE) return -1;
+	if (size != GBA_ROM_SIZE && size != BN5_DS_SIZE) return -1;
 	size_t n = (size_t)size;
 	uint8_t *data = malloc(n);
 	bool ok = data && rom_file_read(zip, data, n);
@@ -748,10 +781,10 @@ static bool ds_view(const char *path, uint8_t *view, const XRomLayout *layout, u
 	free(src);
 	if (!ok) return false;
 	Sums made = { 0, 0 };
-	sums_add(&made, view, ROM_SIZE);
+	sums_add(&made, view, GBA_ROM_SIZE);
 	if (!r.whole) return sums_of(made) == (uint32_t)*kept;
 	/* Pin the complete result, including the code, art and audio. */
-	sha1_hex(view, ROM_SIZE, hex);
+	sha1_hex(view, GBA_ROM_SIZE, hex);
 	*kept = (unsigned long long)read << 32 | sums_of(made);
 	return !strcmp(hex, layout->ds->view);
 }
@@ -780,11 +813,11 @@ bool xrom_load(const char *path) {
 	if (id < 0) { wrong_edition(code); return false; }
 	if (XR[id].data) return false;
 	const XRomLayout *layout = xrom_edition(code);
-	bool ds = layout->ds != NULL, whole = size == (ds ? (long)BN5_DS_SIZE : (long)ROM_SIZE);
-	uint8_t *data = !whole ? NULL : ds ? calloc(ROM_SIZE, 1) : malloc(ROM_SIZE);
+	bool ds = layout->ds != NULL, whole = size == (ds ? (long)BN5_DS_SIZE : (long)GBA_ROM_SIZE);
+	uint8_t *data = !whole ? NULL : calloc(ROM_SIZE, 1);
 	char hex[41] = "";
 	if (whole && !data) return false;
-	bool ok = whole && (ds ? ds_load(path, data, layout) : rom_file_read(path, data, ROM_SIZE) && rom_hash_check(path, data, ROM_SIZE, layout->sha1, hex) &&
+	bool ok = whole && (ds ? ds_load(path, data, layout) : rom_file_read(path, data, GBA_ROM_SIZE) && rom_hash_check(path, data, GBA_ROM_SIZE, layout->sha1, hex) &&
 		(!layout->jp || rom_jp_prepare(data, layout->jp)));
 	if (!ok) {
 		rejected[1 + id] = ds ? "Check your copy of BN5 Double Team DS or Twin Leaders DS." : "Check your copy of BN4 Red Sun or Blue Moon.";

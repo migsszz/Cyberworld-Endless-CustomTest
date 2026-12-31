@@ -161,7 +161,7 @@ static const XvPair powersp_calls[] = {
 	{ 0x080090E8, 0x0800A8F8 },   /* map:bytes, SAME */
 };
 static const XvPair powersp_words[] = {
-	{ 0x0203E560, 0x08E00C30 },
+	{ 0x0203E560, EMU_FREE + 0x600C30 },
 };
 static const XvNumber powersp_numbers[] = {
 	{ 0x0800EC2C, 0x000003E9, 0x00000469 },
@@ -668,7 +668,7 @@ static const XvPair drilarm_calls[] = {
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 	{ 0x080090E8, 0x0800A8F8 },   /* map:bytes, SAME */
 	{ 0x0800C6CA, 0x0800E2CA },   /* project:cangard, SAME */
-	{ 0x080EA0BA, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA0BA, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
 	{ 0x080B9CAE, XN_OBJECTS + 0x252 },   /* the moved objects, SAME */
@@ -812,7 +812,7 @@ static const XvPair woodnos_calls[] = {
 	{ 0x08018926, 0x0801BE2A },   /* map:bytes, SAME */
 	{ 0x080C4E72, 0x080C6BDA },   /* map:bytes, SAME */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
-	{ 0x080EBB96, 0x08E00C92 },   /* a helper, HELPER */
+	{ 0x080EBB96, EMU_FREE + 0x600C92 },   /* a helper, HELPER */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x08016C4C, 0x0801A15C },   /* project:cangard, SAME */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
@@ -881,7 +881,7 @@ static const XvPair cactbal_calls[] = {
 	{ 0x08016B60, 0x0801A04C },   /* project:cangard, SAME */
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
-	{ 0x080EBB96, 0x08E00C92 },   /* a helper, HELPER */
+	{ 0x080EBB96, EMU_FREE + 0x600C92 },   /* a helper, HELPER */
 	{ 0x0800DB3C, 0x0800FDB6 },   /* map:calls+bytes, SAME */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
@@ -924,10 +924,10 @@ static const XvData spshake_data[] = {
 };
 static const XvPair spshake_calls[] = {
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
-	{ 0x080EBB96, 0x08E00C92 },   /* a helper, HELPER */
+	{ 0x080EBB96, EMU_FREE + 0x600C92 },   /* a helper, HELPER */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x0800C6CA, 0x0800E2CA },   /* project:cangard, SAME */
-	{ 0x080D3286, 0x08E00F36 },   /* a helper, HELPER */
+	{ 0x080D3286, EMU_FREE + 0x600F36 },   /* a helper, HELPER */
 	{ 0x08016C4C, 0x0801A15C },   /* project:cangard, SAME */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
 };
@@ -985,7 +985,7 @@ static const XvPair pulsar_calls[] = {
 	{ 0x080C4E72, 0x080C6BDA },   /* map:bytes, SAME */
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
-	{ 0x080EBB96, 0x08E00C92 },   /* a helper, HELPER */
+	{ 0x080EBB96, EMU_FREE + 0x600C92 },   /* a helper, HELPER */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x08016C4C, 0x0801A15C },   /* project:cangard, SAME */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
@@ -1149,7 +1149,7 @@ static const XvPair sidebub_calls[] = {
 	{ 0x080C5FCE, XN_MORE + 0x82DA },   /* the Navis' copy, SAME */
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
-	{ 0x080EBB96, 0x08E00C92 },   /* a helper, HELPER */
+	{ 0x080EBB96, EMU_FREE + 0x600C92 },   /* a helper, HELPER */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
 	{ 0x08016C4C, 0x0801A15C },   /* project:cangard, SAME */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
@@ -1241,7 +1241,7 @@ static const XvPair aqwhirl_calls[] = {
 	{ 0x0800D586, 0x0800F656 },   /* map:bytes, SAME */
 	{ 0x0800C64C, 0x0800E24C },   /* map:bytes, SAME */
 	{ 0x080014A6, 0x08001532 },   /* project:handi, SAME */
-	{ 0x080EA0BA, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA0BA, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x0800D544, 0x0800F614 },   /* map:bytes, SAME */
 	{ 0x080C4E72, 0x080C6BDA },   /* map:bytes, SAME */
 	{ 0x0800B290, 0x0800CBD8 },   /* map:bytes, SAME */
@@ -1714,7 +1714,7 @@ static const XvPair guard_calls[] = {
 	{ 0x08016B88, 0x0801A074 },   /* project:cangard, SAME */
 	{ 0x0800B380, 0x0800CCBE },   /* project:research, DIFF (audited) */
 	{ 0x0800C6CA, 0x0800E2CA },   /* project:cangard, SAME */
-	{ 0x080EA08C, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA08C, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002C56, 0x08002DEA },   /* project:cangard, SAME */
 	{ 0x08008A78, 0x0800A098 },   /* project:cangard, SAME */
 	{ 0x0800C6AC, 0x0800E2AC },   /* project:cangard, SAME */
@@ -2008,7 +2008,7 @@ static const XvPair custswrd_calls[] = {
 	{ 0x0800DB3C, 0x0800FDB6 },   /* map:calls+bytes, SAME */
 	{ 0x08000598, 0x080005CC },   /* project:cangard, SAME */
 	{ 0x080B9CAE, XN_OBJECTS + 0x252 },   /* the moved objects, SAME */
-	{ 0x080EA0BA, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA0BA, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x080B9CE0, XN_OBJECTS + 0x284 },   /* the moved objects, SAME */
 	{ 0x080C4E72, 0x080C6BDA },   /* map:bytes, SAME */
 	{ 0x0800C676, 0x0800E276 },   /* project:cangard, SAME */
@@ -2321,7 +2321,7 @@ static const XvPair elemrage_calls[] = {
 	{ 0x0800B314, 0x0800CC52 },   /* map:bytes, SAME */
 	{ BN5_SPAWN_4, XV_SPAWN_4 },   /* the dispatch's spawner */
 	{ 0x0800D188, 0x0800F26C },   /* map:bytes, SAME */
-	{ 0x08015164, 0x08E00C10 },   /* a stub, STUB */
+	{ 0x08015164, EMU_FREE + 0x600C10 },   /* a stub, STUB */
 	{ 0x0800DB3C, 0x0800FDB6 },   /* map:calls+bytes, SAME */
 	{ 0x080B9CAE, XN_OBJECTS + 0x252 },   /* the moved objects, SAME */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
@@ -2461,7 +2461,7 @@ static const XvPair bombs_calls[] = {
 	{ 0x080DFFD2, 0x080E1932 },   /* project:cangard, SAME */
 	{ 0x0800C676, 0x0800E276 },   /* project:cangard, SAME */
 	{ 0x080012CC, 0x08001330 },   /* map:bytes, SAME */
-	{ 0x080EA0BA, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA0BA, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
 	{ 0x0800B368, 0x0800CCA6 },   /* map:calls+bytes, SAME */
 	{ 0x08000598, 0x080005CC },   /* project:cangard, SAME */
@@ -2499,7 +2499,7 @@ static const XvPair bombs_calls[] = {
 	{ 0x0800AFC2, 0x0800C90A },   /* map:bytes, DIFF (audited) */
 	{ 0x0800B348, 0x0800CC86 },   /* map:bytes, SAME */
 	{ 0x0800B328, 0x0800CC66 },   /* project:cangard, SAME */
-	{ 0x080EA08C, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA08C, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08030E1C, 0x080302A8 },   /* map:calls, SAME */
 	{ 0x0800D1D2, 0x0800F2B6 },   /* map:bytes, SAME */
 	{ 0x0800DB3C, 0x0800FDB6 },   /* map:calls+bytes, SAME */
@@ -2510,12 +2510,12 @@ static const XvPair bombs_words[] = {
 	{ 0x080138EB, 0x08016C8B },
 	{ 0x0801629C, 0x08019B78 },
 	{ 0x0801631C, 0x08019C34 },
-	{ 0x080C57C5, 0x08E00C05 },
-	{ 0x080CA48B, 0x08E00C05 },
+	{ 0x080C57C5, EMU_FREE + 0x600C05 },
+	{ 0x080CA48B, EMU_FREE + 0x600C05 },
 	{ 0x080CDCBD, 0x080CB535 },
-	{ 0x080CE7EF, 0x08E00C05 },
-	{ 0x080D5199, 0x08E00C05 },
-	{ 0x080D5A0F, 0x08E00C05 },
+	{ 0x080CE7EF, EMU_FREE + 0x600C05 },
+	{ 0x080D5199, EMU_FREE + 0x600C05 },
+	{ 0x080D5A0F, EMU_FREE + 0x600C05 },
 	{ 0x080EBDA9, 0x080ECA99 },
 };
 static const XvImm bombs_imms[] = {
@@ -2721,7 +2721,7 @@ static const XvPair misc_calls[] = {
 	{ 0x080172CE, 0x0801A4D0 },   /* map:bytes, SAME */
 	{ 0x08016B1A, 0x0801A018 },   /* project:cangard, DIFF (audited) */
 	{ 0x080E450E, 0x080E5736 },   /* map:bytes, SAME */
-	{ 0x080EA08C, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA08C, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 	{ 0x080186A8, 0x0801BBAC },   /* project:cangard, SAME */
 	{ 0x0800B290, 0x0800CBD8 },   /* map:bytes, SAME */
@@ -2751,7 +2751,7 @@ static const XvPair misc_calls[] = {
 	{ 0x0800B328, 0x0800CC66 },   /* project:cangard, SAME */
 	{ 0x08016C04, 0x0801A0D4 },   /* project:cangard, DIFF (audited) */
 	{ 0x08016B90, 0x0801A07C },   /* project:cangard, SAME */
-	{ 0x080EA0BA, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA0BA, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x0800B334, 0x0800CC72 },   /* map:bytes, SAME */
 	{ 0x0800AFC2, 0x0800C90A },   /* map:bytes, DIFF (audited) */
 	{ 0x08008B6E, 0x0800A18E },   /* project:cangard, SAME */
@@ -2766,35 +2766,35 @@ static const XvPair misc_calls[] = {
 	{ BN5_SPAWN_4, XV_SPAWN_4 },   /* the dispatch's spawner */
 	{ 0x080E5A52, 0x080E6DCA },   /* map:bytes, SAME */
 	{ 0x0800931C, 0x0800AB3A },   /* map:calls, DIFF (audited) */
-	{ 0x080D3286, 0x08E00F36 },   /* a helper, HELPER */
+	{ 0x080D3286, EMU_FREE + 0x600F36 },   /* a helper, HELPER */
 	{ 0x0800F29E, 0x08011714 },   /* project:cangard, DIFF (audited) */
 };
 static const XvPair misc_words[] = {
 	{ 0x0800325D, 0x08003459 },
-	{ 0x080096C5, 0x08E00C05 },
-	{ 0x0800E17D, 0x08E00C05 },
-	{ 0x0800E239, 0x08E00C05 },
-	{ 0x0800E265, 0x08E00C05 },
-	{ 0x0800E5AB, 0x08E00C05 },
-	{ 0x080124C9, 0x08E00C05 },
+	{ 0x080096C5, EMU_FREE + 0x600C05 },
+	{ 0x0800E17D, EMU_FREE + 0x600C05 },
+	{ 0x0800E239, EMU_FREE + 0x600C05 },
+	{ 0x0800E265, EMU_FREE + 0x600C05 },
+	{ 0x0800E5AB, EMU_FREE + 0x600C05 },
+	{ 0x080124C9, EMU_FREE + 0x600C05 },
 	{ 0x080138EB, 0x08016C8B },
-	{ 0x0802D62F, 0x08E00C05 },
-	{ 0x0802D669, 0x08E00C05 },
-	{ 0x0802D679, 0x08E00C05 },
-	{ 0x080CA485, 0x08E00C05 },
-	{ 0x080CB29B, 0x08E00C05 },
-	{ 0x080CECB1, 0x08E00C05 },
-	{ 0x080CFA79, 0x08E00C05 },
+	{ 0x0802D62F, EMU_FREE + 0x600C05 },
+	{ 0x0802D669, EMU_FREE + 0x600C05 },
+	{ 0x0802D679, EMU_FREE + 0x600C05 },
+	{ 0x080CA485, EMU_FREE + 0x600C05 },
+	{ 0x080CB29B, EMU_FREE + 0x600C05 },
+	{ 0x080CECB1, EMU_FREE + 0x600C05 },
+	{ 0x080CFA79, EMU_FREE + 0x600C05 },
 	{ 0x080D0D21, 0x080D0CF9 },
 	{ 0x080D14C7, 0x080D1621 },
-	{ 0x080D151F, 0x08E00C05 },
-	{ 0x080DC03D, 0x08E00C05 },
+	{ 0x080D151F, EMU_FREE + 0x600C05 },
+	{ 0x080DC03D, EMU_FREE + 0x600C05 },
 	{ 0x080E1F51, 0x080E3095 },
 	{ 0x080E1F6F, 0x080E30B3 },
-	{ 0x080E6CF5, 0x08E00C05 },
-	{ 0x080E86EF, 0x08E00C05 },
-	{ 0x080E9E8B, 0x08E00C05 },
-	{ 0x080EA961, 0x08E00C05 },
+	{ 0x080E6CF5, EMU_FREE + 0x600C05 },
+	{ 0x080E86EF, EMU_FREE + 0x600C05 },
+	{ 0x080E9E8B, EMU_FREE + 0x600C05 },
+	{ 0x080EA961, EMU_FREE + 0x600C05 },
 };
 static const XvImm misc_imms[] = {
 	{ 0x080D80AA, THUMB_MOVS, 0, 0, 0x70, 0x5F },   /* its sound 0x70: BN5's copied to BN6's slot 0x5f */
@@ -3513,7 +3513,7 @@ static const XvPair shadowman_calls[] = {
 	{ 0x080167B0, 0x0801A00E },   /* project:cangard, DIFF (audited) */
 	{ 0x080186A8, 0x0801BBAC },   /* project:cangard, SAME */
 	{ 0x080090E8, 0x0800A8F8 },   /* map:bytes, SAME */
-	{ 0x080EA08C, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080EA08C, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ BN5_SPAWN_3, XV_SPAWN_3 },   /* the dispatch's spawner */
 };
 static const XvPair shadowman_words[] = {
@@ -3871,12 +3871,12 @@ static const XvPair holydrem_calls[] = {
 	{ 0x0800C6CA, 0x0800E2CA },   /* project:cangard, SAME */
 	{ 0x0800F0E4, 0x08011420 },   /* map:calls+bytes, SAME */
 	{ 0x080E14AA, 0x080E268E },   /* map:bytes, SAME */
-	{ 0x080EBBA6, 0x08E00CA2 },   /* a helper, HELPER */
+	{ 0x080EBBA6, EMU_FREE + 0x600CA2 },   /* a helper, HELPER */
 	{ 0x0800B334, 0x0800CC72 },   /* map:bytes, SAME */
 	{ 0x0800C676, 0x0800E276 },   /* project:cangard, SAME */
 	{ 0x080DFFD2, 0x080E1932 },   /* project:cangard, SAME */
 	{ 0x0800B2A6, 0x0800CC0A },   /* map:calls, DIFF (audited) */
-	{ 0x08015140, 0x08E00C18 },   /* a stub, STUB */
+	{ 0x08015140, EMU_FREE + 0x600C18 },   /* a stub, STUB */
 	{ 0x0800EEB6, 0x08011044 },   /* map:bytes, SAME */
 	{ 0x0800325C, 0x08003458 },   /* project:cangard, SAME */
 	{ BN5_SPAWN_1, XV_SPAWN_1 },   /* the dispatch's spawner */
@@ -4063,10 +4063,10 @@ static const XvPair darkinvs_calls[] = {
 	{ 0x080C47F6, 0x080C64BC },   /* search, by place, SAME */
 	{ 0x080E0DFC, 0x080E2106 },   /* map:calls+bytes, SAME */
 	{ 0x0801A410, 0x0801DACC },   /* project:chips, SAME */
-	{ 0x0802C03E, 0x08E00C24 },   /* a stub, STUB */
-	{ 0x0802C114, 0x08E00C28 },   /* a stub, STUB */
+	{ 0x0802C03E, EMU_FREE + 0x600C24 },   /* a stub, STUB */
+	{ 0x0802C114, EMU_FREE + 0x600C28 },   /* a stub, STUB */
 	{ 0x08016C42, 0x0801A152 },   /* project:cangard, SAME */
-	{ 0x08017060, 0x08E00C2C },   /* a stub, STUB */
+	{ 0x08017060, EMU_FREE + 0x600C2C },   /* a stub, STUB */
 	{ 0x08011A8C, 0x080143A6 },   /* forced, SAME */
 	{ BN5_SPAWN_4, XV_SPAWN_4 },   /* the dispatch's spawner */
 };
@@ -4117,7 +4117,7 @@ static const XvData shademan_data[] = {
 static const XvPair shademan_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800325C, 0x08003458 },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
 	{ 0x08002C10, 0x08002DA4 },   /* project:cangard, SAME */
@@ -4197,7 +4197,7 @@ static const XvPair blizzardman_calls[] = {
 	{ 0x08016C5C, 0x0801A16C },   /* map:bytes, SAME */
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4272,7 +4272,7 @@ static const XvData gridman_data[] = {
 static const XvPair gridman_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4343,7 +4343,7 @@ static const XvData cloudman_data[] = {
 static const XvPair cloudman_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4408,7 +4408,7 @@ static const XvData larkman_data[] = {
 static const XvPair larkman_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4587,7 +4587,7 @@ static const XvPair cosmoman_calls[] = {
 	{ 0x08016C5C, 0x0801A16C },   /* map:bytes, SAME */
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4662,7 +4662,7 @@ static const XvData bignoise_data[] = {
 };
 static const XvPair bignoise_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4725,7 +4725,7 @@ static const XvData csmopris_data[] = {
 static const XvPair csmopris_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -4789,7 +4789,7 @@ static const XvData football_data[] = {
 static const XvPair football_calls[] = {
 	{ 0x080186F0, 0x0801BBF4 },   /* map:bytes, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x08002650, 0x080026E4 },   /* project:cangard, SAME */
 	{ 0x08002610, 0x080026A4 },   /* project:cangard, SAME */
 	{ 0x08002CA8, 0x08002E3C },   /* map:bytes, SAME */
@@ -5564,7 +5564,7 @@ static const XvPair chaosl_calls[] = {
 	{ 0x08000598, 0x080005CC },   /* project:cangard, SAME */
 	{ 0x0810567C, 0x0810AA2A },   /* project:handi, SAME */
 	{ 0x08012C1E, 0x08015E46 },   /* map:bytes, SAME */
-	{ 0x080029B8, 0x08E00C00 },   /* a stub, STUB */
+	{ 0x080029B8, EMU_FREE + 0x600C00 },   /* a stub, STUB */
 	{ 0x0800C6CA, 0x0800E2CA },   /* project:cangard, SAME */
 	{ 0x0800C676, 0x0800E276 },   /* project:cangard, SAME */
 	{ 0x0800C69C, 0x0800E29C },   /* project:cangard, SAME */

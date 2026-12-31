@@ -156,7 +156,7 @@ static void ping(uint8_t out[ONLINE_PING_BYTES], uint32_t now, uint32_t round_tr
 static bool build_hello(const char *name, const uint8_t identity[ONLINE_IDENTITY_BYTES]) {
 	if (roms_missing() || !online_wire_name(name)) return false;
 	const XRom *bn5 = &XR[XROM_BN5_DS_US], *bn4 = &XR[XROM_BN4_RED_SUN_US];
-	if (!R.layout || !bn5->layout || !bn4->layout) return false;
+	if (!R.layout || !bn5->layout || !bn4->layout || R.layout->hack) return false;   /* (a hack's chips and battles are no one else's) */
 	uint8_t *out = transport.hello;
 	memset(out, 0, sizeof transport.hello);
 	out[0] = ONLINE_HELLO;

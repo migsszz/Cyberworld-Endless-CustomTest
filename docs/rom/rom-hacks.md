@@ -1,0 +1,100 @@
+---
+type: ROM Map
+title: "Hacks of BN6 in its slot"
+description: "How a ROM hack of Cybeast Gregar larger than its 8 MB cartridge stands in BN6's slot in a build with the wide layout (`WIDE=1`, `src/core/rom_hack.c`): SF Black Ace, what its patch changes under the engine, what that switches off, and what is not done."
+tags: [rom, bn6, hacks, free-space]
+generated: { by: claude-code/claude, at: 2026-12-31T05:30:00Z }
+sources:
+  - id: gregar
+    resource: "Mega Man Battle Network 6: Cybeast Gregar (USA), BR5E, SHA-1 89fe0bac4fd3d2ab1d2ca35e87ef8b1294a84cd6"
+    title: "The cartridge the patch is made for"
+  - id: ace
+    resource: "BA_SF_Black_Ace_Beta_Patch.ips applied to it, 15,699,960 bytes, SHA-1 230148e1d24b64a1806b3c0ea7653ae0799280ba"
+    title: "The patched ROM"
+---
+
+# Hacks of BN6 in its slot
+
+A prototype, off in every published build. The player brings the patched
+ROM. Neither it nor its patch is part of this project.
+
+A hack keeps the cartridge's game code, so `rom_hack_of`
+(`src/core/rom_hack.c`) tells it by its size and then its SHA-1. It borrows
+the USA cartridge's `RomLayout`, with its own name and digest
+(`hack_load`, `src/core/rom.c`).
+
+## The wide layout
+
+Gregar ends at 8 MB, and the engine keeps [its own data](../engine/emulation/free-space.md)
+in the 8 MB after it. A hack's additions stand in the same place. In a
+build made with `make WIDE=1` (`CW_BN6_WIDE`, into `build/host-wide`):
+
+- `EMU_FREE` is `0x09000000`, not `0x08800000`. The plan's regions keep
+  their distances from it, so the plan is the same.
+- `EMU_ROM_SIZE` is 24 MB, not 16. Every core's copy grows by 8 MB.
+- `ROM_SIZE`, what is held of each game, is 16 MB. A cartridge's file is
+  `GBA_ROM_SIZE`, and what follows it is `0xFF`.
+
+A moved recipe that names a place in the free space writes it as a distance
+from `EMU_FREE` (`free_text`, `tools/xrecipe.py`). The unmodified cartridge
+plays in a wide build too.
+
+gpSP masks a cartridge address by the copy's size, which has to be a power
+of two, so the PSP takes no wide build (an assertion in `emu_gpsp.c`).
+
+## SF Black Ace
+
+Compared byte by byte with the cartridge.
+
+| What | Found |
+| --- | --- |
+| Changed below 8 MB | 231,040 bytes |
+| Added past 8 MB | to `0xEF8FF8`; 106 of the plan's 123 ROM regions overlapped it |
+| BN6 addresses the engine names (`src/emu/bn6*.h`) | 19 of 1,068 on a changed byte |
+| Chip records (`chip_data`) | 377 of 411 changed |
+| Empty song slots | 32 of BN6's 75 filled |
+
+What the engine finds changed it leaves alone: each installer reads the
+bytes it stands on first.
+
+- `0x029EF6`, `0x029F28`, `0x029F38`, `0x029F3A`: the Cross list. Falzar's
+  five are not listed beside Gregar's (`crossselect.c`).
+- `0x00FCBC`, `0x0108B8`, `0x01E700` (forms), `0x0188B0`, `0x014C8E`,
+  `0x01CD04`, `0x01CD74` (looks): what BN5's Souls check before they go in
+  (`soulproxy.c`, `soullook.c`).
+
+What stands on it all the same:
+
+- The PET menu's words (Options, Forms, Colours, NaviLog) are cut from its
+  labels' letters. The hack's first row reads CardFolder, with `Ca` and
+  `rd` touching, so `lettered` (`src/director/pet_options.c`) takes C, i and p
+  from SubChip and F, l and r from their places there.
+- A Cross chosen, and Beast Out, become the hack's own forms, under other
+  numbers: HeatCross's is 6, which the engine names SpoutCross, and Beast
+  Out's is a CrossBeast. They look and fight as the hack has them, but
+  what the engine says or does by a form's number is another form's.
+
+## Its saves
+
+A hack's run, its core's states and its settings are kept in a folder of
+its own in the data folder (`black-ace`), as none of the cartridge's fits
+it. The settings begin as a copy of the player's.
+
+It does not go online (`build_hello`): its chips and battles are no other
+player's.
+
+## Not done
+
+- BN5 and BN4 beside it have not been played. Their songs take slots the
+  hack fills, and a taken slot is passed over, so some would be silent.
+- The ROMs screen does not take it. Start with `--rom FILE`.
+- Its chips' prices, rewards and the difficulty are the engine's for BN6.
+- The forms' names and what goes by them (above).
+- The PET menu shows no HP, Zenny and BugFrags panel. Whether the hack has
+  one was not looked into.
+
+## Verify
+
+`cmp` the cartridge against the patched ROM for the counts. In a wide
+build, `--headless --rom FILE --scene emu --seed 3 --dev god,onehit` with
+`CYBERWORLD_AUTOPILOT=1` and `CYBERWORLD_TEST_ROMS=partial` walks layers.
