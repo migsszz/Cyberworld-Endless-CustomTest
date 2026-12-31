@@ -81,6 +81,6 @@ const char *forms_beast_words(void) {
  * BN6's box for it) */
 const char *forms_rival_words(int p) {
 	static char said[160];
-	snprintf(said, sizeof said, "@M Lan! I learned something from ProtoMan!|@N MegaMan got:\n%s!!", forms_power_name(run.form, p));
+	snprintf(said, sizeof said, "@M Lan! I learned something from ProtoMan!|@N MegaMan got:\n%s!!", run.form == RUN_FORM_CROSS ? powers_cross_name(p) : forms_power_name(run.form, p));
 	return said;
 }

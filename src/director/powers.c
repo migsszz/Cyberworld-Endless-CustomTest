@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "bn6.h"
+#include "crossselect.h"
 #include "flags.h"
 #include "forms.h"
 #include "guardians.h"
@@ -62,7 +63,17 @@ static bool beaten_before(int navi, int depth) {
 }
 
 /* (a hack of BN6 has Crosses of its own behind Gregar's five flags: rom_hack.h) */
+static struct { const char *name, *weak, *strong; } custom[RUN_CROSS_ALL - RUN_CROSS_CUSTOM + 1];
+static bool custom_hidden;
+
+void powers_cross_custom(int k, const char *name, const char *weak, const char *strong) {
+	custom[k].name = name;
+	custom[k].weak = weak;
+	custom[k].strong = strong;
+}
+
 const char *powers_cross_name(int navi) {
+	if (run_cross_custom(navi)) return custom[navi - RUN_CROSS_CUSTOM].name;
 	const char *own = rom_cross_name(navi);
 	if (own) return own;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
@@ -71,6 +82,7 @@ const char *powers_cross_name(int navi) {
 }
 
 const char *powers_cross_strength(int navi) {
+	if (run_cross_custom(navi)) return custom[navi - RUN_CROSS_CUSTOM].strong;
 	const RomHackCross *own = rom_hack_cross(navi);
 	if (own) return own->strong;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
@@ -79,6 +91,7 @@ const char *powers_cross_strength(int navi) {
 }
 
 const char *powers_cross_on_navis(int navi) {
+	if (run_cross_custom(navi)) return NULL;
 	const RomHackCross *own = rom_hack_cross(navi);
 	if (own) return NULL;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
@@ -87,6 +100,7 @@ const char *powers_cross_on_navis(int navi) {
 }
 
 const char *powers_cross_weakness(int navi) {
+	if (run_cross_custom(navi)) return custom[navi - RUN_CROSS_CUSTOM].weak;
 	const RomHackCross *own = rom_hack_cross(navi);
 	if (own) return own->weak;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
@@ -94,7 +108,14 @@ const char *powers_cross_weakness(int navi) {
 	return NULL;
 }
 
+int powers_cross_worn(int navi) {
+	int k = crossselect_custom_at(navi - 1);
+	return k < 0 ? navi : RUN_CROSS_CUSTOM + k;
+}
+
 bool powers_cross_owned(int navi) {
+	/* (BN6 has no flag of the player's own: the run says) */
+	if (run_cross_custom(navi)) return !custom_hidden && powers_cross_held(navi);
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return flag_get(crosses[i].flag);
 	return false;
@@ -114,6 +135,7 @@ void powers_cross_give(int navi) {
 
 void powers_crosses_hide(bool hide) {
 	static uint16_t hidden;
+	custom_hidden = hide;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i) {
 		if (hide && flag_get(crosses[i].flag)) { hidden |= (uint16_t)(1u << i); flag_clear(crosses[i].flag); }
 		if (!hide && (hidden >> i & 1)) flag_set(crosses[i].flag);

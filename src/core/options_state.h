@@ -21,15 +21,18 @@
  * (touch.h), Fast forward, Run (field_buttons.h), A's reach (field_buttons.h), Statistics, Updates where the build looks
  * for them, Discord on the desktops (discord.h), and in a run Return to
  * title, last: game.h's emu_to_title); LINE_ADDON to LINE_ADDON_LAST (Crosses), the Add-ons page's, in
- * rom_hack_parts.h's order, and LINE_PATCHES, what was found and its folder's chooser; LINE_ASSIST and on, the Accessibility
+ * rom_hack_parts.h's order, and LINE_PATCHES, what was found and its folder's chooser; LINE_CROSS_FILES and LINE_CROSS_WHO on, the custom Crosses' folder and each found, after them; LINE_ASSIST and on, the Accessibility
  * page's, one for each of assist.h's Assist */
+#define CROSSES_SHOWN 24   /* the most of the player's characters listed */
 enum { LINE_CONTROLS, LINE_SHORTCUTS, LINE_STATS, LINE_UPDATE, LINE_FULLSCREEN, LINE_SCALE, LINE_SMOOTH, LINE_SOUND, LINE_MUSIC, LINE_EFFECTS, LINE_FAST,
 	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS, LINE_ADDONS,
-	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_ENEMIES, LINE_ADDON_CHIPS, LINE_ADDON_LAST, LINE_PATCHES, LINE_ASSIST };
-#define LINES_MAX 14
+	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_ENEMIES, LINE_ADDON_CHIPS, LINE_ADDON_LAST, LINE_PATCHES, LINE_CROSS_FILES, LINE_CROSS_WHO, LINE_CROSS_LAST = LINE_CROSS_WHO + CROSSES_SHOWN - 1, LINE_ASSIST };
+#define LINES_MAX (12 + CROSSES_SHOWN)
 
 /* A line whose value Left, Right, A or a tap turns, and keeps at once */
-static inline bool options_line_turns(int kind) { return (kind >= LINE_FULLSCREEN && kind <= LINE_OP_HUD) || (kind >= LINE_ADDON && kind <= LINE_ADDON_LAST) || kind >= LINE_ASSIST; }
+static inline bool options_line_turns(int kind) { return (kind >= LINE_FULLSCREEN && kind <= LINE_OP_HUD) || (kind >= LINE_ADDON && kind <= LINE_ADDON_LAST) || kind >= LINE_CROSS_WHO; }
+/* ... one of the custom Crosses' */
+static inline bool options_line_crosses(int kind) { return kind >= LINE_CROSS_FILES && kind <= LINE_CROSS_LAST; }
 /* Discord's presence on (discord.h's, options.c's to ask: the drawing's) */
 bool options_discord_on(void);
 /* (options_bn5.c) Whether BN5 music has a line, and is the GBA version's */
@@ -74,6 +77,22 @@ bool options_addons_choose(void);
 bool options_addons_choosing(void);
 bool options_addons_resets(void);
 void options_addons_defaults(void);
+
+/* (options_cross.c) The custom Crosses' lines of the Add-ons page, the same
+ * way, there in a build that knows no hack too: they always have a value of
+ * their own, and nothing there is START's */
+bool options_cross_here(void);
+void options_cross_look(void);
+int options_cross_lines(int *kinds);
+bool options_cross_turn(int kind, int dir);
+const char *options_cross_name(int kind);
+const char *options_cross_value(int kind);
+const char *options_cross_label(int kind);
+const char *options_cross_note(int kind);
+const char *options_cross_word(int kind);
+/* ... Files pressed, and its chooser each frame: true while it is open */
+bool options_cross_choose(void);
+bool options_cross_choosing(void);
 
 /* The pages, L and R turning from one to the next as the Library turns
  * its own (Valhalla's tabs, docs/engine/settings-screens.md). Game stays the

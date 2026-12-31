@@ -41,6 +41,8 @@ SDL_Rect forms_cross_rect(int side, int row) {
 	return (SDL_Rect){ win_x(side) + LOOK_FRAME, WIN_Y + LOOK_FRAME + WIN_TOP + 1 + row * ROW_H, FIELD_W, ROW_H };
 }
 
+int forms_cross_top(const FormsView *v, int side) { return side == FORMS_SPARE ? v->spare_top : 0; }
+
 SDL_Rect forms_soul_rect(int i) { return (SDL_Rect){ SOULS_X + LOOK_FRAME, WIN_Y + LOOK_FRAME + WIN_TOP + 1 + i * ROW_H, SOULS_W - 14, ROW_H }; }
 
 SDL_Rect forms_tag_rect(int page) {
@@ -87,14 +89,17 @@ static void cross_row(int x, int y, const FormsCross *c, int side, bool taken) {
 
 static void cross_window(int x, int y, const FormsView *v, int side) {
 	int wx = x + win_x(side);
-	look_window(wx, y + WIN_Y, WIN_W, WIN_H, WIN_TOP, false);
+	const int top = forms_cross_top(v, side);
+	const bool bar = v->n[side] > FORMS_ACTIVE;
+	look_window(wx, y + WIN_Y, WIN_W, WIN_H, WIN_TOP, bar);
 	look_caps(wx + LOOK_FRAME + 1, y + WIN_Y + 3, forms_word(side == FORMS_FIVE ? FT_FIVE : FT_SPARE), LOOK_PAGE, LOOK_EDGE_LO);
-	for (int r = 0; r < v->n[side]; ++r) {
-		SDL_Rect at = forms_cross_rect(side, r);
+	for (int r = top; r < v->n[side] && r < top + FORMS_ACTIVE; ++r) {
+		SDL_Rect at = forms_cross_rect(side, r - top);
 		bool taken = v->taken_side == side && v->taken_row == r;
 		cross_row(x + at.x + ROW_IN, y + at.y, &v->run.crosses[v->col[side][r]], side, taken);
 		if (v->page == FORMS_PAGE_CROSSES && side == v->side && r == v->row) look_cursor(x + at.x + 1, y + at.y + 3);
 	}
+	if (bar) look_scroll((SDL_Rect){ wx, y + WIN_Y, WIN_W, WIN_H }, WIN_TOP, top, FORMS_ACTIVE, v->n[side]);
 }
 
 static void souls_window(int x, int y, const FormsView *v) {

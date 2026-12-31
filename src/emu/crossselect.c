@@ -63,14 +63,22 @@ static bool installed;
 /* (the Crosses listed, bit i Cross i: crossselect_active; Falzar's rows as given at the install) */
 static uint16_t active = (1u << BN6_CROSSES) - 1;
 static const uint8_t *falzar_art, *falzar_pals;
+static const uint8_t *custom_art[CROSSSELECT_CUSTOMS], *custom_pals[CROSSSELECT_CUSTOMS];
+static int8_t in_place[BN6_CROSS_ROWS];   /* (the custom Cross in each place, 1 on, 0 none: crossselect_custom_in) */
 static const uint8_t *own_art, *own_pals;   /* (the first five's, where they are not the ROM's: crossselect_first) */
 
 bool crossselect_falzar(void) { return installed; }
 
-void crossselect_active(uint16_t crosses) { active = crosses; }
+void crossselect_active(uint16_t crosses) {
+	active = crosses;
+	for (int i = 0; i < BN6_CROSS_ROWS; ++i) active |= (uint16_t)(in_place[i] ? 1u << i : 0);
+}
+
+static bool custom(int cross) { return cross >= CROSSSELECT_CUSTOM && cross < CROSSSELECT_CUSTOM + CROSSSELECT_CUSTOMS && custom_art[cross - CROSSSELECT_CUSTOM]; }
 
 const uint8_t *crossselect_row_art(int cross, bool grey) {
 	uint32_t g = grey ? BN6_CROSS_ROWS : 0;
+	if (custom(cross)) return custom_art[cross - CROSSSELECT_CUSTOM] + (grey ? BN6_CROSS_ART_SIZE : 0);
 	if (cross >= 0 && cross < BN6_CROSS_ROWS && R.data)
 		return (own_art ? own_art : R.data + BN6_CROSS_ART - BUS) + ((uint32_t)cross + g) * BN6_CROSS_ART_SIZE;
 	if (cross >= BN6_CROSS_ROWS && cross < BN6_CROSSES && falzar_art) return falzar_art + ((uint32_t)cross - BN6_CROSS_ROWS + g) * BN6_CROSS_ART_SIZE;
@@ -79,6 +87,7 @@ const uint8_t *crossselect_row_art(int cross, bool grey) {
 
 const uint8_t *crossselect_row_pal(int cross, bool chosen) {
 	uint32_t c = chosen ? BN6_CROSS_ROWS : 0;
+	if (custom(cross)) return custom_pals[cross - CROSSSELECT_CUSTOM] + (chosen ? PAL_SIZE : 0);
 	if (cross >= 0 && cross < BN6_CROSS_ROWS && R.data)
 		return (own_pals ? own_pals : R.data + BN6_CROSS_PALS - BUS) + ((uint32_t)cross + c) * PAL_SIZE;
 	if (cross >= BN6_CROSS_ROWS && cross < BN6_CROSSES && falzar_pals) return falzar_pals + ((uint32_t)cross - BN6_CROSS_ROWS + c) * PAL_SIZE;
@@ -167,7 +176,7 @@ static HookAct pal_send(HookRegs *r, void *user) {
 /* (r1 the cursor's row's Cross: Gregar's text is its five's, R does nothing on Falzar's, nor in a hack, which has no text of its Crosses) */
 static HookAct help(HookRegs *r, void *user) {
 	(void)user;
-	if (at == &gregar_list && r->r[1] < BN6_CROSS_ROWS) return HOOK_CONTINUE;
+	if (at == &gregar_list && r->r[1] < BN6_CROSS_ROWS && !in_place[r->r[1]]) return HOOK_CONTINUE;
 	r->r[12] = BN6_CROSS_HELP_SKIP | 1;
 	return HOOK_JUMP;
 }
@@ -216,6 +225,41 @@ void crossselect_first(const uint8_t *art, const uint8_t *pals) {
 	claims_end();
 	own_art = art;
 	own_pals = pals;
+}
+
+static bool row_there(int cross) { return emu_ready() && cross >= 0 && cross < (installed ? BN6_CROSSES : BN6_CROSS_ROWS); }
+
+uint32_t crossselect_row_at(int cross, bool grey) {
+	uint32_t row = (uint32_t)(cross % BN6_CROSS_ROWS) + (grey ? BN6_CROSS_ROWS : 0);
+	return row_there(cross) ? (cross < BN6_CROSS_ROWS ? BN6_CROSS_ART : ART_AT) + row * BN6_CROSS_ART_SIZE : 0;
+}
+
+uint32_t crossselect_pal_at(int cross, bool chosen) {
+	uint32_t row = (uint32_t)(cross % BN6_CROSS_ROWS) + (chosen ? BN6_CROSS_ROWS : 0);
+	return row_there(cross) ? (cross < BN6_CROSS_ROWS ? BN6_CROSS_PALS : PALS_AT) + row * PAL_SIZE : 0;
+}
+
+void crossselect_custom(int k, const uint8_t *art, const uint8_t *pals) {
+	custom_art[k] = art;
+	custom_pals[k] = pals;
+}
+
+uint32_t crossselect_flag_at(int cross) { return row_there(cross) ? emu_read32(BN6_CROSS_FLAGS_REF) + 4u * (uint32_t)cross : 0; }
+
+int crossselect_custom_at(int cross) { return cross >= 0 && cross < BN6_CROSS_ROWS ? in_place[cross] - 1 : -1; }
+
+void crossselect_customs_out(void) { memset(in_place, 0, sizeof in_place); }
+
+void crossselect_custom_in(int cross, int k) {
+	if (cross < 0 || cross >= BN6_CROSS_ROWS || !row_there(cross)) return;
+	in_place[cross] = (int8_t)(k + 1);
+	claims_begin(CROSSSELECT_CLAIMS);
+	for (int g = 0; custom_art[k] && g < 2; ++g) {
+		emu_write_data(crossselect_row_at(cross, g), custom_art[k] + g * CROSSSELECT_ROW_BYTES, CROSSSELECT_ROW_BYTES);
+		emu_write_data(crossselect_pal_at(cross, g), custom_pals[k] + g * 0x20, PAL_SIZE);
+	}
+	emu_write32(crossselect_flag_at(cross), CROSSSELECT_CUSTOM_FLAG);
+	claims_end();
 }
 
 bool crossselect_install(const uint8_t *art, const uint8_t *pals) {

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "bn5_cross.h"
+#include "custom_cross.h"
 #include "audio.h"
 #include "controls_prompt.h"
 #include "data.h"
@@ -135,15 +136,17 @@ static bool soul_form(void) { return S.c.form == RUN_FORM_SOUL_BN5 || S.c.form =
 
 /* One Power row. Ordinary choices belong to the form. A DS Cross
  * travels with MegaMan when the player changes forms. */
-static int start_cross(void) { return !soul_form() && !bn5_cross(S.c.power) ? S.c.power : 0; }
+static int start_cross(void) { return forms_custom(S.c.power) ? S.c.power - FORMS_CUSTOM + RUN_CROSS_CUSTOM : !soul_form() && !bn5_cross(S.c.power) ? S.c.power : 0; }
 static int start_unite(void) { return start_cross() ? 0 : S.c.power; }
 
 static bool power_offered(int p) {
+	if (forms_custom(p)) return !soul_form() && meta_cross_open(p - FORMS_CUSTOM + RUN_CROSS_CUSTOM);
+	if (!soul_form() && p > META_CROSSES && !bn5_cross(p)) return false;
 	return soul_form() || bn5_cross(p) ? meta_soul_open(S.c.form, p) : meta_cross_open(p);
 }
 
 static bool powers_open(void) {
-	for (int p = 1; p <= BN5_STARTS; ++p)
+	for (int p = 1; p <= FORMS_STARTS; ++p)
 		if (power_offered(p)) return true;
 	return false;
 }
@@ -190,6 +193,7 @@ void title_setup_open(bool keeping) {
 	S.keeping = keeping;
 	S.shown = true;
 	S.t = 0;
+	custom_cross_ready();
 	meta_unlocks_unsaid();
 	meta_shelf_seen();
 	S.c.net = profile.last_net == RUN_ENDLESS && meta_endless_open() ? RUN_ENDLESS : RUN_SHORT;
@@ -200,7 +204,7 @@ void title_setup_open(bool keeping) {
 	S.c.code = profile.partner_code < 26 ? profile.partner_code : 0;
 	S.c.threat = profile.last_threat <= meta_threat_open() ? profile.last_threat : meta_threat_open();
 	S.c.form = form_offered(profile.last_form) ? profile.last_form : RUN_FORM_CROSS;
-	S.c.power = soul_form() || bn5_cross(profile.last_soul) ? profile.last_soul : profile.last_cross;
+	S.c.power = soul_form() || bn5_cross(profile.last_soul) ? profile.last_soul : run_cross_custom(profile.last_cross) ? profile.last_cross - RUN_CROSS_CUSTOM + FORMS_CUSTOM : profile.last_cross;
 	if (!power_offered(S.c.power)) S.c.power = 0;
 	S.c.helpers = profile.last_helpers & ((1 << meta_helpers_shown()) - 1);
 	S.c.extras_off = profile.last_extras_off & ((1 << EXTRAS) - 1);
@@ -250,8 +254,8 @@ static void turn_form(int d) {
 
 static void turn_power(int d) {
 	int p = S.c.power;
-	for (int k = 0; k < BN5_STARTS; ++k) {
-		p = (p + d + BN5_STARTS + 1) % (BN5_STARTS + 1);
+	for (int k = 0; k < FORMS_STARTS; ++k) {
+		p = (p + d + FORMS_STARTS + 1) % (FORMS_STARTS + 1);
 		if (p && !power_offered(p)) continue;
 		S.c.power = p;
 		break;

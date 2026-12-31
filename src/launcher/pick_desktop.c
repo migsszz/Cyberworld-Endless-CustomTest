@@ -26,7 +26,7 @@ static int choose(void *user) {
 	if (chosen_kind != PICK_FILE) {
 		char start[1024];
 		if (!desktop_saves_default(start, sizeof start)) snprintf(start, sizeof start, "%s", g_data_dir);
-		ok = desktop_choose_path(2, pick_text_rom_folder(), start, chosen, sizeof chosen);
+		ok = desktop_choose_path(2, chosen_kind == PICK_CROSSES ? pick_text_crosses() : pick_text_rom_folder(), start, chosen, sizeof chosen);
 	} else ok = desktop_choose_rom(chosen_slot, chosen, sizeof chosen);
 	SDL_AtomicSet(&state, ok && chosen[0] ? 1 : -1);
 	return 0;
@@ -35,7 +35,7 @@ static int choose(void *user) {
 unsigned pick_kinds(void) {
 	static int can = -1;
 	if (can < 0) can = !desktop_big_screen() && desktop_can_choose();
-	return can ? PICK_FILE | PICK_FOLDER | PICK_PATCHES : 0;
+	return can ? PICK_FILE | PICK_FOLDER | PICK_PATCHES | PICK_CROSSES : 0;
 }
 
 bool pick_open(int kind, int slot) {

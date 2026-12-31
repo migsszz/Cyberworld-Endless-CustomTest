@@ -104,7 +104,7 @@ void second_read_navicust(void) {
 static int cross_at(int row) {
 	if (row < 0 || row >= BN6_CROSS_ROWS) return 0;
 	int cross = emu_read8(BN6_CUSTOM_SCREEN + BN6_CROSS_SCREEN_LIST + (uint32_t)row);
-	return cross < BN6_CROSSES ? cross + 1 : 0;
+	return cross < BN6_CROSSES ? powers_cross_worn(cross + 1) : 0;
 }
 
 /* The picks sent: on OK BN6 marks their entries in the deck used

@@ -318,7 +318,8 @@ static bool turn_game(int kind, int dir) {
  * value, which cannot always be turned */
 static void own_turn(int kind, int dir) {
 	bool turned = true;
-	if (kind < LINE_ASSIST) turned = options_addons_turn(kind, dir);
+	if (options_line_crosses(kind)) turned = options_cross_turn(kind, dir);
+	else if (kind < LINE_ASSIST) turned = options_addons_turn(kind, dir);
 	else options_assist_turn(kind, dir);
 	audio_sfx(turned ? SFX_CURSOR : SFX_CANCEL);
 }
@@ -436,6 +437,7 @@ static void choose(void) {
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
 	case LINE_ADDONS: options_addons_look(); show_page(PAGE_ADDONS, SFX_SELECT); break;
+	case LINE_CROSS_FILES: audio_sfx(options_cross_choose() ? SFX_SELECT : SFX_CANCEL); break;
 	case LINE_PATCHES: audio_sfx(options_addons_choose() ? SFX_SELECT : SFX_CANCEL); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;
 	case LINE_SHORTCUTS: shortcuts_open(); break;
@@ -505,7 +507,7 @@ void options_update(void) {
 	if (navi_log_shown()) { navi_log_update(); return; }
 	if (O.open) {
 		++O.t;
-		if (!options_addons_choosing()) nav_update();
+		if (!options_addons_choosing() && !options_cross_choosing()) nav_update();
 	}
 	options_scene_update();
 }

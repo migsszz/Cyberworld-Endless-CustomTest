@@ -20,6 +20,7 @@
 #include "game.h"
 #include "gfx.h"
 #include "launcher_ask.h"
+#include "crossmod.h"
 #include "launcher_roms.h"
 #include "launcher_saves.h"
 #include "launcher_share.h"
@@ -59,6 +60,25 @@ int launcher_patches_done(void) {
 	if (r.status <= 0) return PATCHES_CANCELLED;
 	/* (a phone's copied them in already) */
 	return !r.path || roms_patches(r.text, start_rom_dir) ? PATCHES_LOOKED : PATCHES_LOST;
+}
+
+/* ---- the custom Crosses' folder ---- */
+
+bool launcher_cross_can(void) { return pick_kinds() & PICK_CROSSES; }
+
+bool launcher_cross_open(void) { return launcher_cross_can() && !pick_busy() && !pick_saves_busy() && pick_open(PICK_CROSSES, 0); }
+
+static bool first(const char *path, void *user) { (void)path; (void)user; return true; }
+
+int launcher_cross_done(char *dir, size_t n) {
+	PickResult r;
+	if (!pick_done(&r)) return pick_busy() ? PATCHES_OPEN : PATCHES_CANCELLED;
+	if (r.status <= 0) return PATCHES_CANCELLED;
+	/* (a phone has copied what it found already, RomLook.java) */
+	if (!r.path) return PATCHES_LOOKED;
+	if (!crossmod_each(r.text, first, NULL)) return PATCHES_LOST;
+	snprintf(dir, n, "%s", r.text);
+	return PATCHES_LOOKED;
 }
 
 /* ---- notes ---- */

@@ -5,6 +5,7 @@
 #include "bn5_cross.h"
 #include "bn6.h"
 #include "crossfinal.h"
+#include "crossmod_install.h"
 #include "crossselect.h"
 #include "emu.h"
 #include "flags.h"
@@ -17,7 +18,7 @@
 #include "souls.h"
 
 /* (one CROSSSELECT cannot list, Falzar's or a hack's other version's without its file, is not in hand: crossselect.h) */
-static bool in_hand(int cross) { return (cross < BN6_CROSS_ROWS || crossselect_falzar()) && powers_cross_owned(cross + 1); }
+static bool in_hand(int cross) { return (cross >= CROSSSELECT_CUSTOM || cross < BN6_CROSS_ROWS || crossselect_falzar()) && powers_cross_owned(cross + 1); }
 
 static uint16_t held(void) {
 	uint16_t h = 0;
@@ -29,9 +30,17 @@ static uint16_t held(void) {
 /* the five CROSSSELECT lists, bit i Cross i (CROSSSELECT's order: navi i + 1, powers.h) */
 static uint16_t five_now(void) { return forms_five(held(), run.cross_active); }
 
+/* (the player's own given their places first: the list has them by those) */
+static void list(void) {
+	uint16_t five = five_now();
+	crossmod_listed(five);
+	if (five >> CROSSSELECT_CUSTOM && !flag_get(CROSSSELECT_CUSTOM_FLAG)) flag_set(CROSSSELECT_CUSTOM_FLAG);
+	crossselect_active(five);
+}
+
 static void choose(uint16_t five) {
 	run_cross_active_set(five);
-	crossselect_active(five_now());
+	list();
 }
 
 static void finish(int final) {
@@ -40,7 +49,7 @@ static void finish(int final) {
 }
 
 void pet_forms_update(void) {
-	crossselect_active(five_now());
+	list();
 	crossfinal_set(run_final_other());
 }
 
@@ -106,7 +115,7 @@ void pet_forms_describe(FILE *f) {
 		int rows = emu_read8(BN6_CUSTOM_SCREEN + BN6_CROSS_SCREEN_COUNT);
 		for (int r = 0; r < rows && r < BN6_CROSS_ROWS; ++r) {
 			int cross = emu_read8(BN6_CUSTOM_SCREEN + BN6_CROSS_SCREEN_LIST + (uint32_t)r);
-			fprintf(f, "%s%s", r ? "," : " ", cross < BN6_CROSSES ? powers_cross_name(cross + 1) : "?");
+			fprintf(f, "%s%s", r ? "," : " ", cross < BN6_CROSSES ? powers_cross_name(powers_cross_worn(cross + 1)) : "?");
 		}
 		fprintf(f, "%s\n", rows ? "" : " none");
 	}

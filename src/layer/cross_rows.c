@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "bn6.h"
+#include "bytes.h"
 #include "crossselect.h"
 #include "guardians.h"
 #include "portrait.h"
@@ -43,22 +44,44 @@
 
 static const char *const names[CROSSSELECT_FALZAR] = { "SPOUT", "TMHWK", "TENGU", "GRND", "DUST" };
 
-/* The engine's block letters, the ones the names take */
+/* The engine's block letters: Falzar's names', and any a custom Cross has */
 static const struct { char c; const char *rows[LETTER_H]; } letters[] = {
+	{ 'A', { ".####.", "######", "##..##", "##..##", "######", "######", "##..##", "##..##" } },
+	{ 'B', { "#####.", "######", "##..##", "#####.", "#####.", "##..##", "######", "#####." } },
+	{ 'C', { ".#####", "######", "##....", "##....", "##....", "##....", "######", ".#####" } },
 	{ 'D', { "#####.", "######", "##..##", "##..##", "##..##", "##..##", "######", "#####." } },
 	{ 'E', { "######", "######", "##....", "#####.", "#####.", "##....", "######", "######" } },
+	{ 'F', { "######", "######", "##....", "#####.", "#####.", "##....", "##....", "##...." } },
 	{ 'G', { ".#####", "######", "##....", "##.###", "##.###", "##..##", "######", ".#####" } },
 	{ 'H', { "##..##", "##..##", "##..##", "######", "######", "##..##", "##..##", "##..##" } },
+	{ 'I', { "######", "######", "..##..", "..##..", "..##..", "..##..", "######", "######" } },
+	{ 'J', { "...###", "...###", "....##", "....##", "....##", "##..##", "######", ".####." } },
 	{ 'K', { "##..##", "##.##.", "####..", "###...", "####..", "##.##.", "##..##", "##..##" } },
+	{ 'L', { "##....", "##....", "##....", "##....", "##....", "##....", "######", "######" } },
 	{ 'M', { "##..##", "######", "######", "##..##", "##..##", "##..##", "##..##", "##..##" } },
 	{ 'N', { "##..##", "###.##", "######", "######", "##.###", "##..##", "##..##", "##..##" } },
 	{ 'O', { ".####.", "######", "##..##", "##..##", "##..##", "##..##", "######", ".####." } },
 	{ 'P', { "#####.", "######", "##..##", "##..##", "######", "#####.", "##....", "##...." } },
+	{ 'Q', { ".####.", "######", "##..##", "##..##", "##..##", "##.###", "######", ".###.#" } },
 	{ 'R', { "#####.", "######", "##..##", "######", "#####.", "##.##.", "##..##", "##..##" } },
 	{ 'S', { ".#####", "######", "##....", "#####.", ".#####", "....##", "######", "#####." } },
 	{ 'T', { "######", "######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##.." } },
 	{ 'U', { "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "######", ".####." } },
+	{ 'V', { "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####.", "..##.." } },
 	{ 'W', { "##..##", "##..##", "##..##", "##..##", "######", "######", "##..##", "#....#" } },
+	{ 'X', { "##..##", "##..##", ".####.", "..##..", "..##..", ".####.", "##..##", "##..##" } },
+	{ 'Y', { "##..##", "##..##", "##..##", ".####.", "..##..", "..##..", "..##..", "..##.." } },
+	{ 'Z', { "######", "######", "...##.", "..##..", ".##...", "##....", "######", "######" } },
+	{ '0', { ".####.", "######", "##..##", "##.###", "###.##", "##..##", "######", ".####." } },
+	{ '1', { "..##..", ".###..", "####..", "..##..", "..##..", "..##..", "######", "######" } },
+	{ '2', { "#####.", "######", "....##", ".#####", "#####.", "##....", "######", "######" } },
+	{ '3', { "#####.", "######", "....##", ".####.", ".####.", "....##", "######", "#####." } },
+	{ '4', { "##..##", "##..##", "##..##", "######", "######", "....##", "....##", "....##" } },
+	{ '5', { "######", "######", "##....", "#####.", "######", "....##", "######", "#####." } },
+	{ '6', { ".#####", "######", "##....", "#####.", "######", "##..##", "######", ".####." } },
+	{ '7', { "######", "######", "....##", "...##.", "..##..", "..##..", "..##..", "..##.." } },
+	{ '8', { ".####.", "######", "##..##", ".####.", ".####.", "##..##", "######", ".####." } },
+	{ '9', { ".####.", "######", "##..##", "######", ".#####", "....##", "######", "#####." } },
 };
 
 static const char *const *letter(char c) {
@@ -104,11 +127,11 @@ static void face_edge(uint8_t px[ROW_H][ROW_W], int edge[ROW_H]) {
 }
 
 /* the name in its box, its letters in `ink`, right-aligned at BOX_RIGHT,
- * the band under the old one first */
-static void name(uint8_t px[ROW_H][ROW_W], const int edge[ROW_H], const char *s, uint8_t ink) {
+ * the band under the old one first, in `band` */
+static void name(uint8_t px[ROW_H][ROW_W], const int edge[ROW_H], const char *s, uint8_t ink, uint8_t band) {
 	int n = (int)strlen(s), x0 = BOX_RIGHT + 1 - PITCH * n;
 	for (int y = BOX_TOP; y <= BOX_BOTTOM; ++y)
-		for (int x = edge[y]; x <= BOX_RIGHT; ++x) px[y][x] = x >= x0 ? C_BOX : C_BAND_C;
+		for (int x = edge[y]; x <= BOX_RIGHT; ++x) px[y][x] = x >= x0 ? C_BOX : band;
 	for (int i = 0; i < n; ++i) {
 		const char *const *rows = letter(s[i]);
 		for (int y = 0; rows && y < LETTER_H; ++y)
@@ -133,23 +156,12 @@ static void face_window(uint8_t all[PORTRAIT_H][PORTRAIT_W], int fw, int *wx, in
 	*wy = top;
 }
 
-/* Falzar Cross k's face: his portrait's window cut to FACE_COLOURS colours
- * (`colours`, 1-8 in `out`), on his title card's colour darkened */
-static bool face(int k, const int edge[ROW_H], uint8_t out[ROW_H][ROW_W], uint16_t colours[FACE_COLOURS + 1]) {
-	enum { FW = 30 };
-	static uint8_t all[PORTRAIT_H][PORTRAIT_W];
-	uint16_t pal[16];
-	if (!portrait_pixels(6 + k, 0, 0, PORTRAIT_W, PORTRAIT_H, &all[0][0], pal)) return false;
-	int wx, wy;
-	face_window(all, FW, &wx, &wy);
-	uint8_t win[ROW_H][FW];
-	memset(win, 0, sizeof win);
-	for (int y = 0; y < ROW_H && wy + y < PORTRAIT_H; ++y) memcpy(win[y], &all[wy + y][wx], FW);
-	const Guardian *g = guardian(6 + k);
-	pal[0] = (uint16_t)((g->r * 45 / 100) >> 3 | ((g->g * 45 / 100) >> 3) << 5 | ((g->b * 45 / 100) >> 3) << 10);
+/* A picture (`win`, FACE_W pixels a row, in `pal`'s colours) as a row's face, cut to FACE_COLOURS colours (`colours`, 1-8 in `out`) */
+#define FACE_W CROSS_FACE_W
+static bool face_cut(uint8_t win[ROW_H][FACE_W], const uint16_t pal[16], const int edge[ROW_H], uint8_t out[ROW_H][ROW_W], uint16_t colours[FACE_COLOURS + 1]) {
 	int count[16] = { 0 };
 	for (int y = 0; y < ROW_H - 1; ++y)
-		for (int x = 1; x < edge[y] && x < FW; ++x) ++count[win[y][x]];
+		for (int x = 1; x < edge[y] && x < FACE_W; ++x) ++count[win[y][x]];
 	/* (the colours most used, then each pixel the nearest of them) */
 	int pick[FACE_COLOURS], picked = 0;
 	for (; picked < FACE_COLOURS; ++picked) {
@@ -165,7 +177,7 @@ static bool face(int k, const int edge[ROW_H], uint8_t out[ROW_H][ROW_W], uint16
 	for (int i = picked; i < FACE_COLOURS; ++i) colours[1 + i] = colours[1];
 	for (int y = 0; y < ROW_H - 1; ++y)
 		for (int x = 1; x < edge[y]; ++x) {
-			uint16_t c = x < FW ? pal[win[y][x]] : pal[0];
+			uint16_t c = x < FACE_W ? pal[win[y][x]] : pal[0];
 			int best = 0;
 			long d = LONG_MAX;
 			for (int i = 0; i < picked; ++i)
@@ -173,6 +185,21 @@ static bool face(int k, const int edge[ROW_H], uint8_t out[ROW_H][ROW_W], uint16
 			out[y][x] = (uint8_t)(1 + best);
 		}
 	return true;
+}
+
+/* Falzar Cross k's face: his portrait's window, on his title card's colour darkened */
+static bool face(int k, const int edge[ROW_H], uint8_t out[ROW_H][ROW_W], uint16_t colours[FACE_COLOURS + 1]) {
+	static uint8_t all[PORTRAIT_H][PORTRAIT_W];
+	uint16_t pal[16];
+	if (!portrait_pixels(6 + k, 0, 0, PORTRAIT_W, PORTRAIT_H, &all[0][0], pal)) return false;
+	int wx, wy;
+	face_window(all, FACE_W, &wx, &wy);
+	uint8_t win[ROW_H][FACE_W];
+	memset(win, 0, sizeof win);
+	for (int y = 0; y < ROW_H && wy + y < PORTRAIT_H; ++y) memcpy(win[y], &all[wy + y][wx], FACE_W);
+	const Guardian *g = guardian(6 + k);
+	pal[0] = (uint16_t)((g->r * 45 / 100) >> 3 | ((g->g * 45 / 100) >> 3) << 5 | ((g->b * 45 / 100) >> 3) << 10);
+	return face_cut(win, pal, edge, out, colours);
 }
 
 /* the colours 1-8 as `ramp`'s (a row of Gregar's in its other palette), by lightness */
@@ -196,36 +223,85 @@ static uint8_t grey_of(uint16_t c) {
 	return greys[l > 3 ? 3 : l];
 }
 
+/* A row another is made on, as its ROM draws it (its art, grey art, palette and chosen palette), its pixels, how far its face
+ * goes and its band's colour in each */
+typedef struct { const uint8_t *art[2], *pal[2]; uint8_t px[2][ROW_H][ROW_W], band[2]; int edge[ROW_H]; } Template;
+
+static void template_read(Template *t) {
+	for (int g = 0; g < 2; ++g) {
+		decode(t->art[g], t->px[g]);
+		t->band[g] = C_BAND_C;
+	}
+	face_edge(t->px[0], t->edge);
+}
+
+/* A row done, its face drawn into `px` in `colours`: its name, its grey twin and the two palettes (the face's colours, the
+ * rest the template's; chosen, the face tinted as Gregar's tints its own) */
+static void row_done(const Template *t, uint8_t px[ROW_H][ROW_W], const uint16_t colours[FACE_COLOURS + 1], const char *called,
+	uint8_t *art, uint8_t *grey, uint8_t *pal, uint8_t *lit) {
+	uint8_t gx[ROW_H][ROW_W];
+	uint16_t chosen[FACE_COLOURS + 1] = { 0 };
+	memcpy(gx, t->px[1], sizeof gx);
+	for (int y = 0; y < ROW_H - 1; ++y)
+		for (int x = 1; x < t->edge[y]; ++x) gx[y][x] = grey_of(colours[px[y][x]]);
+	name(px, t->edge, called, C_LETTER, t->band[0]);
+	name(gx, t->edge, called, C_GREY_LETTER, t->band[1]);
+	encode(px, art);
+	encode(gx, grey);
+	tinted(colours, t->pal[1], chosen);
+	memcpy(pal, t->pal[0], 0x20);
+	memcpy(lit, t->pal[1], 0x20);
+	for (int i = 1; i <= FACE_COLOURS; ++i) {
+		put16(pal + 2 * i, colours[i]);
+		put16(lit + 2 * i, chosen[i]);
+	}
+}
+
 /* Falzar's five on Gregar's `rows`, their art and then their palettes as the cartridge has them */
 static bool rows_make(const uint8_t *rows, uint8_t *art, uint8_t *pals) {
 	const uint8_t *rp = rows + (BN6_CROSS_PALS - BN6_CROSS_ART);
-	uint8_t tpl[ROW_H][ROW_W], grey[ROW_H][ROW_W];
-	decode(rows + TEMPLATE * BN6_CROSS_ART_SIZE, tpl);
-	decode(rows + (BN6_CROSS_ROWS + TEMPLATE) * BN6_CROSS_ART_SIZE, grey);
-	int edge[ROW_H];
-	face_edge(tpl, edge);
+	Template t = { .art = { rows + TEMPLATE * BN6_CROSS_ART_SIZE, rows + (BN6_CROSS_ROWS + TEMPLATE) * BN6_CROSS_ART_SIZE },
+		.pal = { rp + TEMPLATE * 0x20, rp + (BN6_CROSS_ROWS + TEMPLATE) * 0x20 } };
+	template_read(&t);
 	for (int k = 0; k < CROSSSELECT_FALZAR; ++k) {
-		uint8_t px[ROW_H][ROW_W], gx[ROW_H][ROW_W];
-		memcpy(px, tpl, sizeof px);
-		memcpy(gx, grey, sizeof gx);
-		uint16_t colours[FACE_COLOURS + 1] = { 0 }, chosen[FACE_COLOURS + 1] = { 0 };
-		if (!face(k, edge, px, colours)) return false;
-		for (int y = 0; y < ROW_H - 1; ++y)
-			for (int x = 1; x < edge[y]; ++x) gx[y][x] = grey_of(colours[px[y][x]]);
-		name(px, edge, names[k], C_LETTER);
-		name(gx, edge, names[k], C_GREY_LETTER);
-		encode(px, art + (size_t)k * BN6_CROSS_ART_SIZE);
-		encode(gx, art + (size_t)(CROSSSELECT_FALZAR + k) * BN6_CROSS_ART_SIZE);
-		/* (the palettes: the face's colours, the rest SlashCross's; chosen, the face tinted as Gregar's tints its own) */
-		uint8_t *p = pals + (size_t)k * 0x20, *c = pals + (size_t)(CROSSSELECT_FALZAR + k) * 0x20;
-		memcpy(p, rp + TEMPLATE * 0x20, 0x20);
-		memcpy(c, rp + (BN6_CROSS_ROWS + TEMPLATE) * 0x20, 0x20);
-		tinted(colours, rp + (BN6_CROSS_ROWS + TEMPLATE) * 0x20, chosen);
-		for (int i = 1; i <= FACE_COLOURS; ++i) {
-			p[2 * i] = (uint8_t)colours[i]; p[2 * i + 1] = (uint8_t)(colours[i] >> 8);
-			c[2 * i] = (uint8_t)chosen[i]; c[2 * i + 1] = (uint8_t)(chosen[i] >> 8);
-		}
+		uint8_t px[ROW_H][ROW_W];
+		memcpy(px, t.px[0], sizeof px);
+		uint16_t colours[FACE_COLOURS + 1] = { 0 };
+		if (!face(k, t.edge, px, colours)) return false;
+		row_done(&t, px, colours, names[k], art + (size_t)k * BN6_CROSS_ART_SIZE, art + (size_t)(CROSSSELECT_FALZAR + k) * BN6_CROSS_ART_SIZE,
+			pals + (size_t)k * 0x20, pals + (size_t)(CROSSSELECT_FALZAR + k) * 0x20);
 	}
+	return true;
+}
+
+/* A hack's row has a sign in place of a face, no band's edge to find: the engine's own, a slant as Gregar's, and the band its
+ * widest colour over the name */
+static void template_sign(Template *t) {
+	bool found = true;
+	for (int y = 0; y < ROW_H - 1; ++y) found &= t->edge[y] > ROW_W / 4;
+	if (found) return;
+	for (int y = 0; y < ROW_H; ++y) t->edge[y] = 31 - y / 2;
+	for (int g = 0; g < 2; ++g) {
+		int count[16] = { 0 }, best = 0;
+		for (int x = ROW_W / 2; x < BOX_RIGHT; ++x) ++count[t->px[g][BOX_TOP - 2][x]];
+		for (int i = 1; i < 16; ++i)
+			if (count[i] > count[best]) best = i;
+		t->band[g] = (uint8_t)best;
+	}
+}
+
+bool cross_row_custom(const uint8_t *face_px, const uint16_t pal[16], const char *called, uint8_t *art, uint8_t *pals) {
+	Template t = { .art = { crossselect_row_art(TEMPLATE, false), crossselect_row_art(TEMPLATE, true) },
+		.pal = { crossselect_row_pal(TEMPLATE, false), crossselect_row_pal(TEMPLATE, true) } };
+	uint8_t px[ROW_H][ROW_W], win[ROW_H][FACE_W];
+	uint16_t colours[FACE_COLOURS + 1] = { 0 };
+	if (!t.art[0] || !t.art[1] || !t.pal[0] || !t.pal[1]) return false;
+	template_read(&t);
+	template_sign(&t);
+	memcpy(px, t.px[0], sizeof px);
+	memcpy(win, face_px, sizeof win);
+	if (!face_cut(win, pal, t.edge, px, colours)) return false;
+	row_done(&t, px, colours, called, art, art + BN6_CROSS_ART_SIZE, pals, pals + 0x20);
 	return true;
 }
 

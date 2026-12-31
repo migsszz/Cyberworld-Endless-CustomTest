@@ -52,6 +52,7 @@ static const char *const words[] = {
 	"BN5 now plays its GBA music.",   /* W_GBA_TOO */
 	"Could not save a copy: keep the original for next time.",   /* W_GBA_LOST */
 	"No BN5 music to read in this file",   /* W_GBA_SILENT */
+	"Character added. Turn it on in Options, Add-ons.",   /* W_CROSS_IN */
 };
 _Static_assert(sizeof words / sizeof *words == W_COUNT, "a word for each LauncherWord");
 

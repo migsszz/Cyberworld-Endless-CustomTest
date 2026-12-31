@@ -73,7 +73,7 @@ typedef struct {
 	 * the Crosses CROSSSELECT lists; the extra turn a unison takes */
 	uint8_t form;
 	uint8_t soul_start;      /* Power slot for UNITE: 1-12 a Soul of this game's form, 13-15 a DS Cross in any form, 0 none */
-	uint16_t cross_active;   /* the Crosses CROSSSELECT lists, bit navi - 1 (powers.c's 1-10), RUN_CROSS_ROWS at most; 0 BN6's own rule, the first five held in BN6's order */
+	uint16_t cross_active;   /* the Crosses CROSSSELECT lists, bit navi - 1 (powers.c's 1-10, the player's own 11-15), RUN_CROSS_ROWS at most; 0 BN6's own rule, the first five held in BN6's order */
 	uint16_t cross_held;     /* in CROSS, the Crosses the run holds, bit navi - 1, the brought one's among them (the mix's are its earlier acts' guardians', powers.c) */
 	uint16_t cross_layer;    /* ... as the layer about to be made was made, what its guardian's data is told by (souls_layer_bn5's twin) */
 	uint8_t soul_turns;      /* in a Soul form, the turns more a unison lasts (BN5's SoulT+1, the Cybeast's or the BeastOut helper's): 0 or 1 */
@@ -120,6 +120,8 @@ _Static_assert(EXTRAS <= RUN_SEASON_SHIFT, "the extras' bits reach the season's"
  * a run saved before forms plays to its end. */
 enum { RUN_FORM_MIX, RUN_FORM_CROSS, RUN_FORM_SOUL_BN5, RUN_FORM_SOUL_BN4, RUN_FORMS };
 #define RUN_CROSS_NAVIS 10   /* the Crosses, powers.c's navis 1-10: Gregar's five, Falzar's five */
+#define RUN_CROSS_CUSTOM 11  /* ... past them the player's own five (custom_cross.h), 11-15, in the same masks */
+#define RUN_CROSS_ALL 15
 #define RUN_FINAL_OTHER 0x8000u  /* run.cross_active's top bit, past the Crosses' (run_final_other) */
 #define RUN_CROSS_ROWS 5     /* CROSSSELECT's rows, BN6's budget */
 
@@ -130,13 +132,15 @@ extern Run run;
 static inline bool run_form_crosses(void) { return run.form == RUN_FORM_MIX || run.form == RUN_FORM_CROSS; }
 static inline bool run_form_bn5_souls(void) { return run.form == RUN_FORM_MIX || run.form == RUN_FORM_SOUL_BN5; }
 static inline bool run_form_bn4_souls(void) { return run.form == RUN_FORM_SOUL_BN4; }
-/* Whether Cross `navi` (1-10) is marked for CROSSSELECT (run.cross_active;
+/* Whether a Cross is one of the player's own */
+static inline bool run_cross_custom(int navi) { return navi >= RUN_CROSS_CUSTOM && navi <= RUN_CROSS_ALL; }
+/* Whether Cross `navi` (1-15) is marked for CROSSSELECT (run.cross_active;
  * with none marked, BN6's rule decides: the caller's), and the marks set:
  * a bit each, navi - 1, the first RUN_CROSS_ROWS of the mask kept */
-static inline bool run_cross_active(int navi) { return navi >= 1 && navi <= RUN_CROSS_NAVIS && (run.cross_active >> (navi - 1) & 1); }
+static inline bool run_cross_active(int navi) { return navi >= 1 && navi <= RUN_CROSS_ALL && (run.cross_active >> (navi - 1) & 1); }
 static inline void run_cross_active_set(unsigned mask) {
 	unsigned keep = 0;
-	for (int k = 0, n = 0; k < RUN_CROSS_NAVIS && n < RUN_CROSS_ROWS; ++k)
+	for (int k = 0, n = 0; k < RUN_CROSS_ALL && n < RUN_CROSS_ROWS; ++k)
 		if (mask >> k & 1) { keep |= 1u << k; ++n; }
 	run.cross_active = (uint16_t)(keep | (run.cross_active & RUN_FINAL_OTHER));
 }
@@ -147,10 +151,12 @@ static inline void run_final_set(bool other) {
 }
 /* Whether a CROSS run holds Cross `navi` (run.cross_held; the mix's are
  * powers_cross_held's) */
-static inline bool run_cross_in_hand(int navi) { return navi >= 1 && navi <= RUN_CROSS_NAVIS && (run.cross_held >> (navi - 1) & 1); }
+static inline bool run_cross_in_hand(int navi) { return navi >= 1 && navi <= RUN_CROSS_ALL && (run.cross_held >> (navi - 1) & 1); }
 /* (dev: --dev form=N, a new run's form where no setup chose one: CROSS
  * where 0) */
 extern int run_debug_form;
+/* (dev: --dev crosses=MASK, the Crosses a CROSS run begins with, bit navi - 1) */
+extern int run_debug_crosses;
 /* (dev: --dev season=N, a new run's season whatever the date, -1 none,
  * 0 the date's: season.c) */
 extern int run_debug_season;

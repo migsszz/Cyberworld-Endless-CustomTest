@@ -253,7 +253,7 @@ static const char *net_name(void) { return run.mode == RUN_SHORT ? "short" : "en
  * left out ("Glitch, DarkChips", "none": docs/game/meta/extras.md) */
 static void setup_json(Json *j) {
 	char helpers[64], off[96];
-	const char *cross = run.cross ? powers_cross_name(run.cross) : NULL;
+	const char *cross = run_cross_custom(run.cross) ? "custom" : run.cross ? powers_cross_name(run.cross) : NULL;   /* (never the name of a player's own file) */
 	/* (the helpers switched on, by the setup's names, "HP+, Heals"; "Assist" where the Accessibility page helped, never how) */
 	if (!meta_helper_names(helpers, sizeof helpers, ", ")) snprintf(helpers, sizeof helpers, "none");
 	if (!extras_off_names(off, sizeof off, run.extras_off, ", ")) snprintf(off, sizeof off, "none");

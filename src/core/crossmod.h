@@ -1,0 +1,73 @@
+/* A custom Cross (docs/game/meta/custom-crosses.md): a player character made
+ * for the Hub OS, read from the player's own .zip or folder of it and put
+ * together in memory as MegaMan's look in a Cross. Its pictures and its
+ * name are the mod's; what the Cross does is this game's (CrossmodKind),
+ * as a mod's own script is never run. The file is only read. */
+#ifndef CW_CROSSMOD_H
+#define CW_CROSSMOD_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define CROSSMOD_NAME 12        /* a name's letters at most, */
+#define CROSSMOD_ROW_NAME 5     /* ... and those CROSSSELECT's row has room for */
+
+/* What it fights as: a sword where the mod has a saber or sword of its own
+ * drawn, its charged shot the wide slash BN6's SlashCross has, its element
+ * Sword; else a buster, its charged shot MegaMan's own */
+typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
+
+/* A picture of a state: where it is in the sheet, the point in it that
+ * stands on the panel, and how long it shows, in frames of the game */
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip; } CrossmodFrame;
+#define CROSSMOD_STATES 48
+#define CROSSMOD_FRAMES 400
+typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
+
+typedef struct {
+	char name[CROSSMOD_NAME + 1];
+	CrossmodKind kind;
+	uint8_t *sheet;            /* its battle pictures in their colours, 4 bytes a pixel */
+	int w, h;
+	uint8_t *mug, *emotions;   /* its portrait, and its emotion window's pictures (NULL: none) */
+	int mug_w, mug_h, emotions_w, emotions_h;
+	CrossmodState states[CROSSMOD_STATES];
+	int nstates;
+	CrossmodFrame frames[CROSSMOD_FRAMES];
+	int nframes;
+} Crossmod;
+
+/* Whether the .zip or folder at `path` is such a character, by its package */
+bool crossmod_there(const char *path);
+/* It read; NULL where it is none or its pictures cannot be read. */
+Crossmod *crossmod_read(const char *path);
+void crossmod_free(Crossmod *m);
+/* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
+const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
+
+/* MegaMan's battle animations as a sprite of BN6's, from the mod's: each as
+ * many pictures as `base`, MegaMan's own sprite, has in it, for as long, so
+ * that BN6's code finds what it waits for; then, a sword's, its slash
+ * (`slash` its number, -1 none), played for CROSSMOD_SLASH_FOR. False
+ * without memory, or where it passes `most` bytes. */
+#define CROSSMOD_SLASH_FOR 12
+typedef struct { uint8_t *data; size_t size; int slash; int tiles; } CrossmodSprite;
+bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
+
+/* A window of a picture (`w` pixels a row, 4 bytes each) from (x, y), `cw` x
+ * `ch`, in `inks` colours at most (15): 0 where it is clear, else 1 on, into
+ * `out`, a byte a pixel, and the colours into `pal` */
+void crossmod_window(const uint8_t *rgba, int w, int h, int x, int y, int cw, int ch, int inks, uint8_t *out, uint16_t pal[16]);
+
+/* ---- the player's files of them (crossmod_find.c) ---- */
+
+/* Each such character in `dir` (the ROMs' folder) or in a folder of it, by
+ * its .zip or folder: `take` until it says true; what it said */
+bool crossmod_each(const char *dir, bool (*take)(const char *path, void *user), void *user);
+/* The one whose file or folder is named `file`; false none */
+bool crossmod_find(const char *dir, const char *file, char *path, size_t n);
+/* Its name alone, by its package, "" none */
+void crossmod_name_of(const char *path, char *name, size_t n);
+
+#endif

@@ -28,6 +28,11 @@ long rom_file_head(const char *path, uint8_t *head, size_t n);
 /* The ROM's first n bytes into out; false where fewer came. */
 bool rom_file_read(const char *path, uint8_t *out, size_t n);
 
+/* The file `name` (its whole path in the zip) of the .zip at `path`, unpacked
+ * into memory the caller frees, its bytes in *n; NULL where the zip has none
+ * by that name, or it is past `most` bytes. */
+uint8_t *rom_file_member(const char *path, const char *name, size_t most, size_t *n);
+
 /* Read n bytes in chunks of ROM_FILE_CHUNK, with a shorter last chunk if
  * needed. The receiver consumes each chunk before the next overwrites it.
  * `wanted` names the chunks to read, a byte each, NULL all of them. One

@@ -55,7 +55,7 @@ static SettingBox info_box(int x0, int y0) {
 	int kind = options_line_kind();
 	int picture = O.page == PAGE_DISPLAY ? SCENE_W : options_assist_colours(kind) && !O.asking ? OPTIONS_COLOURS_W : 0;
 	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = picture,
-		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : kind >= LINE_ADDON ? options_addons_label(kind) : NULL };
+		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : options_line_crosses(kind) ? options_cross_label(kind) : kind >= LINE_ADDON ? options_addons_label(kind) : NULL };
 }
 
 static const char *page_word(int page) {
@@ -130,7 +130,7 @@ static const char *display_word(int kind) {
  * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's; the Accessibility page's */
 static const char *value_word(int kind) {
 	if (kind >= LINE_ASSIST) return options_assist_value(kind);
-	const char *named = kind >= LINE_ADDON ? options_addons_value(kind) : NULL;
+	const char *named = options_line_crosses(kind) ? options_cross_value(kind) : kind >= LINE_ADDON ? options_addons_value(kind) : NULL;
 	if (named) return named;
 	int on = switched(kind);
 	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
@@ -178,6 +178,7 @@ static const char *line_name(int kind) {
 		[LINE_ADDONS] = OW_ADDONS, [LINE_ADDON] = OW_ADDON, [LINE_ADDON_SPRITES] = OW_SPRITES, [LINE_ADDON_SOUNDS] = OW_SOUNDS, [LINE_ADDON_MUSIC] = OW_MUSIC,
 		[LINE_ADDON_UI] = OW_UI, [LINE_ADDON_ENEMIES] = OW_ENEMIES, [LINE_ADDON_CHIPS] = OW_ADDON_CHIPS, [LINE_ADDON_LAST] = OW_CROSSES, [LINE_PATCHES] = OW_PATCHES };
 	if (kind >= LINE_ASSIST) return options_assist_name(kind);
+	if (options_line_crosses(kind)) return options_cross_name(kind);
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
 	case LINE_UPDATE: return update_name();
@@ -189,7 +190,7 @@ static const char *line_name(int kind) {
 
 /* a line whose value has no say where the game is now */
 static bool rests(int kind) {
-	return kind >= LINE_ASSIST ? options_assist_rests(kind) : kind >= LINE_ADDON && options_addons_rests(kind);
+	return kind >= LINE_ASSIST ? options_assist_rests(kind) : kind >= LINE_ADDON && !options_line_crosses(kind) && options_addons_rests(kind);
 }
 
 void options_describe(FILE *f) {
@@ -205,10 +206,10 @@ void options_describe(FILE *f) {
 	if (navi_log_shown()) { navi_log_describe(f); return; }
 	if (!O.open) return;
 	int kind = options_line_kind();
-	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_PATCHES ? options_addons_value(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
-	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : kind >= LINE_ADDON ? options_addons_word(kind) : lines[kind], value);
+	const char *value = options_line_turns(kind) || options_line_crosses(kind) ? value_word(kind) : kind == LINE_PATCHES ? options_addons_value(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
+	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : options_line_crosses(kind) ? options_cross_word(kind) : kind >= LINE_ADDON ? options_addons_word(kind) : lines[kind], value);
 	if (kind >= LINE_ADDON) fprintf(f, "rests %s\n", rests(kind) ? "yes" : "no");
-	if (O.page == PAGE_ADDONS) fprintf(f, "nextstart %s\n", options_addons_label(kind) ? "yes" : "no");
+	if (O.page == PAGE_ADDONS) fprintf(f, "nextstart %s\n", (options_line_crosses(kind) ? options_cross_label(kind) : options_addons_label(kind)) ? "yes" : "no");
 	if (O.asking) fprintf(f, "defaults %s\n", O.yes ? "yes" : "no");
 }
 
@@ -221,7 +222,8 @@ static void line_draw(int x0, int y, int kind, bool on) {
 	if (on) look_cursor(x0 + 10, y + 2);
 	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
-		kind == LINE_UPDATE ? update_value() : kind == LINE_PATCHES ? options_addons_value(kind) : NULL;
+		kind == LINE_UPDATE ? update_value() : kind == LINE_PATCHES ? options_addons_value(kind) :
+		kind == LINE_CROSS_FILES ? options_cross_value(kind) : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
 	bool chevron = kind != LINE_UPDATE || update_way() == UPDATE_WAY_INSTALL || update_way() == UPDATE_WAY_PAGE || update_way() == UPDATE_WAY_DEB;
 	if (chevron) look_pointer(x0 + VALUE_R + 6, y + 1, 3, false, on ? LOOK_GOLD : LOOK_DIM);
@@ -292,6 +294,7 @@ static const char *audio_note(int kind) {
 
 static const char *note_words(int kind) {
 	if (kind >= LINE_ASSIST) return options_assist_note(kind);
+	if (options_line_crosses(kind)) return options_cross_note(kind);
 	if (kind >= LINE_ADDON) return options_addons_note(kind);
 	const char *audio = audio_note(kind);
 	if (audio) return audio;

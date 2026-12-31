@@ -23,6 +23,7 @@
 #include "data.h"
 #include "guardians.h"
 #include "powers.h"
+#include "run.h"
 #include "second_art.h"
 #include "second_card.h"
 #include "second_frame.h"
@@ -226,7 +227,7 @@ void second_battle_side(SDL_Rect b) {
  * the older nets' guardians share a face's place) */
 static int face_under(void) {
 	int face = FACE_NONE;
-	if (S2.custom && S2.card == CARD_CROSS) face = guardian_face(S2.cross_under);
+	if (S2.custom && S2.card == CARD_CROSS) face = run_cross_custom(S2.cross_under) ? FACE_NONE : guardian_face(S2.cross_under);
 	else if (S2.custom ? S2.card == CARD_BEAST : S2.form == BN6_FORM_BEAST || (S2.form > BN6_FORM_CROSS_BEAST && S2.form <= BN6_FORM_BEAST_OVER)) face = FACE_BEAST;
 	return face == FACE_NONE ? FACE_MEGAMAN : face;
 }

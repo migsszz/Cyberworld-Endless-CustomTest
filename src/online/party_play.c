@@ -13,6 +13,7 @@
 #include "arena_wire.h"
 #include "bn6.h"
 #include "boss.h"
+#include "crossmod_install.h"
 #include "director.h"
 #include "emu.h"
 #include "encounter.h"
@@ -179,6 +180,8 @@ static bool fight(const Encounter *e, int own_hp, int fought_hp) {
 		PP.run_rom = NULL;
 		return false;
 	}
+	/* (every game of the party plays the same ROM: my custom Cross is my own core's alone) */
+	crossmod_strip(PP.run_rom, EMU_ROM_SIZE);
 	PP.have[PP.seat] = true;
 	/* (the dev's stood-in partners: my MegaMan again, their keys a script) */
 	for (unsigned k = 0; !PP.net && k < PP.b.n; ++k) {

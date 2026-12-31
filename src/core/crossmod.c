@@ -1,0 +1,261 @@
+/* crossmod.h: the package's few fields, the battle animation's text and the
+ * pictures. A mod's sheet is drawn in the shades of a palette beside it
+ * ("battle.palette.png", its colour i the shade i's) or in its colours. */
+#include "crossmod.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "png_read.h"
+#include "rom_file.h"
+
+#define TEXT_MOST (1u << 20)
+#define FILE_MOST (8u << 20)
+#define FPS 60
+
+/* the file `name` of the mod, a NUL past its end */
+static uint8_t *file_read(const char *path, const char *name, size_t most, size_t *n) {
+	if (!name[0] || strstr(name, "..")) return NULL;
+	uint8_t *out = NULL;
+	if (rom_file_zipped(path)) out = rom_file_member(path, name, most, n);
+	else {
+		char at[1400];
+		snprintf(at, sizeof at, "%s/%s", path, name);
+		FILE *f = fopen(at, "rb");
+		long size = f && !fseek(f, 0, SEEK_END) ? ftell(f) : -1;
+		if (size >= 0 && (size_t)size <= most && !fseek(f, 0, SEEK_SET) && (out = malloc((size_t)size + 1)) != NULL) {
+			*n = fread(out, 1, (size_t)size, f);
+			if (*n != (size_t)size) { free(out); out = NULL; }
+		}
+		if (f) fclose(f);
+	}
+	if (out) out[*n] = 0;
+	return out;
+}
+
+static uint8_t *picture(const char *path, const char *name, int *w, int *h) {
+	size_t n = 0;
+	uint8_t *file = file_read(path, name, FILE_MOST, &n), *px = file ? png_read(file, n, w, h) : NULL;
+	free(file);
+	return px;
+}
+
+/* the text between the quotes after `key` and an equals sign, in a line from `line`; "" none */
+static void quoted(const char *line, const char *key, char *out, size_t n) {
+	size_t len = strlen(key);
+	const char *end = line + strcspn(line, "\r\n");
+	out[0] = 0;
+	for (const char *p = line; (p = strstr(p, key)) != NULL && p < end; p += len) {
+		if (p > line && !isspace((unsigned char)p[-1])) continue;
+		const char *q = p + len;
+		while (*q == ' ' || *q == '\t') ++q;
+		if (*q != '=') continue;
+		for (++q; *q == ' ' || *q == '\t';) ++q;
+		if (*q != '"') continue;
+		size_t i = 0;
+		for (++q; q < end && *q != '"' && i + 1 < n; ++q) out[i++] = *q;
+		out[i] = 0;
+		return;
+	}
+}
+
+/* a field of the package's, by the line it begins */
+static void field(const char *toml, const char *key, char *out, size_t n) {
+	size_t len = strlen(key);
+	out[0] = 0;
+	for (const char *l = toml; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL)
+		if (!strncmp(l, key, len) && (l[len] == ' ' || l[len] == '=')) { quoted(l, key, out, n); return; }
+}
+
+static char *package(const char *path) {
+	size_t n = 0;
+	char *toml = (char *)file_read(path, "package.toml", TEXT_MOST, &n), kind[16];
+	if (!toml) return NULL;
+	field(toml, "category", kind, sizeof kind);
+	if (!strcmp(kind, "player")) return toml;
+	free(toml);
+	return NULL;
+}
+
+bool crossmod_there(const char *path) {
+	char *toml = package(path);
+	free(toml);
+	return toml != NULL;
+}
+
+static void called(const char *toml, char *name, size_t n);
+
+void crossmod_name_of(const char *path, char *name, size_t n) {
+	char *toml = package(path);
+	name[0] = 0;
+	if (toml) called(toml, name, n);
+	free(toml);
+}
+
+/* the battle files' name less its end, as the script loads them; "battle" where it does not say */
+static void stem_of(const char *path, char *stem, size_t n) {
+	size_t len = 0;
+	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &len);
+	const char *p = lua ? strstr(lua, "load_animation(") : NULL;
+	snprintf(stem, n, "battle");
+	if (p && (p = strpbrk(p, "\"'")) != NULL) {
+		size_t i = strcspn(p + 1, "\"'\n");
+		if (i > 10 && i - 10 < n && !strncmp(p + 1 + i - 10, ".animation", 10)) snprintf(stem, n, "%.*s", (int)(i - 10), p + 1);
+	}
+	free(lua);
+}
+
+static int number(const char *line, const char *key, int none) {
+	char v[24];
+	quoted(line, key, v, sizeof v);
+	return v[0] ? atoi(v) : none;
+}
+
+/* "0.033" seconds or "2f" frames, one frame at least */
+static uint16_t time_of(const char *line) {
+	char v[24];
+	quoted(line, "duration", v, sizeof v);
+	double t = atof(v);
+	int frames = strchr(v, 'f') ? (int)t : (int)(t * FPS + 0.5);
+	return (uint16_t)(frames < 1 ? 1 : frames > 600 ? 600 : frames);
+}
+
+static void frame_of(Crossmod *m, const char *l) {
+	CrossmodFrame f = { .time = time_of(l), .flip = number(l, "flipx", 0) != 0 };
+	f.x = (int16_t)number(l, "x", 0);
+	f.y = (int16_t)number(l, "y", 0);
+	f.w = (int16_t)number(l, "w", 0);
+	f.h = (int16_t)number(l, "h", 0);
+	f.ox = (int16_t)number(l, "originx", 0);
+	f.oy = (int16_t)number(l, "originy", 0);
+	bool in = f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 && f.x + f.w <= m->w && f.y + f.h <= m->h;
+	if (!in) f.w = f.h = 0;   /* (a blank picture) */
+	m->frames[m->nframes++] = f;
+	++m->states[m->nstates - 1].n;
+}
+
+static void animation(Crossmod *m, const char *text) {
+	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
+		while (*l == ' ' || *l == '\t') ++l;
+		if (!strncmp(l, "animation ", 10) && m->nstates < CROSSMOD_STATES) {
+			CrossmodState *s = &m->states[m->nstates++];
+			s->first = (uint16_t)m->nframes;
+			quoted(l, "state", s->name, sizeof s->name);
+		} else if ((!strncmp(l, "frame ", 6) || !strncmp(l, "blank ", 6)) && m->nstates && m->nframes < CROSSMOD_FRAMES) frame_of(m, l);
+	}
+}
+
+const CrossmodState *crossmod_state(const Crossmod *m, const char *name) {
+	static const char *const before[] = { "CHARACTER_", "PLAYER_", "" };
+	for (size_t b = 0; b < sizeof before / sizeof *before; ++b)
+		for (int i = 0; i < m->nstates; ++i) {
+			const char *s = m->states[i].name;
+			size_t len = strlen(before[b]);
+			if (m->states[i].n && !strncmp(s, before[b], len) && !strcmp(s + len, name)) return &m->states[i];
+		}
+	return NULL;
+}
+
+/* the sheet's shades given the palette's colours, where the mod has one */
+static void coloured(Crossmod *m, const char *path, const char *stem) {
+	char name[80];
+	int w = 0, h = 0;
+	snprintf(name, sizeof name, "%s.palette.png", stem);
+	uint8_t *pal = picture(path, name, &w, &h);
+	for (size_t i = 0, n = (size_t)m->w * (size_t)m->h; pal && i < n; ++i) {
+		uint8_t *p = m->sheet + 4 * i;
+		if (p[3] && p[0] < w * h) memcpy(p, pal + 4 * p[0], 3);
+	}
+	free(pal);
+}
+
+/* a picture's state `state` alone, its first frame, where an animation beside it says where that is: a portrait's or an
+ * emotion window's sheet has all of them */
+static uint8_t *still(const char *path, const char *png, const char *anim, const char *state, int *w, int *h) {
+	uint8_t *px = picture(path, png, w, h);
+	size_t n = 0;
+	char *text = px ? (char *)file_read(path, anim, TEXT_MOST, &n) : NULL, name[32];
+	bool in = false;
+	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
+		while (*l == ' ' || *l == '\t') ++l;
+		if (!strncmp(l, "animation ", 10)) {
+			quoted(l, "state", name, sizeof name);
+			in = !strcmp(name, state);
+		} else if (in && !strncmp(l, "frame ", 6)) {
+			int x = number(l, "x", 0), y = number(l, "y", 0), fw = number(l, "w", 0), fh = number(l, "h", 0);
+			if (x < 0 || y < 0 || fw < 1 || fh < 1 || fw > *w - x || fh > *h - y) break;
+			/* (upwards in place: a row is never written past where it is read) */
+			for (int r = 0; r < fh; ++r) memmove(px + 4 * (size_t)r * (size_t)fw, px + 4 * ((size_t)(y + r) * (size_t)*w + (size_t)x), 4 * (size_t)fw);
+			*w = fw;
+			*h = fh;
+			break;
+		}
+	}
+	free(text);
+	return px;
+}
+
+/* What it is called before "Cross": "DiVE Cross" and "BassCrossMegaMan" have the word already, in the short name or the long */
+static void called(const char *toml, char *name, size_t n) {
+	char s[96];
+	for (int k = 0; k < 2; ++k) {
+		field(toml, k ? "long_name" : "name", s, sizeof s);
+		char *end = strstr(s, "Cross"), *from = s;
+		if (!end || end == s) continue;
+		*end = 0;
+		if (strrchr(s, '(')) from = strrchr(s, '(') + 1;
+		while (*from == ' ') ++from;
+		while (end > from && (end[-1] == ' ' || end[-1] == '-')) *--end = 0;
+		if (!*from) continue;
+		snprintf(name, n, "%s", from);
+		return;
+	}
+	field(toml, "name", name, n);
+	if (!name[0]) snprintf(name, n, "Custom");
+}
+
+static CrossmodKind kind_of(const Crossmod *m) {
+	for (int i = 0; i < m->nstates; ++i) {
+		const char *s = m->states[i].name;
+		if (m->states[i].n && (strstr(s, "SABER") || strstr(s, "SWORD") || strstr(s, "SLASH"))) return CROSSMOD_SWORD;
+	}
+	return CROSSMOD_BUSTER;
+}
+
+Crossmod *crossmod_read(const char *path) {
+	char *toml = package(path), stem[64], name[80], from[80];
+	Crossmod *m = toml ? calloc(1, sizeof *m) : NULL;
+	if (m) {
+		size_t n = 0;
+		called(toml, m->name, sizeof m->name);
+		stem_of(path, stem, sizeof stem);
+		snprintf(name, sizeof name, "%s.png", stem);
+		m->sheet = picture(path, name, &m->w, &m->h);
+		if (m->sheet) coloured(m, path, stem);
+		snprintf(name, sizeof name, "%s.animation", stem);
+		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
+		if (text) animation(m, text);
+		free(text);
+		field(toml, "mugshot_texture_path", from, sizeof from);
+		field(toml, "mugshot_animation_path", name, sizeof name);
+		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h);
+		/* (some name theirs in the script alone) */
+		field(toml, "emotions_texture_path", from, sizeof from);
+		field(toml, "emotions_animation_path", name, sizeof name);
+		m->emotions = still(path, from[0] ? from : "emotions.png", name[0] ? name : "emotions.animation", "DEFAULT", &m->emotions_w, &m->emotions_h);
+		m->kind = kind_of(m);
+		if (!m->sheet || !crossmod_state(m, "IDLE")) { crossmod_free(m); m = NULL; }
+	}
+	free(toml);
+	return m;
+}
+
+void crossmod_free(Crossmod *m) {
+	if (!m) return;
+	free(m->sheet);
+	free(m->mug);
+	free(m->emotions);
+	free(m);
+}

@@ -4,6 +4,7 @@
 
 #include "cross_faces.h"
 #include "cross_rows.h"
+#include "custom_cross.h"
 #include "darkinvs.h"
 #include "devtools.h"
 #include "encounter.h"
@@ -60,6 +61,8 @@ void game_hooks_install(void) {
 	/* (MegaMan's look on his plain palettes, after soullook.c's copy of the
 	 * faces: the profile's worn one, again as it changes; docs/game/looks.md) */
 	look_apply_worn();
+	/* (the player's own Cross in one's place, over all the tables and faces above: custom_cross.h) */
+	custom_cross_install();
 }
 
 void game_hooks_after_boot(void) {

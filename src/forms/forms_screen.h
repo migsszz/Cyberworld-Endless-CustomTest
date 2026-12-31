@@ -16,13 +16,13 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define FORMS_CROSSES 10   /* CROSSSELECT's Crosses: Gregar's five, then Falzar's (crossselect.h) */
+#define FORMS_CROSSES 15   /* CROSSSELECT's Crosses: Gregar's five, then Falzar's, then the player's own five (crossselect.h) */
 #define FORMS_ACTIVE 5     /* ... the rows it lists, the five marked */
 #define FORMS_SOULS 25     /* two sets of twelve and one DS Cross */
 
 /* A Cross the run holds, as the director gives it */
 typedef struct {
-	int cross;                         /* its number in CROSSSELECT's order, 0-9 */
+	int cross;                         /* its number in CROSSSELECT's order, 0-14 */
 	const char *name, *weak, *strong;  /* "HeatCross"; the attacks that hit it twice as hard; what it does more, or NULL */
 	const uint8_t *art, *grey;         /* its CROSSSELECT row, 9 x 2 tiles: in colour, and grey (NULL: none) */
 	const uint8_t *pal, *chosen;       /* ... its palette, and the one of a row taken */

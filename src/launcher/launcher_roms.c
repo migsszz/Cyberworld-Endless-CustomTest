@@ -15,8 +15,11 @@
 
 #include "bn5_gba.h"
 #include "compat.h"
+#include "crossmod.h"
+#include "custom_cross.h"
 #include "desktop.h"
 #include "game.h"
+#include "launcher_cross.h"
 #include "launcher_text.h"
 #include "options.h"
 #include "platform.h"
@@ -288,6 +291,10 @@ static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan
 /* A file with no ROM to read in it */
 static int no_rom(const char *path, long size, bool packed, RomScan *scan, bool picked) {
 	const char *file = base_name(path);
+	if (size == ROM_FILE_NONE && picked && custom_cross_here() && crossmod_there(path)) {
+		snprintf(scan->cross, sizeof scan->cross, "%s", path);
+		return -1;
+	}
 	if (size == ROM_FILE_NO_BASE && picked && !scan->patch_last) {
 		char *to = scan->patch[scan->patch[0][0] != 0];
 		snprintf(to, sizeof scan->patch[0], "%s", path);
@@ -498,6 +505,15 @@ bool roms_patches(const char *dir, const char *rom_dir) {
 
 /* The set changed only after every file in the drop has had its turn.
  * One bad pick cannot hide the good ones, or vice versa. */
+/* What goes beside the ROMs kept: the patches, the other one turned to, a custom Cross's file; false where one of them could not be */
+static bool beside_in(RomScan *scan, const char *rom_dir, bool *turned, bool *cross) {
+	char kept_as[256];
+	bool kept = also_kept(scan, rom_dir);
+	*turned = scan->swap[0] && swapped(scan, rom_dir);
+	*cross = scan->cross[0] && cross_file_keep(scan->cross, rom_dir, kept_as, sizeof kept_as);
+	return kept && *turned == (scan->swap[0] != 0) && *cross == (scan->cross[0] != 0);
+}
+
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 	/* (a patch dropped before the cartridge it changes) */
 	scan->patch_last = true;
@@ -510,19 +526,19 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 			if (!keep_copy(i, rom_dir)) lost |= 1u << i;
 #endif
 	gba_in(scan, rom_dir);
-	bool kept = also_kept(scan, rom_dir);
-	bool turned = scan->swap[0] && swapped(scan, rom_dir);
-	if ((!kept || (scan->swap[0] && !turned)) && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
+	bool turned = false, cross = false;
+	if (!beside_in(scan, rom_dir, &turned, &cross) && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
 	const char *why = left_out(scan, added);
 	scan->copy_failed = lost != 0;
 	char games[600] = "";
+	if (cross) snprintf(games, sizeof games, "%s", launcher_word(W_CROSS_IN));
 	if (lost) note_not_kept(lost, games, sizeof games);
 	else if (*why) note_problem(why, scan->rejected, added, games, sizeof games);
 	else if (turned) note_turned(scan->swap_to, true, games, sizeof games);
 	else if (added || scan->already) note_added(added, scan->already, in, games, sizeof games);
 	if (scan->music && games[0]) snprintf(out, n, "%s %s", launcher_word(W_GBA_TOO), games);
 	else snprintf(out, n, "%s", scan->music ? launcher_word(W_GBA_ON) : games);
-	return lost || *why ? NOTE_BAD : added || scan->music || turned ? NOTE_GOOD : NOTE_INFO;
+	return lost || *why ? NOTE_BAD : added || scan->music || turned || cross ? NOTE_GOOD : NOTE_INFO;
 }
 
 /* ---- first visit ---- */

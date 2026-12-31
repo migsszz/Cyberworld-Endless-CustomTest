@@ -45,6 +45,23 @@ void crossselect_active(uint16_t crosses);
  * its row is taken; Gregar's five from the ROM, Falzar's as made for the
  * core (cross_rows.h); NULL where it has none */
 #define CROSSSELECT_ROW_BYTES BN6_CROSS_ART_SIZE
+/* The player's custom Crosses (crossmod_install.h), past the ten, from
+ * CROSSSELECT_CUSTOM on: the k-th's row, in the same layout (kept by the
+ * caller: its art, then its grey; its palette, then its chosen one), which
+ * the two below give for its number. BN6 lists it in the place of one of
+ * the ROM's own that is not among the five listed, its row and its flag's
+ * there; all out again, once the caller has put back what was at the
+ * addresses. R says nothing on one */
+#define CROSSSELECT_CUSTOM BN6_CROSSES
+#define CROSSSELECT_CUSTOMS 5
+#define CROSSSELECT_CUSTOM_FLAG 0x1471   /* held while one stands in a place: docs/engine/emulation/layer.md */
+void crossselect_custom(int k, const uint8_t *art, const uint8_t *pals);
+void crossselect_custom_in(int cross, int k);
+void crossselect_customs_out(void);
+int crossselect_custom_at(int cross);                /* ... the one in Cross `cross`'s place, -1 none */
+uint32_t crossselect_row_at(int cross, bool grey);   /* ... the art's address in the core, 0 where it has none, */
+uint32_t crossselect_pal_at(int cross, bool chosen); /* ... the palette's */
+uint32_t crossselect_flag_at(int cross);             /* ... and its flag's number's, a word */
 const uint8_t *crossselect_row_art(int cross, bool grey);
 const uint8_t *crossselect_row_pal(int cross, bool chosen);
 

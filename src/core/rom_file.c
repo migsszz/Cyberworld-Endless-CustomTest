@@ -62,9 +62,9 @@ static bool is_rom_name(const char *name, size_t n) {
 	return n - base < 2 || memcmp(name + base, "._", 2);
 }
 
-/* The first .gba or .nds among the directory's entries: its local header's offset
- * and the entry's fields; 0 found, ROM_FILE_* not. */
-static int zip_entry(const uint8_t *dir, uint32_t len, Member *m, uint32_t *local) {
+/* The entry `want` names, or with none the first .gba or .nds, among the
+ * directory's: its local header's offset and its fields; 0 found, ROM_FILE_* not. */
+static int zip_entry(const uint8_t *dir, uint32_t len, const char *want, Member *m, uint32_t *local) {
 	int why = ROM_FILE_NONE;
 	for (uint32_t p = 0; p + 46 <= len && le32(dir + p) == 0x02014B50u;) {
 		uint32_t flags = le16(dir + p + 8), name = le16(dir + p + 28);
@@ -75,7 +75,7 @@ static int zip_entry(const uint8_t *dir, uint32_t len, Member *m, uint32_t *loca
 		size_t n = name < sizeof nm - 1 ? name : sizeof nm - 1;
 		memcpy(nm, dir + p + 46, n);
 		nm[n] = 0;
-		if (is_rom_name(nm, strlen(nm))) {
+		if (want ? !strcmp(nm, want) : is_rom_name(nm, strlen(nm))) {
 			m->method = le16(dir + p + 10);
 			m->packed = le32(dir + p + 20);
 			m->size = le32(dir + p + 24);
@@ -88,12 +88,12 @@ static int zip_entry(const uint8_t *dir, uint32_t len, Member *m, uint32_t *loca
 	return why;
 }
 
-static int zip_member(FILE *f, Member *m) {
+static int zip_member(FILE *f, const char *want, Member *m) {
 	uint32_t dir_at = 0, dir_len = 0, local = 0;
 	if (!zip_end(f, &dir_at, &dir_len)) return ROM_FILE_BAD;
 	uint8_t *dir = malloc(dir_len ? dir_len : 1);
 	int found = dir && !fseek(f, (long)dir_at, SEEK_SET) && fread(dir, 1, dir_len, f) == dir_len
-		? zip_entry(dir, dir_len, m, &local) : ROM_FILE_BAD;
+		? zip_entry(dir, dir_len, want, m, &local) : ROM_FILE_BAD;
 	free(dir);
 	if (found) return found;
 	uint8_t head[30];
@@ -132,7 +132,7 @@ long rom_file_head(const char *path, uint8_t *head, size_t n) {
 	long size = ROM_FILE_BAD;
 	if (rom_file_zipped(path)) {
 		Member m;
-		size = zip_member(f, &m);
+		size = zip_member(f, NULL, &m);
 		if (!size) {
 			size = (long)m.size;
 			if (!member_read(f, &m, head, n < m.size ? n : m.size)) size = ROM_FILE_BAD;
@@ -152,10 +152,21 @@ bool rom_file_read(const char *path, uint8_t *out, size_t n) {
 	bool ok;
 	if (rom_file_zipped(path)) {
 		Member m;
-		ok = !zip_member(f, &m) && member_read(f, &m, out, n);
+		ok = !zip_member(f, NULL, &m) && member_read(f, &m, out, n);
 	} else ok = fread(out, 1, n, f) == n;
 	fclose(f);
 	return ok;
+}
+
+uint8_t *rom_file_member(const char *path, const char *name, size_t most, size_t *n) {
+	FILE *f = fopen(path, "rb");
+	if (!f) return NULL;
+	Member m;
+	uint8_t *out = !zip_member(f, name, &m) && m.size <= most ? malloc(m.size + 1u) : NULL;
+	if (out && !member_read(f, &m, out, m.size)) { free(out); out = NULL; }
+	if (out) *n = m.size;
+	fclose(f);
+	return out;
 }
 
 /* (a deflated member is unpacked whole, its receiver given what it wants) */
@@ -176,7 +187,7 @@ bool rom_file_chunks(const char *path, size_t n, const uint8_t *wanted, RomChunk
 	if (!f) return false;
 	Member m = { 0 };
 	bool zip = rom_file_zipped(path);
-	bool ok = !zip || (!zip_member(f, &m) && m.size == n && (m.method || m.packed >= n));
+	bool ok = !zip || (!zip_member(f, NULL, &m) && m.size == n && (m.method || m.packed >= n));
 	uint8_t *buf = ok ? malloc(INFLATE_WINDOW) : NULL;
 	if (!buf) ok = false;
 	if (ok && m.method) {

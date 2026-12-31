@@ -1,0 +1,408 @@
+/* crossmod_sprite (crossmod.h). A sprite of BN6's (docs/rom/custom-crosses.md): a
+ * header of the most tiles a picture has and the count of animations; a
+ * word an animation, then its pictures of 20 bytes (tiles, palettes, a part's
+ * own steps, its parts, how long and whether it is the last); then what they
+ * name. Its sixteen colours are for the whole sprite, so the mod's are cut to
+ * fifteen, the two whose joining changes the least made one until they fit,
+ * and a shadow like MegaMan's put under him, which a mod leaves to its game. */
+#include "crossmod.h"
+
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bytes.h"
+
+#define INKS 15
+#define COLOURS_MOST 1024
+#define BOX_W 256            /* a picture's room round the point he stands on */
+#define BOX_H 160
+#define FEET_X 128
+#define FEET_Y 136
+#define TILES_MOST 255       /* a part's first tile is a byte */
+#define PARTS_MOST 64
+#define PICTURE 20           /* bytes a picture's record */
+#define LAST 0x80
+#define SLASH_TIME 28       /* frames the slash has before BN6 has him stand again */
+#define PART 5               /* bytes a part's */
+
+typedef struct { uint8_t *b; size_t n, room; bool full; } Out;
+
+static size_t put(Out *o, const void *data, size_t n) {
+	size_t at = o->n;
+	if (o->full || n > o->room - o->n) { o->full = true; return 0; }
+	memcpy(o->b + at, data, n);
+	o->n += n;
+	return at;
+}
+
+static void align(Out *o) {
+	static const uint8_t none[4];
+	if (o->n & 3) put(o, none, 4 - (o->n & 3));
+}
+
+/* ---- the colours ---- */
+
+typedef struct { int r, g, b; long n; int to; } Colour;
+typedef struct { Colour c[COLOURS_MOST]; int n; uint16_t ink[INKS + 1]; } Colours;
+
+static uint16_t bgr(const uint8_t *p) { return (uint16_t)(p[0] >> 3 | (p[1] >> 3) << 5 | (p[2] >> 3) << 10); }
+static int word(const Colour *c) { return c->r | c->g << 5 | c->b << 10; }
+
+static int colour_at(Colours *cs, uint16_t c, bool make) {
+	for (int i = 0; i < cs->n; ++i) if (word(&cs->c[i]) == c) return i;
+	if (!make || cs->n == COLOURS_MOST) return -1;
+	cs->c[cs->n] = (Colour){ c & 31, c >> 5 & 31, c >> 10 & 31, 0, cs->n };
+	return cs->n++;
+}
+
+static double joining(const Colour *a, const Colour *b) {
+	double r = a->r - b->r, g = a->g - b->g, l = a->b - b->b;
+	return (3 * r * r + 4 * g * g + 2 * l * l) * ((double)a->n * (double)b->n / (double)(a->n + b->n));
+}
+
+/* the colours the pictures use cut to `keep`, each one's ink in .to */
+static void reduce(Colours *cs, int keep) {
+	int left = cs->n;
+	while (left > keep) {
+		double least = 1e30;
+		int a = -1, b = -1;
+		for (int i = 0; i < cs->n; ++i)
+			for (int j = i + 1; j < cs->n && cs->c[i].to == i; ++j) {
+				if (cs->c[j].to != j) continue;
+				double d = joining(&cs->c[i], &cs->c[j]);
+				if (d < least) { least = d; a = i; b = j; }
+			}
+		if (a < 0) break;
+		/* (the more used of the two stays as it is drawn) */
+		if (cs->c[a].n < cs->c[b].n) { int t = a; a = b; b = t; }
+		cs->c[a].n += cs->c[b].n;
+		cs->c[b].to = a;
+		--left;
+	}
+	int ink[COLOURS_MOST], n = 1;
+	memset(ink, 0, sizeof ink);
+	for (int i = 0; i < cs->n; ++i)
+		if (cs->c[i].to == i) { cs->ink[n] = (uint16_t)word(&cs->c[i]); ink[i] = n++; }
+	for (int i = 0; i < cs->n; ++i) {
+		int r = i;
+		while (cs->c[r].to != r) r = cs->c[r].to;
+		cs->c[i].b |= ink[r] << 8;   /* (its ink kept over its blue: .to still leads others on) */
+	}
+	for (int i = 0; i < cs->n; ++i) { cs->c[i].to = cs->c[i].b >> 8; cs->c[i].b &= 31; }
+}
+
+void crossmod_window(const uint8_t *rgba, int w, int h, int x, int y, int cw, int ch, int inks, uint8_t *out, uint16_t pal[16]) {
+	Colours *cs = calloc(1, sizeof *cs);
+	memset(out, 0, (size_t)cw * (size_t)ch);
+	memset(pal, 0, 16 * sizeof *pal);
+	for (int pass = 0; cs && pass < 2; ++pass) {
+		for (int j = 0; j < ch; ++j)
+			for (int i = 0; i < cw; ++i) {
+				int px = x + i, py = y + j;
+				const uint8_t *p = px >= 0 && py >= 0 && px < w && py < h ? rgba + 4 * ((size_t)py * (size_t)w + (size_t)px) : NULL;
+				int c = p && p[3] >= 128 ? colour_at(cs, bgr(p), !pass) : -1;
+				if (c >= 0 && !pass) ++cs->c[c].n;
+				else if (c >= 0) out[j * cw + i] = (uint8_t)cs->c[c].to;
+			}
+		if (!pass) reduce(cs, inks);
+	}
+	if (cs) memcpy(pal, cs->ink, 16 * sizeof *pal);
+	free(cs);
+}
+
+/* ---- a picture ---- */
+
+typedef uint8_t Box[BOX_H][BOX_W];
+
+/* MegaMan's shadow's shape, a slant ellipse at his feet: half as wide as `half` */
+static void shadow(Box box, int half, uint8_t ink) {
+	for (int y = -3; y <= 3; ++y)
+		for (int x = -half; x <= half; ++x) {
+			int slant = x / 8;
+			long d = (long)x * x * 9 + (long)(y + slant) * (y + slant) * half * half;
+			if (d <= 9L * half * half) box[FEET_Y + y][FEET_X + x] = ink;
+		}
+}
+
+static void paint(const Crossmod *m, Colours *cs, const CrossmodFrame *f, uint8_t dark, Box box) {
+	memset(box, 0, sizeof(Box));
+	shadow(box, 15, dark);
+	for (int y = 0; f && y < f->h; ++y)
+		for (int x = 0; x < f->w; ++x) {
+			const uint8_t *p = m->sheet + 4 * ((size_t)(f->y + y) * (size_t)m->w + (size_t)(f->x + x));
+			int bx = FEET_X + (f->flip ? f->ox - x : x - f->ox), by = FEET_Y + y - f->oy;
+			if (p[3] < 128 || bx < 0 || by < 0 || bx >= BOX_W || by >= BOX_H) continue;
+			int c = colour_at(cs, bgr(p), false);
+			if (c >= 0) box[by][bx] = (uint8_t)cs->c[c].to;
+		}
+}
+
+static bool inked(Box box, int tx, int ty) {
+	for (int y = 0; y < 8; ++y)
+		for (int x = 0; x < 8; ++x)
+			if (box[ty * 8 + y][tx * 8 + x]) return true;
+	return false;
+}
+
+/* An object's shapes, the largest first: tiles across and down, its size and shape bits */
+static const struct { uint8_t w, h, size, shape; } shapes[] = {
+	{ 8, 8, 3, 0 }, { 8, 4, 3, 1 }, { 4, 8, 3, 2 }, { 4, 4, 2, 0 }, { 4, 2, 2, 1 }, { 2, 4, 2, 2 },
+	{ 2, 2, 1, 0 }, { 4, 1, 1, 1 }, { 1, 4, 1, 2 }, { 2, 1, 0, 1 }, { 1, 2, 0, 2 }, { 1, 1, 0, 0 },
+};
+#define SHAPES ((int)(sizeof shapes / sizeof *shapes))
+#define GRID_W (BOX_W / 8)
+#define GRID_H (BOX_H / 8)
+
+/* the picture cut into objects over its inked tiles, a shape taken where all but an eighth of it is inked: its tiles
+ * into `tiles` (their count returned, -1 past a sprite's), its parts into `parts` with the two bytes that end them */
+static int cut(Box box, uint8_t *tiles, uint8_t *parts, int *nparts) {
+	bool left[GRID_H][GRID_W];
+	int n = 0;
+	*nparts = 0;
+	/* (the grid placed so that its lines meet his feet) */
+	for (int y = 0; y < GRID_H; ++y) for (int x = 0; x < GRID_W; ++x) left[y][x] = inked(box, x, y);
+	for (int s = 0; s < SHAPES; ++s)
+		for (int y = 0; y + shapes[s].h <= GRID_H; ++y)
+			for (int x = 0; x + shapes[s].w <= GRID_W; ++x) {
+				int w = shapes[s].w, h = shapes[s].h, have = 0;
+				for (int j = 0; j < h; ++j) for (int i = 0; i < w; ++i) have += left[y + j][x + i];
+				if (have * 8 < w * h * 7) continue;
+				if (n + w * h > TILES_MOST || *nparts == PARTS_MOST) return -1;
+				uint8_t *p = parts + PART * (*nparts)++;
+				p[0] = (uint8_t)n;
+				p[1] = (uint8_t)(x * 8 - FEET_X);
+				p[2] = (uint8_t)(y * 8 - FEET_Y);
+				p[3] = shapes[s].size;
+				p[4] = shapes[s].shape;
+				for (int j = 0; j < h; ++j)
+					for (int i = 0; i < w; ++i, ++n) {
+						left[y + j][x + i] = false;
+						for (int b = 0; b < 32; ++b) {
+							int px = (x + i) * 8 + b % 4 * 2, py = (y + j) * 8 + b / 4;
+							tiles[n * 32 + b] = (uint8_t)(box[py][px] | box[py][px + 1] << 4);
+						}
+					}
+			}
+	memset(parts + PART * *nparts, 0xFF, PART);
+	return n;
+}
+
+/* ---- the animations ---- */
+
+/* Which of the mod's states each of MegaMan's animations shows, and which part of it, in eighths: Gregar's 24, and those of
+ * the hacks' MegaMan, whose first sixteen are the same and who has 41 (looked at one by one, docs/rom/custom-crosses.md) */
+typedef struct { const char *state; uint8_t from, to; } Shown;
+#define BOTH { "IDLE", 0, 0 }, { "HIT", 0, 8 }, { "HIT", 0, 0 }, { "MOVE", 4, 8 }, { "MOVE", 0, 4 }, { "SWING_HILT", 0, 8 }, \
+	{ "THROW", 0, 8 }, { "IDLE", 0, 0 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 0 }, { "SHOOT", 0, 8 }, \
+	{ "SWING_HAND", 0, 8 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 8 }, { "IDLE", 0, 0 }, { "SHOOT", 0, 8 }, { "IDLE", 0, 0 }
+static const Shown gregars[] = {
+	BOTH, { "SWING_HAND", 0, 0 }, { "SWING_HAND", 0, 8 }, { "IDLE", 0, 0 }, { NULL, 0, 0 }, { NULL, 0, 0 }, { NULL, 0, 0 },
+};
+static const Shown hacks[] = {
+	BOTH, { "SHOOT", 0, 8 }, { "SHOOT", 0, 0 }, { "HIT", 0, 0 }, { "SWING_HAND", 0, 8 }, { "SHOOT", 0, 0 }, { "SHOOT", 0, 0 },
+	{ "SHOOT", 0, 0 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 0 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 0 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 8 },
+	{ "SHOOT", 0, 0 }, { "SHOOT", 0, 0 }, { "SHOOT", 0, 8 }, { "SHOOT", 0, 0 }, { "SWING_HAND", 0, 8 }, { "HIT", 0, 8 }, { "SWING_HILT", 0, 8 },
+	{ "SWING_HAND", 0, 8 }, { "IDLE", 0, 0 }, { "HIT", 0, 8 },
+};
+#define GREGARS ((int)(sizeof gregars / sizeof *gregars))
+#define HACKS   ((int)(sizeof hacks / sizeof *hacks))
+/* As many as he is made with, whichever MegaMan he stands in for: a hack's attacks play over the cartridge's pictures
+ * too, and one past what the base has is a pose held */
+#define ANIMS 64
+
+static Shown shown_as(int anim, int base_anims) {
+	static const Shown stood = { "IDLE", 0, 0 };
+	if (base_anims <= GREGARS && anim < GREGARS) return gregars[anim];
+	return anim < HACKS ? hacks[anim] : stood;
+}
+
+static const char *const slashes[] = { "ZCS", "CHARGE_SLASH", "CHARGED_SLASH", "Z-SABER_3", "SABER_3", "SABER", "SWORD", "SLASH", "SWING_HAND" };
+
+static const CrossmodState *slash_state(const Crossmod *m) {
+	for (size_t i = 0; i < sizeof slashes / sizeof *slashes; ++i) {
+		const CrossmodState *s = crossmod_state(m, slashes[i]);
+		if (s) return s;
+	}
+	return NULL;
+}
+
+/* the picture of `s` that shows `at` of `whole` into its part [from, to) in eighths */
+static const CrossmodFrame *when(const Crossmod *m, const CrossmodState *s, int from, int to, int at, int whole) {
+	int all = 0, t;
+	for (int i = 0; i < s->n; ++i) all += m->frames[s->first + i].time;
+	t = to > from && whole ? all * from / 8 + all * (to - from) * at / (8 * whole) : 0;
+	for (int i = 0; i < s->n; ++i) {
+		t -= m->frames[s->first + i].time;
+		if (t < 0 || i == s->n - 1) return &m->frames[s->first + i];
+	}
+	return NULL;
+}
+
+static const CrossmodState *state_or_idle(const Crossmod *m, const char *name) {
+	const CrossmodState *s = crossmod_state(m, name);
+	if (!s && !strcmp(name, "SWING_HAND")) s = crossmod_state(m, "SWING_HILT");
+	if (!s && !strcmp(name, "SWING_HILT")) s = crossmod_state(m, "SWING_HAND");
+	return s ? s : crossmod_state(m, "IDLE");
+}
+
+/* What is being made: the picture each of the mod's frames became (0 not yet), and the shadow alone's */
+typedef struct {
+	const Crossmod *m;
+	Colours cs;
+	uint8_t dark;
+	Out out;
+	uint32_t tiles[CROSSMOD_FRAMES + 1], parts[CROSSMOD_FRAMES + 1];
+	int most;
+} Making;
+
+static bool picture_make(Making *k, const CrossmodFrame *f, uint32_t *tiles, uint32_t *parts) {
+	static Box box;
+	static uint8_t t[TILES_MOST * 32];
+	uint8_t p[PART * (PARTS_MOST + 1)], len[4];
+	int i = f ? (int)(f - k->m->frames) : CROSSMOD_FRAMES, np;
+	if (!k->tiles[i]) {
+		paint(k->m, &k->cs, f, k->dark, box);
+		int n = cut(box, t, p, &np);
+		if (n < 0) return false;
+		if (n > k->most) k->most = n;
+		put32(len, (uint32_t)n * 32);
+		align(&k->out);
+		k->tiles[i] = (uint32_t)put(&k->out, len, 4);
+		put(&k->out, t, (size_t)n * 32);
+		put32(len, 4);
+		k->parts[i] = (uint32_t)put(&k->out, len, 4);
+		put(&k->out, p, PART * (size_t)(np + 1));
+	}
+	*tiles = k->tiles[i];
+	*parts = k->parts[i];
+	return !k->out.full;
+}
+
+/* an animation of the base's: its pictures' count, 0 where it has none such (a hack's list runs on into other bytes),
+ * and the time before picture `upto` */
+static int base_frames(const uint8_t *base, size_t size, int anim, int upto, int *before, uint8_t rec[PICTURE]) {
+	size_t at = 4 + (size_t)get32(base + 4 + 4 * anim);
+	int n = 0;
+	*before = 0;
+	for (; at < size && size - at >= PICTURE && n < 32; at += PICTURE, ++n) {
+		/* (a flag of 1 or 2 is a cue an attack waits for) */
+		if (!base[at + 16] || base[at + 17] || (base[at + 18] & 0x3C) || base[at + 19] || get32(base + at) >= size) return 0;
+		if (n == upto) memcpy(rec, base + at, PICTURE);
+		else if (n < upto || upto < 0) *before += base[at + 16];
+		if (base[at + 18] & LAST) return n + 1;
+	}
+	return 0;
+}
+
+/* how many the base has, up to the first that is none */
+static int base_count(const uint8_t *base, size_t size) {
+	int listed = size > 8 ? (int)(get32(base + 4) / 4) : 0, n = 0, before;
+	uint8_t rec[PICTURE];
+	while (n < listed && n < ANIMS && base_frames(base, size, n, -1, &before, rec)) ++n;
+	return n;
+}
+
+static void colours_count(Making *k, const CrossmodState *s) {
+	for (int i = 0; s && i < s->n; ++i) {
+		const CrossmodFrame *f = &k->m->frames[s->first + i];
+		for (int y = 0; y < f->h; ++y)
+			for (int x = 0; x < f->w; ++x) {
+				const uint8_t *p = k->m->sheet + 4 * ((size_t)(f->y + y) * (size_t)k->m->w + (size_t)(f->x + x));
+				int c = p[3] < 128 ? -1 : colour_at(&k->cs, bgr(p), true);
+				if (c >= 0) ++k->cs.c[c].n;
+			}
+	}
+}
+
+static uint8_t darkest(const Colours *cs) {
+	int best = 1;
+	long least = LONG_MAX;
+	for (int i = 1; i <= INKS; ++i) {
+		long l = 3 * (cs->ink[i] & 31) + 6 * (cs->ink[i] >> 5 & 31) + (cs->ink[i] >> 10 & 31);
+		if (l < least && (i == 1 || cs->ink[i])) { least = l; best = i; }
+	}
+	return (uint8_t)best;
+}
+
+/* a record's times and end for a picture the base has none for */
+static void record_plain(uint8_t rec[PICTURE], int time, bool last) {
+	memset(rec, 0, PICTURE);
+	rec[16] = (uint8_t)(time < 1 ? 1 : time);
+	rec[18] = last ? LAST : 0;
+}
+
+static bool make(Making *k, const uint8_t *base, size_t base_size, int have, const CrossmodState *slash) {
+	const int all = ANIMS + (slash != NULL);
+	uint8_t head[4] = { 0, 0, 1, (uint8_t)all }, pal[36] = { 0x20 };
+	/* (a picture's part has no steps of its own: BN6's bytes for one that stays) */
+	static const uint8_t steps[12] = { 4, 0, 0, 0, 0, 1, 0x80, 0xFF, 0xFF, 0xFF, 0, 0 };
+	int counts[ANIMS + 1], total = 0, before, slash_time = 0;
+	uint8_t rec[PICTURE];
+	for (int a = 0; a < all; ++a) {
+		counts[a] = a == ANIMS ? slash->n : a < have ? base_frames(base, base_size, a, -1, &before, rec) : 1;
+		total += counts[a];
+	}
+	for (int i = 0; slash && i < slash->n; ++i) slash_time += k->m->frames[slash->first + i].time;
+	put(&k->out, head, 4);
+	uint32_t at = 4u * (uint32_t)all, records = 4 + at;
+	for (int a = 0; a < all; ++a) {
+		uint8_t w[4];
+		put32(w, at);
+		put(&k->out, w, 4);
+		at += PICTURE * (uint32_t)counts[a];
+	}
+	if (k->out.full || k->out.room - k->out.n < PICTURE * (size_t)total) return false;
+	k->out.n += PICTURE * (size_t)total;
+	for (int i = 1; i <= INKS; ++i) put16(pal + 4 + 2 * i, k->cs.ink[i]);
+	uint32_t pals = (uint32_t)put(&k->out, pal, sizeof pal), step = (uint32_t)put(&k->out, steps, sizeof steps);
+	for (int a = 0; a < all; ++a) {
+		const bool own = a == ANIMS, base_has = a < have;
+		const Shown as = own ? (Shown){ NULL, 0, 0 } : shown_as(a, have);
+		const CrossmodState *s = own ? slash : as.state ? state_or_idle(k->m, as.state) : NULL;
+		int whole = 0;
+		if (base_has) (void)base_frames(base, base_size, a, -1, &whole, rec);
+		for (int i = 0; i < counts[a]; ++i, records += PICTURE) {
+			uint32_t tiles, parts;
+			const CrossmodFrame *f = own ? &k->m->frames[slash->first + i] : NULL;
+			before = 0;
+			if (own) record_plain(rec, slash_time > SLASH_TIME ? f->time * SLASH_TIME / slash_time : f->time, i == counts[a] - 1);
+			else if (base_has) (void)base_frames(base, base_size, a, i, &before, rec);
+			else record_plain(rec, 8, true);
+			if (!own && s) f = when(k->m, s, as.from, as.to, before, whole);
+			if (!picture_make(k, f, &tiles, &parts)) return false;
+			put32(rec, tiles - 4);
+			put32(rec + 4, pals - 4);
+			put32(rec + 8, step - 4);
+			put32(rec + 12, parts - 4);
+			memcpy(k->out.b + records, rec, PICTURE);
+		}
+	}
+	k->out.b[0] = (uint8_t)k->most;
+	return !k->out.full;
+}
+
+bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out) {
+	const int have = base_count(base, base_size);
+	if (have <= CROSSMOD_SLASH_FOR) return false;
+	const CrossmodState *slash = m->kind == CROSSMOD_SWORD ? slash_state(m) : NULL;
+	Making *k = calloc(1, sizeof *k);
+	if (!k) return false;
+	k->m = m;
+	k->out = (Out){ malloc(most), 0, most, false };
+	bool ok = k->out.b != NULL;
+	if (ok) {
+		for (int a = 0; a < ANIMS; ++a) {
+			const Shown as = shown_as(a, have);
+			if (as.state) colours_count(k, state_or_idle(m, as.state));
+		}
+		colours_count(k, slash);
+		reduce(&k->cs, INKS);
+		k->dark = darkest(&k->cs);
+		ok = make(k, base, base_size, have, slash);
+	}
+	if (ok) *out = (CrossmodSprite){ k->out.b, k->out.n, slash ? ANIMS : -1, k->most };
+	else free(k->out.b);
+	free(k);
+	return ok;
+}

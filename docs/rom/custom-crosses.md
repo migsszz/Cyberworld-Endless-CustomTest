@@ -1,0 +1,58 @@
+---
+type: ROM Map
+title: "Custom Crosses in BN6's engine"
+description: "How a Hub OS character is made into a BN6 MegaMan sprite and stands on the form of one of the ROM's own Crosses that CROSSSELECT does not list (`src/emu/crossmod_install.c`): the tables written, the hooks, what is put back, and the room past the cartridge."
+tags: [rom, bn6, crosses, hooks, free-space]
+generated: { by: claude-code/claude, at: 2026-12-31T21:00:00Z }
+sources:
+  - id: gregar
+    resource: "Mega Man Battle Network 6: Cybeast Gregar (USA), BR5E, SHA-1 89fe0bac4fd3d2ab1d2ca35e87ef8b1294a84cd6"
+    title: "The forms' tables and code, the same in SF Black Ace and SF Red Joker"
+---
+
+# Custom Crosses in BN6's engine
+
+[Custom Crosses](../game/meta/custom-crosses.md) says what they are to a
+player. BN6 has no form number free for one: every table of forms is full.
+But CROSSSELECT lists five Crosses at a time, and the ROM's own list has
+five places, so with a custom Cross among the five one of those places is
+always unlisted. He stands there while he is listed.
+
+## His place
+
+`crossmod_listed` is told the five each time they change. First every
+place borrowed is put back byte for byte. Then each custom Cross among the
+five takes the last of the places that is neither listed nor taken,
+DustCross's form only when nothing else is free (its button is suppressed
+there). In that place are written:
+
+- his row and its two palettes, and the flag CROSSSELECT asks for it
+  (`0x1471`, free otherwise and held only while he stands there);
+- the form's rules (its element, charge, chip bonus), and those of its
+  Beast Out from Gregar's plain one, or the hack's final form;
+- the form's sprite number (`0xF0` on) and emotion window (`0x78` on, its
+  worn out one five further).
+
+`powers_cross_worn` turns a form number read from a battle back into his
+own number (11 to 15). The run says which are held, not BN6's flags.
+
+## His sprite
+
+`src/core/crossmod_sprite.c` cuts each frame the animation file names into
+the GBA's objects and writes BN6's sprite format, one palette, with the
+animations of the ROM's MegaMan in their order. A state the character has
+not falls back on a near one. All sprites, faces and their pointer tables
+lie past the cartridge's end, in `CROSSMOD_ROOM` (512 KB) after the free
+space the engine has; a build without that room has none.
+
+## The hooks
+
+`src/emu/bn6_crossmod.h` names each address and the bytes it expects; with
+one that differs nothing is installed. They give his sprite for his
+number, answer for his form where BN6 asks "is this SlashCross", play his
+own slash, keep a summon or a button of the form he stands on away, and
+count his chip bonus.
+
+On gpSP, whose copy of a ROM has to be a power of two in size, that room is
+absent. Online the party's copy of the ROM is the cartridge's again
+(`crossmod_strip`), so both sides stay alike.

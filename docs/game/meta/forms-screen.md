@@ -16,7 +16,8 @@ sources:
 # The forms screen
 
 A run holds up to ten Crosses (Gregar's five and Falzar's, since issue
-#706) and BN6's CROSSSELECT lists five rows. Before this screen it listed
+#706; the player's [own five](custom-crosses.md) past them, the spares
+scrolled once more than five) and BN6's CROSSSELECT lists five rows. Before this screen it listed
 the first five held in BN6's order, so a sixth Cross won could never be
 worn. Issue #774 gives each run one of MegaMan's forms
 ([the meta layer's design](design.md)); the owner's call there is a screen

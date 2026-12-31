@@ -76,6 +76,9 @@ typedef enum {
 	OW_PATCHES_OPEN, OW_PATCHES_SAME, OW_PATCHES_LOST,   /* ... its chooser open, nothing new in the folder, one not kept */
 	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Enemies, Chips and Crosses the same */
 	OW_NEXT_START, OW_ASK_ADDONS,   /* ... its box's label on a line that plays from the next start on, START's question */
+	OW_CROSS_TITLE, OW_CROSS_FILES,   /* ... and the custom Crosses' (options_cross.c): the page's title without a hack, their folder */
+	OW_CROSS_ON_NOTE, OW_CROSS_OFF_NOTE, OW_CROSS_FULL_NOTE, OW_CROSS_GONE_NOTE, OW_CROSS_FAILED_NOTE,
+	OW_CROSS_PICK, OW_CROSS_PUT, OW_CROSS_OPEN, OW_CROSS_ADDED, OW_CROSS_LOST,   /* ... that folder: what A does (or where to put them), its chooser open, and what it came to */
 	OW_COUNT
 } OptionsWord;
 const char *options_word(OptionsWord w);

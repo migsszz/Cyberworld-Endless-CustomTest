@@ -1,0 +1,294 @@
+/* crossmod_install.h */
+#include "crossmod_install.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bn6.h"
+#include "bn6_crossmod.h"
+#include "bytes.h"
+#include "claims.h"
+#include "crossselect.h"
+#include "emu.h"
+#include "free_space.h"
+#include "hook.h"
+#include "rom.h"
+#include "rom_hack_parts.h"
+#include "soullook.h"
+
+#define BUS          0x08000000u
+#define FACE_SIZE    0x100u
+#define PAL_SIZE     0x20u
+#define FACE         0x78u     /* his face's number, past every face BN6 or an install has, */
+#define FACE_TIRED   5u        /* ... and what BN6 adds to a Cross's once it is worn out */
+#define MOST         CROSSSELECT_CUSTOMS
+#define FACES        (FACE + FACE_TIRED + MOST)
+_Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
+#define FACE_AT      FREE_END
+#define FACES_AT     (FACE_AT + MOST * FACE_SIZE)
+#define FACE_PALS_AT ((FACES_AT + 4u * FACES + 15u) & ~15u)
+#define SPRITE_AT    (FACE_PALS_AT + PAL_SIZE * FACES)
+#define SPRITE       0xF0u     /* the first's number among BN6's MegaMen (list 0), past them all */
+#define SLASHES      3u        /* SlashCross's form, a sword's where BN6 asks by it */
+#define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
+#define FORMS        (2 * BN6_FORM_CROSS_BEAST)
+
+static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
+static int nchanges, ninstall;   /* (the first `ninstall` for good, the rest the places' they stand in) */
+static struct { bool in, sword; int slash; uint8_t face; uint32_t sprite; } own[MOST];
+static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
+static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
+static uint16_t listed;
+
+size_t crossmod_room(void) { return CROSSMOD_ROOM ? FREE_END + CROSSMOD_ROOM - room_at : 0; }
+
+/* ---- what changes in the ROM's own bytes ---- */
+
+static void was(uint32_t at, size_t len) {
+	for (; len && nchanges < CHANGES_MOST; ++nchanges) {
+		size_t n = len > sizeof changes[0].was ? sizeof changes[0].was : len;
+		changes[nchanges].at = at;
+		changes[nchanges].len = (uint8_t)n;
+		for (size_t i = 0; i < n; ++i) changes[nchanges].was[i] = emu_read8(at + (uint32_t)i);
+		at += (uint32_t)n;
+		len -= n;
+	}
+}
+
+static void change(uint32_t at, const void *now, size_t len) {
+	was(at, len);
+	emu_write(at, now, len);
+}
+
+static void change32(uint32_t at, uint32_t v) {
+	uint8_t b[4];
+	put32(b, v);
+	change(at, b, sizeof b);
+}
+
+void crossmod_strip(uint8_t *rom, size_t size) {
+	if (nchanges && size > FREE_END - BUS) memset(rom + (FREE_END - BUS), 0xFF, size - (FREE_END - BUS));
+	for (int i = nchanges - 1; i >= 0; --i)
+		if (changes[i].at - BUS + changes[i].len <= size) memcpy(rom + (changes[i].at - BUS), changes[i].was, changes[i].len);
+}
+
+/* ---- the hooks ---- */
+
+/* the one whose form `f` is, -1 none; and whose Cross's alone */
+static int whose(uint32_t f) { return f < FORMS ? on[f] - 1 : -1; }
+static int whose_cross(uint32_t f) { return f < BN6_FORM_CROSS_BEAST ? whose(f) : -1; }
+
+/* the form of the side `object` is on */
+static uint32_t form_of(uint32_t object) {
+	return hook_read8(BN6_BATTLE_NAVI + (hook_read8(object + BN6_T1_ALLIANCE) & 1u) * BN6_BATTLE_NAVI_SIZE + BN6_NAVI_FORM);
+}
+
+/* (r2 the list's offset, r3 the sprite's by its number, r4 the list) */
+static HookAct sprite_of(HookRegs *r, void *user) {
+	(void)user;
+	uint32_t k = r->r[3] / 4 - SPRITE;
+	if (r->r[2] || k >= MOST || !own[k].in) return HOOK_CONTINUE;
+	r->r[0] = own[k].sprite;
+	r->r[12] = BN6_SPRITE_WORD_NEXT | 1;
+	return HOOK_JUMP;
+}
+
+/* (r1 the sprite's number: where its arm is, MegaMan's) */
+static HookAct arm_row(HookRegs *r, void *user) {
+	(void)user;
+	if (r->r[1] - SPRITE >= MOST) return HOOK_CONTINUE;
+	r->r[1] = 0;
+	r->r[12] = BN6_ARM_ROW_NEXT | 1;
+	return HOOK_JUMP;
+}
+
+/* (r0 or r1, by `user`, the form BN6 is about to know a Cross's own power by: none of the old one's; a sword where it asks for one) */
+static HookAct no_power(HookRegs *r, void *user) {
+	uint32_t *f = &r->r[*(const uint8_t *)user & 7];
+	int k = whose(*f);
+	if (k >= 0) *f = own[k].sword && *(const uint8_t *)user & BN6_CROSSMOD_SWORD ? SLASHES : 0;
+	return HOOK_CONTINUE;
+}
+
+/* (r4 the chip, r5 who uses it: the bonus by the form, r6 it and r7 its mark) */
+static HookAct chip_bonus(HookRegs *r, void *user) {
+	(void)user;
+	int k = whose_cross(form_of(r->r[5]));
+	if (k < 0) return HOOK_CONTINUE;
+	uint32_t chip = hook_read32(BN6_CHIP_RECORDS_REF) + BN6_CHIP_RECORD_SIZE * r->r[4];
+	uint8_t flags = hook_read8(chip + 9);
+	if (own[k].sword && hook_read8(chip + 6) == BN6_ELEMENT_SWORD && (flags & 3) == 2) r->r[6] += 50;
+	r->r[12] = BN6_CHIP_BONUS_DONE | 1;
+	return HOOK_JUMP;
+}
+
+/* (r4 the form crossed into: no Navi of the ROM's comes up behind him) */
+static HookAct no_summon(HookRegs *r, void *user) {
+	(void)user;
+	if (whose_cross(r->r[4]) < 0) return HOOK_CONTINUE;
+	r->r[12] = BN6_CROSS_SUMMON_NEXT | 1;
+	return HOOK_JUMP;
+}
+
+/* (r5 he, r7 his attack, a sword's swing begun: the charged one his own) */
+static HookAct own_slash(HookRegs *r, void *user) {
+	(void)user;
+	int k = whose_cross(form_of(r->r[5]));
+	if (k >= 0 && own[k].slash >= 0 && hook_read8(r->r[7] + 3) == 0x10 && hook_read8(r->r[7] + 2) == 0x80)
+		hook_write8(r->r[5] + BN6_T1_ANIM, (uint8_t)own[k].slash);
+	return HOOK_CONTINUE;
+}
+
+/* (r7 the form as the Custom screen sets up: DustCross's button is not his) */
+static HookAct no_button(HookRegs *r, void *user) {
+	(void)user;
+	if (whose(r->r[7]) < 0) return HOOK_CONTINUE;
+	r->r[12] = BN6_CROSSMOD_NO_BUTTON | 1;
+	return HOOK_JUMP;
+}
+
+static bool hooks(void) {
+	static const struct { uint32_t at; uint8_t reg; } powers[] = BN6_CROSSMOD_POWERS;
+	bool ok = emu_hook(BN6_SPRITE_WORD, sprite_of, NULL) && emu_hook(BN6_ARM_ROW_READ, arm_row, NULL) &&
+		emu_hook(BN6_CHIP_BONUS_BY_FORM, chip_bonus, NULL) && emu_hook(BN6_CROSS_SUMMON_AT, no_summon, NULL) &&
+		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
+	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
+	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL);
+}
+
+/* ---- the tables ---- */
+
+/* the faces as they stand, the k-th's after them */
+static void faces(uint32_t k, const CrossmodPut *put) {
+	static uint8_t table[4 * FACES], pals[PAL_SIZE * FACES];
+	uint32_t had = emu_read32(BN6_FACES_REF), colours = emu_read32(BN6_FACE_PALS_REF);
+	for (uint32_t f = 0; f < FACES; ++f) {
+		bool his = f == FACE + k || f == FACE + k + FACE_TIRED;
+		put32(table + 4 * f, his ? FACE_AT + k * FACE_SIZE : f - FACE < FACE_TIRED + MOST && had != FACES_AT ? FACE_AT : emu_read32(had + 4 * f));
+		for (uint32_t b = 0; b < PAL_SIZE; ++b) pals[PAL_SIZE * f + b] = his ? put->face_pal[b] : emu_read8(colours + PAL_SIZE * f + b);
+	}
+	emu_write(FACE_AT + k * FACE_SIZE, put->face, FACE_SIZE);
+	emu_write(FACES_AT, table, sizeof table);
+	emu_write(FACE_PALS_AT, pals, sizeof pals);
+	claims_begin(SOULLOOK_CLAIMS);   /* (its two words, turned to a table grown again) */
+	if (had != FACES_AT) change32(BN6_FACES_REF, FACES_AT);
+	if (had != FACES_AT) change32(BN6_FACE_PALS_REF, FACE_PALS_AT);
+	claims_end();
+}
+
+/* form `f`'s byte in a table by form */
+static void byte_put(uint32_t table, uint32_t f, uint8_t v) { change(table + f, &v, 1); }
+static uint8_t byte_of(uint32_t table, uint32_t f) { return emu_read8(table + f); }
+static void as_form(uint32_t table, uint32_t f, uint32_t other) { change32(table + 4 * f, emu_read32(table + 4 * other)); }
+
+/* what he does and what hurts him: form `as`'s, but for what his kind gives */
+static void rules(uint32_t f, uint32_t as, bool sword, bool slash_too) {
+	uint8_t loadout[BN6_FORM_LOADOUT_SIZE];
+	for (uint32_t i = 0; i < sizeof loadout; ++i) loadout[i] = emu_read8(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * as + i);
+	if (slash_too) loadout[BN6_LOADOUT_CHARGED] = BN6_POWER_SLASH;
+	change(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * f, loadout, sizeof loadout);
+	byte_put(BN6_FORM_ELEMENTS, f, 0);
+	byte_put(BN6_FORM_WEAKNESSES, f, BN6_WEAK_BREAKER);
+	byte_put(BN6_FORM_BUSTER_BONUS, f, !sword);
+	as_form(BN6_FORM_PASSIVES, f, as);
+	as_form(BN6_FORM_PASSIVES_COLL, f, as);
+}
+
+/* how he looks: MegaMan's sprite `sprite` in its own colours, no overlay (as in Beast Out, which has none) */
+static void looks(uint32_t f, uint8_t sprite, uint8_t face) {
+	byte_put(BN6_FORM_SPRITES, f, sprite);
+	byte_put(BN6_FORM_PALETTES, f, 0);
+	byte_put(BN6_FORM_MUGSHOTS, f, face);
+	as_form(BN6_FORM_OVERLAYS, f, BN6_FORM_BEAST);
+	as_form(BN6_FORM_OVERLAYS_END, f, BN6_FORM_BEAST);
+}
+
+/* His Cross, and Beast Out in it: MegaMan's plain one, which a hack's Crosses all look like already (its own two, by the Cross) */
+static void tables(int k, uint32_t form, uint32_t beast) {
+	const RomHack *hack = rom_hack_with(HACK_CROSSES);
+	rules(form, 0, own[k].sword, own[k].sword);
+	looks(form, (uint8_t)(SPRITE + (uint32_t)k), own[k].face);
+	rules(beast, hack ? hack->mark : BN6_FORM_BEAST, own[k].sword, false);
+	if (!hack) looks(beast, byte_of(BN6_FORM_SPRITES, BN6_FORM_BEAST), byte_of(BN6_FORM_MUGSHOTS, BN6_FORM_BEAST));
+}
+
+/* The code as it is in Gregar and its hacks where the hooks go */
+static bool expected(void) {
+	static const struct { uint32_t at; uint16_t code; } words[] = BN6_CROSSMOD_CODE;
+	for (size_t i = 0; i < sizeof words / sizeof *words; ++i)
+		if (rom_u16(words[i].at - BUS) != words[i].code) {
+			fprintf(stderr, "crossmod: BN6's code at %08X is not as expected: no custom Cross\n", (unsigned)words[i].at);
+			return false;
+		}
+	return true;
+}
+
+bool crossmod_install(int k, const CrossmodPut *put) {
+	static int hooked;   /* (0 not tried, 1 every one in its place, -1 not) */
+	if (k < 0 || k >= MOST || own[k].in || !R.data || !emu_ready() || put->sprite->size > crossmod_room() || !expected()) return false;
+	if (!hooked) {
+		claims_begin(CROSSMOD_CLAIMS);
+		hooked = hooks() ? 1 : -1;
+		claims_end();
+	}
+	/* (they answer to a form none has yet: with one refused nothing of him plays) */
+	if (hooked < 0) return false;
+	emu_write(room_at, put->sprite->data, put->sprite->size);
+	own[k].in = true;
+	own[k].sword = put->kind == CROSSMOD_SWORD;
+	own[k].slash = own[k].sword ? put->sprite->slash : -1;
+	own[k].sprite = room_at;
+	own[k].face = put->face ? (uint8_t)(FACE + (uint32_t)k) : byte_of(BN6_FORM_MUGSHOTS, 0);
+	room_at = (room_at + (uint32_t)put->sprite->size + 15u) & ~15u;
+	if (put->face) faces((uint32_t)k, put);
+	ninstall = nchanges;
+	crossselect_custom(k, put->row, put->row_pal);
+	return true;
+}
+
+/* the ROM's own back where they stood */
+static void leave(void) {
+	memset(on, 0, sizeof on);
+	crossselect_customs_out();
+	while (nchanges > ninstall) {
+		--nchanges;
+		emu_write(changes[nchanges].at, changes[nchanges].was, changes[nchanges].len);
+	}
+}
+
+/* One of the ROM's own five that is not listed nor taken, the last of them, DustCross's form if there is no other: with those
+ * listed five at most there always is one, and none is the Souls' form (soulproxy.h: a hack whose own five play has no Souls) */
+static int place_for(uint16_t five) {
+	int place = -1;
+	for (int i = 0; i < BN6_CROSS_ROWS; ++i)
+		if (!(five >> i & 1) && crossselect_custom_at(i) < 0 && (place < 0 || rom_form_of_cross(i + 1) != BN6_CROSSMOD_DUST)) place = i;
+	return place;
+}
+
+static void stand(int k, int cross) {
+	uint32_t form = (uint32_t)rom_form_of_cross(cross + 1), beast = form + BN6_FORM_CROSS_BEAST;
+	on[form] = on[beast] = (int8_t)(k + 1);
+	for (int g = 0; g < 2; ++g) {
+		was(crossselect_row_at(cross, g), CROSSSELECT_ROW_BYTES);
+		was(crossselect_pal_at(cross, g), PAL_SIZE);
+	}
+	was(crossselect_flag_at(cross), 4);
+	tables(k, form, beast);
+	crossselect_custom_in(cross, k);
+	if (nchanges == CHANGES_MOST) fprintf(stderr, "crossmod: more changed than can be put back\n");
+}
+
+void crossmod_listed(uint16_t five) {
+	if (five == listed) return;
+	/* (none of them listed before nor now: nothing stands anywhere) */
+	bool any = (five | listed) >> CROSSSELECT_CUSTOM != 0;
+	listed = five;
+	if (!any) return;
+	leave();
+	/* (the last first, as the places go: listed in their order) */
+	for (int k = MOST - 1; k >= 0; --k) {
+		int cross = five >> (CROSSSELECT_CUSTOM + k) & 1 && own[k].in ? place_for(five) : -1;
+		if (cross >= 0) stand(k, cross);
+	}
+}

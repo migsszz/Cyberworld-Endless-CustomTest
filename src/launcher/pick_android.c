@@ -47,11 +47,11 @@ static bool call_bool_int(const char *name, int arg) {
 
 static bool busy;
 
-unsigned pick_kinds(void) { return PICK_FOLDER | PICK_FILES | PICK_PATCHES; }
+unsigned pick_kinds(void) { return PICK_FOLDER | PICK_FILES | PICK_PATCHES | PICK_CROSSES; }
 
 bool pick_open(int kind, int slot) {
 	(void)slot;
-	if (busy || !call_bool_int("romsPick", kind == PICK_FILES ? 1 : kind == PICK_PATCHES ? 2 : 0)) return false;
+	if (busy || !call_bool_int("romsPick", kind == PICK_FILES ? 1 : kind == PICK_PATCHES || kind == PICK_CROSSES ? 2 : 0)) return false;
 	busy = true;
 	return true;
 }

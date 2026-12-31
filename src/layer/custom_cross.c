@@ -1,0 +1,144 @@
+/* custom_cross.h */
+#include "custom_cross.h"
+
+#include <ctype.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "cross_rows.h"
+#include "cross_choice.h"
+#include "crossmod.h"
+#include "crossmod_install.h"
+#include "crossselect.h"
+#include "emu.h"
+#include "game.h"
+#include "platform.h"
+#include "powers.h"
+#include "rom.h"
+
+#define BUS     0x08000000u
+#define FACE_W  32           /* the emotion window's */
+#define FACE_H  16
+#define EYES    40           /* where a portrait's eyes are down it, in hundredths: the row's face starts there (and at its right, the way he looks) */
+
+static bool tried;                    /* (the core has started: what was on then, and what of it plays) */
+static char asked[CROSS_CHOICES][256];
+static bool plays[CROSS_CHOICES];
+
+bool custom_cross_here(void) { return CROSSMOD_ROOM != 0; }
+
+static int asked_at(const char *file) {
+	for (int k = 0; k < CROSS_CHOICES; ++k)
+		if (file[0] && !strcmp(file, asked[k])) return k;
+	return -1;
+}
+
+bool custom_cross_waits(const char *file) { return tried && cross_choice_at(file) != asked_at(file); }
+bool custom_cross_failed(const char *file) { return tried && asked_at(file) >= 0 && !plays[asked_at(file)] && cross_choice_at(file) >= 0; }
+
+/* the ROMs' folder */
+static const char *rom_folder(void) {
+	static char dir[1024];
+	const char *set = launcher_rom_dir();
+	if (set && set[0]) return set;
+	snprintf(dir, sizeof dir, "%s", R.path);
+	char *end = strrchr(dir, '/');
+	if (end) *end = 0;
+	else snprintf(dir, sizeof dir, ".");
+	return dir;
+}
+
+bool custom_cross_each(bool (*take)(const char *path, void *user), void *user) {
+	return crossmod_each(cross_choice()->dir, take, user) || crossmod_each(rom_folder(), take, user);
+}
+
+/* one that is on, read; NULL where it is not there or none */
+static Crossmod *read_in(const char *file) {
+	char path[1400];
+	return file[0] && (crossmod_find(cross_choice()->dir, file, path, sizeof path) || crossmod_find(rom_folder(), file, path, sizeof path)) ? crossmod_read(path) : NULL;
+}
+
+/* what the game says of the k-th: NULL none */
+static void said(int k, const Crossmod *m) {
+	static char names[CROSS_CHOICES][CROSSMOD_NAME + 6];
+	if (m) snprintf(names[k], sizeof names[k], "%sCross", m->name);
+	powers_cross_custom(k, m ? names[k] : NULL, "Breaker", m && m->kind == CROSSMOD_SWORD ? "Sword chips +50" : "Buster attack +1");
+}
+
+void custom_cross_ready(void) {
+	static char known[CROSS_CHOICES][256];
+	for (int k = 0; !tried && custom_cross_here() && k < CROSS_CHOICES; ++k) {
+		const char *file = cross_choice()->file[k];
+		if (!strcmp(file, known[k])) continue;
+		snprintf(known[k], sizeof known[k], "%s", file);
+		Crossmod *m = read_in(file);
+		said(k, m);
+		crossmod_free(m);
+	}
+}
+
+/* the emotion window's face: the mod's own at rest, its left 32 pixels, as BN6's stand there */
+static bool face_make(const Crossmod *m, uint8_t tiles[0x100], uint8_t pal[0x20]) {
+	uint8_t px[FACE_H * FACE_W];
+	uint16_t colours[16];
+	if (!m->emotions || m->emotions_h < FACE_H || m->emotions_w < FACE_W) return false;
+	crossmod_window(m->emotions, m->emotions_w, m->emotions_h, 0, 0, FACE_W, FACE_H, 15, px, colours);
+	memset(tiles, 0, 0x100);
+	for (int y = 0; y < FACE_H; ++y)
+		for (int x = 0; x < FACE_W; ++x)
+			tiles[(y / 8 * 4 + x / 8) * 32 + y % 8 * 4 + x % 8 / 2] |= (uint8_t)(px[y * FACE_W + x] << (x & 1) * 4);
+	for (int i = 0; i < 16; ++i) {
+		pal[2 * i] = (uint8_t)colours[i];
+		pal[2 * i + 1] = (uint8_t)(colours[i] >> 8);
+	}
+	return true;
+}
+
+/* the row's: his portrait round the eyes, else his head as he stands */
+static bool row_make(const Crossmod *m, uint8_t *art, uint8_t *pals) {
+	uint8_t px[CROSS_FACE_H * CROSS_FACE_W];
+	uint16_t colours[16];
+	char called[CROSSMOD_ROW_NAME + 1] = "";
+	for (int i = 0, n = 0; m->name[i] && n < CROSSMOD_ROW_NAME; ++i)
+		if (isalnum((unsigned char)m->name[i])) { called[n++] = (char)toupper((unsigned char)m->name[i]); called[n] = 0; }
+	if (m->mug) crossmod_window(m->mug, m->mug_w, m->mug_h, m->mug_w - CROSS_FACE_W, m->mug_h * EYES / 100, CROSS_FACE_W, CROSS_FACE_H, 15, px, colours);
+	else {
+		const CrossmodFrame *f = &m->frames[crossmod_state(m, "IDLE")->first];
+		crossmod_window(m->sheet, m->w, m->h, f->x + f->ox - CROSS_FACE_W / 2, f->y, CROSS_FACE_W, CROSS_FACE_H, 15, px, colours);
+	}
+	return cross_row_custom(px, colours, called, art, pals);
+}
+
+static bool put(int k, const Crossmod *m) {
+	static uint8_t arts[CROSS_CHOICES][2 * CROSSSELECT_ROW_BYTES], all_pals[CROSS_CHOICES][2 * 0x20];
+	uint8_t *art = arts[k], *pals = all_pals[k];
+	uint8_t face[0x100], face_pal[0x20];
+	CrossmodSprite sprite;
+	/* (MegaMan's own, the first of his list: a hack's where its Sprites play) */
+	uint32_t list = rom_u32(R.layout->sprite_lists), base = list - BUS < ROM_SIZE ? rom_u32(list - BUS) - BUS : ROM_SIZE;
+	if (base >= ROM_SIZE || !crossmod_sprite(m, R.data + base, ROM_SIZE - base, crossmod_room(), &sprite)) {
+		fprintf(stderr, "custom cross: %s could not be drawn as BN6 draws MegaMan\n", m->name);
+		return false;
+	}
+	bool faced = face_make(m, face, face_pal), rowed = row_make(m, art, pals);
+	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
+		.row = rowed ? art : NULL, .row_pal = pals });
+	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);
+	free(sprite.data);
+	return ok;
+}
+
+void custom_cross_install(void) {
+	if (!custom_cross_here()) return;
+	tried = true;
+	for (int k = 0; k < CROSS_CHOICES; ++k) {
+		snprintf(asked[k], sizeof asked[k], "%s", cross_choice()->file[k]);
+		Crossmod *m = read_in(asked[k]);
+		if (asked[k][0] && !m) fprintf(stderr, "custom cross: %s is not there, or cannot be read\n", asked[k]);
+		plays[k] = m && put(k, m);
+		said(k, plays[k] ? m : NULL);
+		crossmod_free(m);
+	}
+}

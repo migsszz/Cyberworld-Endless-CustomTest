@@ -2,7 +2,7 @@
  * his own power where his game's form is the run's, else his kind's, else
  * one of the form's the run lacks, picked by the layer's seed so that a
  * CONTINUE pays the same. A form's power is a number of its own: in CROSS
- * a Cross's navi (powers.c's 1-10), in SOUL BN5 BN5's Soul (1-12), in
+ * a Cross's navi (powers.c's 1-10, the player's own from 11: custom_cross.h), in SOUL BN5 BN5's Soul (1-12), in
  * SOUL BN4 BN4's (1-12, souls.h). A form's list holds only what stands
  * in BN6's engine this session: a Soul not yet moved is simply absent. */
 #ifndef CW_FORMS_H
@@ -13,6 +13,9 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "bn5_cross.h"
+#include "run.h"
+
 /* The kinds (#774's table): a BN6 Navi's is his Cross's element, a BN5
  * or BN4 Navi's his Soul's (BN6's ProtoMan's and Colonel's their Souls'
  * in the older games); none for the rest */
@@ -20,7 +23,7 @@
  * BN5_CHIP_KIND, past it BN4's panel-cracking) */
 enum { KIND_NONE, KIND_FIRE, KIND_AQUA, KIND_ELEC, KIND_WOOD, KIND_RECOVERY, KIND_PLUS, KIND_SWORD, KIND_INVISIBLE, KIND_CURSOR,
 	KIND_OBSTACLE, KIND_WIND, KIND_BREAK, KIND_CRACK, KINDS };
-#define FORM_POWERS 12   /* a form's guardian powers at most (SOUL BN5's and SOUL BN4's twelve; CROSS's ten) */
+#define FORM_POWERS 12   /* a form's guardian powers at most (SOUL BN5's and SOUL BN4's twelve; CROSS's ten, the player's own apart) */
 
 int forms_kind(int navi);
 /* Whether guardian `navi` has a Soul of his own that a run of `form`
@@ -28,6 +31,10 @@ int forms_kind(int navi);
  * MegaMan feels in his data, his game's form opened for the runs after */
 bool forms_soul_felt(int form, int navi);
 /* Power `p`'s name in `form` ("HeatCross", "NapalmSoul"), NULL none */
+/* (the setup's one row of powers has the player's own Crosses, run.h's RUN_CROSS_CUSTOM on, past the DS Crosses' numbers) */
+#define FORMS_CUSTOM (BN5_STARTS + 1)
+#define FORMS_STARTS (BN5_STARTS + RUN_CROSS_ALL - RUN_CROSS_CUSTOM + 1)
+static inline bool forms_custom(int p) { return p >= FORMS_CUSTOM && p <= FORMS_STARTS; }
 const char *forms_power_name(int form, int p);
 /* Shared by the setup and the PET's Forms page. */
 const char *forms_ds_cost(int start);

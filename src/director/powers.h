@@ -12,6 +12,13 @@ bool powers_after_boss(int navi);
 /* The Cross of `navi` (HeatMan 1 .. ChargeMan 5, Falzar's SpoutMan 6 ..
  * DustMan 10), NULL for a navi with none. */
 const char *powers_cross_name(int navi);
+/* The player's own Crosses (custom_cross.h), from RUN_CROSS_CUSTOM on past
+ * those: what these say of the k-th from then on, kept by the caller; a NULL
+ * name none */
+void powers_cross_custom(int k, const char *name, const char *weak, const char *strong);
+/* Whose Cross a battle's form is, given as a navi (rom_cross_of_form), 1-10: a
+ * custom one's where it stands on another's (crossmod_install.h) */
+int powers_cross_worn(int navi);
 /* The attacks that hit MegaMan twice as hard in that Cross ("Aqua"). */
 const char *powers_cross_weakness(int navi);
 /* What the Cross does beyond its buster, where BN6 gives it more, or NULL. */

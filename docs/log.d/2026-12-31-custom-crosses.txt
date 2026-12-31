@@ -1,0 +1,6 @@
+by: claude-code/claude
+
+at: 2026-12-31T21:00:00Z
+
+* **Creation**: game/meta/custom-crosses.md, rom/custom-crosses.md (the player's own Hub OS characters as Crosses).
+* **Update**: game/meta/forms-screen.md, engine/emulation/layer.md, code/core.md, code/emu.md, code/layer.md, code/screens.md, code/tests.md (the same).

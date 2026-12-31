@@ -1,0 +1,191 @@
+/* test_crossmod.h */
+#include "test_crossmod.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "bytes.h"
+#include "crossmod.h"
+#include "png_read.h"
+
+#define W 64            /* the sheet: a block of each state's, 32 pixels wide */
+#define H 32
+#define BASE_ANIMS 24
+#define BASE_AT (4 + 4 * BASE_ANIMS)
+
+static int failures;
+#define CHECK(cond, ...) do { if (!(cond)) { ++failures; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+static size_t be32(uint8_t *p, uint32_t v) {
+	for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(v >> (24 - 8 * i));
+	return 4;
+}
+
+static size_t chunk(uint8_t *p, const char *kind, const uint8_t *data, uint32_t len) {
+	be32(p, len);
+	memcpy(p + 4, kind, 4);
+	if (len) memcpy(p + 8, data, len);
+	uint32_t crc = 0xFFFFFFFFu;
+	for (uint32_t i = 0; i < len + 4; ++i) {
+		crc ^= p[4 + i];
+		for (int b = 0; b < 8; ++b) crc = crc >> 1 ^ (crc & 1 ? 0xEDB88320u : 0);
+	}
+	be32(p + 8 + len, ~crc);
+	return len + 12;
+}
+
+/* a picture W x H, two blocks of `inks` colours each on nothing, its rows stored unpacked */
+static size_t png_make(uint8_t *out, int inks) {
+	static uint8_t raw[7 + H * (1 + 4 * W) + 4];
+	const uint16_t len = H * (1 + 4 * W);
+	uint8_t head[13] = { 0, 0, 0, W, 0, 0, 0, H, 8, 6, 0, 0, 0 };
+	raw[0] = 0x78;
+	raw[1] = 0x01;
+	raw[2] = 1;
+	put16(raw + 3, len);
+	put16(raw + 5, (uint16_t)~len);
+	uint32_t a = 1, b = 0;
+	for (int y = 0; y < H; ++y)
+		for (int i = 0; i < 1 + 4 * W; ++i) {
+			int x = (i - 1) / 4, c = (i - 1) % 4, ink = (x % 32 + y) % inks;
+			bool on = i && x % 32 >= 8 && x % 32 < 24 && y >= 4;
+			uint8_t v = !on ? 0 : c == 3 ? 255 : (uint8_t)(c == x / 32 ? 255 - 8 * ink : 8 * ink);
+			raw[7 + y * (1 + 4 * W) + i] = v;
+			a = (a + v) % 65521;
+			b = (b + a) % 65521;
+		}
+	be32(raw + 7 + len, b << 16 | a);
+	size_t n = 8;
+	memcpy(out, "\x89PNG\r\n\x1a\n", 8);
+	n += chunk(out + n, "IHDR", head, 13);
+	n += chunk(out + n, "IDAT", raw, sizeof raw);
+	return n + chunk(out + n, "IEND", NULL, 0);
+}
+
+static void file_write(const char *dir, const char *name, const void *data, size_t n) {
+	char path[300];
+	snprintf(path, sizeof path, "%s/%s", dir, name);
+	FILE *f = fopen(path, "wb");
+	CHECK(f && fwrite(data, 1, n, f) == n, "%s written", path);
+	if (f) fclose(f);
+}
+
+static void text_write(const char *dir, const char *name, const char *s) { file_write(dir, name, s, strlen(s)); }
+
+/* MegaMan's sprite as BN6 keeps one: each animation two pictures, the first a cue */
+static void base_make(uint8_t *b, size_t size) {
+	memset(b, 0, size);
+	b[3] = BASE_ANIMS;
+	for (int a = 0; a < BASE_ANIMS; ++a) {
+		put32(b + 4 + 4 * a, (uint32_t)(BASE_AT - 4 + 40 * a));
+		b[BASE_AT + 40 * a + 16] = 3;
+		b[BASE_AT + 40 * a + 18] = 1;
+		b[BASE_AT + 40 * a + 36] = 5;
+		b[BASE_AT + 40 * a + 38] = 0x80;
+	}
+}
+
+static void check_sprite(const Crossmod *m, bool sword) {
+	static uint8_t base[BASE_AT + 40 * BASE_ANIMS];
+	CrossmodSprite s = { 0 };
+	base_make(base, sizeof base);
+	bool ok = crossmod_sprite(m, base, sizeof base, 0x20000, &s);
+	CHECK(ok, "a sprite made");
+	if (!ok) return;
+	CHECK((s.slash >= 0) == sword && s.data[3] == 64 + sword, "a slash of its own only with a sword: %d, %d animations", s.slash, s.data[3]);
+	for (int a = 0; a < BASE_ANIMS; ++a) {
+		size_t at = 4 + (size_t)get32(s.data + 4 + 4 * a);
+		CHECK(at + 40 <= s.size && s.data[at + 16] == 3 && s.data[at + 18] == 1 && s.data[at + 36] == 5 && s.data[at + 38] == 0x80,
+			"animation %d keeps the times and cues BN6 waits for", a);
+		CHECK(4 + (size_t)get32(s.data + at) < s.size && 4 + (size_t)get32(s.data + at + 12) < s.size, "animation %d's pictures in the sprite", a);
+	}
+	free(s.data);
+	CHECK(!crossmod_sprite(m, base, sizeof base, 1000, &s), "refused past its room");
+	CHECK(!crossmod_sprite(m, base, 60, 0x20000, &s), "refused on a MegaMan cut short");
+}
+
+static bool count(const char *path, void *user) {
+	(void)path;
+	++*(int *)user;
+	return false;
+}
+
+static void check_character(const char *roms, const char *dir, const char *swing, CrossmodKind kind) {
+	char text[600], path[400], name[CROSSMOD_NAME + 1];
+	int found = 0;
+	snprintf(text, sizeof text, "animation state=\"PLAYER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"0.1\"\n\n"
+		"animation state=\"PLAYER_%s\"\nframe x=\"32\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n"
+		"frame x=\"60\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n", swing);
+	text_write(dir, "fighter.animation", text);
+	CHECK(crossmod_there(dir), "a character there");
+	crossmod_name_of(dir, name, sizeof name);
+	CHECK(!strcmp(name, "Blocky"), "its name: %s", name);
+	CHECK(crossmod_each(roms, count, &found) == false && found == 1, "one found a folder down: %d", found);
+	CHECK(crossmod_find(roms, "BLOCKY", path, sizeof path) && !strcmp(path, dir), "found by its name");
+	CHECK(!crossmod_find(roms, "", path, sizeof path) && !crossmod_find(roms, "Other", path, sizeof path), "no other found");
+	Crossmod *m = crossmod_read(dir);
+	CHECK(m != NULL, "it read");
+	if (!m) return;
+	const CrossmodState *idle = crossmod_state(m, "IDLE");
+	CHECK(m->kind == kind && m->w == W && m->h == H && m->nstates == 2, "kind %d, %dx%d, %d states", m->kind, m->w, m->h, m->nstates);
+	CHECK(idle && m->frames[idle->first].time == 6 && m->frames[idle->first + 1].time == 4, "seconds and frames both read");
+	CHECK(m->nframes == 3 && !m->frames[2].w, "a picture past the sheet's edge is blank");
+	check_sprite(m, kind == CROSSMOD_SWORD);
+	crossmod_free(m);
+}
+
+static void check_png(const uint8_t *png, size_t n) {
+	int w = 0, h = 0;
+	uint8_t *px = png_read(png, n, &w, &h);
+	CHECK(px && w == W && h == H && px[3] == 0 && px[4 * (10 * W + 8) + 3] == 255, "a picture read: %dx%d", w, h);
+	free(px);
+	uint8_t *bad = malloc(n);
+	for (size_t cut = 0; bad && cut < n; cut += 97) CHECK(!png_read(png, cut, &w, &h), "refused cut at %d", (int)cut);
+	/* (each byte of its header another: no crash, whatever it says) */
+	for (size_t i = 0; bad && i < 60; ++i) {
+		memcpy(bad, png, n);
+		bad[i] ^= 0xFF;
+		free(png_read(bad, n, &w, &h));
+	}
+	free(bad);
+	uint8_t px15[W * H * 4], out[W * H];
+	uint16_t pal[16];
+	for (int i = 0; i < W * H; ++i) put32(px15 + 4 * i, 0xFF000000u | (uint32_t)(i % 40) * 0x050301u);
+	crossmod_window(px15, W, H, -8, -8, W, H, 15, out, pal);
+	int most = 0;
+	for (int i = 0; i < W * H; ++i) most = out[i] > most ? out[i] : most;
+	CHECK(!out[0] && most == 15, "forty colours in fifteen, and nothing past the edge: %d", most);
+}
+
+int test_crossmod(void) {
+	static uint8_t png[W * H * 4 + 1000];
+	char roms[] = "/tmp/cw-crossmod-XXXXXX", crosses[100], dir[120];
+	size_t n = png_make(png, 20);
+	check_png(png, n);
+	if (!mkdtemp(roms)) { CHECK(false, "a folder"); return failures; }
+	snprintf(crosses, sizeof crosses, "%s/Crosses", roms);
+	snprintf(dir, sizeof dir, "%s/Blocky", crosses);
+	CHECK(!mkdir(crosses, 0700) && !mkdir(dir, 0700), "its folders");
+	text_write(dir, "package.toml", "[package]\ncategory = \"mob\"\nname = \"Blocky\"\n");
+	CHECK(!crossmod_there(dir) && !crossmod_read(dir), "a package that is no player refused");
+	text_write(dir, "package.toml", "[package]\ncategory = \"player\"\nid = \"made.up\"\nname = \"Blocky\"\n");
+	text_write(dir, "entry.lua", "function player_init(p)\n  p:load_animation(\"fighter.animation\")\nend\n");
+	CHECK(!crossmod_read(dir), "one with no pictures refused");
+	file_write(dir, "fighter.png", png, n);
+	check_character(roms, dir, "SHOOT", CROSSMOD_BUSTER);
+	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
+	static const char *const files[] = { "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
+	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
+		char path[300];
+		snprintf(path, sizeof path, "%s/%s", dir, files[i]);
+		remove(path);
+	}
+	rmdir(dir);
+	rmdir(crosses);
+	rmdir(roms);
+	return failures;
+}

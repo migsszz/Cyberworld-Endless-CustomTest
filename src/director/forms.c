@@ -48,6 +48,7 @@ const char *forms_power_name(int form, int p) {
 	if (bn5_cross(p)) return crosses[p - BN5_BASS_GOLD];
 	int n;
 	const Power *pw = powers_of(form, &n);
+	if (p >= FORMS_CUSTOM) return powers_cross_name(p - FORMS_CUSTOM + RUN_CROSS_CUSTOM);
 	if (form == RUN_FORM_CROSS && rom_cross_name(p)) return rom_cross_name(p);
 	return pw && p >= 1 && p <= n ? pw[p - 1].name : NULL;
 }
@@ -136,6 +137,16 @@ int forms_pay_how(int form, int navi, unsigned held, uint32_t seed, int *p) {
 	if (!pw) return PAY_NONE;
 	int own = own_power(form, navi);
 	if (own && !(held >> (own - 1) & 1) && forms_ready(form, own)) { *p = own; return PAY_OWN; }
+	/* (the player's own Crosses, custom_cross.h: a Navi with none of his own to give gives one of them first; the week's net gives every diver the same) */
+	if (form == RUN_FORM_CROSS && !own && !save_slot_weekly()) {
+		int mine[RUN_CROSS_ALL], nmine = 0;
+		for (int k = RUN_CROSS_CUSTOM; k <= RUN_CROSS_ALL; ++k)
+			if (!(held >> (k - 1) & 1) && powers_cross_name(k)) mine[nmine++] = k;
+		if (nmine) {
+			*p = mine[mix(seed ^ (uint32_t)navi * 0x9E3779B9u) % (uint32_t)nmine];
+			return PAY_LACKED;
+		}
+	}
 	int kind = forms_kind(navi);
 	for (int k = 1; kind && k <= n; ++k)
 		if (forms_power_kind(form, k) == kind && !(held >> (k - 1) & 1) && forms_ready(form, k)) { *p = k; return PAY_KIND; }
@@ -162,7 +173,7 @@ unsigned forms_held_layer(void) {
 }
 
 static void forms_give(int p) {
-	if (run.form == RUN_FORM_CROSS && p >= 1 && p <= RUN_CROSS_NAVIS) { run.cross_held |= (uint16_t)(1u << (p - 1)); powers_cross_give(p); }
+	if (run.form == RUN_FORM_CROSS && p >= 1 && p <= RUN_CROSS_ALL) { run.cross_held |= (uint16_t)(1u << (p - 1)); powers_cross_give(p); }
 	if (run.form == RUN_FORM_SOUL_BN5) souls_give_bn5(p);
 	if (run.form == RUN_FORM_SOUL_BN4) souls_give_bn4(p);
 }
@@ -171,10 +182,11 @@ void forms_bring(void) {
 	bool beast = run_beast_start() || run.depth > CYCLE_LAYERS;
 	if (run.form == RUN_FORM_CROSS) {
 		/* (the Cross brought, the run's from its start) */
-		if (run.cross >= 1 && run.cross <= RUN_CROSS_NAVIS) {
+		if (run.cross >= 1 && run.cross <= RUN_CROSS_ALL) {
 			run.cross_held |= (uint16_t)(1u << (run.cross - 1));
 			run.cross_layer |= (uint16_t)(1u << (run.cross - 1));
 		}
+		run.cross_held |= (uint16_t)(run_debug_crosses & 0x7FFF);
 		for (int p = 1; p <= RUN_CROSS_NAVIS; ++p)
 			if (run_cross_in_hand(p)) powers_cross_give(p);
 		if (beast) flag_set(BN6_FLAG_BEAST_OUT);
@@ -208,7 +220,7 @@ bool forms_after_boss(int navi) {
 
 const char *forms_reward_cross(int navi) {
 	if (run.form != RUN_FORM_CROSS || super_boss(navi)) return NULL;
-	return forms_power_name(RUN_FORM_CROSS, forms_pay(RUN_FORM_CROSS, navi, forms_held_layer(), run.layer_seed));
+	return powers_cross_name(forms_pay(RUN_FORM_CROSS, navi, forms_held_layer(), run.layer_seed));
 }
 
 /* (ProtoMan, the rival: navi 11, guardians.h) */
@@ -245,7 +257,10 @@ void forms_describe(FILE *f) {
 	fprintf(f, "runform %s\npowers", meta_form_name(run.form));
 	unsigned held = forms_held();
 	if (bn5_cross(run.soul_start)) held |= 1u << (run.soul_start - 1);
-	for (int p = 1; p <= BN5_STARTS; ++p)
-		if (held >> (p - 1) & 1) fprintf(f, " %s", forms_power_name(run.form, p));
+	for (int p = 1; p <= BN5_STARTS; ++p) {
+		if (!(held >> (p - 1) & 1)) continue;
+		const char *name = run.form == RUN_FORM_CROSS && p != run.soul_start ? powers_cross_name(p) : forms_power_name(run.form, p);
+		if (name) fprintf(f, " %s", name);
+	}
 	fprintf(f, "%s\nrunsoulturn %d\n", held ? "" : " none", run.soul_turns);
 }

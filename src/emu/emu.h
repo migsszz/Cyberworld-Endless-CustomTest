@@ -12,7 +12,13 @@
 
 #define EMU_W 240
 #define EMU_H 160
-#define EMU_ROM_SIZE (FREE_END - 0x08000000u)  /* the in-memory ROM: the game, then free space (free_space.h) */
+/* (the custom Crosses' room past the free space, crossmod_install.h: none on gpSP, whose copy has to be a power of two) */
+#ifdef CW_GPSP
+#define CROSSMOD_ROOM 0u
+#else
+#define CROSSMOD_ROOM 0x80000u
+#endif
+#define EMU_ROM_SIZE (FREE_END + CROSSMOD_ROOM - 0x08000000u)  /* the in-memory ROM: the game, then free space (free_space.h) */
 
 /* GBA key bits */
 enum {

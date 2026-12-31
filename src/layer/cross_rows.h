@@ -17,5 +17,12 @@ bool cross_rows_make(uint8_t *art, uint8_t *pals);
 /* As the core starts: the rows made and CROSSSELECT made to list Falzar's
  * five with them (crossselect_install); nothing where they cannot be made */
 void cross_rows_install(void);
+/* A row on the third Cross's own as the ROM has it, for the custom Cross (custom_cross.h): its face
+ * CROSS_FACE_W x CROSS_FACE_H pixels, a byte each in `pal`'s colours, and
+ * its name in five capitals at most; the art and its grey, the palette and
+ * its chosen one, as crossselect_custom takes them */
+#define CROSS_FACE_W 30
+#define CROSS_FACE_H 16
+bool cross_row_custom(const uint8_t *face, const uint16_t pal[16], const char *called, uint8_t *art, uint8_t *pals);
 
 #endif

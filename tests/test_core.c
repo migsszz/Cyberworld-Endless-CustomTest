@@ -59,6 +59,7 @@
 #include "test_dark_prizes.h"
 #include "test_discord.h"
 #include "test_frame_pace.h"
+#include "test_crossmod.h"
 #include "test_rom_file.h"
 #include "test_rom_spare.h"
 #include "test_den.h"
@@ -195,7 +196,8 @@ static int failures;
 /* Minimal stand-ins for the engine pieces the generator links against. */
 char g_data_dir[512] = ".";
 Run run;
-int run_debug_form;   /* (run.c's, which these tests do not link) */
+int run_debug_form, run_debug_crosses;   /* (run.c's, which these tests do not link) */
+int crossselect_custom_at(int cross) { (void)cross; return -1; }   /* (crossselect.c's: no custom Cross stands anywhere) */
 Profile profile;
 /* (data.h's question, as run.c answers it) */
 bool chips_all_star(void) { return run_all_star(); }
@@ -5994,7 +5996,7 @@ static void test_free_space(void) {
 	CHECK(in_now >= 1, "chips: a BN4 Navi chip's unit steps MegaMan in at once (MetalMan's, %d)", in_now);
 	CHECK(FREE_BN4_NAVI_ART < FREE_BRACKET_FACES && FREE_BRACKET_FACES < FREE_BRACKET && FREE_BRACKET_END <= FREE_LIB_TEAM,
 	      "free space: the bracket's faces and room after BN4's Navis' art, before the teammates'");
-	CHECK(FREE_END == 0x08000000u + EMU_ROM_SIZE, "free space: its end %08x, not the copy's", (unsigned)FREE_END);
+	CHECK(FREE_END + CROSSMOD_ROOM == 0x08000000u + EMU_ROM_SIZE, "free space: its end %08x, not the copy's", (unsigned)FREE_END);
 	/* (the families' room, xvirus_grow.c: BN6's tables grown and the second-level dispatch) */
 	const Region room[] = {
 		{ "the per-family tables", XV_GROWN, XV_GROWN + XV_TABLES * XV_STEP }, { "the ice sizes", XV_ICE, XV_ICE + XV_AIS },
@@ -11320,6 +11322,7 @@ int main(int argc, char **argv) {
 	failures += test_dream(check_breath);
 	failures += test_transfer_code();
 	failures += test_rom_file();
+	failures += test_crossmod();
 	failures += test_rom_spare();
 	failures += test_frame_pace();
 	test_launcher();

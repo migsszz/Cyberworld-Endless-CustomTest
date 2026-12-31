@@ -58,6 +58,11 @@ enum { PATCHES_OPEN, PATCHES_LOOKED, PATCHES_CANCELLED, PATCHES_LOST };
 bool launcher_patches_can(void);
 bool launcher_patches_open(void);
 int launcher_patches_done(void);
+/* ... and the custom Crosses' folder, chosen the same way: `dir` it, ""
+ * where a phone has copied what is in it among the ROMs (options_cross.c) */
+bool launcher_cross_can(void);
+bool launcher_cross_open(void);
+int launcher_cross_done(char *dir, size_t n);
 /* ... over the title, to add or see the ROMs (its R); false where there is none */
 bool launcher_open(void);
 /* A drop on the title brings up the ROMs screen with the files already checked. */

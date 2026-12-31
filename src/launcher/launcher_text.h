@@ -28,6 +28,7 @@ typedef enum {
 	W_COPYING, W_COPY, W_CANCEL, W_SHARE, W_STOP_SHARING,
 	W_UNPACK, W_NO_MEMBER, W_BAD_ZIP, W_UNREADABLE, W_NOT_ROM, W_NO_BASE, W_NO_PATCH,
 	W_GBA_ASK, W_GBA_HERE, W_GBA_ON, W_GBA_TOO, W_GBA_LOST, W_GBA_SILENT,   /* BN5's GBA version, for its music (bn5_gba.h) */
+	W_CROSS_IN,   /* a custom Cross's file (launcher_cross.h) */
 	W_COUNT
 } LauncherWord;
 const char *launcher_word(LauncherWord w);

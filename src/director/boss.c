@@ -529,6 +529,7 @@ void boss_battle_frame(void) {
 			B.max = max;
 			if (hp > 0) {
 				B.form = rom_cross_of_form(emu_read8(BN6_BATTLE_FORM));
+				if (powers_cross_worn(B.form) != B.form) B.form = 0;   /* (the player's own, whose name a rival's record does not keep) */
 				B.tengu = B.form == BN6_FORM_PROXY && !emu_read8(BN6_SOULS + BN6_SOUL_ID);
 			}
 		} else if (side == 1 && max >= B.g_max) {

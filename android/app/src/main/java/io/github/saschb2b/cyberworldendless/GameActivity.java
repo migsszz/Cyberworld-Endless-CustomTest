@@ -368,7 +368,7 @@ public class GameActivity extends SDLActivity {
         else if (data.getData() != null) files.add(data.getData());
         new Thread(() -> {
             RomLook.Look l = r.lookFiles(files);
-            boolean took = l.bits() != 0 || l.music || l.patch != null;
+            boolean took = l.bits() != 0 || l.music || l.patch != null || l.cross != null;
             if (took && !l.refused.isEmpty()) done(2, l.refused.get(0));
             else if (took && !l.zipped.isEmpty()) done(2, "Extract the ROM first. " + l.zipped.get(0));
             else done(1, r.words(l));

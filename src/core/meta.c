@@ -319,7 +319,8 @@ static void cross_tell(int navi) {
 	else profile.crosses_falzar |= (uint8_t)(1u << (navi - 6));
 }
 
-bool meta_cross_open(int navi) { return navi >= 1 && navi <= META_CROSSES && rom_cross_there(navi) && (cross_told(navi) || cross_earned(navi)); }
+/* (the player's own need no opening: they are there where their files are) */
+bool meta_cross_open(int navi) { return run_cross_custom(navi) ? powers_cross_name(navi) != NULL : navi >= 1 && navi <= META_CROSSES && rom_cross_there(navi) && (cross_told(navi) || cross_earned(navi)); }
 
 bool meta_form_open(int form) {
 	if (form == RUN_FORM_CROSS) return true;
@@ -716,7 +717,7 @@ void meta_setup_describe(FILE *f, int net, int folder, int cross, int threat, in
 	/* (the Crosses CROSSSELECT offers now, their flags on: the run's, brought or won) */
 	fprintf(f, "crossesheld");
 	int n = 0;
-	for (int c = 1; c <= META_CROSSES; ++c)
+	for (int c = 1; c <= RUN_CROSS_ALL; ++c)
 		if (powers_cross_owned(c)) fprintf(f, "%s%s", n++ ? "," : " ", powers_cross_name(c));
 	fprintf(f, "%s\n", n ? "" : " none");
 }

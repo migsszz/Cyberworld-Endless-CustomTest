@@ -28,6 +28,7 @@ typedef struct {
 	bool pages;                                 /* the run holds both: the tags on the band, L and R between them */
 	int col[FORMS_SIDES][FORMS_CROSSES];        /* each window's rows: indices into run.crosses, in CROSSSELECT's order */
 	int n[FORMS_SIDES];
+	int spare_top;                              /* the spares' first row shown */
 	int side, row;                              /* the cursor on the Crosses' page */
 	int taken_side, taken_row;                  /* a Cross taken up, its side -1 for none */
 	int soul_at, soul_top;                      /* the cursor on the Souls' page, the first row shown */
@@ -36,8 +37,9 @@ typedef struct {
 void forms_draw_view(int x, int y, const FormsView *v);
 
 /* where a tap takes each part, from the picture's top left */
-SDL_Rect forms_cross_rect(int side, int row);   /* a Cross's row in its window */
+SDL_Rect forms_cross_rect(int side, int row);   /* a Cross's row in its window, of the five shown */
 SDL_Rect forms_soul_rect(int i);                /* the Souls' row i shown */
+int forms_cross_top(const FormsView *v, int side);   /* ... the first shown of a side */
 bool forms_has_finals(const FormsRun *r);         /* two Beast Outs to choose from: SELECT's hint on INFORMATION's line, */
 SDL_Rect forms_final_rect(const FormsRun *r);    /* ... where a tap turns it */
 SDL_Rect forms_tag_rect(int page);              /* a page's tag on the band, where the run holds both */

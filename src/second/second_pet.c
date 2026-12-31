@@ -17,6 +17,7 @@
 #include "forms_screen.h"
 #include "forms_text.h"
 #include "guardians.h"
+#include "run.h"
 #include "second_card.h"
 #include "second_frame.h"
 #include "second_home.h"
@@ -126,7 +127,7 @@ static void forms_large(SDL_Rect b) {
 	} else if (S2.forms_cross >= 0 && S2.forms_cross < S2.forms.n_crosses) {
 		const FormsCross *c = &S2.forms.crosses[S2.forms_cross];
 		name = c->name;
-		face = guardian_face(c->cross + 1);
+		face = run_cross_custom(c->cross + 1) ? FACE_NONE : guardian_face(c->cross + 1);
 		snprintf(s, sizeof s, "%s %s%s%s", forms_word(FT_WEAK), c->weak ? c->weak : "", c->strong ? "|" : "", c->strong ? c->strong : "");
 	} else if (S2.forms.n_crosses + S2.forms.n_souls) name = "MegaMan";
 	else {

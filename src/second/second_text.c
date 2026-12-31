@@ -78,7 +78,8 @@ void second_button_lines(const SecondState *s, char *name, size_t nn, char *out,
 
 /* his Cross or Beast Out, as BN6_BATTLE_FORM names it */
 static int form_line(int form, int turns, SecondStateLine *out) {
-	const char *cross = powers_cross_name(form > BN6_FORM_CROSS_BEAST && form < BN6_FORM_BEAST_OVER ? form - BN6_FORM_CROSS_BEAST : form);
+	int navi = powers_cross_worn(form > BN6_FORM_CROSS_BEAST && form < BN6_FORM_BEAST_OVER ? form - BN6_FORM_CROSS_BEAST : form);
+	const char *cross = powers_cross_name(navi);
 	if (form == BN6_FORM_BEAST_OVER) {
 		snprintf(out->name, sizeof out->name, "BeastOver!");
 		snprintf(out->line, sizeof out->line, "The Cybeast runs wild");
@@ -88,7 +89,7 @@ static int form_line(int form, int turns, SecondStateLine *out) {
 		else snprintf(out->line, sizeof out->line, "The last turn");
 	} else if (form >= 1 && cross) {
 		snprintf(out->name, sizeof out->name, "%s", cross);
-		snprintf(out->line, sizeof out->line, "Weak to %s", powers_cross_weakness(form));
+		snprintf(out->line, sizeof out->line, "Weak to %s", powers_cross_weakness(navi));
 	} else return 0;
 	return 1;
 }

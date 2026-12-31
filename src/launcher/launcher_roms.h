@@ -31,6 +31,7 @@ typedef struct {
 	const RomHack *also_to[3];
 	char patch[2][1024]; /* hacks' patches picked without their cartridge, looked at again once the rest is in (`patch_last`) */
 	bool patch_last;
+	char cross[1024];    /* a custom Cross's file picked (launcher_cross.h) */
 	bool music;          /* BN5's music plays from one that came in now */
 } RomScan;
 void roms_take(const char *path, RomScan *scan);

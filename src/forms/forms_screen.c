@@ -55,6 +55,17 @@ static void cursor_to(int side, int row) {
 	v->row = row < 0 ? 0 : row >= v->n[side] ? (v->n[side] ? v->n[side] - 1 : 0) : row;
 }
 
+/* the spares scrolled to the cursor's, or to the one taken up */
+static void scroll(void) {
+	FormsView *v = &F.v;
+	int most = v->n[FORMS_SPARE] - FORMS_ACTIVE;
+	if (v->side == FORMS_SPARE) {
+		if (v->row < v->spare_top) v->spare_top = v->row;
+		if (v->row >= v->spare_top + FORMS_ACTIVE) v->spare_top = v->row - FORMS_ACTIVE + 1;
+	}
+	if (v->spare_top > most) v->spare_top = most > 0 ? most : 0;
+}
+
 /* the run's index of the Cross at a side's row */
 static int at(int side, int row) { return F.v.col[side][row]; }
 
@@ -128,8 +139,8 @@ static void taps(void) {
 		return;
 	}
 	for (int s = 0; s < FORMS_SIDES; ++s)
-		for (int r = 0; r < v->n[s]; ++r)
-			if (inside(forms_cross_rect(s, r), x, y)) {
+		for (int r = forms_cross_top(v, s); r < v->n[s] && r < forms_cross_top(v, s) + FORMS_ACTIVE; ++r)
+			if (inside(forms_cross_rect(s, r - forms_cross_top(v, s)), x, y)) {
 				if (s == v->side && r == v->row) take();
 				else { cursor_to(s, r); audio_sfx(SFX_CURSOR); }
 				return;
@@ -231,6 +242,7 @@ bool forms_screen_update(void) {
 	if (F.v.t > 0) {
 		keys();
 		if (F.shown) taps();
+		scroll();
 	}
 	++F.v.t;
 	return true;

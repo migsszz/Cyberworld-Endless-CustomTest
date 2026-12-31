@@ -392,7 +392,7 @@ static const char *last_fight(int navi, const Rival *r) {
 	static char s[48];
 	/* (a Soul, on form 8, is none) */
 	int worn = r->form == RIVAL_FORM_TENGU ? BN6_FORM_PROXY : r->form == BN6_FORM_PROXY ? 0 : r->form;
-	const char *cross = powers_cross_name(worn);
+	const char *cross = worn < BN6_FORM_BEAST ? powers_cross_name(worn) : NULL;
 	bool lost = r->last == RIVAL_NAVI_WON;
 	/* (the winner's HP left, an eighth or less: his, where he won) */
 	if (r->left && r->left <= RIVAL_LEFT_FULL / 8) return lost ? "You came close,though. Too close." : "You barely made it,though!";

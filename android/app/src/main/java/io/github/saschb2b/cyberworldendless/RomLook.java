@@ -24,6 +24,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * The ROMs from the folder the player chose in the launcher (src/launcher/),
@@ -260,6 +263,7 @@ final class RomLook {
         int files, roms, battleNetwork;                 // files picked; .gba and .nds looked at; Battle Network ROMs refused
         final Rom[] kept = new Rom[SLOTS];              // copied in now
         Rom patch;                                      // a hack's patch copied in
+        String cross;                                   // a custom Cross's file copied in
         boolean music;                                  // BN5's GBA version kept, for its music
         final List<String> refused = new ArrayList<>();    // "name: why", Battle Network ROMs first
         final List<String> zipped = new ArrayList<>();
@@ -327,7 +331,7 @@ final class RomLook {
                 if (!c.isNull(1)) size = c.getLong(1);
             }
         } catch (Exception e) { /* (named generically) */ }
-        if (zipped(name, l)) return;
+        if (crossed(u, name, size, l) || zipped(name, l)) return;
         ++l.roms;
         offer(u, name, size, l);
     }
@@ -342,9 +346,14 @@ final class RomLook {
                     if (depth > 0) dirs.add(id);
                     continue;
                 }
-                if (name == null || zipped(name, l) || !named(name)) continue;
+                if (name == null) continue;
                 long size = c.isNull(3) ? -1 : c.getLong(3), date = c.isNull(4) ? 0 : c.getLong(4);
                 String key = id + "|" + size + "|" + date;
+                if (zip(name)) {
+                    if (quick && seen.contains(key)) continue;
+                    if (crossed(DocumentsContract.buildDocumentUriUsingTree(tree, id), name, size, l)) { seen.add(key); continue; }
+                }
+                if (zipped(name, l) || !named(name)) continue;
                 ++l.roms;
                 /* (a patch an earlier version refused is looked at again) */
                 if (quick && (!sized(size) || (seen.contains(key) && !(size > 0 && patchOpen(ctx, size))))) continue;
@@ -359,6 +368,53 @@ final class RomLook {
         String n = name.toLowerCase(Locale.ROOT);
         return n.endsWith(".gba") || n.endsWith(".nds") || (PATCHES.length > 0 && n.endsWith(".ips"));
     }
+
+    private static boolean zip(String name) { return name.toLowerCase(Locale.ROOT).endsWith(".zip"); }
+
+    /** A custom Cross's .zip is no larger (src/core/backup.h's BACKUP_MAX) */
+    private static final long CROSS_MOST = 16 << 20;
+
+    /** uri's bytes in the cache under its own name: that file's path, null
+     *  where it is too large or cannot be read. */
+    private String crossCopy(Uri uri, String name) {
+        File dir = new File(ctx.getCacheDir(), "cross");
+        File to = new File(dir, name.replaceAll("[/\\\\\\p{Cntrl}]", "_"));
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        long n = 0;
+        try (InputStream in = ctx.getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(to)) {
+            if (in == null) return null;
+            byte[] buf = new byte[1 << 16];
+            for (int k; n <= CROSS_MOST && (k = in.read(buf)) > 0; n += k) out.write(buf, 0, k);
+        } catch (Exception e) {
+            n = CROSS_MOST + 1;
+        }
+        if (n <= CROSS_MOST) return to.getPath();
+        to.delete();
+        return null;
+    }
+
+    /** Whether a .zip is a Hub OS player character (src/core/crossmod.h),
+     *  copied into the ROM folder's Crosses then, or there already */
+    private boolean crossed(Uri uri, String name, long size, Look l) {
+        if (!zip(name) || size > CROSS_MOST) return false;
+        String copy = crossCopy(uri, name);
+        if (copy == null) return false;
+        File from = new File(copy), dir = new File(romDir(ctx), "Crosses"), to = new File(dir, from.getName());
+        boolean one = false;
+        try (ZipFile z = new ZipFile(from)) {
+            ZipEntry e = z.getEntry("package.toml");
+            if (e != null && e.getSize() < 1 << 16) try (InputStream in = z.getInputStream(e)) {
+                byte[] b = new byte[1 << 16];
+                int n = 0;
+                for (int k; n < b.length && (k = in.read(b, n, b.length - n)) > 0; ) n += k;
+                one = PLAYER.matcher(new String(b, 0, n, StandardCharsets.UTF_8)).find();
+            }
+        } catch (Exception e) { /* (no zip, or not one that opens) */ }
+        if (one && !to.exists() && (dir.isDirectory() || dir.mkdirs()) && from.renameTo(to)) l.cross = name;
+        else from.delete();
+        return one;
+    }
+    private static final Pattern PLAYER = Pattern.compile("(?m)^\\s*category\\s*=\\s*\"player\"");
 
     private static boolean zipped(String name, Look l) {
         String n = name.toLowerCase(Locale.ROOT);
@@ -505,9 +561,13 @@ final class RomLook {
                 ? "Choose BN6 to switch to it." : "It plays on " + ROMS[0].tag + ": add that too.");
             if (l.bits() != 0) s.append(' ');
         }
+        if (l.cross != null) {
+            s.append("Took ").append(l.cross).append(". Turn it on in Options, Add-ons.");
+            if (l.bits() != 0) s.append(' ');
+        }
         if (l.bits() != 0) {
             s.append("Took ").append(tags(l.bits(), l.kept[BN6] != null ? l.kept[BN6].tag : "")).append(l.where != null ? " from " + l.where : "").append('.');
-        } else if (l.patch != null) {
+        } else if (l.patch != null || l.cross != null) {
             /* (said above) */
         } else if (kept(ctx, BN6)) {
             int missing = 0;
