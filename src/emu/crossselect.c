@@ -52,7 +52,7 @@ _Static_assert(PALS_AT + CROSSSELECT_PAL_BYTES <= ART_AT, "CROSSSELECT's palette
 /* where the list's store, its step and its bound are: Gregar's, or a hack's, whose longer code moved them */
 typedef struct { uint32_t store, next, bound; } ListAt;
 static const ListAt gregar_list = { BN6_CROSS_LIST_STORE, BN6_CROSS_LIST_NEXT, BN6_CROSS_LIST_BOUND };
-static const ListAt hack_list = { BN6_CROSS_LIST_STORE + 2, BN6_CROSS_LIST_NEXT + 2, BN6_CROSS_LIST_BOUND + 2 };
+static const ListAt hack_list = { 0x08029F2Au, 0x08029F3Au, 0x08029F3Cu };
 #define HACK_FORMS_REF 0x08029F64u  /* the hack's list's literal of its forms' table, */
 #define HACK_LESS_REF  0x08028B6Cu  /* ... and of the forms less one */
 #define COUNT_USED     0x08029EDEu  /* ldr r3,=BN6_CROSSES_USED in the count, a Cross's flag set: by its number, which a hack's form is not */
