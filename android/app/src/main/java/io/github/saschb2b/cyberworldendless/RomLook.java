@@ -421,15 +421,17 @@ final class RomLook {
     }
 
     private void offerPatch(Uri uri, String name, long size, Look l) {
+        boolean one = false;
         for (int i = 0; i < PATCHES.length; ++i) {
             Rom p = PATCHES[i];
             if (size >= 0 && size != p.size()) continue;
-            if (has(HACKS[i]) || has(p)) return;
+            /* (of a size not told it may be the other hack's) */
+            if (has(HACKS[i]) || has(p)) { one = true; continue; }
             if (copy(uri, p) != null) continue;
             l.patch = p;
             return;
         }
-        l.refuse(name, "not a patch the game knows", true);
+        if (!one) l.refuse(name, "not a patch the game knows", true);
     }
 
     private static String gbaCode(byte[] head) { return new String(head, 0xAC, 4, StandardCharsets.US_ASCII); }

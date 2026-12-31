@@ -179,7 +179,7 @@ static const char *const words[] = {
 	"Enemies",   /* OW_ENEMIES */
 	"Chips",   /* OW_ADDON_CHIPS */
 	"Crosses",   /* OW_CROSSES */
-	"It plays in BN6's place, with the parts below that are on",   /* OW_ADDON_ON_NOTE */
+	"Plays in BN6's place. Add its other version on the ROMs page for Unified",   /* OW_ADDON_ON_NOTE */
 	"BN6 plays as its cartridge has it",   /* OW_ADDON_OFF_NOTE */
 	"Its characters and sync windows, but for what BN6's moves need",   /* OW_SPRITES_ON_NOTE */
 	"BN6's characters and windows, but for what its own moves need",   /* OW_SPRITES_OFF_NOTE */

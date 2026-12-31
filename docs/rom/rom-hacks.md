@@ -325,6 +325,9 @@ the ROM it gives, so whatever looks for ROMs takes one.
   made in memory at each start. Neither file is written.
 - On the ROMs screen it can come before the cartridge, after it or in the
   same drop. A copy is kept as `bn6-black-ace.ips` beside the cartridge's.
+  The cartridge it changes is looked for beside it, then beside the hack that
+  is in, so Red Joker's can be added while Black Ace plays. Both patches of
+  one drop are kept, and the last is the choice.
   With no BN6 in and both files in one folder, dropping the patch keeps the
   patched ROM instead.
 - Android takes it the same way (`RomLook.PATCHES`).

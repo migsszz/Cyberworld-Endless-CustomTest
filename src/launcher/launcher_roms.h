@@ -27,7 +27,9 @@ typedef struct {
 	char second[1024];   /* a BN6 passed over in a folder: not the one chosen (rom.h's rom_prefer), taken where it is alone */
 	char swap[1024];     /* a BN6 picked while the other is in, the cartridge or a hack of it (`swap_to`, NULL the cartridge) */
 	const RomHack *swap_to;
-	char patch[1024];    /* a hack's patch picked without its cartridge, looked at again once the rest is in (`patch_last`) */
+	char also[1024];     /* ... one picked before it in the same go, kept beside it (`also_to`) */
+	const RomHack *also_to;
+	char patch[2][1024]; /* hacks' patches picked without their cartridge, looked at again once the rest is in (`patch_last`) */
 	bool patch_last;
 	bool music;          /* BN5's music plays from one that came in now */
 } RomScan;

@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2026-12-31T19:10:00Z
+
+* **Update**: rom/rom-hacks.md (a second patch added while a hack plays, and both patches in one drop).

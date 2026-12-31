@@ -40,8 +40,8 @@ static bool base_like(const char *path, const RomHack *hack, uint8_t head[HEAD])
 	return rom_file_head(path, head, HEAD) == GBA_ROM_SIZE && !memcmp(rom_code(head), hack->code, 4);
 }
 
-/* The first cartridge in the patch's folder: its header into `head`, or, where `out` is given, the whole of it, unmodified */
-static bool base_beside(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
+/* The first cartridge in `patch`'s folder: its header into `head`, or, where `out` is given, the whole of it, unmodified */
+static bool base_in_folder(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
 	char dir[1024], path[1300], hex[41];
 	snprintf(dir, sizeof dir, "%s", patch);
 	char *slash = strrchr(dir, '/'), *back = strrchr(dir, '\\');
@@ -63,6 +63,11 @@ static bool base_beside(const char *patch, const RomHack *hack, uint8_t head[HEA
 	}
 	if (d) closedir(d);
 	return found;
+}
+
+/* ... or in the folder of the BN6 that is in, a hack: a patch comes from anywhere */
+static bool base_beside(const char *patch, const RomHack *hack, uint8_t head[HEAD], uint8_t *out) {
+	return base_in_folder(patch, hack, head, out) || (R.path[0] && base_in_folder(R.path, hack, head, out));
 }
 
 bool rom_patch_cartridge(const char *path, const RomHack *hack, uint8_t *out) {
