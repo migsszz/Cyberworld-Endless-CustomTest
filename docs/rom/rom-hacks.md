@@ -1,7 +1,7 @@
 ---
 type: ROM Map
 title: "Hacks of BN6 in its slot"
-description: "How a ROM hack of Cybeast Gregar larger than its 8 MB cartridge stands in BN6's slot in a build with the wide layout (`WIDE=1`, `src/core/rom_hack.c`): SF Black Ace, what its patch changes under the engine, what that switches off, and what is not done."
+description: "How a ROM hack of Cybeast Gregar larger than its 8 MB cartridge stands in BN6's slot in a build with the wide layout (`WIDE=1`, `src/core/rom_hack.c`): SF Black Ace, what its patch changes under the engine, what that switches off, its Crosses, how the ROMs screen takes it, and what is not done."
 tags: [rom, bn6, hacks, free-space]
 generated: { by: claude-code/claude, at: 2026-12-31T05:30:00Z }
 sources:
@@ -69,16 +69,64 @@ What stands on it all the same:
   labels' letters. The hack's first row reads CardFolder, with `Ca` and
   `rd` touching, so `lettered` (`src/director/pet_options.c`) takes C, i and p
   from SubChip and F, l and r from their places there.
-- A Cross chosen, and Beast Out, become the hack's own forms, under other
-  numbers: HeatCross's is 6, which the engine names SpoutCross, and Beast
-  Out's is a CrossBeast. They look and fight as the hack has them, but
-  what the engine says or does by a form's number is another form's.
+- Its Crosses are its own, under other form numbers (below).
+
+### Its Crosses
+
+Each of Gregar's five Cross flags gives one of the hack's. Its list reads
+the form each row commits from a table of its own, `0x087FE370` (`06 09 08
+0a 07`), named by the literal at `0x08029F64`. The names are the ones its
+rows' art spells. Element and weakness are its tables' by form
+(`0x080108B8`, `0x080108D1`), and the chip bonuses its routine's at
+`0x0800EF34`.
+
+| Flag | In it | Form | Element | Hit twice as hard by | Chips |
+| --- | --- | --- | --- | --- | --- |
+| HeatCross | Libra | 6 | none | Breaker | |
+| ElecCross | Corvus | 9 | Fire | Aqua | Fire +30 |
+| SlashCross | Cancer | 8 | Aqua | Elec | Aqua +30 |
+| EraseCross | Gemini | 10 | Elec | Wood | |
+| ChargeCross | Ophiuca | 7 | Wood | Fire | |
+
+Where the last column is empty no chip bonus was found, and the game says
+none. Beast Out in no Cross is form 12, where the cartridge's is 11 (the
+literal at `0x080293E0`).
+
+`RomHackCross` (`src/core/rom_hack.h`) holds this table. A form read in a
+battle is turned into its Cross's number as it is read
+(`rom_cross_of_form`), so records, the second screen and the words after a
+battle go by the Cross. What follows:
+
+- A guardian without a Cross of his own gives one by element, so a Fire
+  Navi's data gives Corvus. The five Navis with one still give theirs:
+  HeatMan gives Libra.
+- The Ember folder opens for a guardian deleted in Corvus, its Fire Cross.
+- [The tricks in an area's game](../game/field-games.md) stay with the Navi
+  whose data gives the Cross: the engine glows sooner for Ophiuca.
+
+## On the ROMs screen
+
+The hack fills BN6's slot there under its own name. Dropped or picked, it is
+copied into the ROM folder as `bn6-black-ace.gba` beside the cartridge's.
+
+- With no BN6 in, it goes in at once.
+- With the other BN6 in, the one picked plays from the next start, as the
+  game holds pointers into the one that is in. A on BN6's slot turns the
+  choice over while both are in the folder, and otherwise asks for the
+  one that is not.
+- The choice is `bn6_rom` in the data folder's `settings.ini`
+  (`rom_choice_write`): `cartridge` or the hack's folder. Without one, a
+  folder that holds both gives the cartridge, so nobody's saves change
+  under them. A folder that holds the hack alone gives the hack.
+- [Sharing with another device](../engine/rom-sharing.md) leaves it out.
 
 ## Its saves
 
 A hack's run, its core's states and its settings are kept in a folder of
 its own in the data folder (`black-ace`), as none of the cartridge's fits
-it. The settings begin as a copy of the player's.
+it. Its settings and controls begin as a copy of the player's
+(`data_dir_hack`, `src/core/startup.c`). `rom/`, `launcher.ini` and the
+choice of a BN6 stay in the data folder itself (`data_home`).
 
 It does not go online (`build_hello`): its chips and battles are no other
 player's.
@@ -87,9 +135,10 @@ player's.
 
 - BN5 and BN4 beside it have not been played. Their songs take slots the
   hack fills, and a taken slot is passed over, so some would be silent.
-- The ROMs screen does not take it. Start with `--rom FILE`.
 - Its chips' prices, rewards and the difficulty are the engine's for BN6.
-- The forms' names and what goes by them (above).
+- What Libra, Gemini and Ophiuca give beyond their element is not said.
+- A saves file made with the cartridge can be loaded into the hack's folder
+  from SAVES. It is not checked for the ROM it was made with.
 - The PET menu shows no HP, Zenny and BugFrags panel. Whether the hack has
   one was not looked into.
 
@@ -97,4 +146,5 @@ player's.
 
 `cmp` the cartridge against the patched ROM for the counts. In a wide
 build, `--headless --rom FILE --scene emu --seed 3 --dev god,onehit` with
-`CYBERWORLD_AUTOPILOT=1` and `CYBERWORLD_TEST_ROMS=partial` walks layers.
+`CYBERWORLD_AUTOPILOT=1` and `CYBERWORLD_TEST_ROMS=partial` walks layers. `CROSSSELECT`'s rows on the PET's Forms screen spell the names
+the note under them uses.

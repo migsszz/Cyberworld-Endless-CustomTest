@@ -894,6 +894,20 @@ int xrom_find_beside(void) {
 	return xrom_find(dir);
 }
 
+static char prefer[32];
+
+void rom_prefer(const char *folder) { snprintf(prefer, sizeof prefer, "%s", folder); }
+
+bool rom_preferred(const RomHack *hack) { return !strcmp(prefer, hack ? hack->folder : ""); }
+
+/* A BN6 that is not the one chosen (only a build that knows a hack asks) */
+static bool second_choice(const char *path) {
+	uint8_t head[0xB0];
+	if (!rom_hack_at(0)) return false;
+	long size = rom_file_head(path, head, sizeof head);
+	return size >= (long)sizeof head && rom_edition(rom_code(head)) && !rom_preferred(rom_hack_of(rom_code(head), size));
+}
+
 bool rom_find(const char *dir, char *msg, size_t msglen) {
 	rom_find_close = false;
 	place_note(dir);
@@ -902,11 +916,15 @@ bool rom_find(const char *dir, char *msg, size_t msglen) {
 	if (!d) return false;
 	struct dirent *e;
 	bool found = false;
-	char last[512] = "";
+	char last[512] = "", second[1024] = "";
 	while (!found && (e = readdir(d))) {
 		if (!rom_file_ours(e->d_name)) continue;
 		char path[1024];
 		snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+		if (second_choice(path)) {
+			snprintf(second, sizeof second, "%s", path);
+			continue;
+		}
 		/* (a zip that holds no ROM, an archive among the downloads, is no near
 		 * miss, nor is a DS game: BN5's is looked for below) */
 		char why[512];
@@ -918,6 +936,7 @@ bool rom_find(const char *dir, char *msg, size_t msglen) {
 		snprintf(last, sizeof last, "%s", why);
 	}
 	closedir(d);
+	if (!found && second[0]) found = rom_load_file(second, last, sizeof last);
 	/* Show the other verified slots even when Gregar is missing. */
 	if (!found) xrom_find(dir);
 	if (!found && last[0]) snprintf(msg, msglen, "%s", last);

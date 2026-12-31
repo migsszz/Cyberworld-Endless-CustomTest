@@ -22,6 +22,7 @@
 #include "platform.h"
 #include "powers.h"
 #include "rivals.h"
+#include "rom.h"
 #include "save.h"
 #include "xguardian.h"
 
@@ -527,7 +528,7 @@ void boss_battle_frame(void) {
 			B.hp = hp;
 			B.max = max;
 			if (hp > 0) {
-				B.form = emu_read8(BN6_BATTLE_FORM);
+				B.form = rom_cross_of_form(emu_read8(BN6_BATTLE_FORM));
 				B.tengu = B.form == BN6_FORM_PROXY && !emu_read8(BN6_SOULS + BN6_SOUL_ID);
 			}
 		} else if (side == 1 && max >= B.g_max) {

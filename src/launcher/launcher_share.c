@@ -166,7 +166,8 @@ void share_tick(void) {
 	}
 	/* (a port another program holds: looked at again every few seconds) */
 	if (port_taken && SDL_GetTicks() - tried < 5000) return;
-	port_taken = !share_host_start(own_name(), roms_loaded(), the_port(), local_port() != 0, load);
+	/* (a hack of BN6 is none of the slots' files: rom_hack.h) */
+	port_taken = !share_host_start(own_name(), roms_loaded() & ~(R.layout->hack ? 1u << SLOT_BN6 : 0), the_port(), local_port() != 0, load);
 	tried = SDL_GetTicks();
 }
 

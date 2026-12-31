@@ -6,17 +6,45 @@
 #ifndef CW_ROM_HACK_H
 #define CW_ROM_HACK_H
 
+#include <stdbool.h>
 #include <stddef.h>
+
+#define ROM_HACK_CROSSES 5
+
+/* A Cross of a hack, in the place of Gregar's of the same number (1-5,
+ * HeatCross's flag on): the form it becomes, its element (a chip's: 0
+ * none, 1 Fire, 2 Aqua, 3 Elec, 4 Wood) and what hits it twice as hard,
+ * all read off its tables by form, and what it gives where that is known */
+typedef struct {
+	const char *name;
+	int form, element;
+	const char *weak, *strong;
+} RomHackCross;
 
 typedef struct RomHack {
 	const char *name, *sha1;
 	const char *code;     /* the header's game code, its cartridge's own */
 	size_t size;          /* the patched file's bytes, more than a cartridge's 8 MB */
 	const char *folder;   /* its saves' own folder in the data folder: no run or state of another ROM's fits it */
+	const char *title;    /* what its cartridge is called on the ROMs screen */
+	RomHackCross crosses[ROM_HACK_CROSSES];
 } RomHack;
 
 /* The one with this game code and size, NULL for none (its SHA-1 still to
  * be checked) */
 const RomHack *rom_hack_of(const char code[4], long size);
+/* The i-th known, NULL past the last */
+const RomHack *rom_hack_at(int i);
+
+/* The hack's own Cross `cross` (1-5) while its ROM is BN6's, else NULL */
+const RomHackCross *rom_hack_cross(int cross);
+/* BN6_BATTLE_FORM's number and the Cross it is, alone or in Beast Out
+ * (BN6_FORM_CROSS_BEAST on): the same on the cartridge, where Cross i is
+ * form i; a hack's as its list and its Beast Out commit them. The rest as they came. */
+int rom_cross_of_form(int form);
+int rom_form_of_cross(int cross);
+/* The Cross of Fire chips: HeatCross, or a hack's Fire one */
+int rom_fire_cross(void);
+const char *rom_fire_cross_name(void);
 
 #endif

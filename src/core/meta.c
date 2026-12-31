@@ -32,14 +32,14 @@
  * keys, came in act 3 or the Nest); Lean's, layer 10, the design's one
  * for a player who has seen the net's middle. Their words are
  * meta_text.c's. */
-/* A guardian's last battle won in HeatCross, or Beast Out in it: the
+/* A guardian's last battle won in HeatCross (a hack's Fire Cross), or Beast Out in it: the
  * guardian's record keeps MegaMan's form (boss.c, as the battle ends), so
  * a profile of before that did it opens Ember too, where that battle is
  * still the guardian's last. */
 static bool heat_guardian(void) {
 	for (int n = 1; n < RIVAL_NAVIS; ++n) {
 		const Rival *r = rival(n);
-		if (r->last == RIVAL_MEGAMAN_WON && (r->form == BN6_FORM_HEAT_CROSS || r->form == BN6_FORM_CROSS_BEAST + BN6_FORM_HEAT_CROSS)) return true;
+		if (r->last == RIVAL_MEGAMAN_WON && (r->form == rom_fire_cross() || r->form == BN6_FORM_CROSS_BEAST + rom_fire_cross())) return true;
 	}
 	return false;
 }

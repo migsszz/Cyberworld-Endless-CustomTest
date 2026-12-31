@@ -7,6 +7,7 @@
 
 #include <stdio.h>
 
+#include "rom.h"
 #include "run.h"
 
 /* (in the folders' order, FOLDER_STANDARD first; an id no folder holds
@@ -36,7 +37,18 @@ static const FolderInfo folders[FOLDER_COUNT] = {
 		"Their panels, grabbed or broken" },
 };
 
-const FolderInfo *meta_folder_words(int folder) { return &folders[folder >= 0 && folder < FOLDER_COUNT ? folder : FOLDER_STANDARD]; }
+const FolderInfo *meta_folder_words(int folder) {
+	/* (a hack's Fire Cross in HeatCross's place: rom_hack.h) */
+	static FolderInfo ember;
+	static char opens[48];
+	if (folder == FOLDER_EMBER && rom_hack_cross(rom_fire_cross())) {
+		ember = folders[FOLDER_EMBER];
+		snprintf(opens, sizeof opens, "delete a guardian in %s", rom_fire_cross_name());
+		ember.opens = opens;
+		return &ember;
+	}
+	return &folders[folder >= 0 && folder < FOLDER_COUNT ? folder : FOLDER_STANDARD];
+}
 
 /* (BN4's AirShot A and Vulcan1 V are codes BN6's records lack: in the
  * nearest they hold, xfolder_code) */

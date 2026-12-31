@@ -256,6 +256,11 @@ const NetAreaDef *net_area_def(int area);
 /* Looks for BN6's ROM in dir (a .gba or .zip), then for the others beside it.
  * On failure, msg explains why. */
 bool rom_find(const char *dir, char *msg, size_t msglen);
+/* BN6 and a hack of it (rom_hack.h) can share a folder: the one the player
+ * chose is read first, the cartridge until a hack is (`folder`, the hack's,
+ * "" the cartridge); the other where it is alone. */
+void rom_prefer(const char *folder);
+bool rom_preferred(const RomHack *hack);   /* (NULL: the cartridge) */
 /* A handheld's folders in order. BN6 and each extra may be in different ones. */
 bool rom_find_in(const char *const *dirs, size_t count, char *msg, size_t n);
 /* The folders these were asked to look in, in their order: NULL past the last */

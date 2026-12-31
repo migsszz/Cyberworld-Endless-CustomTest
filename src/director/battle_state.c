@@ -26,6 +26,8 @@
 #include "panel_strikes.h"
 #include "partner_call.h"
 #include "patrol.h"
+#include "powers.h"
+#include "rom.h"
 
 /* In a battle the HUD's is his battle object's, the first on his side (in
  * a Virus Battler's that is a virus: his own, as it stays). Only once BN6
@@ -63,10 +65,8 @@ static const char *result(void) {
 
 /* none, a Cross (Gregar's five, Falzar's five), Beast Out, alone or in a Cross, BeastOver */
 static const char *form(void) {
-	static const char *const cross[] = { "none", "HeatCross", "ElecCross", "SlashCross", "EraseCross", "ChargeCross",
-		"SpoutCross", "TomahawkCross", "TenguCross", "GroundCross", "DustCross" };
-	int v = emu_read8(BN6_BATTLE_FORM);
-	return v < (int)(sizeof cross / sizeof *cross) ? cross[v] : v == BN6_FORM_BEAST ? "BeastOut" : v >= BN6_FORM_BEAST_OVER ? "BeastOver"
+	int v = rom_cross_of_form(emu_read8(BN6_BATTLE_FORM));
+	return !v ? "none" : v < BN6_FORM_BEAST ? powers_cross_name(v) : v == BN6_FORM_BEAST ? "BeastOut" : v >= BN6_FORM_BEAST_OVER ? "BeastOver"
 		: v >= BN6_FORM_CROSS_BEAST ? "CrossBeast" : "other";
 }
 

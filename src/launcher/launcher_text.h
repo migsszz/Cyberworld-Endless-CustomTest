@@ -49,6 +49,10 @@ void note_play(bool from_title, char *out, size_t n);
 void note_alt(unsigned kind, char *out, size_t n);
 /* Where BN5's GBA version goes on a system without a chooser */
 void note_gba_put(const char *folder, char *out, size_t n);
+/* The other BN6 offered, the cartridge while a hack is in: A again for the
+ * chooser, or where it goes (`folder`, NULL a chooser); which BN6 plays (`hack`, NULL the cartridge), from the next start on or as it does */
+void note_hack_ask(const char *folder, char *out, size_t n);
+void note_turned(const RomHack *hack, bool restart, char *out, size_t n);
 void note_added(unsigned added, unsigned already, unsigned in, char *out, size_t n);
 void note_not_kept(unsigned lost, char *out, size_t n);
 void note_refused(const char *file, const char *why, char *out, size_t n);

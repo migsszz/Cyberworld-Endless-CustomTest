@@ -186,5 +186,16 @@ uint32_t rng_state(void);    /* to put back after an aside, */
 void rng_restore(uint32_t s);   /* ... with this */
 
 extern char g_data_dir[512];
+/* The data folder itself, whatever ROM is in: where rom/, the choice of a
+ * BN6 (rom_choice_write) and the ROMs screen's first visit are kept.
+ * g_data_dir is the same but for a hack of BN6 (rom_hack.h), whose saves,
+ * core's states and settings have a folder of their own in it. */
+const char *data_home(void);
+/* g_data_dir moved into the folder of the hack that is in, once, its
+ * settings begun as the player's; asked wherever a ROM may have come in */
+void data_dir_hack(void);
+/* Which BN6 the next start reads where there are two (rom.h's rom_prefer) */
+struct RomHack;
+bool rom_choice_write(const struct RomHack *hack);
 
 #endif

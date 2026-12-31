@@ -138,6 +138,7 @@ static const char *pa_line(uint32_t seed) {
  * heard (issue #864, docs/game/meta/shelf.md); each true of what the
  * folder holds. */
 static const char *folder_line(int folder) {
+	static char ember[112];
 	switch (folder) {
 	case FOLDER_BLADE: return "My buddy deleted a guardian!|Next dive,his whole folder was swords!";
 	case FOLDER_STORM: return "Did you hear? Delete an Aqua guardian...|...and you dive with Elec chips! Zap!";
@@ -146,7 +147,9 @@ static const char *folder_line(int folder) {
 	case FOLDER_LEAN: return "Somebody dove ten layers down!|Now any five of his chips make a hand!";
 	case FOLDER_STEADY: return "My pal made it three areas deep!|Now his folder heals him up!";
 	case FOLDER_NAVI: return "My buddy used a Navi chip!|Next dive,three Navis came along!";
-	case FOLDER_EMBER: return "Did you hear? Beat a guardian as HeatCross...|...and you dive burning grass with Fire chips!";
+	case FOLDER_EMBER:
+		snprintf(ember, sizeof ember, "Did you hear? Beat a guardian as %s...|...and you dive burning grass with Fire chips!", rom_fire_cross_name());
+		return ember;
 	case FOLDER_TIDE: return "Did you hear? Delete a Fire guardian...|...and you dive with Aqua chips! Splash!";
 	case FOLDER_BREAKER: return "Win with the viruses on three panels...|...and you dive grabbing and breaking them!";
 	default: return NULL;

@@ -456,6 +456,8 @@ static int bbs_posts(Post *out) {
 	}
 	/* (the shelf's floor: a starting folder still locked three finished
 	 * runs on, told here plainly, NEW with the post; docs/game/meta/shelf.md) */
+	static char ember[96];
+	snprintf(ember, sizeof ember, "Beat a guardian as %s. Next dive,I set grass and burned it. Toasty!", rom_fire_cross_name());
 	static const Post told[FOLDER_COUNT] = {
 		[FOLDER_BLADE] = { 0x19, "SwordNut", "Deleted my first guardian. Next dive,my whole folder was swords!" },
 		[FOLDER_STORM] = { FACE_NAVI, "Zapper", "Took down an Aqua guardian. Ever since,I dive with Elec chips. ZAP!" },
@@ -464,7 +466,7 @@ static int bbs_posts(Post *out) {
 		[FOLDER_LEAN] = { FACE_TECH, "TenDown", "Made it ten layers down! Now any five of my chips make a hand." },
 		[FOLDER_STEADY] = { 0x19, "LongHaul", "Made it to the third area! Next dive my folder had Recov30s to spare." },
 		[FOLDER_NAVI] = { FACE_NAVI, "NaviPal", "Used my first Navi chip. Next dive,three Navis came along in my folder!" },
-		[FOLDER_EMBER] = { FACE_NAVI, "Firestarter", "Beat a guardian as HeatCross. Next dive,I set grass and burned it. Toasty!" },
+		[FOLDER_EMBER] = { FACE_NAVI, "Firestarter", ember },
 		[FOLDER_TIDE] = { 0x19, "Splasher", "Put out a Fire guardian. Ever since,I dive with Aqua chips. Splash!" },
 		[FOLDER_BREAKER] = { FACE_TECH, "Wrecker", "Won a battle with the viruses down to three panels! Next dive,I grabbed and broke the rest." },
 	};

@@ -71,7 +71,9 @@ static bool write_copy(const char *name, const char *dir, const uint8_t *data, s
  * on disk, never with a buffer laid out anew (rebased). */
 static bool verified(const uint8_t *data, size_t size, int slot) {
 	const char *code = rom_code(data), *sha1 = NULL;
-	if (slot != SLOT_BN6) sha1 = xrom_of_code(code) == slot - 1 ? xrom_edition(code)->sha1 : NULL;
+	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, (long)size) : NULL;
+	if (hack) sha1 = hack->sha1;
+	else if (slot != SLOT_BN6) sha1 = xrom_of_code(code) == slot - 1 ? xrom_edition(code)->sha1 : NULL;
 	else if (rom_edition(code)) sha1 = rom_edition(code)->sha1;
 	char hex[41];
 	if (!sha1) return false;
@@ -84,6 +86,13 @@ static bool verified(const uint8_t *data, size_t size, int slot) {
 static bool write_edition(int slot, const char *dir, const uint8_t *file) {
 	const char *name = slot == SLOT_BN6 ? "bn6g.gba" : xrom_edition(rom_code(file))->file;
 	return write_copy(name, dir, file, roms_file_size(slot));
+}
+
+/* ... a hack's, larger and under its own name */
+static bool write_hack(const RomHack *hack, const char *dir, const uint8_t *file) {
+	char name[48];
+	snprintf(name, sizeof name, "bn6-%s.gba", hack->folder);
+	return write_copy(name, dir, file, hack->size);
 }
 #endif
 
@@ -112,6 +121,7 @@ static bool rebased(int slot) {
 }
 
 static bool keep_copy(int slot, const char *dir) {
+	if (slot == SLOT_BN6 && R.layout->hack) return write_hack(R.layout->hack, dir, R.data);
 	if (!rebased(slot)) return write_edition(slot, dir, slot == SLOT_BN6 ? R.data : XR[slot - 1].data);
 	size_t size = roms_file_size(slot);
 	uint8_t *raw = malloc(size);
@@ -127,6 +137,67 @@ static bool same_rom(const char *path, int slot, size_t size) {
 	bool same = data && rom_file_read(path, data, size) && verified(data, size, slot);
 	free(data);
 	return same;
+}
+
+/* ---- BN6's cartridge and a hack of it (rom_hack.h) ---- */
+
+bool roms_hacks(void) { return rom_hack_at(0) != NULL; }
+
+/* The bytes of a BN6 file: a hack's its own, else a cartridge's */
+static size_t bn6_size(const RomHack *hack) { return hack ? hack->size : GBA_ROM_SIZE; }
+
+/* Whether `dir` holds `hack` whole (NULL: a cartridge) */
+static bool bn6_in(const char *dir, const RomHack *hack) {
+	DIR *d = opendir(dir);
+	if (!d) return false;
+	struct dirent *e;
+	bool found = false;
+	while (!found && (e = readdir(d))) {
+		char path[1024];
+		uint8_t head[HEAD];
+		if (e->d_name[0] == '.' || !rom_file_ours(e->d_name)) continue;
+		if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
+		long size = rom_file_head(path, head, sizeof head);
+		found = size == (long)bn6_size(hack) && rom_edition(rom_code(head)) && same_rom(path, SLOT_BN6, (size_t)size);
+	}
+	closedir(d);
+	return found;
+}
+
+bool roms_turn(const char *rom_dir, char *out, size_t n) {
+	if (!roms_hacks() || !roms_have(SLOT_BN6)) return false;
+	const RomHack *in = R.layout->hack;
+	/* (turned already: back to the one that is in, no restart needed) */
+	if (!rom_preferred(in)) {
+		if (!rom_choice_write(in)) return false;
+		note_turned(in, false, out, n);
+		return true;
+	}
+	if (in && !bn6_in(rom_dir, NULL)) return false;
+	const RomHack *other = NULL;
+	for (int i = 0; !in && !other && rom_hack_at(i); ++i)
+		if (bn6_in(rom_dir, rom_hack_at(i))) other = rom_hack_at(i);
+	if ((!in && !other) || !rom_choice_write(other)) return false;
+	note_turned(other, true, out, n);
+	return true;
+}
+
+/* The other BN6 picked: a copy beside the one that is in (which the game
+ * holds pointers into, so the next start reads the new one), and the choice */
+static bool swapped(RomScan *scan, const char *rom_dir) {
+	size_t size = bn6_size(scan->swap_to);
+	bool ok = bn6_in(rom_dir, scan->swap_to);
+#ifdef CW_DESKTOP
+	if (!ok) {
+		uint8_t *raw = malloc(size);
+		ok = raw && rom_file_read(scan->swap, raw, size) && verified(raw, size, SLOT_BN6) &&
+			(scan->swap_to ? write_hack(scan->swap_to, rom_dir, raw) : write_edition(SLOT_BN6, rom_dir, raw));
+		free(raw);
+	}
+#else
+	(void)size;
+#endif
+	return ok && rom_choice_write(scan->swap_to);
 }
 
 /* Explicit picks get an answer even for an unrelated file. In a library
@@ -161,13 +232,25 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 	}
 	bool have = roms_have(slot);
 	if (have && !picked) return slot;
+	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, size) : NULL;
+	if (slot == SLOT_BN6 && !picked && !rom_preferred(hack)) {
+		snprintf(scan->second, sizeof scan->second, "%s", path);
+		return -1;
+	}
 	char msg[512];
-	bool ok = (size_t)size == roms_file_size(slot) && (have ? same_rom(path, slot, (size_t)size) :
+	bool ok = (size_t)size == (hack ? hack->size : roms_file_size(slot)) && (have ? same_rom(path, slot, (size_t)size) :
 		slot == SLOT_BN6 ? rom_load_file(path, msg, sizeof msg) : xrom_load(path));
 	if (!ok) {
 		refused(scan, slot, file, refuse_why(code, slot), picked);
 		return -1;
 	}
+	if (slot == SLOT_BN6 && picked && have && hack != R.layout->hack) {
+		snprintf(scan->swap, sizeof scan->swap, "%s", path);
+		scan->swap_to = hack;
+		return slot;
+	}
+	/* (the one picked is the one chosen) */
+	if (slot == SLOT_BN6 && picked && !rom_preferred(hack)) rom_choice_write(hack);
 	if (have) scan->already |= 1u << slot;
 	return slot;
 }
@@ -193,10 +276,18 @@ static bool scan_folder(const char *dir, RomScan *scan, bool children) {
 	return true;
 }
 
+/* The BN6 passed over, where the one chosen was in none of the folders */
+static void second_in(RomScan *scan) {
+	char msg[512];
+	if (scan->second[0] && !roms_have(SLOT_BN6) && !rom_load_file(scan->second, msg, sizeof msg))
+		refused(scan, SLOT_BN6, base_name(scan->second), launcher_word(W_REPLACE), false);
+}
+
 void roms_take(const char *path, RomScan *scan) {
 	struct stat st;
 	if (!stat(path, &st) && S_ISDIR(st.st_mode)) {
 		if (!scan_folder(path, scan, true)) refused(scan, -1, base_name(path), launcher_word(W_UNREADABLE), true);
+		second_in(scan);
 		return;
 	}
 	int slot = read_one(path, scan, true);
@@ -220,7 +311,7 @@ static bool visit(const char *dir, void *ctx) {
 }
 #endif
 
-void roms_reload(const char *rom_dir, bool defaults, RomScan *scan) {
+static void look(const char *rom_dir, bool defaults, RomScan *scan) {
 	if (rom_dir) scan_folder(rom_dir, scan, false);
 	scan->local = roms_loaded();
 #ifdef CW_DESKTOP
@@ -233,9 +324,14 @@ void roms_reload(const char *rom_dir, bool defaults, RomScan *scan) {
 #else
 	(void)defaults;
 #ifdef CW_IOS
-	scan_folder(g_data_dir, scan, false);
+	scan_folder(data_home(), scan, false);
 #endif
 #endif
+}
+
+void roms_reload(const char *rom_dir, bool defaults, RomScan *scan) {
+	look(rom_dir, defaults, scan);
+	second_in(scan);
 }
 
 /* ---- BN5's GBA version, for its music alone (bn5_gba.h) ---- */
@@ -291,6 +387,8 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 			if (!keep_copy(i, rom_dir)) lost |= 1u << i;
 #endif
 	gba_in(scan, rom_dir);
+	bool turned = scan->swap[0] && swapped(scan, rom_dir);
+	if (scan->swap[0] && !turned && !scan->problem[0]) snprintf(scan->problem, sizeof scan->problem, "%s", launcher_word(W_GBA_LOST));
 	const char *why = scan->problem;
 	for (int s = 0; !*why && s < SLOTS; ++s)
 		if (!roms_have(s) && scan->near_miss[s][0]) why = scan->near_miss[s];
@@ -300,15 +398,16 @@ int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n) {
 	char games[600] = "";
 	if (lost) note_not_kept(lost, games, sizeof games);
 	else if (*why) note_problem(why, scan->rejected, added, games, sizeof games);
+	else if (turned) note_turned(scan->swap_to, true, games, sizeof games);
 	else if (added || scan->already) note_added(added, scan->already, in, games, sizeof games);
 	if (scan->music && games[0]) snprintf(out, n, "%s %s", launcher_word(W_GBA_TOO), games);
 	else snprintf(out, n, "%s", scan->music ? launcher_word(W_GBA_ON) : games);
-	return lost || *why ? NOTE_BAD : added || scan->music ? NOTE_GOOD : NOTE_INFO;
+	return lost || *why ? NOTE_BAD : added || scan->music || turned ? NOTE_GOOD : NOTE_INFO;
 }
 
 /* ---- first visit ---- */
 
-static void record_path(char *out, size_t n) { snprintf(out, n, "%s/launcher.ini", g_data_dir); }
+static void record_path(char *out, size_t n) { snprintf(out, n, "%s/launcher.ini", data_home()); }
 
 bool roms_visited(void) {
 	char path[600];

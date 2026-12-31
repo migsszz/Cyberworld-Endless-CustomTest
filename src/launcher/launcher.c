@@ -264,7 +264,10 @@ static void fills(void) {
 		L.had[s] = true;
 		L.filled_at[s] = at;
 		at += IN_TURN;
-		if (s == SLOT_BN6) gfx_init();
+		if (s == SLOT_BN6) {
+			gfx_init();
+			data_dir_hack();
+		}
 	}
 }
 
@@ -297,6 +300,30 @@ static bool gba_wanted(void) {
 	return false;
 }
 
+/* A on BN6's cartridge, in already, in a build that knows a hack of it:
+ * the other one of the ROM folder's two for the next start, or the way to
+ * add it; whether A was pressed a second time, for the chooser */
+static bool hack_wanted(void) {
+	char words[700], dir[600];
+	if (!roms_hacks()) return false;
+	if (roms_turn(L.rom_dir, words, sizeof words)) {
+		say(words, NOTE_GOOD);
+		sound(SFX_CONFIRM);
+		return false;
+	}
+	bool can = (L.kinds & (PICK_FILE | PICK_FILES)) != 0;
+	if (can && L.note[0] && L.note_asks) return true;
+	shown_path(L.rom_dir, dir, sizeof dir);
+	note_hack_ask(can ? NULL : dir, words, sizeof words);
+	say(words, NOTE_INFO);
+	L.note_asks = can;
+	sound(SFX_SELECT);
+	return false;
+}
+
+/* What A on a cartridge that is in still opens: BN5's its GBA version, BN6's a hack */
+static bool more_wanted(int slot) { return slot == SLOT_BN5 ? gba_wanted() : slot == SLOT_BN6 && hack_wanted(); }
+
 /* The chooser a slot opens: files for BN5's GBA version, whatever a phone's
  * cartridges ask for */
 static int chooser_for(int slot) {
@@ -317,7 +344,7 @@ static void activate(int what) {
 	}
 	int slot = what == FOCUS_PLAY ? launcher_target() : what;
 	if (slot == FOCUS_PLAY) { leave_for_game(); return; }
-	if (slot < 0 || (slot < SLOTS && roms_have(slot) && !(slot == SLOT_BN5 && gba_wanted()))) return;
+	if (slot < 0 || (slot < SLOTS && roms_have(slot) && !more_wanted(slot))) return;
 	int kind = chooser_for(slot);
 	if (!(L.kinds & kind)) { reload(false, NULL); return; }
 	if (pick_open(kind, slot == FOCUS_ALT ? -1 : slot)) {
@@ -501,7 +528,7 @@ static void clear(void) {
 
 bool launcher_start(int mode, const char *rom_dir, bool defaults, void (*begin)(void)) {
 	if (rom_dir) snprintf(start_rom_dir, sizeof start_rom_dir, "%s", rom_dir);
-	else snprintf(start_rom_dir, sizeof start_rom_dir, "%s/rom", g_data_dir);
+	else snprintf(start_rom_dir, sizeof start_rom_dir, "%s/rom", data_home());
 	use_defaults = defaults;
 	/* Turning off the chooser still allows desktop discovery. Explicit
 	 * ROM arguments and ordinary headless runs keep their own sources. */
@@ -511,6 +538,7 @@ bool launcher_start(int mode, const char *rom_dir, bool defaults, void (*begin)(
 	if (mode == LAUNCHER_OFF) return false;
 	if (mode != LAUNCHER_OPEN && !roms_missing() && !L.copy_failed && roms_visited()) return false;
 	L.begin = begin;
+	data_dir_hack();
 	if (R.data) gfx_init();
 	scene_set(&scene_launcher);
 	return true;

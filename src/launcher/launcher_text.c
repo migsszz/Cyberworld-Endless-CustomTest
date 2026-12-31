@@ -79,6 +79,17 @@ static const Edition editions[] = {
 	{ "B4BJ", { "Blue Moon (Japan)", "Blue Moon", "Blue Moon" }, { "BLUE", "MOON" }, "BN4 Blue Moon (Japan)" },
 };
 
+/* A hack of BN6 (rom_hack.h), by its folder: it has its cartridge's code */
+static const struct { const char *folder; Edition e; } hack_editions[] = {
+	{ "black-ace", { "BR5E", { "SF Black Ace", "SF Black Ace", "Black Ace" }, { "SF BLACK", "ACE" }, "BN6 SF Black Ace" } },
+};
+
+static const Edition *edition_of_hack(const RomHack *hack) {
+	for (size_t i = 0; i < sizeof hack_editions / sizeof *hack_editions; ++i)
+		if (!strcmp(hack->folder, hack_editions[i].folder)) return &hack_editions[i].e;
+	return NULL;
+}
+
 static int clamp_slot(int slot) { return slot >= 0 && slot < SLOTS ? slot : SLOT_BN6; }
 
 static const Edition *edition_of(const char *code) {
@@ -89,6 +100,7 @@ static const Edition *edition_of(const char *code) {
 
 /* The one in `slot`, NULL for an open spot */
 static const Edition *edition_in(int slot) {
+	if (slot == SLOT_BN6 && R.data && R.layout && R.layout->hack) return edition_of_hack(R.layout->hack);
 	if (slot == SLOT_BN6) return R.data && R.layout ? edition_of(R.layout->code) : NULL;
 	const XRom *x = slot > 0 && slot < SLOTS ? &XR[slot - 1] : NULL;
 	return x && x->data && x->layout ? edition_of(x->layout->code) : NULL;
@@ -155,6 +167,22 @@ void note_alt(unsigned kind, char *out, size_t n) {
 
 void note_gba_put(const char *folder, char *out, size_t n) {
 	snprintf(out, n, "Prefer BN5's GBA music? Put Team Colonel or ProtoMan in %s.", folder);
+}
+
+/* What the cartridge is called beside a hack of it */
+#define BESIDE "Cybeast Gregar"
+
+void note_hack_ask(const char *folder, char *out, size_t n) {
+	const RomHack *other = R.layout && R.layout->hack ? NULL : rom_hack_at(0);
+	const char *name = other ? other->title : BESIDE;
+	if (folder) snprintf(out, n, "Play %s in its place? Put the ROM in %s.", name, folder);
+	else snprintf(out, n, "Play %s in its place? Press again to add the ROM.", name);
+}
+
+void note_turned(const RomHack *hack, bool restart, char *out, size_t n) {
+	const char *name = hack ? hack->title : BESIDE;
+	if (restart) snprintf(out, n, "%s plays next time. Quit and start again. Each keeps its own saves.", name);
+	else snprintf(out, n, "%s stays in.", name);
 }
 
 void note_added(unsigned added, unsigned already, unsigned in, char *out, size_t n) {

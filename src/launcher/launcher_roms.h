@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "launcher_text.h"
+#include "rom_hack.h"
 #include "rom_share.h"
 
 /* Whether cartridge `slot` (launcher_text.h's SLOT_*) is read: BN6's ROM
@@ -23,6 +24,9 @@ typedef struct {
 	char problem[400], near_miss[NEARS][400];
 	char beside[1024];
 	char gba[1024];      /* BN5's GBA version among the files picked (bn5_gba.h), "" none */
+	char second[1024];   /* a BN6 passed over in a folder: not the one chosen (rom.h's rom_prefer), taken where it is alone */
+	char swap[1024];     /* a BN6 picked while the other is in, the cartridge or a hack of it (`swap_to`, NULL the cartridge) */
+	const RomHack *swap_to;
 	bool music;          /* BN5's music plays from one that came in now */
 } RomScan;
 void roms_take(const char *path, RomScan *scan);
@@ -32,6 +36,12 @@ void roms_reload(const char *rom_dir, bool defaults, RomScan *scan);
 bool roms_picked_gba(RomScan *scan);
 /* Keep new copies once and return the colour and words of the result. */
 int roms_result(RomScan *scan, const char *rom_dir, char *out, size_t n);
+
+/* The BN6 that is in and the other one in `rom_dir`, its cartridge or a
+ * hack of it: the next start's choice turned over, what plays then in
+ * `out`; false where there is no other. Whether this build knows a hack. */
+bool roms_turn(const char *rom_dir, char *out, size_t n);
+bool roms_hacks(void);
 
 /* A slot's ROM as a file: its size (Double Team DS's is a DS cartridge's) */
 size_t roms_file_size(int slot);

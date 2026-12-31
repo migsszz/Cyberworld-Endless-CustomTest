@@ -2,11 +2,23 @@
 
 #include <string.h>
 
+#include "rom.h"
+
 #ifdef CW_BN6_WIDE
+/* (SF Black Ace's CROSSSELECT reads each row's form from a table of its
+ * own, 0x087FE370; its rows' art spells the names; docs/rom/rom-hacks.md) */
 static const RomHack hacks[] = {
 	{ "Mega Man Battle Network 6: SF Black Ace (hack of Cybeast Gregar, USA)", "230148e1d24b64a1806b3c0ea7653ae0799280ba",
-		"BR5E", 15699960, "black-ace" },
+		"BR5E", 15699960, "black-ace", "SF Black Ace", {
+			{ "Libra", 6, 0, "Breaker", NULL },
+			{ "Corvus", 9, 1, "Aqua", "Fire chips +30" },
+			{ "Cancer", 8, 2, "Elec", "Aqua chips +30" },
+			{ "Gemini", 10, 3, "Wood", NULL },
+			{ "Ophiuca", 7, 4, "Fire", NULL },
+		} },
 };
+
+const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
 
 const RomHack *rom_hack_of(const char code[4], long size) {
 	for (size_t i = 0; i < sizeof hacks / sizeof *hacks; ++i)
@@ -19,4 +31,45 @@ const RomHack *rom_hack_of(const char code[4], long size) {
 	(void)size;
 	return NULL;
 }
+
+const RomHack *rom_hack_at(int i) {
+	(void)i;
+	return NULL;
+}
 #endif
+
+const RomHackCross *rom_hack_cross(int cross) {
+	return R.layout && R.layout->hack && cross >= 1 && cross <= ROM_HACK_CROSSES ? &R.layout->hack->crosses[cross - 1] : NULL;
+}
+
+#define CROSSES 10       /* the forms that are Crosses, 1-10 */
+#define BEAST 11         /* Beast Out in none */
+#define CROSS_BEAST 12   /* ... and each one's Beast Out, this + it (bn6.h's BN6_FORM_CROSS_BEAST) */
+
+int rom_cross_of_form(int form) {
+	int base = form > CROSS_BEAST ? CROSS_BEAST : 0, own = form - base;
+	if (!R.layout || !R.layout->hack) return form;
+	/* (SF Black Ace's Beast Out in no Cross is 12, where the cartridge's is 11: the literal at 0x080293E0 on the cartridge) */
+	if (form == CROSS_BEAST) return BEAST;
+	if (own < 1 || own > CROSSES) return form;
+	for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
+		if (rom_hack_cross(c)->form == own) return base + c;
+	/* (a form none of its Crosses is: no Cross by the number it has) */
+	return base ? BEAST : 0;
+}
+
+int rom_form_of_cross(int cross) {
+	const RomHackCross *own = rom_hack_cross(cross);
+	return own ? own->form : cross;
+}
+
+int rom_fire_cross(void) {
+	for (int c = 1; rom_hack_cross(c); ++c)
+		if (rom_hack_cross(c)->element == 1) return c;
+	return 1;
+}
+
+const char *rom_fire_cross_name(void) {
+	const RomHackCross *own = rom_hack_cross(rom_fire_cross());
+	return own ? own->name : "HeatCross";
+}

@@ -9,6 +9,7 @@
 #include "forms.h"
 #include "guardians.h"
 #include "net.h"
+#include "rom.h"
 #include "run.h"
 #include "save.h"
 #include "souls.h"
@@ -60,25 +61,34 @@ static bool beaten_before(int navi, int depth) {
 	return false;
 }
 
+/* (a hack of BN6 has Crosses of its own behind Gregar's five flags: rom_hack.h) */
 const char *powers_cross_name(int navi) {
+	const RomHackCross *own = rom_hack_cross(navi);
+	if (own) return own->name;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return crosses[i].name;
 	return NULL;
 }
 
 const char *powers_cross_strength(int navi) {
+	const RomHackCross *own = rom_hack_cross(navi);
+	if (own) return own->strong;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return crosses[i].strong;
 	return NULL;
 }
 
 const char *powers_cross_on_navis(int navi) {
+	const RomHackCross *own = rom_hack_cross(navi);
+	if (own) return NULL;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return crosses[i].navis;
 	return NULL;
 }
 
 const char *powers_cross_weakness(int navi) {
+	const RomHackCross *own = rom_hack_cross(navi);
+	if (own) return own->weak;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return crosses[i].weak;
 	return NULL;

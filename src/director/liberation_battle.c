@@ -42,6 +42,7 @@
 #include "liberation_state.h"
 #include "liberation_team.h"
 #include "moved_facing.h"
+#include "rom.h"
 #include "soulproxy.h"
 #include "turned_aim.h"
 
@@ -173,9 +174,10 @@ static HookAct soul_ok(HookRegs *r, void *user) {
 	 * it, BN6_CROSS_COMMIT: the form, 0 for its chaos, its used bit; from
 	 * then BN6's own rules, his weakness's hit breaking it) */
 	if (arm.on && arm.cross && hook_read8(BN6_BATTLE_SCREENS) <= 1) {
-		hook_write8(BN6_CROSS_RECORD, (uint8_t)arm.cross);
+		int form = rom_form_of_cross(arm.cross);
+		hook_write8(BN6_CROSS_RECORD, (uint8_t)form);
 		hook_write8(BN6_CROSS_RECORD + BN6_RECORD_CHAOS, 0);
-		hook_write32(BN6_CROSSES_USED, hook_read32(BN6_CROSSES_USED) | 1u << (arm.cross - 1));
+		hook_write32(BN6_CROSSES_USED, hook_read32(BN6_CROSSES_USED) | 1u << (form - 1));
 		return HOOK_CONTINUE;
 	}
 	if (!arm.on || !arm.soul || hook_read8(BN6_BATTLE_SCREENS) > 1 || hook_read8(BN6_SOULS + BN6_SOUL_ID)) return HOOK_CONTINUE;
@@ -231,7 +233,7 @@ void lib_battle_cross(int cross) { arm.cross = cross >= 1 && cross <= 5 ? cross 
 void lib_battle_describe(FILE *f) {
 	fprintf(f, "turn %d\nrules %s\n", emu_read8(BN6_BATTLE_SCREENS), arm.on ? "liberation" : "plain");
 	/* (a teammate's battle: the Soul united, BN5's number, 0 none; his Cross, BN6's form, 0 none) */
-	int form = emu_read8(BN6_CROSS_RECORD + BN6_RECORD_FORM);
+	int form = rom_cross_of_form(emu_read8(BN6_CROSS_RECORD + BN6_RECORD_FORM));
 	/* (and the foe whose HP the board keeps, as the battle last saw it) */
 	if (arm.on && foe_hp > 0 && foe_left >= 0) fprintf(f, "foehp %d\n", foe_left);
 	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 5 ? form : 0);

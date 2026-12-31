@@ -8755,6 +8755,31 @@ static void test_launcher(void) {
 #ifdef CW_BN6_WIDE
 	const RomHack *ace = rom_hack_of("BR5E", 15699960);
 	CHECK(ace && ace->size <= ROM_SIZE && ace->folder[0] && strcmp(ace->sha1, rom_edition("BR5E")->sha1), "a hack: known by its size, held whole, its saves apart");
+	{
+		const RomLayout *was = R.layout;
+		RomLayout with = *rom_edition("BR5E");
+		CHECK(!rom_hack_cross(1) && rom_cross_of_form(6) == 6 && rom_form_of_cross(1) == 1 && rom_fire_cross() == 1, "the cartridge's forms: Cross i is form i");
+		with.hack = ace;
+		R.layout = &with;
+		int back = 0;
+		for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
+			back += rom_cross_of_form(rom_form_of_cross(c)) == c && rom_cross_of_form(rom_form_of_cross(c) + BN6_FORM_CROSS_BEAST) == c + BN6_FORM_CROSS_BEAST;
+		CHECK(back == ROM_HACK_CROSSES, "a hack's Crosses: each form its own Cross and back, in Beast Out too (%d)", back);
+		CHECK(rom_cross_of_form(0) == 0 && rom_cross_of_form(1) == 0 && rom_cross_of_form(12) == BN6_FORM_BEAST && rom_cross_of_form(24) == 24,
+			"a hack's forms: none, one it never offers, Beast Out, BeastOver");
+		CHECK(!strcmp(powers_cross_name(1), "Libra") && !strcmp(powers_cross_name(6), "SpoutCross") && !powers_cross_strength(1) &&
+			!strcmp(powers_cross_weakness(2), "Aqua") && !strcmp(forms_power_name(RUN_FORM_CROSS, 2), "Corvus") &&
+			forms_power_kind(RUN_FORM_CROSS, 2) == KIND_FIRE && forms_power_kind(RUN_FORM_CROSS, 1) == KIND_NONE, "a hack's Crosses by name, weakness and kind");
+		CHECK(strstr(meta_folder(FOLDER_EMBER)->opens, "Corvus"), "... and in what opens Ember (%s)", meta_folder(FOLDER_EMBER)->opens);
+		R.layout = was;
+		rom_prefer("");
+		CHECK(rom_preferred(NULL) && !rom_preferred(ace), "a hack beside its cartridge: the cartridge until it is chosen");
+		rom_prefer(ace->folder);
+		CHECK(!rom_preferred(NULL) && rom_preferred(ace), "... and once it is");
+		rom_prefer("");
+		note_turned(ace, true, said, sizeof said);
+		CHECK(strstr(said, "SF Black Ace") && strstr(said, "own saves"), "launcher: the hack plays next (%s)", said);
+	}
 #else
 	CHECK(!rom_hack_of("BR5E", 15699960), "a hack: none outside a wide build");
 #endif

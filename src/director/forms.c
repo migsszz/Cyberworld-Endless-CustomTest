@@ -48,10 +48,15 @@ const char *forms_power_name(int form, int p) {
 	if (bn5_cross(p)) return crosses[p - BN5_BASS_GOLD];
 	int n;
 	const Power *pw = powers_of(form, &n);
+	if (form == RUN_FORM_CROSS && rom_hack_cross(p)) return rom_hack_cross(p)->name;
 	return pw && p >= 1 && p <= n ? pw[p - 1].name : NULL;
 }
 
+/* (a hack's Cross's: its element, which stands in the kinds' order) */
+_Static_assert(KIND_FIRE == 1 && KIND_AQUA == 2 && KIND_ELEC == 3 && KIND_WOOD == 4, "the elements' kinds in RomHackCross's order");
+
 int forms_power_kind(int form, int p) {
+	if (form == RUN_FORM_CROSS && rom_hack_cross(p)) return rom_hack_cross(p)->element;
 	int n;
 	const Power *pw = powers_of(form, &n);
 	return pw && p >= 1 && p <= n ? pw[p - 1].kind : KIND_NONE;
@@ -133,7 +138,7 @@ int forms_pay_how(int form, int navi, unsigned held, uint32_t seed, int *p) {
 	if (own && !(held >> (own - 1) & 1) && forms_ready(form, own)) { *p = own; return PAY_OWN; }
 	int kind = forms_kind(navi);
 	for (int k = 1; kind && k <= n; ++k)
-		if (pw[k - 1].kind == kind && !(held >> (k - 1) & 1) && forms_ready(form, k)) { *p = k; return PAY_KIND; }
+		if (forms_power_kind(form, k) == kind && !(held >> (k - 1) & 1) && forms_ready(form, k)) { *p = k; return PAY_KIND; }
 	int lack[FORM_POWERS], nlack = 0;
 	for (int k = 1; k <= n; ++k)
 		if (!(held >> (k - 1) & 1) && forms_ready(form, k)) lack[nlack++] = k;

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "backup.h"
 #include "capture.h"
@@ -20,6 +21,7 @@
 #include "platform.h"
 #include "pick.h"
 #include "rom.h"
+#include "settings_line.h"
 #include "sound_filter.h"
 #include "sound_heard.h"
 #include "start_net.h"
@@ -65,6 +67,10 @@ void startup_output(void) {
 #endif
 }
 
+/* settings.ini's line for the BN6 chosen where there are two */
+#define ROM_CHOICE "bn6_rom"
+#define ROM_CARTRIDGE "cartridge"
+
 /* mkdir -p */
 static void make_dirs(const char *path) {
 	char p[600];
@@ -104,7 +110,7 @@ static void desktop_data_dir(char *out, size_t n, const char *suffix) {
 int desktop_rom_dirs(char dirs[4][600]) {
 	char exe[512];
 	int n = 0;
-	snprintf(dirs[n++], sizeof dirs[0], "%s/rom", g_data_dir);
+	snprintf(dirs[n++], sizeof dirs[0], "%s/rom", data_home());
 	if (CHANNEL_NIGHTLY && DESKTOP) {
 		char release[512];
 		desktop_data_dir(release, sizeof release, "");
@@ -160,6 +166,64 @@ void data_dir_setup(bool given) {
 	/* (an import a power cut stopped put right before anything, the ROMs
 	 * screen first, reads the saves: backup.h) */
 	backup_recover(g_data_dir);
+	char path[600], chosen[32] = "";
+	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
+	if (rom_hack_at(0)) settings_line_read(path, ROM_CHOICE, chosen, sizeof chosen);
+	rom_prefer(!strcmp(chosen, ROM_CARTRIDGE) ? "" : chosen);
+}
+
+static char home[512];
+
+const char *data_home(void) { return home[0] ? home : g_data_dir; }
+
+bool rom_choice_write(const RomHack *hack) {
+	char path[600];
+	snprintf(path, sizeof path, "%s/settings.ini", data_home());
+	if (!settings_line_write(path, ROM_CHOICE, hack ? hack->folder : ROM_CARTRIDGE,
+		"\n# The BN6 to play where its cartridge and a hack of it are both in\n# the ROM folder: cartridge, or the hack's folder of saves.\n")) return false;
+	rom_prefer(hack ? hack->folder : "");
+	platform_persist();
+	return true;
+}
+
+/* The player's own files, which a hack's folder begins with */
+static const char *const player_inis[] = { "pad.ini", "keys.ini", "settings.ini", "touch.ini" };
+static bool files_read;   /* player_files has read them */
+
+static void copy_new(const char *name) {
+	char from[600], to[600], buf[1024];
+	size_t got;
+	snprintf(from, sizeof from, "%s/%s", home, name);
+	snprintf(to, sizeof to, "%s/%s", g_data_dir, name);
+	struct stat st;
+	FILE *in = stat(to, &st) ? fopen(from, "rb") : NULL, *out = in ? fopen(to, "wb") : NULL;
+	while (out && (got = fread(buf, 1, sizeof buf, in)) > 0 && fwrite(buf, 1, got, out) == got) {}
+	if (out) fclose(out);
+	if (in) fclose(in);
+}
+
+static void files_load(void) {
+	char path[600];
+	snprintf(path, sizeof path, "%s/pad.ini", g_data_dir);
+	pads_load(path);
+	snprintf(path, sizeof path, "%s/keys.ini", g_data_dir);
+	platform_load_keys(path);
+	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
+	settings_load(path);
+	snprintf(path, sizeof path, "%s/touch.ini", g_data_dir);
+	touch_load(path);
+}
+
+void data_dir_hack(void) {
+	if (home[0] || !R.layout || !R.layout->hack) return;
+	snprintf(home, sizeof home, "%s", g_data_dir);
+	size_t n = strlen(g_data_dir);
+	snprintf(g_data_dir + n, sizeof g_data_dir - n, "/%s", R.layout->hack->folder);
+	cw_mkdir(g_data_dir);
+	backup_recover(g_data_dir);
+	for (size_t i = 0; i < sizeof player_inis / sizeof *player_inis; ++i) copy_new(player_inis[i]);
+	/* (a hack that came in on the ROMs screen, the player's files read by then) */
+	if (files_read) files_load();
 }
 
 #ifdef CW_IOS
@@ -258,18 +322,14 @@ void player_files(bool headless, int smooth_arg, const SoundArgs *sound, const c
 	 * for a scenario of what Options keeps) */
 	bool files = !headless || dev.settings;
 	if (!files) settings_unread();
-	if (files || pad_kind) {
+	files_read = files;
+	if (files) {
+		files_load();
+		if (smooth_arg >= 0) P.blend = smooth_arg;
+	}
+	else if (pad_kind) {
 		snprintf(path, sizeof path, "%s/pad.ini", g_data_dir);
 		pads_load(path);
-	}
-	if (files) {
-		snprintf(path, sizeof path, "%s/keys.ini", g_data_dir);
-		platform_load_keys(path);
-		snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
-		settings_load(path);
-		snprintf(path, sizeof path, "%s/touch.ini", g_data_dir);
-		touch_load(path);
-		if (smooth_arg >= 0) P.blend = smooth_arg;
 	}
 	if (sound->filter >= 0) sound_filter_set((SoundFilter)sound->filter);
 	if (sound->low_pass >= 0) sound_low_pass_set(sound->low_pass);
