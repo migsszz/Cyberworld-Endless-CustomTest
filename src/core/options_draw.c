@@ -130,6 +130,8 @@ static const char *display_word(int kind) {
  * fast forward's, the vibration's, the touch controls', the run's, A's reach, the sound's; the Accessibility page's */
 static const char *value_word(int kind) {
 	if (kind >= LINE_ASSIST) return options_assist_value(kind);
+	const char *named = kind >= LINE_ADDON ? options_addons_value(kind) : NULL;
+	if (named) return named;
 	int on = switched(kind);
 	if (on >= 0) return options_word(on ? OW_ON : OW_OFF);
 	const char *display = display_word(kind);

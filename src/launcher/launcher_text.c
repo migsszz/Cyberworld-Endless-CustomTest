@@ -84,6 +84,7 @@ static const Edition editions[] = {
 /* A hack of BN6 (rom_hack.h), by its folder: it has its cartridge's code */
 static const struct { const char *folder; Edition e; } hack_editions[] = {
 	{ "black-ace", { "BR5E", { "SF Black Ace", "SF Black Ace", "Black Ace" }, { "SF BLACK", "ACE" }, "BN6 SF Black Ace" } },
+	{ "red-joker", { "BR5E", { "SF Red Joker", "SF Red Joker", "Red Joker" }, { "SF RED", "JOKER" }, "BN6 SF Red Joker" } },
 };
 
 static const Edition *edition_of_hack(const RomHack *hack) {
@@ -176,7 +177,9 @@ void note_gba_put(const char *folder, char *out, size_t n) {
 
 void note_hack_ask(const char *folder, char *out, size_t n) {
 	const RomHack *other = R.layout && R.layout->hack ? NULL : rom_hack_at(0);
-	const char *name = other ? other->title : BESIDE;
+	char hacks[64] = "";
+	for (int i = 0; other && rom_hack_at(i); ++i) snprintf(hacks + strlen(hacks), sizeof hacks - strlen(hacks), "%s%s", i ? " or " : "", rom_hack_at(i)->title);
+	const char *name = other ? hacks : BESIDE;
 	if (folder) snprintf(out, n, "Play %s in its place? Put %s in %s.", name, other ? "its .ips patch or patched ROM" : "the ROM", folder);
 	else snprintf(out, n, "Play %s in its place? Press again to add %s.", name, other ? "its .ips patch or patched ROM" : "the ROM");
 }

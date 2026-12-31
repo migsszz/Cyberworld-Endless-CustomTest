@@ -59,20 +59,38 @@ static const RomHack hacks[] = {
 		0xDE660C, 0xDEA364, 0xDEA8B4,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
 		black_ace_chips, black_ace_sounds, black_ace_splits,
-		black_ace_map, 0x031CEC, 0x032970, 0x084DC040 },
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0C },
+	/* (the same build of the hack with its other five forms in the list, its own Beast Out and title) */
+	{ "Mega Man Battle Network 6: SF Red Joker (hack of Cybeast Gregar, USA)", "cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc",
+		"BR5E", 15699960, 3304263, "red-joker", "SF Red Joker", {
+			{ "Cygnus", 4, 0, "Sword", "Null chips +10" },
+			{ "Taurus", 1, 1, "Aqua", "Fire chips +50" },
+			{ "Virgo", 5, 2, "Elec", NULL },
+			{ "Crown", 2, 3, "Wood", "Elec chips +20" },
+			{ "Wolf", 3, 4, "Fire", "Sword chips +30" },
+		},
+		0xDEA994, 0xDEE708, 0xDEEC48,
+		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
+		black_ace_chips, black_ace_sounds, black_ace_splits,
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0B },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
 
-const RomHack *rom_hack_of(const char code[4], long size) {
-	for (size_t i = 0; i < sizeof hacks / sizeof *hacks; ++i)
-		if (size > 0 && (size_t)size == hacks[i].size && !memcmp(code, hacks[i].code, 4)) return &hacks[i];
-	return NULL;
+const RomHack *rom_hack_of(const char code[4], long size, int mark) {
+	const RomHack *like = NULL;
+	for (size_t i = 0; i < sizeof hacks / sizeof *hacks; ++i) {
+		if (size <= 0 || (size_t)size != hacks[i].size || memcmp(code, hacks[i].code, 4)) continue;
+		if (hacks[i].mark == mark) return &hacks[i];
+		if (!like) like = &hacks[i];
+	}
+	return like;
 }
 #else
-const RomHack *rom_hack_of(const char code[4], long size) {
+const RomHack *rom_hack_of(const char code[4], long size, int mark) {
 	(void)code;
 	(void)size;
+	(void)mark;
 	return NULL;
 }
 

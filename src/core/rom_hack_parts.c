@@ -101,8 +101,14 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 
 /* ---- the folder ---- */
 
+static unsigned bit_of(const RomHack *hack) {
+	for (int i = 0; hack && rom_hack_at(i); ++i)
+		if (rom_hack_at(i) == hack) return 1u << i;
+	return 0;
+}
+
 HackFound rom_hack_look(void) {
-	HackFound f = { R.layout ? R.layout->hack : NULL, R.layout && !R.layout->hack && R.version == ROM_BN6_GREGAR_US };
+	HackFound f = { R.layout ? bit_of(R.layout->hack) : 0, R.layout && !R.layout->hack && R.version == ROM_BN6_GREGAR_US };
 	const RomHack *known = rom_hack_at(0);
 	char dir[1024], path[1300];
 	uint8_t head[0xB0];
@@ -114,12 +120,13 @@ HackFound rom_hack_look(void) {
 	else snprintf(dir, sizeof dir, "./");
 	DIR *d = opendir(dir);
 	struct dirent *e;
-	while (d && (!f.hack || !f.cartridge) && (e = readdir(d))) {
+	while (d && (e = readdir(d))) {
 		if (e->d_name[0] == '.' || !rom_file_ours(e->d_name)) continue;
 		snprintf(path, sizeof path, "%s%s", dir, e->d_name);
 		long size = rom_file_head(path, head, sizeof head);
 		if (size < (long)sizeof head) continue;
-		if (rom_hack_of(rom_code(head), size)) f.hack = rom_hack_of(rom_code(head), size);
+		const RomHack *hack = rom_patch_hack(path, head, size);
+		if (hack) f.hacks |= bit_of(hack);
 		else if (size == GBA_ROM_SIZE && !memcmp(rom_code(head), known->code, 4)) f.cartridge = true;
 	}
 	if (d) closedir(d);

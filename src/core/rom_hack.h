@@ -58,11 +58,17 @@ typedef struct RomHack {
 	const uint32_t *splits;     /* its code's own copies of the cartridge's split of a chip entry at nine bits (xchips_wide.c), to 0 */
 	const RomHackSpan *map;     /* which part each stretch it changes is, to an end of 0 */
 	uint32_t sprites_first, sprites_end, sprite_none;   /* the sprites' lists, a word each, and the word of a place in them with no sprite */
+	uint8_t mark;              /* its byte at ROM_HACK_MARK */
 } RomHack;
 
-/* The one with this game code and size, NULL for none (its SHA-1 still to
- * be checked) */
-const RomHack *rom_hack_of(const char code[4], long size);
+/* Where two hacks of one size differ: the form of Beast Out in no Cross,
+ * the literal at 0x080293E0 */
+#define ROM_HACK_MARK 0x0293E0u
+
+/* The one with this game code and size and `mark` at ROM_HACK_MARK (-1 not
+ * read), or the first of the size where none has it; NULL for none. Its
+ * SHA-1 is still to be checked */
+const RomHack *rom_hack_of(const char code[4], long size, int mark);
 /* The i-th known, NULL past the last */
 const RomHack *rom_hack_at(int i);
 

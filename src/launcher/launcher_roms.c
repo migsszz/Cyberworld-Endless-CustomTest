@@ -72,7 +72,7 @@ static bool write_copy(const char *name, const char *dir, const uint8_t *data, s
  * on disk, never with a buffer laid out anew (rebased). */
 static bool verified(const uint8_t *data, size_t size, int slot) {
 	const char *code = rom_code(data), *sha1 = NULL;
-	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, (long)size) : NULL;
+	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, (long)size, size > ROM_HACK_MARK ? data[ROM_HACK_MARK] : -1) : NULL;
 	if (hack) sha1 = hack->sha1;
 	else if (slot != SLOT_BN6) sha1 = xrom_of_code(code) == slot - 1 ? xrom_edition(code)->sha1 : NULL;
 	else if (rom_edition(code)) sha1 = rom_edition(code)->sha1;
@@ -162,7 +162,7 @@ static bool bn6_in(const char *dir, const RomHack *hack) {
 		if (e->d_name[0] == '.' || !rom_file_ours(e->d_name)) continue;
 		if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
 		long size = rom_file_head(path, head, sizeof head);
-		found = size == (long)bn6_size(hack) && rom_edition(rom_code(head)) && same_rom(path, SLOT_BN6, (size_t)size);
+		found = size == (long)bn6_size(hack) && rom_edition(rom_code(head)) && rom_patch_hack(path, head, size) == hack && same_rom(path, SLOT_BN6, (size_t)size);
 	}
 	closedir(d);
 	return found;
@@ -170,20 +170,22 @@ static bool bn6_in(const char *dir, const RomHack *hack) {
 
 bool roms_turn(const char *rom_dir, char *out, size_t n) {
 	if (!roms_hacks() || !roms_have(SLOT_BN6)) return false;
-	const RomHack *in = R.layout->hack;
-	/* (turned already: back to the one that is in, no restart needed) */
-	if (!rom_preferred(in)) {
-		if (!rom_choice_write(in)) return false;
-		note_turned(in, false, out, n);
+	const RomHack *in = R.layout->hack, *next;
+	/* (the cartridge, then the hacks in their order, and round: at -1 the cartridge) */
+	int all = 0, at = -1;
+	while (rom_hack_at(all)) ++all;
+	for (int i = 0; i < all; ++i)
+		if (rom_preferred(rom_hack_at(i))) at = i;
+	for (int i = 0; i < all; ++i) {
+		at = at + 1 < all ? at + 1 : -1;
+		next = at < 0 ? NULL : rom_hack_at(at);
+		/* (back to the one that is in, no restart needed) */
+		if (next != in && !bn6_in(rom_dir, next)) continue;
+		if (!rom_choice_write(next)) return false;
+		note_turned(next, next != in, out, n);
 		return true;
 	}
-	if (in && !bn6_in(rom_dir, NULL)) return false;
-	const RomHack *other = NULL;
-	for (int i = 0; !in && !other && rom_hack_at(i); ++i)
-		if (bn6_in(rom_dir, rom_hack_at(i))) other = rom_hack_at(i);
-	if ((!in && !other) || !rom_choice_write(other)) return false;
-	note_turned(other, true, out, n);
-	return true;
+	return false;
 }
 
 #ifdef CW_DESKTOP
@@ -284,7 +286,7 @@ static int read_one(const char *path, RomScan *scan, bool picked) {
 	if (slot < 0) return no_slot(path, head, size, scan, picked);
 	bool have = roms_have(slot);
 	if (have && !picked) return slot;
-	const RomHack *hack = slot == SLOT_BN6 ? rom_hack_of(code, size) : NULL;
+	const RomHack *hack = slot == SLOT_BN6 ? rom_patch_hack(path, head, size) : NULL;
 	if (slot == SLOT_BN6 && !picked && !rom_preferred(hack)) {
 		snprintf(scan->second, sizeof scan->second, "%s", path);
 		return -1;

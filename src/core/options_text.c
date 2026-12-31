@@ -189,6 +189,8 @@ static const char *const words[] = {
 	"BN6's title, PET screens and windows",   /* OW_UI_OFF_NOTE */
 	"Its own movesets for enemies, bosses and Crosses. Own chips, saves",   /* OW_MECHANICS_ON_NOTE */
 	"BN6's movesets for enemies and Crosses, its chips and your BN6 saves",   /* OW_MECHANICS_OFF_NOTE */
+	"None",   /* OW_ADDON_NONE */
+	"Which add-on plays in BN6's place, or none. Each keeps its own saves",   /* OW_ADDON_WHICH_NOTE */
 	"Not found. On the ROMs page press A on BN6 to add its patch",   /* OW_ADDON_MISSING_NOTE */
 	"Not found. Put its .ips patch beside Cybeast Gregar (USA)",   /* OW_ADDON_PUT_NOTE */
 	"Plays whole. Put Cybeast Gregar (USA) beside it to turn parts off",   /* OW_ADDON_WHOLE_NOTE */

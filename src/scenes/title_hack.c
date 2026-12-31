@@ -1,6 +1,6 @@
 /* title_hack.h. SF Black Ace's picture is one layer in 224 colours in no
  * order, so its logo is told by what the colours are: a glow of light blue
- * goes all the way round it, and the starfield outside is black and green
+ * (SF Red Joker's: of orange) goes all the way round it, and the starfield outside is black and green
  * (docs/rom/rom-hacks.md, Its title). */
 #include "title_hack.h"
 
@@ -9,7 +9,7 @@
 #include "rom.h"
 
 enum { W = 240, H = 160, ROW = 256, UP = 16 };
-enum { NUMBER_X = 215, NUMBER_Y = 65, NUMBER_LEFT = 180 };   /* a red point of its 3, and what is left of the 3 */
+enum { NUMBER_X = 215, NUMBER_Y = 65, NUMBER_LEFT = 180 };   /* a point of its 3, red or blue, and what is left of the 3 */
 
 typedef struct { int r, g, b; } Rgb5;
 enum { OUTSIDE = 1, TAKEN };
@@ -28,10 +28,12 @@ static bool of_logo(uint8_t v) {
 	return (c.b >= 12 && c.b > c.g) || (c.r >= 14 && c.r > c.g + 6);
 }
 
-/* the number's red and its black outline */
+static bool blue;   /* the number is SF Red Joker's, blue on an orange glow */
+
+/* the number's red, or blue, and its black outline */
 static bool of_number(uint8_t v) {
 	Rgb5 c = colour(v);
-	return (c.r > c.g + 6 && c.r > c.b + 6) || c.r + c.g + c.b < 24;
+	return (blue ? c.b > c.r + 10 : c.r > c.g + 6 && c.r > c.b + 6) || c.r + c.g + c.b < 24;
 }
 
 bool title_hack_dark(uint8_t v) {
@@ -63,6 +65,7 @@ static int flood(uint8_t logo[H][ROW], int x, int y, int left, uint8_t as, bool 
 /* The number out: the glow drawn over it, each row's from its right end */
 static void number_out(uint8_t logo[H][ROW]) {
 	memset(mark, 0, sizeof mark);
+	blue = colour(logo[NUMBER_Y][NUMBER_X]).b > colour(logo[NUMBER_Y][NUMBER_X]).r;
 	if (!flood(logo, NUMBER_X, NUMBER_Y, NUMBER_LEFT, TAKEN, of_number, false)) return;
 	for (int y = 0; y < H; ++y) {
 		uint8_t glow = 0;

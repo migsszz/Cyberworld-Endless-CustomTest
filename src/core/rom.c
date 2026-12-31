@@ -461,7 +461,7 @@ bool rom_load_file(const char *path, char *msg, size_t msglen) {
 		else snprintf(msg, msglen, "%s is %s, not BN6 Gregar", file, xrom_edition(code)->name);
 		return false;
 	}
-	const RomHack *hack = rom_hack_of(code, size);
+	const RomHack *hack = rom_patch_hack(path, head, size);
 	if (hack) {
 		if (hack_load(path, hack)) return true;
 		snprintf(msg, msglen, "%s is not the version of its hack this build knows", file);
@@ -921,7 +921,7 @@ static bool second_choice(const char *path) {
 	uint8_t head[0xB0];
 	if (!rom_hack_at(0)) return false;
 	long size = rom_file_head(path, head, sizeof head);
-	return size >= (long)sizeof head && rom_edition(rom_code(head)) && !rom_preferred(rom_hack_of(rom_code(head), size));
+	return size >= (long)sizeof head && rom_edition(rom_code(head)) && !rom_preferred(rom_patch_hack(path, head, size));
 }
 
 bool rom_find(const char *dir, char *msg, size_t msglen) {

@@ -80,11 +80,13 @@ final class RomLook {
      *  chooses which one plays. */
     static final Rom[] HACKS = !BuildConfig.WIDE ? new Rom[0] : new Rom[] {
         new Rom(BN6, "BR5E", "230148e1d24b64a1806b3c0ea7653ae0799280ba", "bn6-black-ace.gba", "SF Black Ace", 15699960),
+        new Rom(BN6, "BR5E", "cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc", "bn6-red-joker.gba", "SF Red Joker", 15699960),
     };
     /** The same hacks as their .ips files (src/core/rom_patch.c), in HACKS'
      *  order: kept beside the cartridge, which the game reads them on. */
     static final Rom[] PATCHES = !BuildConfig.WIDE ? new Rom[0] : new Rom[] {
         new Rom(BN6, "PATCH", "613d17e87d69d7cbc49aff39596e11c44b9edf60", "bn6-black-ace.ips", "SF Black Ace's patch", 3307570),
+        new Rom(BN6, "PATCH", "41f960cc110495ee2ead4cd4291bb6e945da6560", "bn6-red-joker.ips", "SF Red Joker's patch", 3304263),
     };
     /** BN5's GBA version, whichever of OTHERS' it is: kept for its music
      *  alone (src/audio/bn5_gba.h), so no SHA-1 is asked of it. */
@@ -105,7 +107,8 @@ final class RomLook {
     static final String OTHER_GAME = "not BN6 Gregar, BN5 Double Team DS or BN4 Red Sun or Blue Moon";
     static final String BN6_NAMED = "BN6 Cybeast Gregar (USA or Japan)";
 
-    /** The hack with this header's game code and size; null for none */
+    /** The first hack with this header's game code and size, which others
+     *  may share (offerHack tells them by their SHA-1); null for none */
     static Rom hack(byte[] head, long size) {
         for (Rom r : HACKS) if (size == r.size() && r.code.equals(gbaCode(head))) return r;
         return null;
@@ -368,10 +371,13 @@ final class RomLook {
             offerPatch(uri, name, size, l);
             return true;
         }
-        Rom hack = hack(head, size), edition = hack != null ? hack : edition(head);
+        if (hack(head, size) != null) {
+            offerHack(uri, name, size, l);
+            return true;
+        }
+        Rom edition = edition(head);
         if (edition != null) {
-            /* (a hack and its cartridge are kept side by side) */
-            if (among(ctx, hack != null ? HACKS : ROMS, edition.slot)) return true;
+            if (among(ctx, ROMS, edition.slot)) return true;
             String why = size >= 0 && size != edition.size() ? edition.changed() : copy(uri, edition);
             if (why == null) l.kept[edition.slot] = edition;
             else l.refuse(name, why, true);
@@ -394,10 +400,31 @@ final class RomLook {
         return true;
     }
 
+    private boolean has(Rom r) { return new File(romDir(ctx), r.file).length() == r.size(); }
+
+    /** A hack of BN6, kept beside its cartridge and any other */
+    private void offerHack(Uri uri, String name, long size, Look l) {
+        String why = null;
+        boolean fresh = false;
+        for (Rom r : HACKS) {
+            if (size != r.size() || has(r)) continue;
+            fresh = true;
+            why = copy(uri, r);
+            if (why != null) continue;
+            l.kept[BN6] = r;
+            return;
+        }
+        /* (with one of its size kept already it may be that one) */
+        boolean one = false;
+        for (Rom r : HACKS) one |= size == r.size() && has(r);
+        if (fresh && !one) l.refuse(name, why, true);
+    }
+
     private void offerPatch(Uri uri, String name, long size, Look l) {
-        if (among(ctx, HACKS, BN6) || among(ctx, PATCHES, BN6)) return;
-        for (Rom p : PATCHES) {
+        for (int i = 0; i < PATCHES.length; ++i) {
+            Rom p = PATCHES[i];
             if (size >= 0 && size != p.size()) continue;
+            if (has(HACKS[i]) || has(p)) return;
             if (copy(uri, p) != null) continue;
             l.patch = p;
             return;

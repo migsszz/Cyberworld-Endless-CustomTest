@@ -56,14 +56,15 @@ bool options_assist_colours(int kind);
 /* (options_addons.c) The Add-ons page: whether this build has it, its folder
  * looked through as it opens, the add-on's name, its lines and how many; and
  * one of them, by its kind: turned (false where it cannot be) and kept,
- * whether it is on, rests, its box's label, its note and its word in a state;
+ * whether it is on, its value where that is a name (NULL: On or Off), rests, its box's label, its note and its word in a state;
  * and whether START puts its parts back, and them all back on */
 bool options_addons_here(void);
 void options_addons_look(void);
 const char *options_addons_title(void);
 int options_addons_lines(int *kinds);
-bool options_addons_turn(int kind);
+bool options_addons_turn(int kind, int dir);
 bool options_addons_on(int kind);
+const char *options_addons_value(int kind);
 bool options_addons_rests(int kind);
 const char *options_addons_label(int kind);
 const char *options_addons_note(int kind);

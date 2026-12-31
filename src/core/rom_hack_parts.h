@@ -29,9 +29,10 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
 
-/* What the folder of the BN6 that is in holds: the known hack's file or
- * patch, and the cartridge it is made from, without which it plays whole */
-typedef struct { const RomHack *hack; bool cartridge; } HackFound;
+/* What the folder of the BN6 that is in holds: the known hacks (a bit each,
+ * rom_hack_at's), a file or a patch, and the cartridge they are made from,
+ * without which one plays whole */
+typedef struct { unsigned hacks; bool cartridge; } HackFound;
 HackFound rom_hack_look(void);
 
 #endif

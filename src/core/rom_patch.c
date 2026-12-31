@@ -5,6 +5,7 @@
 
 #include <dirent.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -81,6 +82,25 @@ long rom_patch_head(const char *path, uint8_t *head, size_t n) {
 	memset(head, 0, n);
 	memcpy(head, base, n < sizeof base ? n : sizeof base);
 	return (long)hack->size;
+}
+
+/* The file's byte that tells two hacks of one size apart, -1 where it cannot be read */
+static int mark_of(const char *path, size_t size) {
+	if (rom_file_zipped(path)) {
+		uint8_t *whole = malloc(size);
+		int mark = whole && rom_file_read(path, whole, size) ? whole[ROM_HACK_MARK] : -1;
+		free(whole);
+		return mark;
+	}
+	FILE *f = fopen(path, "rb");
+	int mark = f && !fseek(f, ROM_HACK_MARK, SEEK_SET) ? fgetc(f) : -1;
+	if (f) fclose(f);
+	return mark;
+}
+
+const RomHack *rom_patch_hack(const char *path, const uint8_t *head, long size) {
+	if (rom_patch_name(path)) return rom_patch_of(path);
+	return rom_hack_of(rom_code(head), size, -1) ? rom_hack_of(rom_code(head), size, mark_of(path, (size_t)size)) : NULL;
 }
 
 /* `n` bytes of a record at `at`, false past the end of `size` */

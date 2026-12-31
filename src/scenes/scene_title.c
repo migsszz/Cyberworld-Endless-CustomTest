@@ -131,13 +131,30 @@ static const LogoArt art_hack = {
 	.six = { 0xC5, 0xC5, 0xC5, 0x5D, 0x2B, 0x2B, 0x2B, 0x2B, 0x19, 0x19,
 	         0x19, 0x19, 0x3B, 0x3B, 0x3B, 0x58, 0x58, 0x01, 0x01, 0x01 }, .six_edge = 0x93, .six_ring = { 0x37, 0x4D }, .mark_x = 212, .mark_y = 59, .size = .68f, .stroke = 3.1f,
 };
+/* (SF Red Joker's: the same places in the other version's palette, the mark in the blue of its 3) */
+static const LogoArt art_joker = {
+	.bottom = 159, .plate_y = 101, .outline = 0x24,
+	.plate = { 0x2D, 0x2D, 0x2D, 0x50, 0x09, 0x09, 0x09, 0x57, 0x57 }, .plate_ring = { 0x4D, 0x14 },
+	.six = { 0x44, 0x44, 0x44, 0x43, 0x62, 0x62, 0x62, 0x62, 0x03, 0x03,
+	         0x03, 0x03, 0x03, 0x03, 0x03, 0x3E, 0x3E, 0x3E, 0x3E, 0x3E }, .six_edge = 0x4B, .six_ring = { 0x2D, 0x14 }, .mark_x = 212, .mark_y = 59, .size = .68f, .stroke = 3.1f,
+};
 static const LogoArt *art = &art_us;
+
+/* a hack's logo is up, whichever's */
+static bool hacks(void) { return art == &art_hack || art == &art_joker; }
+
+/* The art of the ROM that is in: two hacks' by which picture it is */
+static const LogoArt *art_in(void) {
+	const RomHack *hack = rom_hack_with(HACK_UI);
+	if (hack) return hack == rom_hack_at(0) ? &art_hack : &art_joker;
+	return rom_bn6_japanese() ? &art_j : &art_us;
+}
 
 /* Keep just the emblem above the name (four stray background pixels
  * shared its colours), then follow the italic N and BATTLE NETWORK's K; the
  * Japanese name's last letter, ROCKMAN EXE above it. */
 static int six_left(int y) {
-	if (art == &art_hack) return CORE_W;
+	if (hacks()) return CORE_W;
 	if (art == &art_j) return y < 54 ? 104 : 166 - (y - 54) / 3;
 	if (y < 47) return 80;
 	if (y < 54) return 177 - (y - 44) / 2;
@@ -150,7 +167,7 @@ static bool rim(uint8_t v) { return v == 0x01 || v == 0x02 || (v >= 0x16 && v <=
 
 /* a colour of the logo's dark outlines */
 static bool dark(uint8_t v) {
-	if (art == &art_hack) return title_hack_dark(v);
+	if (hacks()) return title_hack_dark(v);
 	if (art == &art_j) return v == 0x2F || (v >= 0x3A && v <= 0x3F) || v >= 0x45;
 	return v == art->outline || rim(v);
 }
@@ -259,7 +276,7 @@ static bool build_logo(void) {
 	uint8_t *tiles = lz77_decompress(R.data + T.bg_tiles, ROM_SIZE - T.bg_tiles, &n);
 	if (!tiles) return false;
 	memset(logo, 0, sizeof logo);
-	art = rom_hack_with(HACK_UI) ? &art_hack : rom_bn6_japanese() ? &art_j : &art_us;
+	art = art_in();
 	for (int ty = 0; ty < 20; ++ty)
 		for (int tx = 0; tx < 32; ++tx) {
 			uint16_t e = rom_u16(T.bg_map + (uint32_t)(ty * 32 + tx) * 2);
@@ -269,11 +286,11 @@ static bool build_logo(void) {
 				for (int x = 0; x < 8; ++x) {
 					int X = tx * 8 + ((e & 0x400) ? 7 - x : x), Y = ty * 8 + ((e & 0x800) ? 7 - y : y);
 					uint8_t v = tiles[at + y * 8 + x];
-					if ((v < LOGO_END || art == &art_hack) && Y <= art->bottom && X < six_left(Y)) logo[Y][X] = v;
+					if ((v < LOGO_END || hacks()) && Y <= art->bottom && X < six_left(Y)) logo[Y][X] = v;
 				}
 		}
 	free(tiles);
-	if (art == &art_hack) title_hack_logo(logo);
+	if (hacks()) title_hack_logo(logo);
 	/* the 6's rim where it leant against the N (the Japanese one stands apart) */
 	for (int y = 44; y < 82 && art == &art_us; ++y)
 		for (int x = six_left(y) - 1; x > 0 && rim(logo[y][x]); --x) logo[y][x] = 0;

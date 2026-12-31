@@ -8754,7 +8754,9 @@ static void test_launcher(void) {
 	CHECK(refuse_slot("B4BE") < 0 && strstr(refuse_why("B4BE", SLOT_BN4), "Blue Moon (USA)"), "launcher: damaged Blue Moon named");
 	CHECK(rom_edition("BR5E") && rom_edition("BR5J") && !rom_edition("BR5P"), "Gregar's two regions, not Europe's");
 #ifdef CW_BN6_WIDE
-	const RomHack *ace = rom_hack_of("BR5E", 15699960);
+	const RomHack *ace = rom_hack_of("BR5E", 15699960, 0x0C), *joker = rom_hack_of("BR5E", 15699960, 0x0B);
+	CHECK(joker && joker != ace && joker->size == ace->size && joker->patch_size != ace->patch_size && strcmp(joker->folder, ace->folder) &&
+		rom_hack_of("BR5E", 15699960, -1), "two hacks of one size told by a byte");
 	CHECK(ace && ace->size <= ROM_SIZE && ace->folder[0] && strcmp(ace->sha1, rom_edition("BR5E")->sha1), "a hack: known by its size, held whole, its saves apart");
 	{
 		const RomLayout *was = R.layout;
@@ -8775,6 +8777,13 @@ static void test_launcher(void) {
 		CHECK(!strcmp(powers_cross_name(1), "Libra") && !strcmp(powers_cross_name(6), "SpoutCross") && !powers_cross_strength(1) &&
 			!strcmp(powers_cross_weakness(2), "Aqua") && !strcmp(forms_power_name(RUN_FORM_CROSS, 2), "Corvus") &&
 			forms_power_kind(RUN_FORM_CROSS, 2) == KIND_FIRE && forms_power_kind(RUN_FORM_CROSS, 1) == KIND_NONE, "a hack's Crosses by name, weakness and kind");
+		with.hack = joker;
+		back = 0;
+		for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
+			back += rom_cross_of_form(rom_form_of_cross(c)) == c && rom_cross_of_form(rom_form_of_cross(c) + BN6_FORM_CROSS_BEAST) == c + BN6_FORM_CROSS_BEAST;
+		CHECK(back == ROM_HACK_CROSSES && rom_cross_of_form(11) == BN6_FORM_BEAST && !strcmp(powers_cross_name(2), "Taurus") && rom_fire_cross() == 2,
+			"the other version's Crosses and its Beast Out (%d)", back);
+		with.hack = ace;
 		CHECK(strstr(meta_folder(FOLDER_EMBER)->opens, "Corvus"), "... and in what opens Ember (%s)", meta_folder(FOLDER_EMBER)->opens);
 		R.layout = was;
 		rom_prefer("");
@@ -8786,9 +8795,9 @@ static void test_launcher(void) {
 		CHECK(strstr(said, "SF Black Ace") && strstr(said, "own saves"), "launcher: the hack plays next (%s)", said);
 	}
 #else
-	CHECK(!rom_hack_of("BR5E", 15699960), "a hack: none outside a wide build");
+	CHECK(!rom_hack_of("BR5E", 15699960, 0x0C), "a hack: none outside a wide build");
 #endif
-	CHECK(!rom_hack_of("BR5E", GBA_ROM_SIZE) && !rom_hack_of("BR6E", 15699960) && !rom_hack_of("BR5E", -1), "a hack: no cartridge, no other game's, no unread file");
+	CHECK(!rom_hack_of("BR5E", GBA_ROM_SIZE, 0x0C) && !rom_hack_of("BR6E", 15699960, 0x0C) && !rom_hack_of("BR5E", -1, 0x0C), "a hack: no cartridge, no other game's, no unread file");
 	static const struct { char code[5]; int slot; const char *tag; } taken[] = {
 		{ "BR5E", SLOT_BN6, "BN6 Cybeast Gregar (USA)" }, { "BR5J", SLOT_BN6, "BN6 Gregar (Japan)" },
 		{ "A5TE", SLOT_BN5, "BN5 Double Team DS (USA)" }, { "A5TJ", SLOT_BN5, "BN5 Twin Leaders DS (Japan)" },

@@ -318,7 +318,7 @@ static bool turn_game(int kind, int dir) {
  * value, which cannot always be turned */
 static void own_turn(int kind, int dir) {
 	bool turned = true;
-	if (kind < LINE_ASSIST) turned = options_addons_turn(kind);
+	if (kind < LINE_ASSIST) turned = options_addons_turn(kind, dir);
 	else options_assist_turn(kind, dir);
 	audio_sfx(turned ? SFX_CURSOR : SFX_CANCEL);
 }

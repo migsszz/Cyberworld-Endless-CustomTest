@@ -21,6 +21,9 @@ const RomHack *rom_patch_of(const char *path);
  * beside it nor in */
 long rom_patch_head(const char *path, uint8_t *head, size_t n);
 bool rom_patch_read(const char *path, uint8_t *out, size_t n);
+/* The hack the BN6 file at `path`, `head` its header and `size` its bytes
+ * as rom_file_head gave them, is or is the patch of; NULL for a cartridge */
+const RomHack *rom_patch_hack(const char *path, const uint8_t *head, long size);
 /* The cartridge `hack` changes, whole and unmodified, into `out`'s
  * GBA_ROM_SIZE bytes: the one that is in, else the one beside `path` */
 bool rom_patch_cartridge(const char *path, const RomHack *hack, uint8_t *out);

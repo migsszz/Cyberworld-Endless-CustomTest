@@ -21,7 +21,41 @@ bool options_addons_here(void) { return rom_hack_at(0) != NULL; }
 
 void options_addons_look(void) { found = rom_hack_look(); }
 
-const char *options_addons_title(void) { return found.hack ? found.hack->title : rom_hack_at(0)->title; }
+/* The i-th hack where it is there, else NULL */
+static const RomHack *there(int i) { return found.hacks & 1u << i ? rom_hack_at(i) : NULL; }
+
+static bool several(void) { return (found.hacks & (found.hacks - 1)) != 0; }
+
+/* The hack chosen, NULL for the cartridge: without that the one that is in where none is */
+static const RomHack *chosen(void) {
+	for (int i = 0; rom_hack_at(i); ++i)
+		if (there(i) && rom_preferred(rom_hack_at(i))) return there(i);
+	return found.cartridge ? NULL : R.layout->hack;
+}
+
+const char *options_addons_title(void) {
+	const RomHack *plays = chosen();
+	if (plays) return plays->title;
+	for (int i = 0; !several() && rom_hack_at(i); ++i)
+		if (there(i)) return rom_hack_at(i)->title;
+	return options_word(OW_ADDON_NONE);
+}
+
+const char *options_addons_value(int kind) {
+	const RomHack *plays = kind == LINE_ADDON && several() ? chosen() : NULL;
+	return plays ? plays->title : NULL;
+}
+
+/* The next of the hacks there on from the one chosen (or back), the cartridge between the last and the first */
+static const RomHack *next_of(int dir) {
+	int all = 0, at = -1;
+	while (rom_hack_at(all)) ++all;
+	for (int i = 0; i < all; ++i)
+		if (rom_hack_at(i) == chosen()) at = i;
+	do at = dir < 0 ? (at < 0 ? all - 1 : at - 1) : (at + 1 < all ? at + 1 : -1);
+	while (at < 0 ? !found.cartridge : !there(at));
+	return at < 0 ? NULL : rom_hack_at(at);
+}
 
 int options_addons_lines(int *kinds) {
 	int n = 0;
@@ -32,21 +66,19 @@ int options_addons_lines(int *kinds) {
 static HackPart part_of(int kind) { return (HackPart)(kind - LINE_ADDON - 1); }
 
 /* Both files there: without the hack nothing turns on, without its cartridge it plays, and whole */
-static bool turns(void) { return found.hack && found.cartridge; }
-
-static bool chosen(void) { return found.hack && (!found.cartridge || rom_preferred(found.hack)); }
+static bool turns(void) { return found.hacks && found.cartridge; }
 
 bool options_addons_on(int kind) {
-	if (kind == LINE_ADDON) return chosen();
+	if (kind == LINE_ADDON) return chosen() != NULL;
 	return !found.cartridge || rom_hack_wanted() & 1u << part_of(kind);
 }
 
-bool options_addons_rests(int kind) { return !turns() || (kind != LINE_ADDON && !chosen()); }
+bool options_addons_rests(int kind) { return kind == LINE_ADDON ? !turns() && !several() : !turns() || !chosen(); }
 
 /* Whether the line as it stands is not what plays now */
 static bool waits(int kind) {
-	if (!turns()) return false;
-	if (kind == LINE_ADDON || !R.layout->hack || !chosen()) return chosen() != (R.layout->hack != NULL);
+	if (chosen() != R.layout->hack) return true;
+	if (kind == LINE_ADDON || !turns() || !chosen()) return false;
 	return options_addons_on(kind) != !!(R.layout->hack_parts & 1u << part_of(kind));
 }
 
@@ -58,9 +90,9 @@ static void part_keep(HackPart part, bool on) {
 	platform_persist();
 }
 
-bool options_addons_turn(int kind) {
+bool options_addons_turn(int kind, int dir) {
+	if (kind == LINE_ADDON) return (turns() || several()) && rom_choice_write(next_of(dir));
 	if (!turns()) return false;
-	if (kind == LINE_ADDON) return rom_choice_write(chosen() ? NULL : found.hack);
 	part_keep(part_of(kind), !options_addons_on(kind));
 	return true;
 }
@@ -75,8 +107,9 @@ void options_addons_defaults(void) {
 const char *options_addons_label(int kind) { return waits(kind) ? options_word(OW_NEXT_START) : NULL; }
 
 const char *options_addons_note(int kind) {
-	if (!found.hack) return options_word(launcher_here() ? OW_ADDON_MISSING_NOTE : OW_ADDON_PUT_NOTE);
+	if (!found.hacks) return options_word(launcher_here() ? OW_ADDON_MISSING_NOTE : OW_ADDON_PUT_NOTE);
 	if (!found.cartridge) return options_word(OW_ADDON_WHOLE_NOTE);
+	if (kind == LINE_ADDON && several()) return options_word(OW_ADDON_WHICH_NOTE);
 	/* (with the code of the same ROM every one of its characters fits) */
 	bool on = options_addons_on(kind);
 	if (kind == LINE_ADDON_SPRITES && on == options_addons_on(LINE_ADDON_LAST)) return options_word(on ? OW_SPRITES_ALL_NOTE : OW_SPRITES_NONE_NOTE);

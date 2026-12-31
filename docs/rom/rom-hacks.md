@@ -11,6 +11,9 @@ sources:
   - id: ace
     resource: "BA_SF_Black_Ace_Beta_Patch.ips applied to it, 15,699,960 bytes, SHA-1 230148e1d24b64a1806b3c0ea7653ae0799280ba"
     title: "The patched ROM"
+  - id: joker
+    resource: "BA_SF_Red_Joker_Beta_Patch.ips applied to it, 15,699,960 bytes, SHA-1 cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc"
+    title: "The other version, patched"
 ---
 
 # Hacks of BN6 in its slot
@@ -23,7 +26,8 @@ releases. The player brings the patched
 ROM. Neither it nor its patch is part of this project.
 
 A hack keeps the cartridge's game code, so `rom_hack_of`
-(`src/core/rom_hack.c`) tells it by its size and then its SHA-1. It borrows
+(`src/core/rom_hack.c`) tells it by its size and then its SHA-1. Two of one
+size are told by a byte first (`ROM_HACK_MARK`, `rom_patch_hack`). It borrows
 the USA cartridge's `RomLayout`, with its own name and digest
 (`hack_load`, `src/core/rom.c`).
 
@@ -144,6 +148,41 @@ battle go by the Cross. What follows:
 - The Ember folder opens for a guardian deleted in Corvus, its Fire Cross.
 - [The tricks in an area's game](../game/field-games.md) stay with the Navi
   whose data gives the Cross: the engine glows sooner for Ophiuca.
+
+## SF Red Joker
+
+The other version of the same hack: 12,190 bytes are not SF Black Ace's, in
+63 stretches at the same places. Chips, Navis, sounds, foes, colours and the
+map of its parts are the same, so it shares SF Black Ace's rows in
+`src/core/rom_hack.c`. Both hold all ten forms. What differs:
+
+| What | At | SF Black Ace | SF Red Joker |
+| --- | --- | --- | --- |
+| Forms in the list, by row | `0x087FE370` | 6 9 8 10 7 | 4 1 5 2 3 |
+| Beast Out in no Cross | `0x080293E0` | 12 | 11 |
+| Title's tiles, map, palette | the load list at `0x02FCD8` | `0xDE660C`, `0xDEA364`, `0xDEA8B4` | `0xDEA994`, `0xDEE708`, `0xDEEC48` |
+| Faces by form in Beast Out | `0x0801E700` | the cartridge's forms' and its own | the same, by its own forms |
+| One face of the chat box's list | `0x080326F8` | `0x08AE300C` | `0x08E603FC` |
+
+The rest is the list's art, its palettes and text, and copies of the same
+form numbers.
+
+| Flag | In it | Form | Element | Hit twice as hard by | Chips |
+| --- | --- | --- | --- | --- | --- |
+| HeatCross | Cygnus | 4 | none | Sword | Null +10 |
+| ElecCross | Taurus | 1 | Fire | Aqua | Fire +50 |
+| SlashCross | Virgo | 5 | Aqua | Elec | |
+| EraseCross | Crown | 2 | Elec | Wood | Elec +20 |
+| ChargeCross | Wolf | 3 | Wood | Fire | Sword +30 |
+
+Its bonuses are by the same routine at `0x0800EF34`, element and weakness by
+the same tables. Its saves are kept in `red-joker`. The title's subtitle and
+mark take its own palette (`art_joker`, `src/scenes/scene_title.c`), and the
+number taken out is blue. Checked in play on 31 December 2026: the five
+forms, their faces, Beast Out, the title and the PET's Forms page.
+
+With both in the folder, the Add-on line names the one that plays and turns
+through them and none, as A on BN6's slot of the ROMs screen does.
 
 ## Its chips and sounds
 

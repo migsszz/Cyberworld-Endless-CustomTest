@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T12:10:00Z
+* **Update**: rom/rom-hacks.md (SF Red Joker, the other version of SF Black Ace: what differs, its forms, and both in one folder; chip pictures and faces go with Mechanics).
