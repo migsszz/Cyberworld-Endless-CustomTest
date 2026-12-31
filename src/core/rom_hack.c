@@ -59,7 +59,7 @@ static const RomHack hacks[] = {
 		0xDE660C, 0xDEA364, 0xDEA8B4,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
 		black_ace_chips, black_ace_sounds, black_ace_splits,
-		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0C },
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0C, "Black Ace" },
 	/* (the same build of the hack with its other five forms in the list, its own Beast Out and title) */
 	{ "Mega Man Battle Network 6: SF Red Joker (hack of Cybeast Gregar, USA)", "cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc",
 		"BR5E", 15699960, 3304263, "red-joker", "SF Red Joker", {
@@ -72,7 +72,7 @@ static const RomHack hacks[] = {
 		0xDEA994, 0xDEE708, 0xDEEC48,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
 		black_ace_chips, black_ace_sounds, black_ace_splits,
-		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0B },
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, 0x0B, "Red Joker" },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
@@ -86,7 +86,18 @@ const RomHack *rom_hack_of(const char code[4], long size, int mark) {
 	}
 	return like;
 }
+
+const RomHack *rom_hack_twin(const RomHack *hack) {
+	for (size_t i = 0; hack && i < sizeof hacks / sizeof *hacks; ++i)
+		if (&hacks[i] != hack && hacks[i].size == hack->size) return &hacks[i];
+	return NULL;
+}
 #else
+const RomHack *rom_hack_twin(const RomHack *hack) {
+	(void)hack;
+	return NULL;
+}
+
 const RomHack *rom_hack_of(const char code[4], long size, int mark) {
 	(void)code;
 	(void)size;
@@ -102,8 +113,14 @@ const RomHack *rom_hack_at(int i) {
 
 const RomHackCross *rom_hack_cross(int cross) {
 	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	if (cross > ROM_HACK_CROSSES) {
+		hack = rom_hack_twin(hack);
+		cross -= ROM_HACK_CROSSES;
+	}
 	return hack && cross >= 1 && cross <= ROM_HACK_CROSSES ? &hack->crosses[cross - 1] : NULL;
 }
+
+bool rom_cross_there(int cross) { return cross <= ROM_HACK_CROSSES || !rom_hack_with(HACK_MECHANICS) || rom_hack_twin_read_in(); }
 
 const RomHackNavi *rom_hack_navi_of(const RomHack *hack, int navi) {
 	const RomHackNavi *n = hack ? hack->navis : NULL;
@@ -131,10 +148,9 @@ int rom_cross_of_form(int form) {
 	/* (SF Black Ace's Beast Out in no Cross is 12, where the cartridge's is 11: the literal at 0x080293E0 on the cartridge) */
 	if (form == CROSS_BEAST) return BEAST;
 	if (own < 1 || own > CROSSES) return form;
-	for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
-		if (hack->crosses[c - 1].form == own) return base + c;
-	/* (a form none of its Crosses is: no Cross by the number it has) */
-	return base ? BEAST : 0;
+	for (int c = 1; c <= CROSSES; ++c)
+		if (rom_form_of_cross(c) == own) return base + c;
+	return form;
 }
 
 int rom_form_of_cross(int cross) {

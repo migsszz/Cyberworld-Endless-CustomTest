@@ -8769,21 +8769,30 @@ static void test_launcher(void) {
 			"a hack without its mechanics: the cartridge's Crosses, Navis and chips");
 		with.hack_parts = HACK_ALL;
 		int back = 0;
-		for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
+		for (int c = 1; c <= 2 * ROM_HACK_CROSSES; ++c)
 			back += rom_cross_of_form(rom_form_of_cross(c)) == c && rom_cross_of_form(rom_form_of_cross(c) + BN6_FORM_CROSS_BEAST) == c + BN6_FORM_CROSS_BEAST;
-		CHECK(back == ROM_HACK_CROSSES, "a hack's Crosses: each form its own Cross and back, in Beast Out too (%d)", back);
-		CHECK(rom_cross_of_form(0) == 0 && rom_cross_of_form(1) == 0 && rom_cross_of_form(12) == BN6_FORM_BEAST && rom_cross_of_form(24) == 24,
-			"a hack's forms: none, one it never offers, Beast Out, BeastOver");
-		CHECK(!strcmp(powers_cross_name(1), "Libra") && !strcmp(powers_cross_name(6), "SpoutCross") && !powers_cross_strength(1) &&
+		CHECK(back == 2 * ROM_HACK_CROSSES, "a hack's Crosses: each form its own Cross and back, in Beast Out too (%d)", back);
+		CHECK(rom_cross_of_form(0) == 0 && rom_cross_of_form(1) == 7 && rom_cross_of_form(12) == BN6_FORM_BEAST && rom_cross_of_form(24) == 24,
+			"a hack's forms: none, its other version's, Beast Out, BeastOver");
+		CHECK(!strcmp(powers_cross_name(1), "Libra") && !strcmp(powers_cross_name(6), "Cygnus") && !rom_hack_cross(11) && !powers_cross_strength(1) &&
 			!strcmp(powers_cross_weakness(2), "Aqua") && !strcmp(forms_power_name(RUN_FORM_CROSS, 2), "Corvus") &&
 			forms_power_kind(RUN_FORM_CROSS, 2) == KIND_FIRE && forms_power_kind(RUN_FORM_CROSS, 1) == KIND_NONE, "a hack's Crosses by name, weakness and kind");
 		with.hack = joker;
 		back = 0;
-		for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
+		for (int c = 1; c <= 2 * ROM_HACK_CROSSES; ++c)
 			back += rom_cross_of_form(rom_form_of_cross(c)) == c && rom_cross_of_form(rom_form_of_cross(c) + BN6_FORM_CROSS_BEAST) == c + BN6_FORM_CROSS_BEAST;
-		CHECK(back == ROM_HACK_CROSSES && rom_cross_of_form(11) == BN6_FORM_BEAST && !strcmp(powers_cross_name(2), "Taurus") && rom_fire_cross() == 2,
+		CHECK(back == 2 * ROM_HACK_CROSSES && rom_cross_of_form(11) == BN6_FORM_BEAST && !strcmp(powers_cross_name(2), "Taurus") && rom_fire_cross() == 2,
 			"the other version's Crosses and its Beast Out (%d)", back);
 		with.hack = ace;
+		run.cross_active = 0;
+		run_final_set(true);
+		run_cross_active_set(0x3FF);
+		CHECK(run_final_other() && (run.cross_active & 0x3FF) == 0x1F, "the Beast Out chosen stays as the five change (%x)", run.cross_active);
+		run_final_set(false);
+		CHECK(!run_final_other() && run.cross_active == 0x1F, "... and the five as it does");
+		run.cross_active = 0;
+		CHECK(rom_hack_twin(ace) == joker && rom_hack_twin(joker) == ace && !rom_hack_twin(NULL) && !rom_hack_twin_at(0x6E5D50, 4), "a hack's other version");
+		CHECK(rom_cross_there(5) && !rom_cross_there(6), "... whose Crosses are not to be had without its file");
 		CHECK(strstr(meta_folder(FOLDER_EMBER)->opens, "Corvus"), "... and in what opens Ember (%s)", meta_folder(FOLDER_EMBER)->opens);
 		R.layout = was;
 		rom_prefer("");

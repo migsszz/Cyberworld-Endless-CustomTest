@@ -5,6 +5,7 @@
 #define CW_ROM_HACK_PARTS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "rom_hack.h"
@@ -28,6 +29,14 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
+
+/* The other version's file beside `path`, where `hack` plays from it with its
+ * Mechanics: what a unified list takes of its ROM (its Crosses' rows, its
+ * Beast Out's button and card), kept in memory; nothing without the file */
+void rom_hack_twin_read(const char *path, const RomHack *hack);
+bool rom_hack_twin_read_in(void);   /* (whether it was found) */
+/* `n` bytes of that ROM at file offset `at`, NULL where none was read or they are none of those kept */
+const uint8_t *rom_hack_twin_at(uint32_t at, size_t n);
 
 /* What the folder of the BN6 that is in holds: the known hacks (a bit each,
  * rom_hack_at's), a file or a patch, and the cartridge they are made from,

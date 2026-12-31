@@ -20,6 +20,7 @@
 #include "guardians.h"
 #include "portrait.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 
 #define BUS        0x08000000u
 #define ROW_W      72
@@ -230,5 +231,8 @@ bool cross_rows_make(uint8_t *art, uint8_t *pals) {
 
 void cross_rows_install(void) {
 	static uint8_t art[CROSSSELECT_ART_BYTES], pals[CROSSSELECT_PAL_BYTES];
-	if (!crossselect_falzar() && cross_rows_make(art, pals)) crossselect_install(art, pals);
+	if (crossselect_falzar()) return;
+	/* (a hack's other version draws its own five's, laid out the same) */
+	if (rom_hack_with(HACK_MECHANICS)) crossselect_install(rom_hack_twin_at(BN6_CROSS_ART - BUS, sizeof art), rom_hack_twin_at(BN6_CROSS_PALS - BUS, sizeof pals));
+	else if (cross_rows_make(art, pals)) crossselect_install(art, pals);
 }

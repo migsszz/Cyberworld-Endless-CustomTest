@@ -4,7 +4,8 @@
  * the right as spares, each row CROSSSELECT's own; A takes one up (its row
  * as CROSSSELECT colours a row taken) and A on the other side swaps the
  * two, at no cost. Its Souls listed with their kind, the chip each takes,
- * nothing to equip. L and R turn between the two where the run holds
+ * nothing to equip. SELECT turns between two Beast Outs where the run has
+ * both. L and R turn between the two where the run holds
  * both, B or START leaves (B first puts back a Cross taken up); a tap
  * takes a row, a second tap on it is A. What the run holds comes from the
  * director (pet_forms.h), and the five chosen go back to it. */
@@ -42,6 +43,9 @@ typedef struct {
 	FormsSoul souls[FORMS_SOULS];
 	int n_souls;
 	void (*choose)(uint16_t active);     /* the five chosen, back to the director as they change */
+	const char *finals[2];               /* the Beast Outs a hack with both its versions gives, NULL: none to choose; */
+	int final;                           /* ... the one chosen, */
+	void (*finish)(int final);           /* ... and it back to the director as SELECT turns it */
 } FormsRun;
 
 /* The five as a run has them, bit i Cross i: of `marked`, those `held`,

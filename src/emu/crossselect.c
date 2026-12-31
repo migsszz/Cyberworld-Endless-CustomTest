@@ -9,7 +9,11 @@
  * Cross Beasts) and marks them in bits 5-9, Falzar's own. What reads the
  * Cross's number past the list is answered here for 5-9: its row's art
  * and palette, read from the free space in Gregar's place, and R's help,
- * whose text Gregar has for its five alone. */
+ * whose text Gregar has for its five alone.
+ *
+ * A hack of Gregar whose other version is there (rom_hack_parts.h) lists
+ * ten by the same: its own five, then the other's in Falzar's place. Its list
+ * reads each row's form from a table of its own, which grows with the flags'. */
 #include "crossselect.h"
 
 #include <stdio.h>
@@ -20,10 +24,13 @@
 #include "emu.h"
 #include "free_space.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 #include "soulproxy.h"
 
 #define BUS 0x08000000u
 #define FLAGS_AT  FREE_CROSSSELECT                    /* the flags' table, a word a Cross */
+#define FORMS_AT  (FREE_CROSSSELECT + 0x28u)          /* a hack's: each Cross's form, a byte each, */
+#define LESS_AT   (FREE_CROSSSELECT + 0x34u)          /* ... and its form less one, which its commit adds back */
 #define PALS_AT   (FREE_CROSSSELECT + 0x40u)          /* Falzar's palettes, the five, then the five chosen */
 #define ART_AT    (FREE_CROSSSELECT + 0x200u)         /* Falzar's rows' art, the five, then the five grey */
 #define PAL_SIZE  0x20u
@@ -42,6 +49,16 @@ _Static_assert(PALS_AT + CROSSSELECT_PAL_BYTES <= ART_AT, "CROSSSELECT's palette
 #define ADDS_R6_1  0x3601u  /* BN6_CROSS_COUNT_STEP */
 #define ADDS_R4_1  0x3401u  /* BN6_CROSS_COUNT_NEXT */
 
+/* where the list's store, its step and its bound are: Gregar's, or a hack's, whose longer code moved them */
+typedef struct { uint32_t store, next, bound; } ListAt;
+static const ListAt gregar_list = { BN6_CROSS_LIST_STORE, BN6_CROSS_LIST_NEXT, BN6_CROSS_LIST_BOUND };
+static const ListAt hack_list = { BN6_CROSS_LIST_STORE + 2, BN6_CROSS_LIST_NEXT + 2, BN6_CROSS_LIST_BOUND + 2 };
+#define HACK_FORMS_REF 0x08029F64u  /* the hack's list's literal of its forms' table, */
+#define HACK_LESS_REF  0x08028B6Cu  /* ... and of the forms less one */
+#define COUNT_USED     0x08029EDEu  /* ldr r3,=BN6_CROSSES_USED in the count, a Cross's flag set: by its number, which a hack's form is not */
+#define LDR_R3_PC      0x4B22u
+
+static const ListAt *at = &gregar_list;
 static bool installed;
 /* (the Crosses listed, bit i Cross i: crossselect_active; Falzar's rows as given at the install) */
 static uint16_t active = (1u << BN6_CROSSES) - 1;
@@ -83,15 +100,24 @@ static HookAct list_store(HookRegs *r, void *user) {
 	(void)user;
 	/* (a Cross held but not among the five the forms screen marks: not listed) */
 	if (r->r[4] < BN6_CROSSES && !(active >> r->r[4] & 1)) {
-		r->r[12] = BN6_CROSS_LIST_NEXT | 1;
+		r->r[12] = at->next | 1;
 		return HOOK_JUMP;
 	}
-	bool tengu = r->r[4] + 1 == BN6_FORM_PROXY;
+	bool tengu = rom_form_of_cross((int)r->r[4] + 1) == BN6_FORM_PROXY;
 	if (r->r[6] < BN6_CROSS_ROWS && !(tengu && in_soul())) {
 		if (tengu) soulproxy_arm(false);
 		return HOOK_CONTINUE;
 	}
-	r->r[12] = BN6_CROSS_LIST_NEXT | 1;
+	r->r[12] = at->next | 1;
+	return HOOK_JUMP;
+}
+
+/* (a hack's: r4 the Cross, its flag set: counted unless its form is used) */
+static HookAct count_used(HookRegs *r, void *user) {
+	(void)user;
+	bool used = hook_read32(BN6_CROSSES_USED) >> (rom_form_of_cross((int)r->r[4] + 1) - 1) & 1;
+	bool listed = active >> (r->r[4] & 15) & 1;
+	r->r[12] = (used || !listed ? BN6_CROSS_COUNT_NEXT : BN6_CROSS_COUNT_STEP) | 1;
 	return HOOK_JUMP;
 }
 
@@ -137,10 +163,10 @@ static HookAct pal_send(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-/* (r1 the cursor's row's Cross: Gregar's text is its five's, R does nothing on Falzar's) */
+/* (r1 the cursor's row's Cross: Gregar's text is its five's, R does nothing on Falzar's, nor in a hack, which has no text of its Crosses) */
 static HookAct help(HookRegs *r, void *user) {
 	(void)user;
-	if (r->r[1] < BN6_CROSS_ROWS) return HOOK_CONTINUE;
+	if (at == &gregar_list && r->r[1] < BN6_CROSS_ROWS) return HOOK_CONTINUE;
 	r->r[12] = BN6_CROSS_HELP_SKIP | 1;
 	return HOOK_JUMP;
 }
@@ -148,16 +174,45 @@ static HookAct help(HookRegs *r, void *user) {
 /* Gregar's code where the hooks and patches go, as Gregar has it */
 static bool gregars(void) {
 	return rom_u32(BN6_CROSS_FLAGS_REF - BUS) == BN6_CROSS_FLAGS && rom_u32(BN6_CROSS_FLAGS - BUS) == BN6_FLAG_HEAT_CROSS &&
-		rom_u16(BN6_CROSS_LIST_BOUND - BUS) == CMP_R4_5 && rom_u16(BN6_CROSS_COUNT_BOUND - BUS) == CMP_R4_5 &&
-		rom_u16(BN6_CROSS_LIST_STORE - BUS) == LDR_R2_PC && rom_u16(BN6_CROSS_COUNT_END - BUS) == ADDS_R0_R6 &&
+		rom_u16(at->bound - BUS) == CMP_R4_5 && rom_u16(BN6_CROSS_COUNT_BOUND - BUS) == CMP_R4_5 &&
+		rom_u16(at->store - BUS) == LDR_R2_PC && rom_u16(BN6_CROSS_COUNT_END - BUS) == ADDS_R0_R6 &&
 		rom_u16(BN6_CROSS_PAL_PICK - BUS) == ADDS_R0_R2 && rom_u16(BN6_CROSS_COUNT_STEP - BUS) == ADDS_R6_1 &&
 		rom_u16(BN6_CROSS_COUNT_NEXT - BUS) == ADDS_R4_1;
+}
+
+/* ... and a hack's own: its two tables where its list and its commit read them, its five forms in the first */
+static bool hacks(void) {
+	uint32_t forms = rom_u32(HACK_FORMS_REF - BUS), less = rom_u32(HACK_LESS_REF - BUS);
+	bool own = forms >= BUS && forms + BN6_CROSS_ROWS <= BUS + GBA_ROM_SIZE && less >= BUS && less + BN6_CROSS_ROWS <= BUS + GBA_ROM_SIZE &&
+		rom_u16(COUNT_USED - BUS) == LDR_R3_PC;
+	for (uint32_t i = 0; own && i < BN6_CROSS_ROWS; ++i) {
+		int form = rom_form_of_cross((int)i + 1);
+		own = R.data[forms - BUS + i] == form && R.data[less - BUS + i] == form - 1;
+	}
+	return own;
+}
+
+/* the hack's tables made to hold ten, and the count's test by form */
+static bool hack_forms(void) {
+	uint8_t forms[BN6_CROSSES], less[BN6_CROSSES];
+	for (int i = 0; i < BN6_CROSSES; ++i) {
+		forms[i] = (uint8_t)rom_form_of_cross(i + 1);
+		less[i] = (uint8_t)(forms[i] - 1);
+	}
+	emu_write(FORMS_AT, forms, sizeof forms);
+	emu_write(LESS_AT, less, sizeof less);
+	if (!emu_hook(COUNT_USED, count_used, NULL)) return false;
+	emu_write32(HACK_FORMS_REF, FORMS_AT);
+	emu_write32(HACK_LESS_REF, LESS_AT);
+	return true;
 }
 
 bool crossselect_install(const uint8_t *art, const uint8_t *pals) {
 	if (installed) return true;
 	if (!R.data || !emu_ready() || !art || !pals) return false;
-	if (!gregars()) {
+	bool hack = rom_hack_with(HACK_MECHANICS) != NULL;
+	at = hack ? &hack_list : &gregar_list;
+	if (!gregars() || (hack && !hacks())) {
 		fprintf(stderr, "crossselect: CROSSSELECT's code is not Gregar's as expected: Falzar's Crosses not listed\n");
 		return false;
 	}
@@ -168,23 +223,23 @@ bool crossselect_install(const uint8_t *art, const uint8_t *pals) {
 	emu_write(FLAGS_AT, flags, sizeof flags);
 	emu_write(PALS_AT, pals, CROSSSELECT_PAL_BYTES);
 	emu_write(ART_AT, art, CROSSSELECT_ART_BYTES);
-	bool hooked = emu_hook(BN6_CROSS_LIST_STORE, list_store, NULL) && emu_hook(BN6_CROSS_COUNT_END, count_end, NULL) &&
+	bool hooked = emu_hook(at->store, list_store, NULL) && emu_hook(BN6_CROSS_COUNT_END, count_end, NULL) &&
 		emu_hook(BN6_CROSS_ART_SEND, art_send, NULL) && emu_hook(BN6_CROSS_PAL_PICK, pal_pick, NULL) &&
 		emu_hook(BN6_CROSS_PAL_SEND, pal_send, NULL) && emu_hook(BN6_CROSS_HELP, help, NULL) &&
-		emu_hook(BN6_CROSS_COUNT_STEP, count_step, NULL);
+		(hack ? hack_forms() : emu_hook(BN6_CROSS_COUNT_STEP, count_step, NULL));
 	if (hooked) {
 		/* (the table and the bounds last: nothing reads past Gregar's five
 		 * before every reader of a Cross 5-9 is answered) */
 		emu_write32(BN6_CROSS_FLAGS_REF, FLAGS_AT);
 		uint8_t bound[2];
 		put16(bound, CMP_R4_10);
-		emu_write(BN6_CROSS_LIST_BOUND, bound, 2);
+		emu_write(at->bound, bound, 2);
 		emu_write(BN6_CROSS_COUNT_BOUND, bound, 2);
 	}
 	claims_end();
 	installed = hooked;
 	falzar_art = hooked ? art : NULL;
 	falzar_pals = hooked ? pals : NULL;
-	printf("crossselect: %s\n", hooked ? "Falzar's five listed beside Gregar's (flags 0xE7-0xEB, forms 6-10)" : "a hook NOT placed: Gregar's five alone");
+	printf("crossselect: %s\n", hooked ? hack ? "the hack's ten listed, its other version's five after its own" : "Falzar's five listed beside Gregar's (flags 0xE7-0xEB, forms 6-10)" : "a hook NOT placed: Gregar's five alone");
 	return hooked;
 }

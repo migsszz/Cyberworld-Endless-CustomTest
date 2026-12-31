@@ -55,6 +55,9 @@ BN6's own pieces, no new art:
   Where the run holds both Crosses and Souls, their pages stand on the
   band as tags (CROSS, UNITE), as the Library's entries; L and R turn
   between them.
+- **Two Beast Outs**, only under [a hack with both its versions](../../rom/rom-hacks.md)
+  and once the run has Beast Out: INFORMATION's line ends in a navy tag,
+  SELECT and the one chosen. SELECT or a tap on it turns to the other.
 - **The Crosses' page is the folder editor's two windows**: CROSSSELECT's
   five on the left, the other Crosses held on the right (SPARE), each in
   CROSSSELECT's order. Each row is CROSSSELECT's own row, read from the

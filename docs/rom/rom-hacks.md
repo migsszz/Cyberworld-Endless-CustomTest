@@ -184,6 +184,43 @@ forms, their faces, Beast Out, the title and the PET's Forms page.
 With both in the folder, the Add-on line names the one that plays and turns
 through them and none, as A on BN6's slot of the ROMs screen does.
 
+## Both versions' forms
+
+With both versions in the folder, as patches or patched ROMs, either plays
+with all ten forms and either's Beast Out. The start reads the other
+version's file (`rom_hack_twin_read`, `src/core/rom_hack_parts.c`), checks
+its SHA-1 and keeps `0x6E5900` to `0x72B000` of it in memory: the list's rows
+and Beast Out's pictures, the only parts of it the one that plays lacks.
+Without the file, or with Mechanics off, nothing changes.
+
+- **The list.** The other version's five are Crosses 6 to 10, in the place
+  Falzar's have on the cartridge (`src/emu/crossselect.c`), under flags 0xE7
+  to 0xEB. A run earns, keeps and marks them the same way: five at a time,
+  chosen on the PET's Forms page. The two tables of forms, `0x087FE370` and
+  `0x087FE378` (each less one), are made anew with ten rows, and the words
+  naming them, `0x08029F64` and `0x08028B6C`, point there. The hack's list
+  code is two bytes longer than the cartridge's from its store on.
+- **The count** behind the button tests a Cross's used bit by its row, where
+  the hack sets it by form. It is answered by form here.
+- **R on a row** did read past the hack's table for its text. With
+  ten listed it does nothing, as the texts there are the cartridge's Crosses'.
+- **Beast Out** (`src/emu/crossfinal.c`): both bodies and both sets of attacks
+  are in either ROM. SELECT on the Forms page turns between Black Ace and
+  Red Joker once the run has Beast Out. It writes the form at `0x080293E0`
+  and BeastOver's at `0x080293E4`, the faces of both, and four pictures: the
+  button at `0x6E5950`, its card at `0x720F70`, that card's palette at
+  `0x723750` and `0x72A8D8`. The choice is the run's, `run.cross_active`'s
+  top bit, so older saves read as the version's own.
+- **Saves** stay in the folder of the version that plays. A run that has
+  earned ten and is continued with one version alone lists that version's
+  five, and has the others again once the file is back.
+
+Checked in play on 31 December 2026, in both versions: the other five picked
+from the list, each pixel for pixel over 1,000 frames of a fight and its charged
+shots as in its own version, both Beast Outs
+from the button, a swap and a Beast Out kept through CONTINUE, and CONTINUE
+with one version taken away.
+
 ## Its chips and sounds
 
 The hack fills places the cartridge leaves empty, and the engine keeps things
@@ -347,7 +384,7 @@ player's.
 
 - With BN5 and BN4 beside it, 33 of 116 scenarios of its forms, looks, PET
   and title fail. BN5's Souls and the DS chips' Unite do not go in, Falzar's
-  Crosses are not listed, and its cards' counts, folder and HP differ.
+  Crosses are never listed, and its cards' counts, folder and HP differ.
 - BN5 and BN4 beside it start and lay out a run, and little more has been
   played. Their songs take slots the hack fills, and a taken slot is passed
   over, so some would be silent.

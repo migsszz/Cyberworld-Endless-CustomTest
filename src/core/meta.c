@@ -319,7 +319,7 @@ static void cross_tell(int navi) {
 	else profile.crosses_falzar |= (uint8_t)(1u << (navi - 6));
 }
 
-bool meta_cross_open(int navi) { return navi >= 1 && navi <= META_CROSSES && (cross_told(navi) || cross_earned(navi)); }
+bool meta_cross_open(int navi) { return navi >= 1 && navi <= META_CROSSES && rom_cross_there(navi) && (cross_told(navi) || cross_earned(navi)); }
 
 bool meta_form_open(int form) {
 	if (form == RUN_FORM_CROSS) return true;

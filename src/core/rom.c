@@ -436,6 +436,7 @@ static bool hack_load(const char *path, const RomHack *hack) {
 		layout.title.bg_pal = hack->title_pal;
 	}
 	bn6_take(data, ROM_BN6_GREGAR_US, &layout, path);
+	rom_hack_twin_read(path, parts & 1u << HACK_MECHANICS ? hack : NULL);
 	return true;
 }
 

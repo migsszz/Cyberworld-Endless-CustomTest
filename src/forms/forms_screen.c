@@ -94,6 +94,15 @@ static void page_to(int page) {
 	audio_sfx(SFX_SELECT);
 }
 
+/* the other Beast Out, where there are two */
+static void turn_final(void) {
+	FormsRun *r = &F.v.run;
+	if (!forms_has_finals(r)) return;
+	r->final = !r->final;
+	if (r->finish) r->finish(r->final);
+	audio_sfx(SFX_CONFIRM);
+}
+
 static void close_it(void) {
 	F.shown = false;
 	F.letting_go = true;
@@ -112,6 +121,7 @@ static void taps(void) {
 	y -= P.core_y;
 	for (int p = 0; v->pages && p < FORMS_PAGES; ++p)
 		if (inside(forms_tag_rect(p), x, y)) { page_to(p); return; }
+	if (forms_has_finals(&v->run) && inside(forms_final_rect(&v->run), x, y)) { turn_final(); return; }
 	if (v->page == FORMS_PAGE_SOULS) {
 		for (int i = 0; i < FORMS_SOUL_ROWS && v->soul_top + i < v->run.n_souls; ++i)
 			if (inside(forms_soul_rect(i), x, y)) v->soul_at = v->soul_top + i;
@@ -151,6 +161,7 @@ static void keys(void) {
 	FormsView *v = &F.v;
 	if (btn_pressed(BTN_L)) page_to(FORMS_PAGE_CROSSES);
 	else if (btn_pressed(BTN_R)) page_to(FORMS_PAGE_SOULS);
+	if (btn_pressed(BTN_SELECT)) turn_final();
 	if (v->page == FORMS_PAGE_SOULS) soul_keys();
 	else cross_keys();
 	/* (B puts back a Cross taken up, the cursor on it again; else it leaves, and START as it leaves BN6's Library) */
@@ -198,6 +209,7 @@ void forms_screen_describe(FILE *f) {
 	side_words(f, FORMS_FIVE);
 	fprintf(f, " spare ");
 	side_words(f, FORMS_SPARE);
+	if (forms_has_finals(&v->run)) fprintf(f, " final %s", v->run.finals[v->run.final]);
 	if (v->page == FORMS_PAGE_SOULS) fprintf(f, " at %s", v->run.n_souls ? v->run.souls[v->soul_at].name : "none");
 	else fprintf(f, " at %s", v->n[v->side] ? v->run.crosses[at(v->side, v->row)].name : "none");
 	fprintf(f, " taken %s souls %d\n", v->taken_side >= 0 ? v->run.crosses[at(v->taken_side, v->taken_row)].name : "none", v->run.n_souls);

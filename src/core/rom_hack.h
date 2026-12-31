@@ -59,6 +59,7 @@ typedef struct RomHack {
 	const RomHackSpan *map;     /* which part each stretch it changes is, to an end of 0 */
 	uint32_t sprites_first, sprites_end, sprite_none;   /* the sprites' lists, a word each, and the word of a place in them with no sprite */
 	uint8_t mark;              /* its byte at ROM_HACK_MARK */
+	const char *beast;         /* its Beast Out in no Cross, by name */
 } RomHack;
 
 /* Where two hacks of one size differ: the form of Beast Out in no Cross,
@@ -72,9 +73,17 @@ const RomHack *rom_hack_of(const char code[4], long size, int mark);
 /* The i-th known, NULL past the last */
 const RomHack *rom_hack_at(int i);
 
+/* The other version of `hack`: the known one of its size, which has the
+ * same code and all of its forms, and lists five others; NULL for none */
+const RomHack *rom_hack_twin(const RomHack *hack);
+
+/* Whether Cross `cross` (1-10) can be listed as far as the ROM goes: not a
+ * hack's other version's without its file (rom_hack_parts.h) */
+bool rom_cross_there(int cross);
+
 /* The hack whose code and records are in play (its Mechanics:
- * rom_hack_parts.h) answers all of these. Its own Cross `cross` (1-5) while
- * its ROM is BN6's, else NULL */
+ * rom_hack_parts.h) answers all of these. Its own Cross `cross` (1-5), or its
+ * twin's (6-10, in the place of Falzar's) while its ROM is BN6's, else NULL */
 const RomHackCross *rom_hack_cross(int cross);
 /* ... and its own Navi `navi`, NULL where the cartridge's stays */
 const RomHackNavi *rom_hack_navi(int navi);

@@ -38,6 +38,8 @@ void forms_draw_view(int x, int y, const FormsView *v);
 /* where a tap takes each part, from the picture's top left */
 SDL_Rect forms_cross_rect(int side, int row);   /* a Cross's row in its window */
 SDL_Rect forms_soul_rect(int i);                /* the Souls' row i shown */
+bool forms_has_finals(const FormsRun *r);         /* two Beast Outs to choose from: SELECT's hint on INFORMATION's line, */
+SDL_Rect forms_final_rect(const FormsRun *r);    /* ... where a tap turns it */
 SDL_Rect forms_tag_rect(int page);              /* a page's tag on the band, where the run holds both */
 
 #endif

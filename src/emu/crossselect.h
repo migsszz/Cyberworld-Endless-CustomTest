@@ -6,7 +6,9 @@
  * forms Gregar keeps whole in every table by form. Five rows at most, as
  * either game lists. Gregar has no art of Falzar's rows: theirs are made
  * from the ROM's own (src/layer/cross_rows.c) and read from the free
- * space in Gregar's art's place. */
+ * space in Gregar's art's place. Under a hack of Gregar with its other
+ * version beside it, that version's five stand where Falzar's do
+ * (docs/rom/rom-hacks.md, Both versions' forms). */
 #ifndef CW_CROSSSELECT_H
 #define CW_CROSSSELECT_H
 

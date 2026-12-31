@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2026-12-31T13:00:00Z
+
+* **Update**: rom/rom-hacks.md, code/emu.md, code/core.md, game/meta/forms-screen.md (both versions of the hack in one folder give all ten forms and either Beast Out).

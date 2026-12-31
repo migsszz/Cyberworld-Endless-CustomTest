@@ -13,6 +13,8 @@
 #include "rom_file.h"
 #include "rom_patch.h"
 
+#define HEAD 0xB0
+
 static unsigned wanted = HACK_ALL;
 
 unsigned rom_hack_wanted(void) { return wanted; }
@@ -107,28 +109,80 @@ static unsigned bit_of(const RomHack *hack) {
 	return 0;
 }
 
-HackFound rom_hack_look(void) {
-	HackFound f = { R.layout ? bit_of(R.layout->hack) : 0, R.layout && !R.layout->hack && R.version == ROM_BN6_GREGAR_US };
-	const RomHack *known = rom_hack_at(0);
+/* `take` on each of the files beside `beside` that may be a ROM, until it is done */
+static void files_beside(const char *beside, bool (*take)(const char *path, void *user), void *user) {
 	char dir[1024], path[1300];
-	uint8_t head[0xB0];
-	if (!known) return f;
-	snprintf(dir, sizeof dir, "%s", R.path);
+	snprintf(dir, sizeof dir, "%s", beside);
 	char *slash = strrchr(dir, '/'), *back = strrchr(dir, '\\');
 	if (back > slash) slash = back;
 	if (slash) slash[1] = 0;
 	else snprintf(dir, sizeof dir, "./");
 	DIR *d = opendir(dir);
 	struct dirent *e;
-	while (d && (e = readdir(d))) {
+	bool done = false;
+	while (d && !done && (e = readdir(d))) {
 		if (e->d_name[0] == '.' || !rom_file_ours(e->d_name)) continue;
 		snprintf(path, sizeof path, "%s%s", dir, e->d_name);
-		long size = rom_file_head(path, head, sizeof head);
-		if (size < (long)sizeof head) continue;
-		const RomHack *hack = rom_patch_hack(path, head, size);
-		if (hack) f.hacks |= bit_of(hack);
-		else if (size == GBA_ROM_SIZE && !memcmp(rom_code(head), known->code, 4)) f.cartridge = true;
+		done = take(path, user);
 	}
 	if (d) closedir(d);
+}
+
+/* The known hack the file is, NULL for another; its header in `head` where it has one */
+static const RomHack *hack_at(const char *path, uint8_t head[HEAD], long *size) {
+	*size = rom_file_head(path, head, HEAD);
+	return *size < HEAD ? NULL : rom_patch_hack(path, head, *size);
+}
+
+static bool looked(const char *path, void *user) {
+	HackFound *f = user;
+	uint8_t head[HEAD];
+	long size;
+	const RomHack *hack = hack_at(path, head, &size);
+	if (hack) f->hacks |= bit_of(hack);
+	else if (size == GBA_ROM_SIZE && !memcmp(rom_code(head), rom_hack_at(0)->code, 4)) f->cartridge = true;
+	return false;
+}
+
+HackFound rom_hack_look(void) {
+	HackFound f = { R.layout ? bit_of(R.layout->hack) : 0, R.layout && !R.layout->hack && R.version == ROM_BN6_GREGAR_US };
+	if (rom_hack_at(0)) files_beside(R.path, looked, &f);
 	return f;
+}
+
+/* ---- the other version ---- */
+
+/* (from Beast Out's button's picture to its card's letters: rom_hack_parts.h) */
+#define TWIN_FIRST 0x6E5900u
+#define TWIN_END 0x72B000u
+static uint8_t *twin;
+
+static bool twin_took(const char *path, void *user) {
+	const RomHack *want = user;
+	uint8_t head[HEAD];
+	char hex[41];
+	long size;
+	if (hack_at(path, head, &size) != want) return false;
+	uint8_t *whole = malloc(want->size);
+	if (whole && rom_file_read(path, whole, want->size)) {
+		sha1_hex(whole, want->size, hex);
+		if (!strcmp(hex, want->sha1) && (twin = malloc(TWIN_END - TWIN_FIRST))) memcpy(twin, whole + TWIN_FIRST, TWIN_END - TWIN_FIRST);
+	}
+	free(whole);
+	return twin != NULL;
+}
+
+void rom_hack_twin_read(const char *path, const RomHack *hack) {
+	free(twin);
+	twin = NULL;
+	const RomHack *other = rom_hack_twin(hack);
+	if (!other) return;
+	files_beside(path, twin_took, (void *)(uintptr_t)other);
+	printf("rom: %s\n", twin ? "the hack's other version is beside it" : "no other version of the hack beside it");
+}
+
+bool rom_hack_twin_read_in(void) { return twin != NULL; }
+
+const uint8_t *rom_hack_twin_at(uint32_t at, size_t n) {
+	return twin && at >= TWIN_FIRST && at <= TWIN_END && n <= TWIN_END - at ? twin + (at - TWIN_FIRST) : NULL;
 }

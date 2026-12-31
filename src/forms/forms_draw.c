@@ -111,10 +111,24 @@ static void souls_window(int x, int y, const FormsView *v) {
 	look_scroll((SDL_Rect){ x + SOULS_X, y + WIN_Y, SOULS_W, WIN_H }, WIN_TOP, v->soul_top, FORMS_SOUL_ROWS, v->run.n_souls);
 }
 
+bool forms_has_finals(const FormsRun *r) { return r->finals[0] && r->finals[1]; }
+
+static const char *final_of(const FormsRun *r) { return r->finals[r->final ? 1 : 0]; }
+
+SDL_Rect forms_final_rect(const FormsRun *r) {
+	int w = look_hint_width("SELECT", final_of(r));
+	return (SDL_Rect){ W - FIVE_X - w - 10, INFO_Y, w + 8, TAG_H };
+}
+
 /* KeyItem's INFORMATION box: what the cursor's row is, two lines on its white page */
 static void info(int x, int y, const FormsView *v) {
 	SDL_Rect r = look_info(x + FIVE_X, y + INFO_Y, W - 2 * FIVE_X, INFO_H, forms_word(FT_INFORMATION));
 	fill_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 1, LOOK_PAGE);
+	if (forms_has_finals(&v->run)) {
+		SDL_Rect f = forms_final_rect(&v->run);
+		look_tag(x + f.x, y + f.y, f.w, f.h, "", LOOK_NAVY);
+		look_hint(x + f.x + 4, y + f.y + 2, "SELECT", final_of(&v->run));
+	}
 	LookLines at = { r.x + 4, r.y + 1, r.w - 8, 0, 2, LOOK_INK, LOOK_INK_SHADE };
 	char s[160];
 	snprintf(s, sizeof s, "%s", forms_word(FT_NONE));

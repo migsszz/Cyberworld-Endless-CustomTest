@@ -4,19 +4,25 @@
 
 #include "bn5_cross.h"
 #include "bn6.h"
+#include "crossfinal.h"
 #include "crossselect.h"
 #include "emu.h"
+#include "flags.h"
 #include "forms.h"
 #include "forms_screen.h"
 #include "forms_text.h"
 #include "powers.h"
+#include "rom_hack_parts.h"
 #include "run.h"
 #include "souls.h"
+
+/* (one CROSSSELECT cannot list, Falzar's or a hack's other version's without its file, is not in hand: crossselect.h) */
+static bool in_hand(int cross) { return (cross < BN6_CROSS_ROWS || crossselect_falzar()) && powers_cross_owned(cross + 1); }
 
 static uint16_t held(void) {
 	uint16_t h = 0;
 	for (int i = 0; i < FORMS_CROSSES; ++i)
-		if (powers_cross_owned(i + 1)) h |= (uint16_t)(1u << i);
+		if (in_hand(i)) h |= (uint16_t)(1u << i);
 	return h;
 }
 
@@ -28,7 +34,15 @@ static void choose(uint16_t five) {
 	crossselect_active(five_now());
 }
 
-void pet_forms_update(void) { crossselect_active(five_now()); }
+static void finish(int final) {
+	run_final_set(final != 0);
+	crossfinal_set(run_final_other());
+}
+
+void pet_forms_update(void) {
+	crossselect_active(five_now());
+	crossfinal_set(run_final_other());
+}
 
 bool pet_forms_holds(void) { return forms_screen_update(); }
 
@@ -58,11 +72,19 @@ void pet_forms_open(void) {
 	r = (FormsRun){ .choose = choose };
 	for (int i = 0; i < FORMS_CROSSES; ++i) {
 		int navi = i + 1;
-		if (!powers_cross_owned(navi)) continue;
+		if (!in_hand(i)) continue;
 		r.crosses[r.n_crosses++] = (FormsCross){ i, powers_cross_name(navi), powers_cross_weakness(navi), powers_cross_strength(navi),
 			crossselect_row_art(i, false), crossselect_row_art(i, true), crossselect_row_pal(i, false), crossselect_row_pal(i, true) };
 	}
 	r.active = five_now();
+	/* (the two versions' of a hack, once the run has Beast Out) */
+	if (crossfinal_there() && flag_get(BN6_FLAG_BEAST_OUT)) {
+		const RomHack *own = rom_hack_with(HACK_MECHANICS);
+		r.finals[0] = own->beast;
+		r.finals[1] = rom_hack_twin(own)->beast;
+		r.final = run_final_other();
+		r.finish = finish;
+	}
 	r.n_souls = souls_of(r.souls);
 	forms_screen_open(&r);
 }

@@ -120,6 +120,7 @@ _Static_assert(EXTRAS <= RUN_SEASON_SHIFT, "the extras' bits reach the season's"
  * a run saved before forms plays to its end. */
 enum { RUN_FORM_MIX, RUN_FORM_CROSS, RUN_FORM_SOUL_BN5, RUN_FORM_SOUL_BN4, RUN_FORMS };
 #define RUN_CROSS_NAVIS 10   /* the Crosses, powers.c's navis 1-10: Gregar's five, Falzar's five */
+#define RUN_FINAL_OTHER 0x8000u  /* run.cross_active's top bit, past the Crosses' (run_final_other) */
 #define RUN_CROSS_ROWS 5     /* CROSSSELECT's rows, BN6's budget */
 
 extern Run run;
@@ -137,7 +138,12 @@ static inline void run_cross_active_set(unsigned mask) {
 	unsigned keep = 0;
 	for (int k = 0, n = 0; k < RUN_CROSS_NAVIS && n < RUN_CROSS_ROWS; ++k)
 		if (mask >> k & 1) { keep |= 1u << k; ++n; }
-	run.cross_active = (uint16_t)keep;
+	run.cross_active = (uint16_t)(keep | (run.cross_active & RUN_FINAL_OTHER));
+}
+/* Whether the run's Beast Out in no Cross is a hack's other version's (crossfinal.h) */
+static inline bool run_final_other(void) { return run.cross_active & RUN_FINAL_OTHER; }
+static inline void run_final_set(bool other) {
+	run.cross_active = (uint16_t)((run.cross_active & ~RUN_FINAL_OTHER) | (other ? RUN_FINAL_OTHER : 0));
 }
 /* Whether a CROSS run holds Cross `navi` (run.cross_held; the mix's are
  * powers_cross_held's) */
