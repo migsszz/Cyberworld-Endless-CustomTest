@@ -149,6 +149,7 @@ typedef struct {
 	uint32_t map_anims;        /* ... and their LoadGFXAnims routines: through both, a net map's backdrop and animation tables */
 	const RomJp *jp;           /* a Japanese cartridge: how it is laid out at these places (rom_jp.h); NULL, as the file has it */
 	const RomHack *hack;       /* a hack of the cartridge these tables are (rom_hack.h); NULL, the cartridge */
+	unsigned hack_parts;       /* ... and which parts of it play, a bit each (rom_hack_parts.h) */
 } RomLayout;
 
 typedef struct {

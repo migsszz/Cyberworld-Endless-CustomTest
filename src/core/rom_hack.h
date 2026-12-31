@@ -34,6 +34,12 @@ typedef struct {
 	int body;             /* his battle sprite's number in list 2 where his record names one that draws nothing, else 0 */
 } RomHackNavi;
 
+/* A stretch of the cartridge's 8 MB, from the last one's end to `end`: the
+ * part of the hack that its changes there are (rom_hack_parts.h's HackPart),
+ * the songs' table, row by row, or none, as it is in any */
+enum { HACK_SPAN_SONGS = 0xFE, HACK_SPAN_ALWAYS = 0xFF };
+typedef struct { uint32_t end; uint8_t part; } RomHackSpan;
+
 typedef struct RomHack {
 	const char *name, *sha1;
 	const char *code;     /* the header's game code, its cartridge's own */
@@ -50,6 +56,8 @@ typedef struct RomHack {
 	const uint16_t *chips;      /* the chip records it made its own where the engine lays another game's chip or art, to 0 */
 	const uint16_t *sounds;     /* the cartridge's empty song slots its own code plays a sound of its own from, to 0 */
 	const uint32_t *splits;     /* its code's own copies of the cartridge's split of a chip entry at nine bits (xchips_wide.c), to 0 */
+	const RomHackSpan *map;     /* which part each stretch it changes is, to an end of 0 */
+	uint32_t sprites_first, sprites_end, sprite_none;   /* the sprites' lists, a word each, and the word of a place in them with no sprite */
 } RomHack;
 
 /* The one with this game code and size, NULL for none (its SHA-1 still to
@@ -58,10 +66,14 @@ const RomHack *rom_hack_of(const char code[4], long size);
 /* The i-th known, NULL past the last */
 const RomHack *rom_hack_at(int i);
 
-/* The hack's own Cross `cross` (1-5) while its ROM is BN6's, else NULL */
+/* The hack whose code and records are in play (its Mechanics:
+ * rom_hack_parts.h) answers all of these. Its own Cross `cross` (1-5) while
+ * its ROM is BN6's, else NULL */
 const RomHackCross *rom_hack_cross(int cross);
 /* ... and its own Navi `navi`, NULL where the cartridge's stays */
 const RomHackNavi *rom_hack_navi(int navi);
+/* ... as `hack` has him, whatever plays */
+const RomHackNavi *rom_hack_navi_of(const RomHack *hack, int navi);
 /* ... and whether chip record `id` is its own (RomHack.chips) */
 bool rom_hack_chip(int id);
 /* BN6_BATTLE_FORM's number and the Cross it is, alone or in Beast Out

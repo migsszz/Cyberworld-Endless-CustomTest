@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "rom.h"
+#include "rom_hack_parts.h"
 
 #ifdef CW_BN6_WIDE
 /* (its names' table, BN6's at 0x6EED00, spells them in eight letters) */
@@ -33,6 +34,16 @@ static const uint16_t black_ace_sounds[] = { 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D,
 /* (its new Crosses' chip uses, each a copy of 0x0801C050's) */
 static const uint32_t black_ace_splits[] = { 0x08CEF158, 0x08CEF4A4, 0x08CEF7F0, 0x08DDE6FC, 0x08E2E9C4, 0x08E335A0, 0x08E4151C, 0x08E5DEBC, 0 };
 
+/* (what stands where, by the readers of each stretch: docs/rom/rom-hacks.md, In parts) */
+static const RomHackSpan black_ace_map[] = {
+	{ 0x00D8E0, HACK_MECHANICS }, { 0x00D8EA, HACK_UI }, { 0x02FCD8, HACK_MECHANICS }, { 0x02FD60, HACK_UI },
+	{ 0x031CC4, HACK_MECHANICS }, { 0x032A00, HACK_SPRITES }, { 0x0AE000, HACK_MECHANICS }, { 0x0B0600, HACK_SPRITES },
+	{ 0x120000, HACK_MECHANICS }, { 0x139000, HACK_UI }, { 0x158000, HACK_MECHANICS }, { 0x159F48, HACK_SPAN_ALWAYS },
+	{ 0x15AE18, HACK_SPAN_SONGS }, { 0x1B9000, HACK_MUSIC }, { 0x1C0000, HACK_SOUNDS }, { 0x6A0000, HACK_SPRITES },
+	{ 0x6E5D50, HACK_UI }, { 0x6F3000, HACK_MECHANICS }, { 0x733000, HACK_SPRITES }, { 0x7F0000, HACK_MECHANICS },
+	{ 0x7F8400, HACK_UI }, { 0x800000, HACK_MECHANICS }, { 0, 0 },
+};
+
 /* (SF Black Ace's CROSSSELECT reads each row's form from a table of its
  * own, 0x087FE370; its rows' art spells the names; docs/rom/rom-hacks.md) */
 static const RomHack hacks[] = {
@@ -47,7 +58,8 @@ static const RomHack hacks[] = {
 		/* (the title's load list, 0x02FCD8, names its picture's; the looks' accent is the visor) */
 		0xDE660C, 0xDEA364, 0xDEA8B4,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
-		black_ace_chips, black_ace_sounds, black_ace_splits },
+		black_ace_chips, black_ace_sounds, black_ace_splits,
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040 },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
@@ -71,17 +83,21 @@ const RomHack *rom_hack_at(int i) {
 #endif
 
 const RomHackCross *rom_hack_cross(int cross) {
-	return R.layout && R.layout->hack && cross >= 1 && cross <= ROM_HACK_CROSSES ? &R.layout->hack->crosses[cross - 1] : NULL;
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	return hack && cross >= 1 && cross <= ROM_HACK_CROSSES ? &hack->crosses[cross - 1] : NULL;
 }
 
-const RomHackNavi *rom_hack_navi(int navi) {
-	const RomHackNavi *n = R.layout && R.layout->hack ? R.layout->hack->navis : NULL;
+const RomHackNavi *rom_hack_navi_of(const RomHack *hack, int navi) {
+	const RomHackNavi *n = hack ? hack->navis : NULL;
 	while (n && n->navi && n->navi != navi) ++n;
 	return n && n->navi ? n : NULL;
 }
 
+const RomHackNavi *rom_hack_navi(int navi) { return rom_hack_navi_of(rom_hack_with(HACK_MECHANICS), navi); }
+
 bool rom_hack_chip(int id) {
-	const uint16_t *own = R.layout && R.layout->hack ? R.layout->hack->chips : NULL;
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	const uint16_t *own = hack ? hack->chips : NULL;
 	while (own && *own && *own != id) ++own;
 	return own && *own;
 }
@@ -92,12 +108,13 @@ bool rom_hack_chip(int id) {
 
 int rom_cross_of_form(int form) {
 	int base = form > CROSS_BEAST ? CROSS_BEAST : 0, own = form - base;
-	if (!R.layout || !R.layout->hack) return form;
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	if (!hack) return form;
 	/* (SF Black Ace's Beast Out in no Cross is 12, where the cartridge's is 11: the literal at 0x080293E0 on the cartridge) */
 	if (form == CROSS_BEAST) return BEAST;
 	if (own < 1 || own > CROSSES) return form;
 	for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
-		if (rom_hack_cross(c)->form == own) return base + c;
+		if (hack->crosses[c - 1].form == own) return base + c;
 	/* (a form none of its Crosses is: no Cross by the number it has) */
 	return base ? BEAST : 0;
 }
@@ -108,8 +125,9 @@ int rom_form_of_cross(int cross) {
 }
 
 int rom_fire_cross(void) {
-	for (int c = 1; rom_hack_cross(c); ++c)
-		if (rom_hack_cross(c)->element == 1) return c;
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	for (int c = 0; hack && c < ROM_HACK_CROSSES; ++c)
+		if (hack->crosses[c].element == 1) return c + 1;
 	return 1;
 }
 

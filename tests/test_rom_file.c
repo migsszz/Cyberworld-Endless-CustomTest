@@ -11,6 +11,8 @@
 #include "inflate.h"
 #include "rom.h"
 #include "rom_file.h"
+#include "bytes.h"
+#include "rom_hack_parts.h"
 #include "rom_patch.h"
 
 static int failures;
@@ -330,7 +332,51 @@ static void test_patch(void) {
 	free(out);
 }
 
+/* A sprite of `n` animations at `at`, each the next word past their table */
+static void sprite_put(uint8_t *rom, uint32_t at, uint32_t n) {
+	for (uint32_t i = 0; i < n; ++i) put32(rom + at + 4 + 4 * i, 4 * n + 4 * i);
+}
+
+/* A hack in parts: a map of a stretch a part, the songs' table, and the
+ * sprites' lists, on a cartridge of ones and a hack of twos */
+enum { SONGS_AT = 0x1000, SONGS_END = SONGS_AT + 474 * 8, LIST = 0x3000, NONE = 0x08005000, FEW = 0x08005100, MANY = 0x08005200 };
+static uint8_t cart[ROM_SIZE], hacked[ROM_SIZE], mixed[ROM_SIZE];
+
+/* the hack with `parts` of it */
+static bool parts_made(unsigned parts) {
+	static const RomHackSpan map[] = { { 0x400, HACK_MECHANICS }, { 0x800, HACK_UI }, { SONGS_AT, HACK_SPAN_ALWAYS }, { SONGS_END, HACK_SPAN_SONGS },
+		{ LIST, HACK_MUSIC }, { 0x4000, HACK_SPRITES }, { 0, 0 } };
+	static const uint16_t sounds[] = { 2, 0 };   /* (song 0 is music, 1 a sound, 2 a sound of the hack's own code) */
+	const RomHack hack = { .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE };
+	memcpy(mixed, hacked, ROM_SIZE);
+	return rom_hack_mix(mixed, cart, &hack, parts);
+}
+
+/* the lists' first four words, whichever game's sprites: the fuller of two, never none */
+static bool lists_fit(void) {
+	return get32(mixed + LIST) == MANY && get32(mixed + LIST + 4) == MANY && get32(mixed + LIST + 8) == FEW && get32(mixed + LIST + 12) == FEW;
+}
+
+static void test_parts(void) {
+	static const uint32_t lists[2][5] = { { FEW, MANY, NONE, FEW, FEW }, { MANY, FEW, FEW, NONE, FEW } };   /* the cartridge's, the hack's */
+	uint8_t *roms[2] = { cart, hacked };
+	for (int r = 0; r < 2; ++r) {
+		memset(roms[r], 1 + r, ROM_SIZE);
+		sprite_put(roms[r], FEW - 0x08000000, 3);
+		sprite_put(roms[r], MANY - 0x08000000, 9);
+		for (int i = 0; i < 5; ++i) put32(roms[r] + LIST + 4 * i, lists[r][i]);
+	}
+	hacked[SONGS_AT + 4] = 31;
+	CHECK(parts_made(HACK_ALL) && !memcmp(mixed, hacked, ROM_SIZE), "every part: the hack as it is");
+	CHECK(parts_made(1u << HACK_UI) && mixed[0] == 1 && mixed[0x400] == 2 && mixed[0x800] == 2 && !memcmp(mixed + SONGS_AT, cart + SONGS_AT, 24) && mixed[LIST - 1] == 1 &&
+		!memcmp(mixed + LIST, cart + LIST, 20) && mixed[0x4000] == 2, "one part, the rest the cartridge's");
+	CHECK(parts_made(1u << HACK_MECHANICS) && mixed[0] == 2 && mixed[SONGS_AT] == 1 && mixed[SONGS_AT + 8] == 1 && mixed[SONGS_AT + 16] == 2, "a sound of its code's goes with its code");
+	CHECK(lists_fit(), "the cartridge's sprites but where they have too few animations or none");
+	CHECK(parts_made(1u << HACK_SPRITES) && mixed[0] == 1 && lists_fit(), "the hack's sprites on the cartridge's code, by the same rule");
+}
+
 int test_rom_file(void) {
+	test_parts();
 	test_patch();
 	test_inflate();
 	test_zips();

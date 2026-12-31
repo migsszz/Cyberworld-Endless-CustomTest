@@ -170,6 +170,32 @@ static const char *const words[] = {
 	"Access",   /* OW_ACCESS */
 	"Accessibility",   /* OW_ACCESSIBILITY */
 	"Accessibility back as it came?",   /* OW_ASK_ACCESS */
+	"Add-ons",   /* OW_ADDONS */
+	"Play a hack of BN6 you added, whole or only parts of it",   /* OW_ADDONS_NOTE */
+	"Add-on",   /* OW_ADDON */
+	"Sprites",   /* OW_SPRITES */
+	"Sounds",   /* OW_SOUNDS */
+	"UI",   /* OW_UI */
+	"Mechanics",   /* OW_MECHANICS */
+	"It plays in BN6's place, with the parts below that are on",   /* OW_ADDON_ON_NOTE */
+	"BN6 plays as its cartridge has it",   /* OW_ADDON_OFF_NOTE */
+	"Its characters, but for those BN6's moves need",   /* OW_SPRITES_ON_NOTE */
+	"BN6's characters, but for those its own moves need",   /* OW_SPRITES_OFF_NOTE */
+	"Its sound effects",   /* OW_SOUNDS_ON_NOTE */
+	"BN6's sound effects. Its own attacks keep theirs",   /* OW_SOUNDS_OFF_NOTE */
+	"Its songs in BN6's places",   /* OW_SONGS_ON_NOTE */
+	"BN6's songs",   /* OW_SONGS_OFF_NOTE */
+	"Its title, PET screens and windows",   /* OW_UI_ON_NOTE */
+	"BN6's title, PET screens and windows",   /* OW_UI_OFF_NOTE */
+	"Its own movesets for enemies, bosses and Crosses. Own chips, saves",   /* OW_MECHANICS_ON_NOTE */
+	"BN6's movesets for enemies and Crosses, its chips and your BN6 saves",   /* OW_MECHANICS_OFF_NOTE */
+	"Not found. On the ROMs page press A on BN6 to add its patch",   /* OW_ADDON_MISSING_NOTE */
+	"Not found. Put its .ips patch beside Cybeast Gregar (USA)",   /* OW_ADDON_PUT_NOTE */
+	"Plays whole. Put Cybeast Gregar (USA) beside it to turn parts off",   /* OW_ADDON_WHOLE_NOTE */
+	"Its characters in battle, on the map and in talk",   /* OW_SPRITES_ALL_NOTE */
+	"BN6's characters",   /* OW_SPRITES_NONE_NOTE */
+	"NEXT START",   /* OW_NEXT_START */
+	"Every part of the add-on back on?",   /* OW_ASK_ADDONS */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 
@@ -218,6 +244,10 @@ const char *options_effects_note(void) {
 		"# battles': 10 (their own level) down to 1, each step 3 dB quieter, or 0\n"
 		"# (off) for none. With music at 0 as well, the game makes no sound.\n"
 		"# Options' Audio changes it too.\n";
+}
+
+const char *options_addon_note(void) {
+	return "\n# This part of the add-on (a hack of BN6), on or off: Options' Add-ons page.\n";
 }
 
 const char *options_bn5_music_note(void) {

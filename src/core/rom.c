@@ -5,6 +5,7 @@
 #include "bn5.h"   /* BN5_NAVI_* */
 #include "rom_file.h"
 #include "rom_patch.h"
+#include "rom_hack_parts.h"
 #include "rom_blue.h"
 #include "bn5_ds.h"
 
@@ -419,13 +420,21 @@ static bool hack_load(const char *path, const RomHack *hack) {
 	uint8_t *data = bn6_read(path, hack->size);
 	if (!data) return false;
 	if (!rom_hash_check(path, data, hack->size, hack->sha1, hex)) { free(data); return false; }
+	/* (whole without its cartridge to put a part back from) */
+	unsigned parts = rom_hack_wanted();
+	uint8_t *cartridge = parts != HACK_ALL ? malloc(GBA_ROM_SIZE) : NULL;
+	if (!cartridge || !rom_patch_cartridge(path, hack, cartridge) || !rom_hack_mix(data, cartridge, hack, parts)) parts = HACK_ALL;
+	free(cartridge);
 	layout = layouts[ROM_BN6_GREGAR_US];
 	layout.name = hack->name;
 	layout.sha1 = hack->sha1;
 	layout.hack = hack;
-	layout.title.bg_tiles = hack->title_tiles;
-	layout.title.bg_map = hack->title_map;
-	layout.title.bg_pal = hack->title_pal;
+	layout.hack_parts = parts;
+	if (parts & 1u << HACK_UI) {
+		layout.title.bg_tiles = hack->title_tiles;
+		layout.title.bg_map = hack->title_map;
+		layout.title.bg_pal = hack->title_pal;
+	}
 	bn6_take(data, ROM_BN6_GREGAR_US, &layout, path);
 	return true;
 }

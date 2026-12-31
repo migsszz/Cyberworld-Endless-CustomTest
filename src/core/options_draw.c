@@ -55,7 +55,7 @@ static SettingBox info_box(int x0, int y0) {
 	int kind = options_line_kind();
 	int picture = O.page == PAGE_DISPLAY ? SCENE_W : options_assist_colours(kind) && !O.asking ? OPTIONS_COLOURS_W : 0;
 	return (SettingBox){ .x = x0 + WIN_X, .y = y0 + BOX_Y, .w = WIN_W, .h = BOX_H, .picture = picture,
-		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : NULL };
+		.resets = !O.asking && options_page_resets(), .label = kind >= LINE_ASSIST ? options_assist_label(kind) : kind >= LINE_ADDON ? options_addons_label(kind) : NULL };
 }
 
 static const char *page_word(int page) {
@@ -77,6 +77,8 @@ int options_tap(int x, int y) {
 	case BOX_DEFAULT: return TAP_DEFAULT;
 	default: if (O.asking) return TAP_NONE;
 	}
+	/* (the Add-ons page has none, its add-on's name in their place) */
+	if (O.page == PAGE_ADDONS && y < ROW_Y - 2) return TAP_NONE;
 	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
 	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
 		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - look_tab_at(WIN_W, PAGE_COUNT, page_words(), x - WIN_X);
@@ -107,7 +109,7 @@ static int switched(int kind) {
 	case LINE_TRIGGERS: return feel_triggers();
 	case LINE_UPDATES: return update_on();
 	case LINE_DISCORD: return options_discord_on();
-	default: return -1;
+	default: return kind >= LINE_ADDON && kind <= LINE_ADDON_LAST ? options_addons_on(kind) : -1;
 	}
 }
 
@@ -170,7 +172,9 @@ static const char *line_name(int kind) {
 		[LINE_SMOOTH] = OW_SMOOTH, [LINE_SOUND] = OW_SOUND, [LINE_MUSIC] = OW_MUSIC, [LINE_EFFECTS] = OW_EFFECTS, [LINE_FAST] = OW_FAST,
 		[LINE_VIBRATION] = OW_VIBRATION, [LINE_TRIGGERS] = OW_TRIGGERS, [LINE_COLOUR] = OW_COLOUR, [LINE_BLEND] = OW_BLEND, [LINE_LCD3X] = OW_LCD3X, [LINE_SECOND] = OW_FILTER,
 		[LINE_OUTPUT] = OW_OUTPUT, [LINE_VOXEL] = OW_VOXEL, [LINE_TILT] = OW_TILT, [LINE_CHIPS] = OW_CHIPS, [LINE_JACK] = OW_JACK,
-		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS };
+		[LINE_DISCORD] = OW_DISCORD, [LINE_TOUCH] = OW_TOUCH, [LINE_RUN] = OW_RUN, [LINE_REACH] = OW_REACH, [LINE_BN5_MUSIC] = OW_BN5_MUSIC, [LINE_OP_HUD] = OW_OP_HUD, [LINE_TITLE] = OW_TO_TITLE, [LINE_SAVES] = OW_SAVES, [LINE_ROMS] = OW_ROMS,
+		[LINE_ADDONS] = OW_ADDONS, [LINE_ADDON] = OW_ADDON, [LINE_ADDON_SPRITES] = OW_SPRITES, [LINE_ADDON_SOUNDS] = OW_SOUNDS, [LINE_ADDON_MUSIC] = OW_MUSIC,
+		[LINE_ADDON_UI] = OW_UI, [LINE_ADDON_LAST] = OW_MECHANICS };
 	if (kind >= LINE_ASSIST) return options_assist_name(kind);
 	switch (kind) {
 	case LINE_STATS: return analytics_word(AW_ROW);
@@ -181,12 +185,17 @@ static const char *line_name(int kind) {
 	}
 }
 
+/* a line whose value has no say where the game is now */
+static bool rests(int kind) {
+	return kind >= LINE_ASSIST ? options_assist_rests(kind) : kind >= LINE_ADDON && options_addons_rests(kind);
+}
+
 void options_describe(FILE *f) {
 	static const char *const lines[] = { [LINE_CONTROLS] = "controls", [LINE_SHORTCUTS] = "shortcuts", [LINE_STATS] = "statistics", [LINE_UPDATE] = "update",
 		[LINE_FULLSCREEN] = "fullscreen", [LINE_SCALE] = "scale", [LINE_SMOOTH] = "smooth", [LINE_SOUND] = "sound", [LINE_MUSIC] = "music",
 		[LINE_EFFECTS] = "effects", [LINE_FAST] = "fast", [LINE_VIBRATION] = "vibration", [LINE_TRIGGERS] = "triggers", [LINE_COLOUR] = "colour",
 		[LINE_BLEND] = "blend", [LINE_LCD3X] = "lcd3x", [LINE_SECOND] = "second", [LINE_OUTPUT] = "output", [LINE_VOXEL] = "depth", [LINE_TILT] = "tilt", [LINE_CHIPS] = "chips", [LINE_JACK] = "jackin", [LINE_UPDATES] = "updates",
-		[LINE_DISCORD] = "discord", [LINE_TOUCH] = "touch", [LINE_RUN] = "run", [LINE_REACH] = "reach", [LINE_BN5_MUSIC] = "bn5music", [LINE_OP_HUD] = "ophud", [LINE_TITLE] = "title", [LINE_SAVES] = "saves", [LINE_ROMS] = "roms" };
+		[LINE_DISCORD] = "discord", [LINE_TOUCH] = "touch", [LINE_RUN] = "run", [LINE_REACH] = "reach", [LINE_BN5_MUSIC] = "bn5music", [LINE_OP_HUD] = "ophud", [LINE_TITLE] = "title", [LINE_SAVES] = "saves", [LINE_ROMS] = "roms", [LINE_ADDONS] = "addons" };
 	analytics_ask_describe(f);
 	news_box_describe(f);
 	controls_describe(f);
@@ -195,8 +204,9 @@ void options_describe(FILE *f) {
 	if (!O.open) return;
 	int kind = options_line_kind();
 	const char *value = options_line_turns(kind) ? value_word(kind) : kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) : "-";
-	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : lines[kind], value);
-	if (kind >= LINE_ASSIST) fprintf(f, "rests %s\n", options_assist_rests(kind) ? "yes" : "no");
+	fprintf(f, "line %s\nvalue %s\n", kind >= LINE_ASSIST ? options_assist_word(kind) : kind >= LINE_ADDON ? options_addons_word(kind) : lines[kind], value);
+	if (kind >= LINE_ADDON) fprintf(f, "rests %s\n", rests(kind) ? "yes" : "no");
+	if (O.page == PAGE_ADDONS) fprintf(f, "nextstart %s\n", options_addons_label(kind) ? "yes" : "no");
 	if (O.asking) fprintf(f, "defaults %s\n", O.yes ? "yes" : "no");
 }
 
@@ -207,7 +217,7 @@ static void line_draw(int x0, int y, int kind, bool on) {
 	/* (BN6's lists keep a line's colour under the cursor: the arrow alone says where it is) */
 	look_text(x0 + LABEL_X, y, name, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
 	if (on) look_cursor(x0 + 10, y + 2);
-	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), kind >= LINE_ASSIST && options_assist_rests(kind)); return; }
+	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
 		kind == LINE_UPDATE ? update_value() : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
@@ -280,6 +290,7 @@ static const char *audio_note(int kind) {
 
 static const char *note_words(int kind) {
 	if (kind >= LINE_ASSIST) return options_assist_note(kind);
+	if (kind >= LINE_ADDON) return options_addons_note(kind);
 	const char *audio = audio_note(kind);
 	if (audio) return audio;
 	switch (kind) {
@@ -297,6 +308,7 @@ static const char *note_words(int kind) {
 	case LINE_TITLE: return options_word(OW_TO_TITLE_NOTE);
 	case LINE_SAVES: return options_word(OW_SAVES_NOTE);
 	case LINE_ROMS: return options_word(OW_ROMS_NOTE);
+	case LINE_ADDONS: return options_word(OW_ADDONS_NOTE);
 	default: return display_note(kind);
 	}
 }
@@ -306,7 +318,14 @@ static const char *note_words(int kind) {
  * cursor lit), each named in a screen's heavy capitals; the Library's
  * green arrows at the row's ends with L and R in a hint's small capitals
  * (Valhalla's tab row and its Q and E: docs/engine/settings-screens.md) */
-static void tabs_draw(int x0, int y0) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); }
+static void tabs_draw(int x0, int y0) {
+	if (O.page < PAGE_COUNT) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); return; }
+	/* (the Add-ons page is none of them: its add-on's name alone, no arrows) */
+	const char *name = options_addons_title();
+	int w = look_title_width(name) + 16, x = x0 + WIN_X + (WIN_W - w) / 2;
+	look_button(x, y0 + TABS_Y, w - 1, LOOK_PILL_H - 1);
+	look_title(x + 8, y0 + TABS_Y + 4, name, LOOK_PAGE);
+}
 
 /* the pages' tabs, then the page's lines in their window */
 static void list_draw(int x0, int y0) {
@@ -319,7 +338,7 @@ static void list_draw(int x0, int y0) {
 
 /* the information box: the note on the cursor's line, or START's question */
 static void box_draw(int x0, int y0) {
-	static const OptionsWord asks[PAGE_COUNT] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME };
+	static const OptionsWord asks[PAGE_ALL] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME, OW_ASK_ADDONS };
 	SettingBox b = info_box(x0, y0);
 	setting_box_draw(&b);
 	/* (the scene in STATUS's slot, the box's height, beside the page) */
@@ -342,7 +361,7 @@ static void options_panel_draw(void) {
 	frame_part_end("options: the scene", part);
 	part = frame_part_begin();
 	/* (its tab holds six letters, the band the whole word) */
-	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : OW_TITLE));
+	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : O.page == PAGE_ADDONS ? OW_ADDONS : OW_TITLE));
 	frame_part_end("options: the panel", part);
 	part = frame_part_begin();
 	list_draw(x0, y0);

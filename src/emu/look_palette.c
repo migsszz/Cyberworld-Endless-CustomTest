@@ -101,6 +101,10 @@ static bool rom_pal(uint32_t at, uint16_t out[16]) {
 	return true;
 }
 
+/* Whether what a word of the ROM names is a hack's own, past the cartridge's
+ * 8 MB: its sprites and its code each play or not (rom_hack_parts.h) */
+static bool moved(uint32_t word) { return R.layout && R.layout->hack && (rom_u32(word - GBA_ROM) & 0x7FFFFFFFu) >= GBA_ROM + GBA_ROM_SIZE; }
+
 /* A hack's own: its first frame's palettes, by the sprite's word in its
  * list (his art moved past the cartridge's 8 MB) */
 static uint32_t moved_pals(uint32_t word) {
@@ -108,17 +112,16 @@ static uint32_t moved_pals(uint32_t word) {
 	return data + rom_u32(frame - GBA_ROM + BN6_LOOK_FRAME_PALS) + 4;
 }
 
-static uint32_t battle_pals(void) { return R.layout && R.layout->hack ? moved_pals(BN6_LOOK_BATTLE_WORD) : BN6_LOOK_BATTLE_PALS; }
+static uint32_t battle_pals(void) { return moved(BN6_LOOK_BATTLE_WORD) ? moved_pals(BN6_LOOK_BATTLE_WORD) : BN6_LOOK_BATTLE_PALS; }
 
 uint32_t look_palette_at(int which) {
-	bool hack = R.layout && R.layout->hack;
 	switch (which) {
 	case LOOK_SPRITE_BATTLE: return battle_pals() + BN6_LOOK_PAL_PLAIN * BN6_LOOK_PAL_SIZE;
 	case LOOK_SPRITE_BATTLE_PALE: return battle_pals() + BN6_LOOK_PAL_PALE * BN6_LOOK_PAL_SIZE;
 	case LOOK_SPRITE_BATTLE_SYNCHRO: return battle_pals() + BN6_LOOK_PAL_SYNCHRO * BN6_LOOK_PAL_SIZE;
-	case LOOK_SPRITE_FIELD: return hack ? moved_pals(BN6_LOOK_FIELD_WORD) : BN6_LOOK_FIELD_PALS;
-	case LOOK_SPRITE_MUGSHOT: return hack ? moved_pals(BN6_LOOK_MUGSHOT_WORD) : BN6_LOOK_MUGSHOT_PAL;
-	case LOOK_SPRITE_FACE: return hack ? rom_u32(BN6_FACE_PALS_REF - GBA_ROM) : BN6_FACE_PALS;
+	case LOOK_SPRITE_FIELD: return moved(BN6_LOOK_FIELD_WORD) ? moved_pals(BN6_LOOK_FIELD_WORD) : BN6_LOOK_FIELD_PALS;
+	case LOOK_SPRITE_MUGSHOT: return moved(BN6_LOOK_MUGSHOT_WORD) ? moved_pals(BN6_LOOK_MUGSHOT_WORD) : BN6_LOOK_MUGSHOT_PAL;
+	case LOOK_SPRITE_FACE: return moved(BN6_FACE_PALS_REF) ? rom_u32(BN6_FACE_PALS_REF - GBA_ROM) : BN6_FACE_PALS;
 	default: return 0;
 	}
 }
@@ -130,7 +133,9 @@ static int base_of(int which) {
 
 uint16_t look_ramp(int which, int ch) {
 	if (which < 0 || which >= LOOK_SPRITE_COUNT || ch < 0 || ch >= LOOK_CHANNELS) return 0;
-	if (R.layout && R.layout->hack) return R.layout->hack->look[base_of(which)][ch];
+	static const uint32_t words[] = { [LOOK_SPRITE_BATTLE] = BN6_LOOK_BATTLE_WORD, [LOOK_SPRITE_FIELD] = BN6_LOOK_FIELD_WORD,
+		[LOOK_SPRITE_MUGSHOT] = BN6_LOOK_MUGSHOT_WORD, [LOOK_SPRITE_FACE] = BN6_FACE_PALS_REF };
+	if (moved(words[base_of(which)])) return R.layout->hack->look[base_of(which)][ch];
 	Span sp = arts[which].ramp[ch];
 	return sp.first ? (uint16_t)((2u << sp.last) - (1u << sp.first)) : 0;
 }

@@ -124,12 +124,13 @@ static bool rebased(int slot) {
 }
 
 static bool keep_copy(int slot, const char *dir) {
-	if (slot == SLOT_BN6 && R.layout->hack) return write_hack(R.layout->hack, dir, R.data);
-	if (!rebased(slot)) return write_edition(slot, dir, slot == SLOT_BN6 ? R.data : XR[slot - 1].data);
-	size_t size = roms_file_size(slot);
+	const RomHack *hack = slot == SLOT_BN6 ? R.layout->hack : NULL;
+	if (!hack && !rebased(slot)) return write_edition(slot, dir, slot == SLOT_BN6 ? R.data : XR[slot - 1].data);
+	/* (a hack's from its file too: parts of it may be put back in the buffer, rom_hack_parts.h) */
+	size_t size = hack ? hack->size : roms_file_size(slot);
 	uint8_t *raw = malloc(size);
 	bool ok = raw && rom_file_read(slot == SLOT_BN6 ? R.path : XR[slot - 1].path, raw, size) &&
-		verified(raw, size, slot) && write_edition(slot, dir, raw);
+		verified(raw, size, slot) && (hack ? write_hack(hack, dir, raw) : write_edition(slot, dir, raw));
 	free(raw);
 	return ok;
 }

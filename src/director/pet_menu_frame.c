@@ -29,6 +29,7 @@
 #include "pet_options.h"
 #include "platform.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 
 #define W 240
 #define H 160
@@ -274,7 +275,7 @@ static void rows(uint32_t *px) {
 static void strip(uint32_t *px) {
 	/* (BN6's panel one frame from x 136 to 222. The hack's three boxes from 138 to 220, each with its label on a tab
 	 * three rows lower and slanted, the field past the slant: its letters alone are copied, by their colour) */
-	const bool hack = R.layout->hack;
+	const bool hack = rom_hack_with(HACK_UI) != NULL;
 	const int left = hack ? 138 : 136, right = hack ? 220 : 222, down = hack ? 3 : 0;
 	uint32_t hi = get(left, 40), green = get(left + 1, 40), dark = get(right + 1, 40), ink = get(HACK_INK_X, HACK_INK_Y);
 	/* (BN6's panel in its place, not sliding or fading in: its frame's light edge at both ends) */

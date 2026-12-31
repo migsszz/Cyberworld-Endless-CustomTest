@@ -8,13 +8,16 @@
 #include "free_space.h"
 #include "hook.h"
 #include "rom.h"
-#include "rom_hack.h"
+#include "rom_hack_parts.h"
 #include "song_table.h"
 
 #define FIRST 0x3E0   /* the copies' slots: the grown table's last */
 #define SAVED_LR 28   /* PlaySoundEffect's push {r1-r7, lr}: its caller's return from sp */
 
-static const uint16_t *slots(void) { return R.layout && R.layout->hack ? R.layout->hack->sounds : NULL; }
+static const uint16_t *slots(void) {
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	return hack ? hack->sounds : NULL;
+}
 
 uint32_t hack_sounds_of(uint32_t song, uint32_t lr) {
 	const uint16_t *own = slots();

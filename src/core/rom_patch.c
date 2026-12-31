@@ -64,6 +64,13 @@ static bool base_beside(const char *patch, const RomHack *hack, uint8_t head[HEA
 	return found;
 }
 
+bool rom_patch_cartridge(const char *path, const RomHack *hack, uint8_t *out) {
+	uint8_t head[HEAD];
+	if (!base_in) return base_beside(path, hack, head, out);
+	memcpy(out, base_in, GBA_ROM_SIZE);
+	return true;
+}
+
 long rom_patch_head(const char *path, uint8_t *head, size_t n) {
 	const RomHack *hack = rom_patch_of(path);
 	uint8_t base[HEAD];
@@ -101,10 +108,7 @@ static bool apply(FILE *f, uint8_t *out, size_t size) {
 /* (its reader checks the whole against the hack's SHA-1, as it does a file's) */
 bool rom_patch_read(const char *path, uint8_t *out, size_t n) {
 	const RomHack *hack = rom_patch_of(path);
-	uint8_t head[HEAD];
-	if (!hack || n != hack->size) return false;
-	if (base_in) memcpy(out, base_in, GBA_ROM_SIZE);
-	else if (!base_beside(path, hack, head, out)) return false;
+	if (!hack || n != hack->size || !rom_patch_cartridge(path, hack, out)) return false;
 	memset(out + GBA_ROM_SIZE, 0, n - GBA_ROM_SIZE);
 	FILE *f = fopen(path, "rb");
 	bool ok = f && apply(f, out, n);

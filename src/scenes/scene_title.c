@@ -21,6 +21,7 @@
 #include "gfx.h"
 #include "platform.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 #include "meta.h"
 #include "saves.h"
 #include "saves_cloud.h"
@@ -258,7 +259,7 @@ static bool build_logo(void) {
 	uint8_t *tiles = lz77_decompress(R.data + T.bg_tiles, ROM_SIZE - T.bg_tiles, &n);
 	if (!tiles) return false;
 	memset(logo, 0, sizeof logo);
-	art = R.layout->hack ? &art_hack : rom_bn6_japanese() ? &art_j : &art_us;
+	art = rom_hack_with(HACK_UI) ? &art_hack : rom_bn6_japanese() ? &art_j : &art_us;
 	for (int ty = 0; ty < 20; ++ty)
 		for (int tx = 0; tx < 32; ++tx) {
 			uint16_t e = rom_u16(T.bg_map + (uint32_t)(ty * 32 + tx) * 2);

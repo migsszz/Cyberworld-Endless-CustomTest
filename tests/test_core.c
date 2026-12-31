@@ -35,6 +35,7 @@
 #include "pad_art.h"
 #include "qr.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 #include "run.h"
 #include "bracket.h"
 #include "analytics.h"
@@ -8760,7 +8761,11 @@ static void test_launcher(void) {
 		RomLayout with = *rom_edition("BR5E");
 		CHECK(!rom_hack_cross(1) && rom_cross_of_form(6) == 6 && rom_form_of_cross(1) == 1 && rom_fire_cross() == 1, "the cartridge's forms: Cross i is form i");
 		with.hack = ace;
+		with.hack_parts = HACK_ALL & ~(1u << HACK_MECHANICS);
 		R.layout = &with;
+		CHECK(!rom_hack_cross(1) && !rom_hack_navi(1) && !rom_hack_chip(203) && rom_cross_of_form(6) == 6 && rom_fire_cross() == 1 && rom_hack_with(HACK_UI) == ace,
+			"a hack without its mechanics: the cartridge's Crosses, Navis and chips");
+		with.hack_parts = HACK_ALL;
 		int back = 0;
 		for (int c = 1; c <= ROM_HACK_CROSSES; ++c)
 			back += rom_cross_of_form(rom_form_of_cross(c)) == c && rom_cross_of_form(rom_form_of_cross(c) + BN6_FORM_CROSS_BEAST) == c + BN6_FORM_CROSS_BEAST;

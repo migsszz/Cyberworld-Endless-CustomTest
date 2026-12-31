@@ -1,0 +1,37 @@
+/* Which parts of a hack of BN6 play (Options' Add-ons page, options_addons.c):
+ * the hack's ROM with every other part put back as its cartridge has it, in
+ * memory, by the cartridge beside it (docs/rom/rom-hacks.md, In parts). */
+#ifndef CW_ROM_HACK_PARTS_H
+#define CW_ROM_HACK_PARTS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "rom_hack.h"
+
+/* The parts, in the page's order. Mechanics is its code and its records:
+ * every moveset of its enemies, bosses and Crosses, its chips and its names */
+typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_MECHANICS, HACK_PARTS } HackPart;
+#define HACK_ALL ((1u << HACK_PARTS) - 1)
+
+/* The parts the next start takes (a bit each), all until settings.ini says
+ * otherwise (startup.c); its key there for one */
+unsigned rom_hack_wanted(void);
+void rom_hack_want(HackPart part, bool on);
+const char *rom_hack_part_key(HackPart part);
+
+/* `data`, the ROM of `hack`, with every part not in `parts` as `cartridge`
+ * (GBA_ROM_SIZE bytes) has it. A character's sprite is the chosen part's only
+ * where it has every animation the code that plays asks for.
+ * False, and `data` as it was, without the memory for it. */
+bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, unsigned parts);
+
+/* The hack that is in where this part of it plays, else NULL */
+const RomHack *rom_hack_with(HackPart part);
+
+/* What the folder of the BN6 that is in holds: the known hack's file or
+ * patch, and the cartridge it is made from, without which it plays whole */
+typedef struct { const RomHack *hack; bool cartridge; } HackFound;
+HackFound rom_hack_look(void);
+
+#endif

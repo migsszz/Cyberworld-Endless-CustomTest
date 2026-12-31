@@ -21,6 +21,7 @@
 #include "platform.h"
 #include "pick.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 #include "settings_line.h"
 #include "sound_filter.h"
 #include "sound_heard.h"
@@ -166,9 +167,11 @@ void data_dir_setup(bool given) {
 	/* (an import a power cut stopped put right before anything, the ROMs
 	 * screen first, reads the saves: backup.h) */
 	backup_recover(g_data_dir);
-	char path[600], chosen[32] = "";
+	char path[600], chosen[32] = "", word[8];
 	snprintf(path, sizeof path, "%s/settings.ini", g_data_dir);
 	if (rom_hack_at(0)) settings_line_read(path, ROM_CHOICE, chosen, sizeof chosen);
+	for (int p = 0; rom_hack_at(0) && p < HACK_PARTS; ++p)
+		if (settings_line_read(path, rom_hack_part_key((HackPart)p), word, sizeof word)) rom_hack_want((HackPart)p, strcmp(word, "off") != 0);
 	rom_prefer(!strcmp(chosen, ROM_CARTRIDGE) ? "" : chosen);
 }
 
@@ -215,7 +218,8 @@ static void files_load(void) {
 }
 
 void data_dir_hack(void) {
-	if (home[0] || !R.layout || !R.layout->hack) return;
+	/* (what a save holds is the code's: a hack's other parts play on the player's own) */
+	if (home[0] || !rom_hack_with(HACK_MECHANICS)) return;
 	snprintf(home, sizeof home, "%s", g_data_dir);
 	size_t n = strlen(g_data_dir);
 	snprintf(g_data_dir + n, sizeof g_data_dir - n, "/%s", R.layout->hack->folder);

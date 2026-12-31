@@ -248,6 +248,47 @@ the ROM it gives, so whatever looks for ROMs takes one.
 - A zipped patch is not read, and one the build does not know is refused.
   A new patch needs a row in `src/core/rom_hack.c` first.
 
+## In parts
+
+Options' Add-ons page, under ROMs on the title, turns the hack on and off
+(the same choice the ROMs screen makes) and each of five parts of it:
+Sprites, Sounds, Music, UI and Mechanics. The start puts the ROM together
+(`src/core/rom_hack_parts.c`), so a change plays from the next start on,
+and the page's box says NEXT START until then.
+
+- **Mechanics is its code and records**: its movesets for enemies, bosses
+  and Crosses, its chips, its Navis' names, and the sounds only its own code
+  plays. What the engine asks of the hack goes by it (`rom_hack_cross`,
+  `rom_hack_navi`, `rom_hack_chip`). With it off the cartridge's own
+  movesets play.
+- **A part that is off is put back** from the cartridge, whole and
+  unmodified beside the hack, after the hack's SHA-1 is checked. Without
+  the cartridge the hack plays whole, and the page says what is missing.
+- **What stands past 8 MB stays**, as only the hack's own tables and code
+  name it. The 8 MB below are cut in stretches, a part each
+  (`black_ace_map` in `src/core/rom_hack.c`), the song table row by row: a
+  song on player 31 is Music, any other a sound.
+- **A sprite is taken only where it fits the code.** A move asks for an
+  animation by number, and a sprite with fewer than the one it stands for
+  ran into data and froze the fight. Entry by entry of the sprite lists
+  (ROM `0x031CEC` to `0x032970`), the chosen game's sprite is used if it has at
+  least as many animations. With Mechanics on and Sprites off, 56 of 110
+  are the cartridge's; MegaMan, his Crosses and most bosses need the
+  hack's. With Sprites on and Mechanics off, 94 are the hack's.
+- **Saves go with Mechanics**: on, the hack's own folder, off, the
+  player's BN6 saves. A run begun with other parts goes on, its map made
+  again as it is continued. Online play stays off with any part of the hack.
+
+How the map was found: each changed stretch by the code that reads it, then
+by its picture. On a ROM with UI alone, each other stretch was laid in by
+itself in mGBA and the PET opened, which put `0x6A0000` to `0x6E5D50` and
+the PET's code `0x120000` to `0x139000` with UI. Checked on 31 December 2026
+in lockstep against the ROM whose code played, 289 fights each way by the
+same presses. With the hack's code none stuck and every HP was the same.
+With the cartridge's the same held but for Cybeast Falzar's four (0x179, 0x17A,
+0x17C, 0x17D), whom the cartridge has no picture of and the hack draws: the
+two drift apart by their lag, and the fight goes on.
+
 ## Its saves
 
 A hack's run, its core's states and its settings are kept in a folder of

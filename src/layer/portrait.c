@@ -59,11 +59,17 @@ typedef struct { int wx, wy, face; uint32_t at; } Place;
 
 static uint32_t face_at(int face) { return get32(R.data + list_entry(LIST_FACES, face)); }
 
+const RomHackNavi *portrait_hack(int navi) {
+	int i = R.data && R.layout && R.layout->hack ? guardian_battle_sprite(navi) : -1;
+	bool own = i >= 0 && (get32(R.data + list_entry(LIST_BATTLE, i)) & 0x7FFFFFFFu) >= BUS + GBA_ROM_SIZE;
+	return own ? rom_hack_navi_of(R.layout->hack, navi) : NULL;
+}
+
 /* A hack's Navi past Falzar's five has the cartridge's face at his number
  * still, another Navi's: his is written over it, in the core's copy */
 static bool place_of(int navi, Place *p) {
 	if (!R.data || !R.layout || !R.layout->sprite_lists || navi < 1) return false;
-	const RomHackNavi *own = rom_hack_navi(navi);
+	const RomHackNavi *own = portrait_hack(navi);
 	if (own && !own->wx && !own->wy) return false;
 	bool falzar = navi >= 6 && navi <= 10;
 	if (!falzar && !own) return false;

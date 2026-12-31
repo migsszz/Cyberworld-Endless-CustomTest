@@ -6,12 +6,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rom_hack.h"
+
 /* The mugshot number guardian `navi` speaks with where Gregar has no face
  * of him (Falzar's Navis, 6 SpoutMan to 10 DustMan): his portrait, written
  * into the core's ROM copy (again on every call: a layer that needs it
  * calls it as it is made); -1 for any other navi, or where it cannot be
  * made (the player's ROM not as expected). */
 int portrait_face(int navi);
+/* A hack's Navi `navi` where his battle sprite is the hack's, else NULL: who is
+ * drawn, whichever's moves he has (rom_hack_parts.h) */
+const RomHackNavi *portrait_hack(int navi);
 /* The pixels of `navi`'s portrait window (Falzar's Navis' alone) from
  * (x, y), w x h of its 40 x 48, into `px` (palette indices, 0 none, row by
  * row) and his battle sprite's palette into `pal`; false where it cannot

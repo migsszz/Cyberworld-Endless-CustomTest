@@ -18,6 +18,7 @@
 #include "letters.h"
 #include "options.h"
 #include "rom.h"
+#include "rom_hack_parts.h"
 #include "navi_log.h"
 #include "text.h"
 
@@ -140,7 +141,7 @@ static bool cut_as_read(uint8_t labels[][LH][LW]) {
 	for (size_t i = 0; i < sizeof cuts / sizeof *cuts; ++i) {
 		int at[16][2];
 		LetterStrip s = { &labels[cuts[i].entry][0][0], LW, LH, ink(cuts[i].entry) };
-		if (letters_cut(&s, at, 16) != (R.layout->hack && cuts[i].entry == CHIPFOLDER ? CARDFOLDER_CUT : cuts[i].letters)) return false;
+		if (letters_cut(&s, at, 16) != (rom_hack_with(HACK_UI) && cuts[i].entry == CHIPFOLDER ? CARDFOLDER_CUT : cuts[i].letters)) return false;
 	}
 	return true;
 }
@@ -180,7 +181,7 @@ static const Pick cardfolder[10] = {
 	[4] = { CHIPFOLDER, 2, false }, [6] = { CHIPFOLDER, 4, false }, [9] = { CHIPFOLDER, 7, false },
 };
 
-static Pick lettered(Pick p) { return R.layout->hack && p.entry == CHIPFOLDER ? cardfolder[p.letter] : p; }
+static Pick lettered(Pick p) { return rom_hack_with(HACK_UI) && p.entry == CHIPFOLDER ? cardfolder[p.letter] : p; }
 
 /* A word of `n` picks on label `on`'s blank columns, its letters in
  * colour `to`; false where a letter does not fit */

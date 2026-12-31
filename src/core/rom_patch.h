@@ -21,6 +21,9 @@ const RomHack *rom_patch_of(const char *path);
  * beside it nor in */
 long rom_patch_head(const char *path, uint8_t *head, size_t n);
 bool rom_patch_read(const char *path, uint8_t *out, size_t n);
+/* The cartridge `hack` changes, whole and unmodified, into `out`'s
+ * GBA_ROM_SIZE bytes: the one that is in, else the one beside `path` */
+bool rom_patch_cartridge(const char *path, const RomHack *hack, uint8_t *out);
 /* The cartridge that is in, `data` its GBA_ROM_SIZE bytes, for a patch in
  * another folder; NULL where what is in is not Gregar (USA) as it came */
 void rom_patch_base(const uint8_t *data);

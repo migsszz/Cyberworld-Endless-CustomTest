@@ -29,11 +29,12 @@
 OptionsState O;
 /* (the page last shown and each page's cursor, kept from one opening to
  * the next, as Apple's HIG asks: docs/engine/settings-screens.md) */
-static int kept_page, kept_at[PAGE_COUNT];
+static int kept_page, kept_at[PAGE_ALL];
 
 int options_lines(int kinds[LINES_MAX]) {
 	int n = 0;
 	if (O.page == PAGE_ACCESS) return options_assist_lines(kinds);
+	if (O.page == PAGE_ADDONS) return options_addons_lines(kinds);
 	if (O.page == PAGE_AUDIO) {
 		kinds[n++] = LINE_MUSIC;
 		kinds[n++] = LINE_EFFECTS;
@@ -69,13 +70,14 @@ int options_lines(int kinds[LINES_MAX]) {
 		if (analytics_ask_here()) kinds[n++] = LINE_STATS;
 		if (update_here()) kinds[n++] = LINE_UPDATES;
 		if (discord_here()) kinds[n++] = LINE_DISCORD;
-		/* (in a run: the way to the title; on the title: Saves and ROMs) */
+		/* (in a run: the way to the title; on the title: Saves, ROMs and Add-ons) */
 		if (emu_title_offered()) kinds[n++] = LINE_TITLE;
 		else {
 			kinds[n++] = LINE_SAVES;
 #ifndef __3DS__
 			if (launcher_here()) kinds[n++] = LINE_ROMS;
 #endif
+			if (options_addons_here()) kinds[n++] = LINE_ADDONS;
 		}
 	}
 	/* (no Done: B leaves, as everywhere in BN6) */
@@ -92,6 +94,7 @@ int options_line_kind(void) {
 /* (the Game page's Controls and Statistics are their own screens' to
  * set: START puts back the lines whose value Options turns) */
 bool options_page_resets(void) {
+	if (O.page == PAGE_ADDONS) return options_addons_resets();
 	int kinds[LINES_MAX], n = options_lines(kinds);
 	for (int i = 0; i < n; ++i)
 		if (options_line_turns(kinds[i]) && kinds[i] != LINE_FULLSCREEN) return true;
@@ -150,7 +153,7 @@ bool options_shown(void) { return upper_shown() || own_shown(); }
 
 /* The screen shown, in a word, for a headless run's state (screen_name.c): NULL where none */
 const char *options_screen(void) {
-	static const char *const pages[PAGE_COUNT] = { "options-display", "options-audio", "options-access", "options-game" };
+	static const char *const pages[PAGE_ALL] = { "options-display", "options-audio", "options-access", "options-game", "options-addons" };
 	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
@@ -311,10 +314,22 @@ static bool turn_game(int kind, int dir) {
 	}
 }
 
+/* A line of the Accessibility or the Add-ons page, whose files hold its
+ * value, which cannot always be turned */
+static void own_turn(int kind, int dir) {
+	bool turned = true;
+	if (kind < LINE_ASSIST) turned = options_addons_turn(kind);
+	else options_assist_turn(kind, dir);
+	audio_sfx(turned ? SFX_CURSOR : SFX_CANCEL);
+}
+
 /* A line's value turned (`dir`: +1 Right, TURN_PRESS A or a tap, -1 Left) and kept */
 static void turn(int kind, int dir) {
-	if (kind >= LINE_ASSIST) options_assist_turn(kind, dir);
-	else if (!turn_game(kind, dir)) switch (kind) {
+	if (kind >= LINE_ADDON) {
+		own_turn(kind, dir);
+		return;
+	}
+	if (!turn_game(kind, dir)) switch (kind) {
 	case LINE_FULLSCREEN: display_fullscreen_keep(!P.fullscreen); break;
 	case LINE_SCALE: display_scale_keep(display_scale_next(dir)); break;
 	case LINE_SMOOTH: display_smooth_keep(!P.blend, true); break;
@@ -357,6 +372,7 @@ static void display_defaults(void) {
 static void defaults(void) {
 	if (O.page == PAGE_DISPLAY) display_defaults();
 	else if (O.page == PAGE_ACCESS) options_assist_defaults();
+	else if (O.page == PAGE_ADDONS) options_addons_defaults();
 	else if (O.page == PAGE_AUDIO) {
 		if (sound_heard_music() != SOUND_LEVELS) heard_keep(LINE_MUSIC, SOUND_LEVELS);
 		if (sound_heard_effects() != SOUND_LEVELS) heard_keep(LINE_EFFECTS, SOUND_LEVELS);
@@ -375,25 +391,28 @@ static void defaults(void) {
 
 /* ---- the lines ---- */
 
+/* page `p` shown, its own cursor, fading in */
+static void show_page(int p, Sfx sound) {
+	O.page = p;
+	O.top = 0;
+	scroll();
+	O.t = 0;
+	audio_sfx(sound);
+}
+
 /* B: away (no hub above the pages); the cursor's page and lines kept */
 static void leave(void) {
+	if (O.page == PAGE_ADDONS) { show_page(PAGE_GAME, SFX_CANCEL); return; }
 	audio_sfx(SFX_CANCEL);
 	kept_page = O.page;
 	memcpy(kept_at, O.at, sizeof kept_at);
 	O.open = false;
 }
 
-/* page `p` shown (a tab tapped), its own cursor, fading in */
-static void show_page(int p) {
-	O.page = p;
-	O.top = 0;
-	scroll();
-	O.t = 0;
-	audio_sfx(SFX_CURSOR);
-}
-
 /* L or R: the next page (`dir`) */
-static void turn_page(int dir) { show_page((O.page + PAGE_COUNT + dir) % PAGE_COUNT); }
+static void turn_page(int dir) {
+	if (O.page < PAGE_COUNT) show_page((O.page + PAGE_COUNT + dir) % PAGE_COUNT, SFX_CURSOR);
+}
 
 /* START's question asked (`leaving`: Return to title's), the cursor on No */
 static void ask(bool leaving) {
@@ -416,6 +435,7 @@ static void choose(void) {
 	case LINE_TITLE: ask(true); break;
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
+	case LINE_ADDONS: options_addons_look(); show_page(PAGE_ADDONS, SFX_SELECT); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;
 	case LINE_SHORTCUTS: shortcuts_open(); break;
 	/* (the statistics' question over the page, its cursor on the answer as
@@ -515,7 +535,7 @@ static void tapped(int at) {
 	}
 	if (at == TAP_PREV || at == TAP_NEXT) turn_page(at == TAP_PREV ? -1 : 1);
 	else if (at <= TAP_PAGE && at > TAP_PAGE - PAGE_COUNT) {
-		if (TAP_PAGE - at != O.page) show_page(TAP_PAGE - at);
+		if (TAP_PAGE - at != O.page) show_page(TAP_PAGE - at, SFX_CURSOR);
 	}
 	else if (at == TAP_DEFAULT && options_page_resets()) ask(false);
 	else if (at >= 0) {
