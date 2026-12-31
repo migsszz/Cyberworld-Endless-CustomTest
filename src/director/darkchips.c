@@ -4,7 +4,10 @@
 #include <string.h>
 #include <stddef.h>
 
+#include "bn6_chips.h"
+#include "chips.h"
 #include "data.h"
+#include "rom_hack.h"
 #include "save_blob.h"
 #include "xchips_registry.h"
 
@@ -76,9 +79,15 @@ static const int8_t bn6_kinds[DARK_BN6_COUNT] = { 1, 6, 7, 2, 3 };
 
 int dark_bn6_kind(int id) { return id >= DARK_BN6_FIRST && id < DARK_BN6_FIRST + DARK_BN6_COUNT ? bn6_kinds[id - DARK_BN6_FIRST] : -1; }
 
+/* (a hack that made a DarkChip's record its own may have made it no DarkChip) */
+static bool stays_dark(int id) {
+	const uint8_t *own = rom_hack_chip(id) ? chips_record(id) : NULL;
+	return !own || own[BN6_CHIP_DARK_ID] != 0xFF;
+}
+
 int dark_bn6_id(int k) {
 	for (int i = 0; i < DARK_BN6_PLAYED; ++i)
-		if (bn6_kinds[i] == k) return DARK_BN6_FIRST + i;
+		if (bn6_kinds[i] == k) return stays_dark(DARK_BN6_FIRST + i) ? DARK_BN6_FIRST + i : 0;
 	return 0;
 }
 
@@ -104,7 +113,7 @@ int dark_chip_id(int k) {
 	const XChipReg4 *four = flame_row(k);
 	if (four) return four->bn6;
 	const XChipReg *r = row_bn5(k);
-	return r ? r->bn6 : 0;
+	return r && stays_dark(r->bn6) ? r->bn6 : 0;
 }
 
 int dark_chip_kind(int id) {
@@ -118,7 +127,10 @@ int dark_chip_kind(int id) {
 unsigned dark_kinds_offered(bool bn5, bool plus, bool late) {
 	unsigned m = 0;
 	for (int i = 0; i < DARK_BN6_PLAYED; ++i) m |= 1u << bn6_kinds[i];
-	return bn5 ? (((1u << DARK_KINDS) - 1) & ~(plus ? 0u : 1u << DARK_PLUS_KIND)) | (late ? LATE_KINDS : 0u) : m;
+	if (bn5) m = (((1u << DARK_KINDS) - 1) & ~(plus ? 0u : 1u << DARK_PLUS_KIND)) | (late ? LATE_KINDS : 0u);
+	for (int k = 0; k < DARK_KINDS; ++k)
+		if (!dark_chip_id(k)) m &= ~(1u << k);
+	return m;
 }
 
 int dark_flame_pick(uint32_t seed, int depth, bool bn6, unsigned held, unsigned offered) {

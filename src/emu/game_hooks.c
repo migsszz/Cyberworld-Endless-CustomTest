@@ -2,6 +2,7 @@
  * (docs/engine/emulation/); this one keeps their order. */
 #include "game_hooks.h"
 
+#include "cross_faces.h"
 #include "cross_rows.h"
 #include "darkinvs.h"
 #include "devtools.h"
@@ -52,6 +53,8 @@ void game_hooks_install(void) {
 	/* (CROSSSELECT listing Falzar's five Crosses beside Gregar's, their rows
 	 * made from the ROM's own: issue #706, docs/rom/souls.md) */
 	cross_rows_install();
+	/* (and their faces in the emotion window, after soullook.c's copy of its faces: cross_faces.h) */
+	cross_faces_install();
 	/* (BN5's chip AI for the player entered in each battle: DarkInvs's machine, installed with the Souls; docs/multirom/) */
 	darkinvs_dev(dev.chipai);
 	/* (MegaMan's look on his plain palettes, after soullook.c's copy of the

@@ -8,6 +8,7 @@
 #include "bytes.h"
 #include "claims.h"
 #include "emu.h"
+#include "hack_sounds.h"
 #include "rom.h"
 #include "song_table.h"
 #include "xattack_grow.h"
@@ -908,7 +909,7 @@ static bool tables4_grown(void) {
 		fprintf(stderr, "xchips_code: BN4's chips' code not installed: BN6's song table not grown\n");
 		return false;
 	}
-	return true;
+	return hack_sounds_install();
 }
 
 /* one pass's units staged (its Navi chips', `navis`, or the rest with BN6's tables, the computed powers and the dispatch's

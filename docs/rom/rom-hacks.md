@@ -145,6 +145,31 @@ battle go by the Cross. What follows:
 - [The tricks in an area's game](../game/field-games.md) stay with the Navi
   whose data gives the Cross: the engine glows sooner for Ophiuca.
 
+## Its chips and sounds
+
+The hack fills places the cartridge leaves empty, and the engine keeps things
+of BN5's and BN4's in the same places. Its own stand where it wants them:
+
+- **Attack records 203 to 207 and chips 286 to 290** (`RomHack.chips`):
+  its enemies' attacks read their damage from the first five, and the
+  others are DrkSword, DarkThnd, WariorRoll, DarkRrch and DrkBanon, Mega
+  chips of its own. With BN5's records in 203 to 207, LifeVirus hit for 40
+  where the hack has 400. What the engine has there, BN5's AirHoc, WideSht1
+  to 3 and Spreader, and BN5's DarkChips in the other five, sits out with
+  the hack (`src/core/chips.c`, `darkchips.c`). Their pictures stay too.
+- **Twenty-three sound effects**, 0x58 to 0x172 (`RomHack.sounds`), which its
+  code plays by number. BN5's and BN4's sounds stood over them. The hack's
+  are copied past them in the song table, and a sound asked for by the
+  hack's code plays the copy (`src/emu/hack_sounds.c`, at `0x0800061E`).
+- **Eight routines of its Crosses** that split a chip's id at nine bits
+  (`RomHack.splits`), widened to the engine's ten (`xchips_wide.c`).
+
+Checked against the untouched hack in lockstep (`tools/rom_lockstep.py`'s
+player), 31 December 2026: every enemy record, and the charged attack of each
+Cross and Beast Out, give the same battles frame by frame. Its TaurusFire
+stands in his flame's pose for seconds with the flame out for under half a
+second in the untouched hack too.
+
 ## Its foes
 
 Compared record for record with the cartridge's (`enemy_record`,

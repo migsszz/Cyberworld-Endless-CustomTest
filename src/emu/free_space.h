@@ -202,7 +202,9 @@
 #define FREE_SOULS_ART_END   (EMU_FREE + 0x710000u)
 #define FREE_BN4_CHIP_STUBS  (EMU_FREE + 0x710000u)  /* BN4's chips' own routines BN6 has no twin of: a side's first actor (BugCurse's target), RollSoul's step out of his shot's lag, a side's player's AI data (LaserMan's chip), a temporary body's decoration (PopUp, BlakWeap), BlakWeap's HP bug periods (xchips_code.c) */
 #define FREE_BN4_CHIP_STUBS_END (EMU_FREE + 0x710130u)
-#define FREE_TAIL            (EMU_FREE + 0x710130u)  /* free to FREE_LATE_CODE (free) */
+#define FREE_CROSS_FACES     (EMU_FREE + 0x710130u)  /* the emotion window's faces of Falzar's five Crosses, made from the ROM's own art, and the faces' table and palettes grown with them (crossfaces.c) */
+#define FREE_CROSS_FACES_END (EMU_FREE + 0x710E00u)
+#define FREE_TAIL            (EMU_FREE + 0x710E00u)  /* free to FREE_LATE_CODE (free) */
 #define FREE_LATE_CODE       (EMU_FREE + 0x711000u)  /* the late families' code, block by block, past the families' own room (xvirus.c) */
 #define FREE_LATE_CODE_END   (EMU_FREE + 0x720000u)
 #define FREE_BN4_NAVIS       (EMU_FREE + 0x720000u)  /* BN4's Navis in BN6's engine (xnavi_recipe.h XN_BN4_*): their homes (xnavi_bn4.c) */
@@ -369,7 +371,8 @@
 	X("FREE_CHIP_ART", (EMU_FREE + 0x6A0000u), (EMU_FREE + 0x700000u), "", "code") \
 	X("FREE_SOULS_ART", (EMU_FREE + 0x700000u), (EMU_FREE + 0x710000u), "", "code") \
 	X("FREE_BN4_CHIP_STUBS", (EMU_FREE + 0x710000u), (EMU_FREE + 0x710130u), "", "code") \
-	X("FREE_TAIL", (EMU_FREE + 0x710130u), (EMU_FREE + 0x711000u), "", "code") \
+	X("FREE_CROSS_FACES", (EMU_FREE + 0x710130u), (EMU_FREE + 0x710E00u), "", "code") \
+	X("FREE_TAIL", (EMU_FREE + 0x710E00u), (EMU_FREE + 0x711000u), "", "code") \
 	X("FREE_LATE_CODE", (EMU_FREE + 0x711000u), (EMU_FREE + 0x720000u), "", "code") \
 	X("FREE_BN4_NAVIS", (EMU_FREE + 0x720000u), (EMU_FREE + 0x730000u), "", "code") \
 	X("FREE_BN4_NAVI_CODE", (EMU_FREE + 0x730000u), (EMU_FREE + 0x750000u), "", "code") \

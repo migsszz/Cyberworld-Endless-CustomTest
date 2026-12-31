@@ -14,6 +14,7 @@
 #include "bytes.h"
 #include "chip_entry.h"
 #include "rom.h"
+#include "rom_hack.h"
 #include "text.h"
 #include "xchips_cells.h"
 #include "xchips_record.h"
@@ -58,7 +59,7 @@ static uint32_t entry_at(const uint8_t *rom, uint32_t archive, uint32_t i, const
  * palette those of Gregar's Giga of its library number (HubBatc ColForce's; issue #731, docs/rom/chips.md, The other
  * version's Gigas' art), which no ROM the game reads holds but BN5's, for three */
 static bool other_giga(int id) {
-	if (id <= 0 || id >= CHIPS_BN6_RECORDS) return false;
+	if (id <= 0 || id >= CHIPS_BN6_RECORDS || rom_hack_chip(id)) return false;
 	const uint8_t *rec = R.data + R.layout->chip_data + XREC_SIZE * (uint32_t)id;
 	return rec[BN6_CHIP_LIBRARY_TYPE] == 2 && (rec[BN6_CHIP_LIBRARY_FLAGS] & BN6_CHIP_VERSION_TWO);
 }
@@ -117,7 +118,7 @@ static const uint16_t art_borrowed[] = { 382 };
 
 static bool borrowed(int id) {
 	for (int i = 0; i < ART_BORROWED; ++i)
-		if (art_borrowed[i] == id) return true;
+		if (art_borrowed[i] == id) return !rom_hack_chip(id);
 	return false;
 }
 
@@ -460,7 +461,7 @@ static void record4_make(int id, const XChipReg4 *r4, const uint8_t *table, uint
 static void record6_make(int id, const uint8_t *table, const uint32_t blank[3], uint8_t *out) {
 	memcpy(out, table + XREC_SIZE * (uint32_t)(id < CHIPS_BN6_RECORDS ? id : BLANK_RECORD), XREC_SIZE);
 	/* (BN6's own chip of a name BN5's plays, its code moved: BN5's in what it does) */
-	const XChipMoved *mv = M.rom5 && id < CHIPS_BN6_RECORDS ? xchips_moved_of(id) : NULL;
+	const XChipMoved *mv = M.rom5 && id < CHIPS_BN6_RECORDS && !rom_hack_chip(id) ? xchips_moved_of(id) : NULL;
 	bool giga = other_giga(id);
 	const XChipReg *named = mv || (giga && M.rom5) ? xreg_named(id) : NULL;
 	if (named && mv) xrec_same_moved(M.rom5 + BN5_CHIP_RECORDS + XREC_SIZE * named->bn5, mv, out);
@@ -533,7 +534,8 @@ static void records_make(const uint32_t blank[3]) {
 	const uint8_t *table = R.data + R.layout->chip_data;
 	for (int id = 0; id < CHIPS_IDS; ++id) {
 		uint8_t *out = M.img + XREC_SIZE * (uint32_t)id;
-		const XChipReg *r = xreg_at(id);
+		/* (a record a hack made its own stays its: the attack that reads it does) */
+		const XChipReg *r = rom_hack_chip(id) ? NULL : xreg_at(id);
 		if (!r && M.alias && id == M.alias) { memcpy(out, table + XREC_SIZE * (uint32_t)M.alias_from, XREC_SIZE); continue; }
 		if (partner_ai(id)) { call_record(id, table, out); continue; }
 		const XChipReg4 *r4 = r ? NULL : xreg4_at(id);
@@ -565,7 +567,7 @@ static void sits_make(void) {
 	memset(M.sits, 0, sizeof M.sits);
 	for (int i = 0; i < xreg_count; ++i) {
 		const XChipReg *r = &xreg_rows[i];
-		bool plays = (r->how == XREG_RECORD || (r->how == XREG_MOVED && xchips_moved_of(r->bn6))) && M.rom5;
+		bool plays = (r->how == XREG_RECORD || (r->how == XREG_MOVED && xchips_moved_of(r->bn6))) && M.rom5 && !rom_hack_chip(r->bn6);
 		if (xreg_own(r) && !plays) M.sits[r->bn6 >> 3] |= (uint8_t)(1u << (r->bn6 & 7));
 	}
 	/* (BN4's rows: one plays where its record runs on BN6's own code, XREG_RECORD, or its code is moved, XREG_MOVED

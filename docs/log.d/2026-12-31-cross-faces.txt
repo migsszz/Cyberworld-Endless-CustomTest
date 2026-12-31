@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2026-12-31T11:00:00Z
+* **Update**: rom/souls.md (Falzar's Crosses' faces in the emotion window: Gregar shows its own five's for them, and the engine's own made from their battle pictures), rom/rom-hacks.md (Its chips and sounds: SF Black Ace's own records, chips and sounds kept where BN5's and BN4's stood over them, checked in lockstep), rom/sound.md (PlaySoundEffect's caller), devtools/scenarios.md (the battle's `emotionface` line), code/emu.md (`crossfaces.c`, `hack_sounds.c`), code/layer.md (`cross_faces.c`).

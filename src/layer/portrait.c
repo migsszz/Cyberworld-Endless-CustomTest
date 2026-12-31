@@ -254,3 +254,18 @@ bool portrait_pixels(int navi, int x, int y, int w, int h, uint8_t *px, uint16_t
 	for (int i = 0; i < 16; ++i) pal[i] = (uint16_t)(bh[bf.pal + 2 * (uint32_t)i] | bh[bf.pal + 2 * (uint32_t)i + 1] << 8);
 	return true;
 }
+
+bool portrait_sprite(int list, int i, int n, int wx, int wy, int w, int h, uint8_t *px, uint16_t pal[16]) {
+	uint32_t len, p;
+	Frame f;
+	if (!R.data || !R.layout || !R.layout->sprite_lists || i < 0 || w > FACE_W || h > FACE_H) return false;
+	p = get32(R.data + list_entry(list, i));
+	const uint8_t *s = p & 0x80000000u ? sprite_unpacked(p, &len) : sprite_at(list, i, &len);
+	if (!s || !first_frame(s, len, &f) || f.pal + 32 * ((uint32_t)n + 1) > len) return false;
+	static uint8_t win[FACE_H][FACE_W];
+	memset(win, 0, sizeof win);
+	draw_frame(win, s, len, &f, wx, wy);
+	for (int y = 0; y < h; ++y) memcpy(px + y * w, win[y], (size_t)w);
+	for (int c = 0; c < 16; ++c) pal[c] = get16(s + f.pal + 32 * (uint32_t)n + 2 * (uint32_t)c);
+	return true;
+}

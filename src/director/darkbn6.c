@@ -15,6 +15,7 @@
 #include "events.h"
 #include "meta.h"
 #include "rom.h"
+#include "rom_hack.h"
 #include "xchips_moved.h"
 #include "xchips_record.h"
 
@@ -42,6 +43,8 @@ void darkbn6_does(int id, char *out, size_t n) {
 	const uint8_t *rec = record(id);
 	if (!rec || dark_bn6_kind(id) < 0) { if (n) out[0] = 0; return; }
 	int power = get16(rec + BN6_CHIP_ATTACK_POWER), sub = rec[BN6_CHIP_SUBFAMILY];
+	/* (a hack's own attack under it: its power alone is known) */
+	if (rom_hack_chip(id)) { snprintf(out, n, "a %d hit", power); return; }
 	switch (id - DARK_BN6_FIRST) {
 	case 0: snprintf(out, n, "a %d slash on the six panels ahead", power); break;
 	case 1: snprintf(out, n, "a %d Thunder that paralyzes", power); break;
@@ -53,15 +56,16 @@ void darkbn6_does(int id, char *out, size_t n) {
 }
 
 bool darkbn6_bn5_code(int id) {
-	return id >= DARK_BN6_FIRST && id < DARK_BN6_FIRST + DARK_BN6_COUNT && chips_from_bn5() && xchips_moved_of(id) != NULL;
+	return id >= DARK_BN6_FIRST && id < DARK_BN6_FIRST + DARK_BN6_COUNT && chips_from_bn5() && !rom_hack_chip(id) && xchips_moved_of(id) != NULL;
 }
 
 /* The four records' power: their own (with a BugFrag), or their base
- * chip's, the ROM's either way (BN6's rule's alone) */
+ * chip's, the ROM's either way (BN6's rule's alone; never a hack's, whose
+ * enemies hit with the same records: SF Black Ace's LifeVirus) */
 static void power(bool own) {
 	for (int i = 0; i < DARK_BN6_PLAYED; ++i) {
 		int id = DARK_BN6_FIRST + i, from = own ? id : darkbn6_base(id);
-		if (!from || !record(from) || darkbn6_bn5_code(id)) continue;
+		if (!from || !record(from) || rom_hack_chip(id) || darkbn6_bn5_code(id)) continue;
 		emu_write(record_bus(id) + BN6_CHIP_ATTACK_POWER, record(from) + BN6_CHIP_ATTACK_POWER, 2);
 		chip_power_written(id, get16(record(from) + BN6_CHIP_ATTACK_POWER));
 	}
@@ -100,13 +104,13 @@ void darkbn6_records(void) {
 		 * chips.c) */
 		int id = DARK_BN6_FIRST + i, from = darkbn6_base(id);
 		bool bn5 = darkbn6_bn5_code(id);
-		if (!bn5 && (!from || i >= DARK_BN6_PLAYED)) continue;
+		if (!bn5 && (!from || !dark_bn6_id(dark_bn6_kind(id)))) continue;
 		const uint8_t *rec = record(id);
 		uint32_t bus = record_bus(id);
 		emu_write8(bus + BN6_CHIP_EFFECT_FLAGS, (uint8_t)(rec[BN6_CHIP_EFFECT_FLAGS] | BN6_CHIP_DARK_CLASS));
 		emu_write8(bus + BN6_CHIP_LIBRARY_FLAGS, (uint8_t)(rec[BN6_CHIP_LIBRARY_FLAGS] & ~BN6_CHIP_UNLISTED));
 		/* (the icon, picture and palette pointers: the base chip's) */
-		if (!bn5) emu_write(bus + BN6_CHIP_ICON_PTR, record(from) + BN6_CHIP_ICON_PTR, BN6_CHIP_RECORD_SIZE - BN6_CHIP_ICON_PTR);
+		if (!bn5 && !rom_hack_chip(id)) emu_write(bus + BN6_CHIP_ICON_PTR, record(from) + BN6_CHIP_ICON_PTR, BN6_CHIP_RECORD_SIZE - BN6_CHIP_ICON_PTR);
 		/* (their places in the editor's sorts, 0 on all five: its swap tells
 		 * two chips apart by the ID's place and the code, so it took any two
 		 * DarkChips for one chip and let one in for another past the folder's

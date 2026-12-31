@@ -47,6 +47,9 @@ typedef struct RomHack {
 	 * box's face and the emotion window's (look_apply.h's LOOK_SPRITE_ order) */
 	uint16_t look[4][3];
 	const RomHackNavi *navis;   /* to a navi of 0 */
+	const uint16_t *chips;      /* the chip records it made its own where the engine lays another game's chip or art, to 0 */
+	const uint16_t *sounds;     /* the cartridge's empty song slots its own code plays a sound of its own from, to 0 */
+	const uint32_t *splits;     /* its code's own copies of the cartridge's split of a chip entry at nine bits (xchips_wide.c), to 0 */
 } RomHack;
 
 /* The one with this game code and size, NULL for none (its SHA-1 still to
@@ -59,6 +62,8 @@ const RomHack *rom_hack_at(int i);
 const RomHackCross *rom_hack_cross(int cross);
 /* ... and its own Navi `navi`, NULL where the cartridge's stays */
 const RomHackNavi *rom_hack_navi(int navi);
+/* ... and whether chip record `id` is its own (RomHack.chips) */
+bool rom_hack_chip(int id);
 /* BN6_BATTLE_FORM's number and the Cross it is, alone or in Beast Out
  * (BN6_FORM_CROSS_BEAST on): the same on the cartridge, where Cross i is
  * form i; a hack's as its list and its Beast Out commit them. The rest as they came. */

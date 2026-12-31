@@ -23,6 +23,16 @@ static const RomHackNavi black_ace_navis[] = {
 	{ 0 },
 };
 
+/* (its attacks' records in the cartridge's blank ones, 203-207; its chips in the places of BN6's DarkChips, 286-290, and
+ * of Falzar's Gigas and of WhiCapsl's art) */
+static const uint16_t black_ace_chips[] = { 203, 204, 205, 206, 207, 286, 287, 288, 289, 290, 302, 306, 308, 309, 310, 313, 382, 0 };
+/* (its nine themes at 0x26-0x2E are its story's alone, which no layer plays) */
+static const uint16_t black_ace_sounds[] = { 0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63,
+	0xD0, 0xE0, 0x104, 0x117, 0x148, 0x150, 0x159, 0x167, 0x16B, 0x16E, 0x172, 0 };
+
+/* (its new Crosses' chip uses, each a copy of 0x0801C050's) */
+static const uint32_t black_ace_splits[] = { 0x08CEF158, 0x08CEF4A4, 0x08CEF7F0, 0x08DDE6FC, 0x08E2E9C4, 0x08E335A0, 0x08E4151C, 0x08E5DEBC, 0 };
+
 /* (SF Black Ace's CROSSSELECT reads each row's form from a table of its
  * own, 0x087FE370; its rows' art spells the names; docs/rom/rom-hacks.md) */
 static const RomHack hacks[] = {
@@ -36,7 +46,8 @@ static const RomHack hacks[] = {
 		},
 		/* (the title's load list, 0x02FCD8, names its picture's; the looks' accent is the visor) */
 		0xDE660C, 0xDEA364, 0xDEA8B4,
-		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis },
+		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
+		black_ace_chips, black_ace_sounds, black_ace_splits },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }
@@ -67,6 +78,12 @@ const RomHackNavi *rom_hack_navi(int navi) {
 	const RomHackNavi *n = R.layout && R.layout->hack ? R.layout->hack->navis : NULL;
 	while (n && n->navi && n->navi != navi) ++n;
 	return n && n->navi ? n : NULL;
+}
+
+bool rom_hack_chip(int id) {
+	const uint16_t *own = R.layout && R.layout->hack ? R.layout->hack->chips : NULL;
+	while (own && *own && *own != id) ++own;
+	return own && *own;
 }
 
 #define CROSSES 10       /* the forms that are Crosses, 1-10 */

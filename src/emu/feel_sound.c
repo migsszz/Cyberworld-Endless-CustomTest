@@ -7,6 +7,7 @@
 #include "effects_ds.h"
 #include "emu.h"
 #include "feel_out.h"
+#include "hack_sounds.h"
 #include "hook.h"
 #include "platform.h"
 #include "rom.h"
@@ -35,7 +36,7 @@ static HookAct sounded(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t node = hook_read32(BN6_OBJECT_RUNNING);
 	bool mine = node && hook_read8(node + BN6_OBJECT_NODE + BN6_T1_ALLIANCE) == 0;
-	if (nstarted < STARTED_MOST) started[nstarted++] = (Started){ (uint16_t)r->r[0], mine, 0 };
+	if (nstarted < STARTED_MOST) started[nstarted++] = (Started){ (uint16_t)hack_sounds_of(r->r[0], r->lr), mine, 0 };
 	return HOOK_CONTINUE;
 }
 

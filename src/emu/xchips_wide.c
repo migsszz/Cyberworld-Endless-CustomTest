@@ -11,6 +11,7 @@
 #include "emu.h"
 #include "hook.h"
 #include "rom.h"
+#include "rom_hack.h"
 
 #define BUS 0x08000000u
 
@@ -346,6 +347,9 @@ bool xchips_wide_install(void) {
 	if (state < 0) return false;
 	claims_begin("ten-bit chip ids (xchips_wide.c)");
 	for (int i = 0; i < NCHANGES; ++i) put16(changes[i].at, changes[i].now);
+	/* (a hack's copies of the first change: lsls r0,#23; lsrs r0,#23, by 22 as there) */
+	for (const uint32_t *at = R.layout->hack ? R.layout->hack->splits : NULL; at && *at; ++at)
+		if (emu_read16(*at) == 0x05C0 && emu_read16(*at + 2) == 0x0DC0) put16(*at, 0x0580), put16(*at + 2, 0x0D80);
 	for (int f = 0; f < NPRESETS; ++f)
 		for (uint32_t k = 0; k < BN6_FOLDER_ENTRIES; ++k) {
 			uint32_t a = presets[f] + 2 * k;

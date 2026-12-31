@@ -455,7 +455,7 @@ static bool room4_fill(int k) {
 		uint32_t tiles, pal;
 		face4_of(soul.form, &tiles, &pal);
 		emu_write(SOULS4_FACE, x->data + (tiles - BUS), FACE_SIZE);
-		emu_write(SOULS_FACE_PALS + PAL_SIZE * SOUL_FACE_BN4, x->data + (pal - BUS), PAL_SIZE);
+		emu_write(emu_read32(BN6_FACE_PALS_REF) + PAL_SIZE * SOUL_FACE_BN4, x->data + (pal - BUS), PAL_SIZE);
 		emu_write8(SOULS4_HELD, soul.form);
 	}
 	claims_end();

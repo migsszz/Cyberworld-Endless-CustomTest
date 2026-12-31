@@ -18,4 +18,10 @@ int portrait_face(int navi);
  * be read. CROSSSELECT's rows (cross_rows.c) are made from it. */
 bool portrait_pixels(int navi, int x, int y, int w, int h, uint8_t *px, uint16_t pal[16]);
 
+/* The first frame of entry `i` of sprite list `list`, animation 0, in the
+ * w x h window whose top left is (wx, wy) from its origin: palette indices
+ * at `px` (0 none), its `n`th palette at `pal`. False where it
+ * cannot be read or the window is larger than a portrait's (40 x 48). */
+bool portrait_sprite(int list, int i, int n, int wx, int wy, int w, int h, uint8_t *px, uint16_t pal[16]);
+
 #endif

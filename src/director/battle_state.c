@@ -29,6 +29,9 @@
 #include "powers.h"
 #include "rom.h"
 
+#define FACES_MOST 51           /* the table's longest (crossfaces.c) */
+#define FACE_VRAM  0x06017680u  /* where the window's face's tiles stand (BN6_FACES) */
+
 /* In a battle the HUD's is his battle object's, the first on his side (in
  * a Virus Battler's that is a virus: his own, as it stays). Only once BN6
  * has set the battle up: until then, and while the PET is open, the map
@@ -149,6 +152,20 @@ static void aim(FILE *f) {
 	fprintf(f, "megamanfaces %s\nfoeshurt%s\n", faces, n ? hurt : " none");
 }
 
+/* The face the emotion window shows: its number in the table its tiles
+ * come from (BN6_FACES_REF's), -1 none of them */
+static void face(FILE *f) {
+	uint32_t table = emu_read32(BN6_FACES_REF);
+	int shown = -1;
+	for (int i = 0; i < FACES_MOST && shown < 0; ++i) {
+		uint32_t at = emu_read32(table + 4u * (uint32_t)i);
+		int same = 0;
+		while (same < 0x100 && emu_read32(at + (uint32_t)same) == emu_read32(FACE_VRAM + (uint32_t)same)) same += 4;
+		if (same == 0x100) shown = i;
+	}
+	fprintf(f, "emotionface %d\n", shown);
+}
+
 /* What the player may have calmer (docs/game/accessibility.md): BN6's
  * camera in a quake or a heavy hit, the frames of its shake left and how
  * far the picture stands off its place in pixels; and the black a flash
@@ -201,6 +218,7 @@ void battle_state_describe(FILE *f) {
 	underfoot(f);
 	cubes(f);
 	aim(f);
+	face(f);
 	call(f);
 	picture(f);
 	SwapState sw = battle_swap_state();

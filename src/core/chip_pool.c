@@ -73,6 +73,8 @@ int chip_pool_tier(int id) {
 	 * no longer has: used, MegaMan vanished for good and was deleted, taken
 	 * from an official vault, issue #15) */
 	if (!memcmp(c + 0x24, c + 0x28, 4)) return -1;
+	/* (a DarkChip, which burns a BugFrag: the flames'. BN6's own are unlisted above, a hack's not) */
+	if (c[BN6_CHIP_DARK_ID] != 0xFF) return -1;
 	ChipInfo ci;
 	chip_info(id, &ci);
 	if (!ci.name[0]) return -1;             /* blank records */
