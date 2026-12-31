@@ -268,6 +268,10 @@ and the page's box says NEXT START until then.
   name it. The 8 MB below are cut in stretches, a part each
   (`black_ace_map` in `src/core/rom_hack.c`), the song table row by row: a
   song on player 31 is Music, any other a sound.
+- **What a record names goes with the record.** Chip pictures, icons and the
+  emotion window's faces (`0x6F3000` to `0x733000`) are Mechanics, not
+  Sprites: the hack's code names its own palettes past 8 MB for them, and a
+  cartridge's face under those came out in wrong colours.
 - **A sprite is taken only where it fits the code.** A move asks for an
   animation by number, and a sprite with fewer than the one it stands for
   ran into data and froze the fight. Entry by entry of the sprite lists
