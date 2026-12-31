@@ -191,7 +191,9 @@ with all ten forms and either's Beast Out. The start reads the other
 version's file (`rom_hack_twin_read`, `src/core/rom_hack_parts.c`), checks
 its SHA-1 and keeps `0x6E5900` to `0x72B000` of it in memory: the list's rows
 and Beast Out's pictures, the only parts of it the one that plays lacks.
-Without the file, or with Mechanics off, nothing changes.
+Without the file nothing changes. This is the add-on's Crosses part, and the
+file is read for its Sprites too, as the ten's looks are both versions'
+([in parts](#in-parts)).
 
 - **The list.** The other version's five are Crosses 6 to 10, in the place
   Falzar's have on the cartridge (`src/emu/crossselect.c`), under flags 0xE7
@@ -327,16 +329,32 @@ the ROM it gives, so whatever looks for ROMs takes one.
 ## In parts
 
 Options' Add-ons page, under ROMs on the title, turns the hack on and off
-(the same choice the ROMs screen makes) and each of five parts of it:
-Sprites, Sounds, Music, UI and Mechanics. The start puts the ROM together
+(the same choice the ROMs screen makes) and each of six parts of it:
+Sprites, Sounds, Music, UI, Mechanics and Crosses. The start puts the ROM together
 (`src/core/rom_hack_parts.c`), so a change plays from the next start on,
 and the page's box says NEXT START until then.
 
-- **Mechanics is its code and records**: its movesets for enemies, bosses
-  and Crosses, its chips, its Navis' names, and the sounds only its own code
-  plays. What the engine asks of the hack goes by it (`rom_hack_cross`,
-  `rom_hack_navi`, `rom_hack_chip`). With it off the cartridge's own
-  movesets play.
+- **Mechanics is its code and records**: its movesets for enemies and
+  bosses, its chips, its Navis' names (`rom_hack_navi`, `rom_hack_chip`),
+  and MegaMan's plain buster. With it off the cartridge's own movesets play.
+- **Crosses is what the forms do and nothing of how they look**: which are
+  listed, their charged and B attacks, elements, weaknesses, chip bonuses
+  and passives, and Beast Out's (`rom_hack_cross`, `rom_cross_of_form`).
+  Their stretches among the code are cut out of Mechanics' in
+  `black_ace_map`. The biggest are `0x0117D8` to `0x012E1A` and `0x02035A`
+  to `0x0209CC`. The sounds only the hack's own code plays are there with
+  either part.
+- **Sprites has the Crosses' looks**: the emotion window's faces (the words
+  at `0x01CD04` and `0x01CD74`, the face by form at `0x01E700`) and the
+  rows' name tabs (`0x6E5D50` to `0x6E7510`), the owner's call.
+  `rom_cross_look` gives each Cross the look of the hack's form with its
+  form's number, from the ROM that plays or the other version, so HeatCross
+  is headed TAURUS with the hack's Sprites on the cartridge's Crosses. With
+  one version alone in the folder the five it lacks keep the cartridge's
+  tab. With Sprites off the hack's Crosses wear the cartridge's look by
+  the same rule. Falzar's faces and tabs are then made from the unmodified
+  cartridge (`rom_as_cartridge`): made from the mix they came out in the
+  hack's body colours.
 - **A part that is off is put back** from the cartridge, whole and
   unmodified beside the hack, after the hack's SHA-1 is checked. Without
   the cartridge the hack plays whole, and the page says what is missing.
@@ -344,17 +362,21 @@ and the page's box says NEXT START until then.
   name it. The 8 MB below are cut in stretches, a part each
   (`black_ace_map` in `src/core/rom_hack.c`), the song table row by row: a
   song on player 31 is Music, any other a sound.
-- **What a record names goes with the record.** Chip pictures, icons and the
-  emotion window's faces (`0x6F3000` to `0x733000`) are Mechanics, not
-  Sprites: the hack's code names its own palettes past 8 MB for them, and a
-  cartridge's face under those came out in wrong colours.
+- **What a record names goes with the record.** Chip pictures and icons
+  (from `0x6F3000`) are Mechanics, not Sprites: the hack's code names its
+  own palettes past 8 MB for them. The faces move with the words that name
+  them and their palettes, as a cartridge's face under the hack's came out
+  in wrong colours. The HP box's map (`0x01EE06`) is UI's, as its art is.
 - **A sprite is taken only where it fits the code.** A move asks for an
   animation by number, and a sprite with fewer than the one it stands for
   ran into data and froze the fight. Entry by entry of the sprite lists
   (ROM `0x031CEC` to `0x032970`), the chosen game's sprite is used if it has at
-  least as many animations. With Mechanics on and Sprites off, 56 of 110
+  least as many animations. With Mechanics and Crosses on and Sprites off, 53 of 110
   are the cartridge's; MegaMan, his Crosses and most bosses need the
-  hack's. With Sprites on and Mechanics off, 94 are the hack's.
+  hack's. What a Cross draws from (`cross_sprites`) goes by Crosses, the rest
+  by Mechanics. The armour over a Cross's body (`cross_worn`) is blank in the
+  hack and always goes with its Crosses, and the ring that stands for a place
+  with no sprite (`0x4DC040`) is blank with any part. With Sprites on and both off, 94 are the hack's.
 - **Saves go with Mechanics**: on, the hack's own folder, off, the
   player's BN6 saves. A run begun with other parts goes on, its map made
   again as it is continued. Online play stays off with any part of the hack.
@@ -368,6 +390,12 @@ same presses. With the hack's code none stuck and every HP was the same.
 With the cartridge's the same held but for Cybeast Falzar's four (0x179, 0x17A,
 0x17C, 0x17D), whom the cartridge has no picture of and the hack draws: the
 two drift apart by their lag, and the fight goes on.
+
+The Crosses part was checked the same way: the ten forms and both Beast Outs
+with Crosses alone and with all but Crosses, 11 cases each way in each version,
+with the same play frame by frame. The faces were compared by pixel: all ten match the
+patched ROMs' own in mGBA, in Beast Out too, in every mix with Sprites on, and
+the cartridge's with Sprites off.
 
 ## Its saves
 

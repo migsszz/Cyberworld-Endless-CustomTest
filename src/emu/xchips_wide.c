@@ -349,7 +349,7 @@ bool xchips_wide_install(void) {
 	claims_begin("ten-bit chip ids (xchips_wide.c)");
 	for (int i = 0; i < NCHANGES; ++i) put16(changes[i].at, changes[i].now);
 	/* (a hack's copies of the first change: lsls r0,#23; lsrs r0,#23, by 22 as there) */
-	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	const RomHack *hack = rom_hack_with_code();
 	for (const uint32_t *at = hack ? hack->splits : NULL; at && *at; ++at)
 		if (emu_read16(*at) == 0x05C0 && emu_read16(*at + 2) == 0x0DC0) put16(*at, 0x0580), put16(*at + 2, 0x0D80);
 	for (int f = 0; f < NPRESETS; ++f)

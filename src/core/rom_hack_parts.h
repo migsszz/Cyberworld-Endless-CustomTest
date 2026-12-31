@@ -11,8 +11,10 @@
 #include "rom_hack.h"
 
 /* The parts, in the page's order. Mechanics is its code and its records:
- * every moveset of its enemies, bosses and Crosses, its chips and its names */
-typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_MECHANICS, HACK_PARTS } HackPart;
+ * every moveset of its enemies and bosses, its chips and its names. Crosses
+ * is what each form of MegaMan does, and which are listed; how they look in
+ * the list and the emotion window is Sprites */
+typedef enum { HACK_SPRITES, HACK_SOUNDS, HACK_MUSIC, HACK_UI, HACK_MECHANICS, HACK_CROSSES, HACK_PARTS } HackPart;
 #define HACK_ALL ((1u << HACK_PARTS) - 1)
 
 /* The parts the next start takes (a bit each), all until settings.ini says
@@ -29,14 +31,24 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
+/* ... where any of its code does: its Mechanics or its Crosses */
+const RomHack *rom_hack_with_code(void);
 
 /* The other version's file beside `path`, where `hack` plays from it with its
- * Mechanics: what a unified list takes of its ROM (its Crosses' rows, its
+ * Crosses or its Sprites: what a unified list takes of its ROM (its Crosses' rows, its
  * Beast Out's button and card), kept in memory; nothing without the file */
 void rom_hack_twin_read(const char *path, const RomHack *hack);
 bool rom_hack_twin_read_in(void);   /* (whether it was found) */
 /* `n` bytes of that ROM at file offset `at`, NULL where none was read or they are none of those kept */
 const uint8_t *rom_hack_twin_at(uint32_t at, size_t n);
+
+/* CROSSSELECT's rows (from BN6_CROSS_ART to its last palette) as a ROM drew
+ * them, whatever was put back over them: the hack's or, from its cartridge,
+ * BN6's; NULL where that one was not read */
+#define ROM_HACK_ROWS 0x6E5D50u
+#define ROM_HACK_ROWS_SIZE 0x17C0u
+void rom_hack_rows_keep(const uint8_t *hack, const uint8_t *cartridge);
+const uint8_t *rom_hack_rows(bool cartridge);
 
 /* What the folder of the BN6 that is in holds: the known hacks (a bit each,
  * rom_hack_at's), a file or a patch, and the cartridge they are made from,

@@ -28,6 +28,9 @@
  * the ROM's code is not Gregar's as expected or no art is given (Falzar's
  * then never listed). */
 bool crossselect_install(const uint8_t *art, const uint8_t *pals);
+/* The first five's rows drawn from `art` and `pals` (kept by the caller, laid
+ * out as those above) in place of the ROM's: a hack's looks on another's moves */
+void crossselect_first(const uint8_t *art, const uint8_t *pals);
 /* Whether it lists Falzar's five (installed in this core) */
 bool crossselect_falzar(void);
 /* The Crosses it lists, bit i Cross i (0-9, its order: Gregar's five,

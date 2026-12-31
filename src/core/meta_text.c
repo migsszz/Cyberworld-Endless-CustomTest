@@ -41,7 +41,7 @@ const FolderInfo *meta_folder_words(int folder) {
 	/* (a hack's Fire Cross in HeatCross's place: rom_hack.h) */
 	static FolderInfo ember;
 	static char opens[48];
-	if (folder == FOLDER_EMBER && rom_hack_cross(rom_fire_cross())) {
+	if (folder == FOLDER_EMBER && rom_cross_name(rom_fire_cross())) {
 		ember = folders[FOLDER_EMBER];
 		snprintf(opens, sizeof opens, "delete a guardian in %s", rom_fire_cross_name());
 		ember.opens = opens;

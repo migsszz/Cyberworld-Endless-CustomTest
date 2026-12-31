@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2026-12-31T16:00:00Z
+
+* **Update**: rom/rom-hacks.md, code/core.md (the hack's Crosses are an add-on part of their own, their windows and name tabs Sprites').

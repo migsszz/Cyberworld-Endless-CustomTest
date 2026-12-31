@@ -15,7 +15,7 @@
 #define SAVED_LR 28   /* PlaySoundEffect's push {r1-r7, lr}: its caller's return from sp */
 
 static const uint16_t *slots(void) {
-	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	const RomHack *hack = rom_hack_with_code();
 	return hack ? hack->sounds : NULL;
 }
 

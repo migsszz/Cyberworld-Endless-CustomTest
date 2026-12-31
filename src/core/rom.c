@@ -413,6 +413,26 @@ static void bn6_take(uint8_t *data, int version, const RomLayout *layout, const 
 	xrom_find_beside();
 }
 
+/* The cartridge a hack's moves play on without its Sprites, as rom_as_cartridge reads it */
+static uint8_t *plain;
+
+bool rom_as_cartridge(bool on) {
+	static struct { uint8_t *data; const RomLayout *layout; } was;
+	if (on == (was.data != NULL)) return on;
+	if (on && !plain) return false;
+	if (on) {
+		was.data = R.data;
+		was.layout = R.layout;
+		R.data = plain;
+		R.layout = &layouts[ROM_BN6_GREGAR_US];
+	} else {
+		R.data = was.data;
+		R.layout = was.layout;
+		was.data = NULL;
+	}
+	return on;
+}
+
 /* A hack of Gregar (USA): its tables where the cartridge has them */
 static bool hack_load(const char *path, const RomHack *hack) {
 	static RomLayout layout;
@@ -422,9 +442,16 @@ static bool hack_load(const char *path, const RomHack *hack) {
 	if (!rom_hash_check(path, data, hack->size, hack->sha1, hex)) { free(data); return false; }
 	/* (whole without its cartridge to put a part back from) */
 	unsigned parts = rom_hack_wanted();
-	uint8_t *cartridge = parts != HACK_ALL ? malloc(GBA_ROM_SIZE) : NULL;
-	if (!cartridge || !rom_patch_cartridge(path, hack, cartridge) || !rom_hack_mix(data, cartridge, hack, parts)) parts = HACK_ALL;
-	free(cartridge);
+	uint8_t *cartridge = parts != HACK_ALL ? malloc(ROM_SIZE) : NULL;
+	bool beside = cartridge && rom_patch_cartridge(path, hack, cartridge);
+	rom_hack_rows_keep(data, beside ? cartridge : NULL);
+	if (!beside || !rom_hack_mix(data, cartridge, hack, parts)) parts = HACK_ALL;
+	free(plain);
+	plain = NULL;
+	if (parts & (1u << HACK_MECHANICS | 1u << HACK_CROSSES) && !(parts & 1u << HACK_SPRITES)) {
+		memset(cartridge + GBA_ROM_SIZE, 0xFF, ROM_SIZE - GBA_ROM_SIZE);
+		plain = cartridge;
+	} else free(cartridge);
 	layout = layouts[ROM_BN6_GREGAR_US];
 	layout.name = hack->name;
 	layout.sha1 = hack->sha1;
@@ -436,7 +463,7 @@ static bool hack_load(const char *path, const RomHack *hack) {
 		layout.title.bg_pal = hack->title_pal;
 	}
 	bn6_take(data, ROM_BN6_GREGAR_US, &layout, path);
-	rom_hack_twin_read(path, parts & 1u << HACK_MECHANICS ? hack : NULL);
+	rom_hack_twin_read(path, parts & (1u << HACK_CROSSES | 1u << HACK_SPRITES) ? hack : NULL);
 	return true;
 }
 

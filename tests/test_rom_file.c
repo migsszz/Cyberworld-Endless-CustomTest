@@ -345,9 +345,11 @@ static uint8_t cart[ROM_SIZE], hacked[ROM_SIZE], mixed[ROM_SIZE];
 /* the hack with `parts` of it */
 static bool parts_made(unsigned parts) {
 	static const RomHackSpan map[] = { { 0x400, HACK_MECHANICS }, { 0x800, HACK_UI }, { SONGS_AT, HACK_SPAN_ALWAYS }, { SONGS_END, HACK_SPAN_SONGS },
-		{ LIST, HACK_MUSIC }, { 0x4000, HACK_SPRITES }, { 0, 0 } };
+		{ LIST, HACK_MUSIC }, { 0x3800, HACK_SPRITES }, { 0x4000, HACK_CROSSES }, { 0, 0 } };
+	static const RomHackRange draws[] = { { LIST, LIST + 8 }, { 0, 0 } }, worn[] = { { LIST + 16, LIST + 20 }, { 0, 0 } };
 	static const uint16_t sounds[] = { 2, 0 };   /* (song 0 is music, 1 a sound, 2 a sound of the hack's own code) */
-	const RomHack hack = { .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE };
+	const RomHack hack = { .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE,
+		.cross_sprites = draws, .cross_worn = worn };
 	memcpy(mixed, hacked, ROM_SIZE);
 	return rom_hack_mix(mixed, cart, &hack, parts);
 }
@@ -373,6 +375,8 @@ static void test_parts(void) {
 	CHECK(parts_made(1u << HACK_MECHANICS) && mixed[0] == 2 && mixed[SONGS_AT] == 1 && mixed[SONGS_AT + 8] == 1 && mixed[SONGS_AT + 16] == 2, "a sound of its code's goes with its code");
 	CHECK(lists_fit(), "the cartridge's sprites but where they have too few animations or none");
 	CHECK(parts_made(1u << HACK_SPRITES) && mixed[0] == 1 && lists_fit(), "the hack's sprites on the cartridge's code, by the same rule");
+	CHECK(parts_made(1u << HACK_CROSSES) && mixed[0] == 1 && mixed[0x3800] == 2 && mixed[SONGS_AT + 16] == 2 && get32(mixed + LIST) == MANY && get32(mixed + LIST + 8) == NONE,
+		"its Crosses alone: their stretch, their sounds and only the sprites they draw");
 }
 
 int test_rom_file(void) {

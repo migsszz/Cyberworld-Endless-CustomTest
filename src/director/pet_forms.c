@@ -79,7 +79,7 @@ void pet_forms_open(void) {
 	r.active = five_now();
 	/* (the two versions' of a hack, once the run has Beast Out) */
 	if (crossfinal_there() && flag_get(BN6_FLAG_BEAST_OUT)) {
-		const RomHack *own = rom_hack_with(HACK_MECHANICS);
+		const RomHack *own = rom_hack_with(HACK_CROSSES);
 		r.finals[0] = own->beast;
 		r.finals[1] = rom_hack_twin(own)->beast;
 		r.final = run_final_other();

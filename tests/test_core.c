@@ -8763,10 +8763,19 @@ static void test_launcher(void) {
 		RomLayout with = *rom_edition("BR5E");
 		CHECK(!rom_hack_cross(1) && rom_cross_of_form(6) == 6 && rom_form_of_cross(1) == 1 && rom_fire_cross() == 1, "the cartridge's forms: Cross i is form i");
 		with.hack = ace;
-		with.hack_parts = HACK_ALL & ~(1u << HACK_MECHANICS);
+		with.hack_parts = HACK_ALL & ~(1u << HACK_MECHANICS | 1u << HACK_CROSSES);
 		R.layout = &with;
 		CHECK(!rom_hack_cross(1) && !rom_hack_navi(1) && !rom_hack_chip(203) && rom_cross_of_form(6) == 6 && rom_fire_cross() == 1 && rom_hack_with(HACK_UI) == ace,
 			"a hack without its mechanics: the cartridge's Crosses, Navis and chips");
+		/* (Black Ace lists forms 6 to 10, which are Falzar's Crosses on the cartridge) */
+		CHECK(!rom_hack_with_code() && !strcmp(powers_cross_name(6), "Libra") && !strcmp(powers_cross_weakness(6), "Elec") && !strcmp(powers_cross_name(1), "HeatCross") &&
+			rom_cross_look(9).of == LOOK_HACK && rom_cross_look(9).row == 1 && rom_cross_look(2).of == LOOK_CARTRIDGE, "its looks on the cartridge's Crosses, by form");
+		with.hack_parts = 1u << HACK_CROSSES;
+		CHECK(rom_hack_with_code() == ace && !rom_hack_navi(1) && !rom_hack_chip(203) && rom_cross_of_form(6) == 1 && !strcmp(powers_cross_name(2), "GroundCross") &&
+			!strcmp(powers_cross_weakness(2), "Aqua") && rom_cross_look(2).of == LOOK_CARTRIDGE && rom_cross_look(2).row == 8, "its Crosses alone, as the cartridge draws their forms");
+		int rising = 0, all = 0;
+		for (const RomHackSpan *s = ace->map; s->end; ++s, ++all) rising += s->end > (s == ace->map ? 0 : s[-1].end);
+		CHECK(rising == all && ace->map[all - 1].end == GBA_ROM_SIZE, "its map in order, to the cartridge's end (%d of %d)", rising, all);
 		with.hack_parts = HACK_ALL;
 		int back = 0;
 		for (int c = 1; c <= 2 * ROM_HACK_CROSSES; ++c)

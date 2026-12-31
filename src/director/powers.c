@@ -63,8 +63,8 @@ static bool beaten_before(int navi, int depth) {
 
 /* (a hack of BN6 has Crosses of its own behind Gregar's five flags: rom_hack.h) */
 const char *powers_cross_name(int navi) {
-	const RomHackCross *own = rom_hack_cross(navi);
-	if (own) return own->name;
+	const char *own = rom_cross_name(navi);
+	if (own) return own;
 	for (unsigned i = 0; i < sizeof crosses / sizeof *crosses; ++i)
 		if (crosses[i].navi == navi) return crosses[i].name;
 	return NULL;

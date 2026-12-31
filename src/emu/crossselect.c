@@ -63,6 +63,7 @@ static bool installed;
 /* (the Crosses listed, bit i Cross i: crossselect_active; Falzar's rows as given at the install) */
 static uint16_t active = (1u << BN6_CROSSES) - 1;
 static const uint8_t *falzar_art, *falzar_pals;
+static const uint8_t *own_art, *own_pals;   /* (the first five's, where they are not the ROM's: crossselect_first) */
 
 bool crossselect_falzar(void) { return installed; }
 
@@ -71,7 +72,7 @@ void crossselect_active(uint16_t crosses) { active = crosses; }
 const uint8_t *crossselect_row_art(int cross, bool grey) {
 	uint32_t g = grey ? BN6_CROSS_ROWS : 0;
 	if (cross >= 0 && cross < BN6_CROSS_ROWS && R.data)
-		return R.data + BN6_CROSS_ART - BUS + ((uint32_t)cross + g) * BN6_CROSS_ART_SIZE;
+		return (own_art ? own_art : R.data + BN6_CROSS_ART - BUS) + ((uint32_t)cross + g) * BN6_CROSS_ART_SIZE;
 	if (cross >= BN6_CROSS_ROWS && cross < BN6_CROSSES && falzar_art) return falzar_art + ((uint32_t)cross - BN6_CROSS_ROWS + g) * BN6_CROSS_ART_SIZE;
 	return NULL;
 }
@@ -79,7 +80,7 @@ const uint8_t *crossselect_row_art(int cross, bool grey) {
 const uint8_t *crossselect_row_pal(int cross, bool chosen) {
 	uint32_t c = chosen ? BN6_CROSS_ROWS : 0;
 	if (cross >= 0 && cross < BN6_CROSS_ROWS && R.data)
-		return R.data + BN6_CROSS_PALS - BUS + ((uint32_t)cross + c) * PAL_SIZE;
+		return (own_pals ? own_pals : R.data + BN6_CROSS_PALS - BUS) + ((uint32_t)cross + c) * PAL_SIZE;
 	if (cross >= BN6_CROSS_ROWS && cross < BN6_CROSSES && falzar_pals) return falzar_pals + ((uint32_t)cross - BN6_CROSS_ROWS + c) * PAL_SIZE;
 	return NULL;
 }
@@ -207,10 +208,20 @@ static bool hack_forms(void) {
 	return true;
 }
 
+void crossselect_first(const uint8_t *art, const uint8_t *pals) {
+	if (!R.data || !emu_ready()) return;
+	claims_begin(CROSSSELECT_CLAIMS);
+	emu_write_data(BN6_CROSS_ART, art, CROSSSELECT_ART_BYTES);
+	emu_write_data(BN6_CROSS_PALS, pals, CROSSSELECT_PAL_BYTES);
+	claims_end();
+	own_art = art;
+	own_pals = pals;
+}
+
 bool crossselect_install(const uint8_t *art, const uint8_t *pals) {
 	if (installed) return true;
 	if (!R.data || !emu_ready() || !art || !pals) return false;
-	bool hack = rom_hack_with(HACK_MECHANICS) != NULL;
+	bool hack = rom_hack_with(HACK_CROSSES) != NULL;
 	at = hack ? &hack_list : &gregar_list;
 	if (!gregars() || (hack && !hacks())) {
 		fprintf(stderr, "crossselect: CROSSSELECT's code is not Gregar's as expected: Falzar's Crosses not listed\n");

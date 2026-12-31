@@ -127,5 +127,9 @@ bool cross_faces_make(uint8_t *tiles, uint8_t *pals) {
 
 void cross_faces_install(void) {
 	static uint8_t tiles[CROSSFACES * CROSSFACE_BYTES], pals[CROSSFACES * CROSSFACE_MOODS * 0x20];
-	if (cross_faces_make(tiles, pals)) crossfaces_install(tiles, pals);
+	/* (his body in the cartridge's look, not a hack's in the same place) */
+	rom_as_cartridge(true);
+	bool made = cross_faces_make(tiles, pals);
+	rom_as_cartridge(false);
+	if (made) crossfaces_install(tiles, pals);
 }

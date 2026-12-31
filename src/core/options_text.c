@@ -177,25 +177,28 @@ static const char *const words[] = {
 	"Sounds",   /* OW_SOUNDS */
 	"UI",   /* OW_UI */
 	"Mechanics",   /* OW_MECHANICS */
+	"Crosses",   /* OW_CROSSES */
 	"It plays in BN6's place, with the parts below that are on",   /* OW_ADDON_ON_NOTE */
 	"BN6 plays as its cartridge has it",   /* OW_ADDON_OFF_NOTE */
-	"Its characters, but for those BN6's moves need",   /* OW_SPRITES_ON_NOTE */
-	"BN6's characters, but for those its own moves need",   /* OW_SPRITES_OFF_NOTE */
+	"Its characters and sync windows, but for what BN6's moves need",   /* OW_SPRITES_ON_NOTE */
+	"BN6's characters and windows, but for what its own moves need",   /* OW_SPRITES_OFF_NOTE */
 	"Its sound effects",   /* OW_SOUNDS_ON_NOTE */
 	"BN6's sound effects. Its own attacks keep theirs",   /* OW_SOUNDS_OFF_NOTE */
 	"Its songs in BN6's places",   /* OW_SONGS_ON_NOTE */
 	"BN6's songs",   /* OW_SONGS_OFF_NOTE */
 	"Its title, PET screens and windows",   /* OW_UI_ON_NOTE */
 	"BN6's title, PET screens and windows",   /* OW_UI_OFF_NOTE */
-	"Its own movesets for enemies, bosses and Crosses. Own chips, saves",   /* OW_MECHANICS_ON_NOTE */
-	"BN6's movesets for enemies and Crosses, its chips and your BN6 saves",   /* OW_MECHANICS_OFF_NOTE */
+	"Its own movesets for enemies and bosses, its chips, its own saves",   /* OW_MECHANICS_ON_NOTE */
+	"BN6's movesets for enemies and bosses, its chips, your BN6 saves",   /* OW_MECHANICS_OFF_NOTE */
+	"Its Crosses' attacks and elements. How they look is Sprites",   /* OW_CROSSES_ON_NOTE */
+	"BN6's Crosses' attacks and elements. How they look is Sprites",   /* OW_CROSSES_OFF_NOTE */
 	"None",   /* OW_ADDON_NONE */
 	"Which add-on plays in BN6's place, or none. Each keeps its own saves",   /* OW_ADDON_WHICH_NOTE */
 	"Not found. On the ROMs page press A on BN6 to add its patch",   /* OW_ADDON_MISSING_NOTE */
 	"Not found. Put its .ips patch beside Cybeast Gregar (USA)",   /* OW_ADDON_PUT_NOTE */
 	"Plays whole. Put Cybeast Gregar (USA) beside it to turn parts off",   /* OW_ADDON_WHOLE_NOTE */
-	"Its characters in battle, on the map and in talk",   /* OW_SPRITES_ALL_NOTE */
-	"BN6's characters",   /* OW_SPRITES_NONE_NOTE */
+	"Its characters, sync windows and Cross names",   /* OW_SPRITES_ALL_NOTE */
+	"BN6's characters, sync windows and Cross names",   /* OW_SPRITES_NONE_NOTE */
 	"NEXT START",   /* OW_NEXT_START */
 	"Every part of the add-on back on?",   /* OW_ASK_ADDONS */
 };

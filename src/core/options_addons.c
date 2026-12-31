@@ -112,11 +112,11 @@ const char *options_addons_note(int kind) {
 	if (kind == LINE_ADDON && several()) return options_word(OW_ADDON_WHICH_NOTE);
 	/* (with the code of the same ROM every one of its characters fits) */
 	bool on = options_addons_on(kind);
-	if (kind == LINE_ADDON_SPRITES && on == options_addons_on(LINE_ADDON_LAST)) return options_word(on ? OW_SPRITES_ALL_NOTE : OW_SPRITES_NONE_NOTE);
+	if (kind == LINE_ADDON_SPRITES && on == options_addons_on(LINE_ADDON_MECHANICS) && on == options_addons_on(LINE_ADDON_LAST)) return options_word(on ? OW_SPRITES_ALL_NOTE : OW_SPRITES_NONE_NOTE);
 	return options_word((OptionsWord)(OW_ADDON_ON_NOTE + 2 * (kind - LINE_ADDON) + !on));
 }
 
 const char *options_addons_word(int kind) {
-	static const char *const words[] = { "addon", "sprites", "sounds", "music", "ui", "mechanics" };
+	static const char *const words[] = { "addon", "sprites", "sounds", "music", "ui", "mechanics", "crosses" };
 	return words[kind - LINE_ADDON];
 }

@@ -22,13 +22,31 @@ unsigned rom_hack_wanted(void) { return wanted; }
 void rom_hack_want(HackPart part, bool on) { wanted = on ? wanted | 1u << part : wanted & ~(1u << part); }
 
 const char *rom_hack_part_key(HackPart part) {
-	static const char *const keys[HACK_PARTS] = { "addon_sprites", "addon_sounds", "addon_music", "addon_ui", "addon_mechanics" };
+	static const char *const keys[HACK_PARTS] = { "addon_sprites", "addon_sounds", "addon_music", "addon_ui", "addon_mechanics", "addon_crosses" };
 	return keys[part];
 }
 
 const RomHack *rom_hack_with(HackPart part) {
 	return R.layout && R.layout->hack && R.layout->hack_parts & 1u << part ? R.layout->hack : NULL;
 }
+
+const RomHack *rom_hack_with_code(void) {
+	const RomHack *hack = rom_hack_with(HACK_MECHANICS);
+	return hack ? hack : rom_hack_with(HACK_CROSSES);
+}
+
+/* ---- the Crosses' rows ---- */
+
+static uint8_t rows[2][ROM_HACK_ROWS_SIZE];
+static bool rows_kept[2];
+
+void rom_hack_rows_keep(const uint8_t *hack, const uint8_t *cartridge) {
+	const uint8_t *of[2] = { hack, cartridge };
+	for (int i = 0; i < 2; ++i)
+		if ((rows_kept[i] = of[i] != NULL)) memcpy(rows[i], of[i] + ROM_HACK_ROWS, sizeof rows[i]);
+}
+
+const uint8_t *rom_hack_rows(bool cartridge) { return rows_kept[cartridge] ? rows[cartridge] : NULL; }
 
 /* ---- the songs' table ---- */
 
@@ -38,16 +56,16 @@ const RomHack *rom_hack_with(HackPart part) {
 
 static uint32_t word_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
-/* The part a row is: a sound the hack's own code plays (RomHack.sounds) goes with its code */
-static HackPart song_part(const RomHack *hack, const uint8_t *row, int song) {
+/* The parts a row plays with, a bit each: a sound the hack's own code plays (RomHack.sounds) goes with any of its code */
+static unsigned song_parts(const RomHack *hack, const uint8_t *row, int song) {
 	for (const uint16_t *own = hack->sounds; *own; ++own)
-		if (*own == song) return HACK_MECHANICS;
-	return row[4] == PLAYER_MUSIC ? HACK_MUSIC : HACK_SOUNDS;
+		if (*own == song) return 1u << HACK_MECHANICS | 1u << HACK_CROSSES;
+	return 1u << (row[4] == PLAYER_MUSIC ? HACK_MUSIC : HACK_SOUNDS);
 }
 
 static void songs_back(uint8_t *at, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
 	for (int s = 0; s < SONGS; ++s, at += SONG_ROW, cartridge += SONG_ROW)
-		if (!(parts & 1u << song_part(hack, at, s))) memcpy(at, cartridge, SONG_ROW);
+		if (!(parts & song_parts(hack, at, s))) memcpy(at, cartridge, SONG_ROW);
 }
 
 /* ---- the sprites' lists ---- */
@@ -75,19 +93,35 @@ static int animations(const uint8_t *rom, uint32_t word) {
 	return (int)n;
 }
 
-/* The lists' words where the sprites and the code are not the same ROM's: `look`'s wherever `code` is served by it */
-static void sprites_mix(uint8_t *data, const uint8_t *look, const uint8_t *code, const RomHack *hack) {
+static bool within(const RomHackRange *r, uint32_t at) {
+	for (; r && r->end; ++r)
+		if (at >= r->from && at < r->end) return true;
+	return false;
+}
+
+static int sprite_animations(const uint8_t *rom, uint32_t at, const RomHack *hack) {
+	uint32_t word = word_at(rom + at);
+	return word == hack->sprite_none ? 0 : animations(rom, word);
+}
+
+/* The lists' words where the sprites and the code are not all one ROM's: `look`'s wherever the code of
+ * `other` that asks for them is served by it. Where each game's code asks for one, the fuller does */
+static void sprites_mix(uint8_t *data, const uint8_t *own, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
+	bool sprites = parts & 1u << HACK_SPRITES, code = parts & 1u << HACK_MECHANICS, crosses = parts & 1u << HACK_CROSSES;
+	const uint8_t *look = sprites ? own : cartridge, *other = sprites ? cartridge : own;
 	for (uint32_t at = hack->sprites_first; at < hack->sprites_end; at += 4) {
-		uint32_t drawn = word_at(look + at), played = word_at(code + at);
-		bool fits = drawn == played || (drawn != hack->sprite_none && (played == hack->sprite_none || animations(look, drawn) >= animations(code, played)));
-		memcpy(data + at, (fits ? look : code) + at, 4);
+		/* (whether a move of the ROM the look is not from asks for it) */
+		bool asked = code != sprites || (crosses != sprites && within(hack->cross_sprites, at));
+		bool fits = !asked || word_at(look + at) == word_at(other + at) || sprite_animations(look, at, hack) >= sprite_animations(other, at, hack);
+		bool worn = crosses && within(hack->cross_worn, at);
+		memcpy(data + at, (worn ? own : fits ? look : other) + at, 4);
 	}
 }
 
 bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
-	bool sprites = parts & 1u << HACK_SPRITES, code = parts & 1u << HACK_MECHANICS;
+	bool sprites = parts & 1u << HACK_SPRITES;
 	uint8_t *own = NULL;
-	if (sprites != code) {
+	if (sprites != !!(parts & 1u << HACK_MECHANICS) || sprites != !!(parts & 1u << HACK_CROSSES)) {
 		if (!(own = malloc(ROM_SIZE))) return false;
 		memcpy(own, data, ROM_SIZE);
 	}
@@ -96,7 +130,7 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 		if (s->part == HACK_SPAN_SONGS) songs_back(data + from, cartridge + from, hack, parts);
 		else if (s->part < HACK_PARTS && !(parts & 1u << s->part)) memcpy(data + from, cartridge + from, s->end - from);
 	}
-	if (own) sprites_mix(data, sprites ? own : cartridge, code ? own : cartridge, hack);
+	if (own) sprites_mix(data, own, cartridge, hack, parts);
 	free(own);
 	return true;
 }

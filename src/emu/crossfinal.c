@@ -26,18 +26,22 @@ static bool other_now;
 bool crossfinal_there(void) {
 	for (size_t i = 0; i < ARTS; ++i)
 		if (!rom_hack_twin_at(art[i].at, art[i].size)) return false;
-	return rom_hack_with(HACK_MECHANICS) != NULL;
+	return rom_hack_with(HACK_CROSSES) != NULL;
 }
 
 void crossfinal_set(bool other) {
 	if (other == other_now || !emu_ready() || !crossfinal_there()) return;
-	const RomHack *own = rom_hack_with(HACK_MECHANICS), *hack = other ? rom_hack_twin(own) : own;
+	const RomHack *own = rom_hack_with(HACK_CROSSES), *hack = other ? rom_hack_twin(own) : own;
 	claims_begin("a hack's Beast Out (crossfinal.c)");
-	for (size_t i = 0; i < ARTS; ++i)
+	/* (its pictures and faces are the hack's Sprites) */
+	bool looks = rom_hack_with(HACK_SPRITES) != NULL;
+	for (size_t i = 0; looks && i < ARTS; ++i)
 		emu_write_data(BUS + art[i].at, other ? rom_hack_twin_at(art[i].at, art[i].size) : R.data + art[i].at, art[i].size);
 	uint8_t face = hack->mark == FORM_RED ? FACE_RED : FACE_GREY, both[2] = { FACE_RED, FACE_GREY }, over[2] = { face, face };
-	emu_write_data(FACES + FORM_RED, both, sizeof both);
-	emu_write_data(FACES + FORM_RED + 12, over, sizeof over);
+	if (looks) {
+		emu_write_data(FACES + FORM_RED, both, sizeof both);
+		emu_write_data(FACES + FORM_RED + 12, over, sizeof over);
+	}
 	emu_write32(BEAST_REF, hack->mark);
 	emu_write32(BEAST_OVER_REF, hack->mark + 12u);
 	claims_end();

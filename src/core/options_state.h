@@ -20,12 +20,12 @@
  * title: update.h; Controls, Shortcuts, Touch controls where a touch screen is
  * (touch.h), Fast forward, Run (field_buttons.h), A's reach (field_buttons.h), Statistics, Updates where the build looks
  * for them, Discord on the desktops (discord.h), and in a run Return to
- * title, last: game.h's emu_to_title); LINE_ADDON to LINE_ADDON_LAST (Mechanics), the Add-ons page's, in
+ * title, last: game.h's emu_to_title); LINE_ADDON to LINE_ADDON_LAST (Crosses), the Add-ons page's, in
  * rom_hack_parts.h's order; LINE_ASSIST and on, the Accessibility
  * page's, one for each of assist.h's Assist */
 enum { LINE_CONTROLS, LINE_SHORTCUTS, LINE_STATS, LINE_UPDATE, LINE_FULLSCREEN, LINE_SCALE, LINE_SMOOTH, LINE_SOUND, LINE_MUSIC, LINE_EFFECTS, LINE_FAST,
 	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS, LINE_ADDONS,
-	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_LAST, LINE_ASSIST };
+	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_MECHANICS, LINE_ADDON_LAST, LINE_ASSIST };
 #define LINES_MAX 14
 
 /* A line whose value Left, Right, A or a tap turns, and keeps at once */

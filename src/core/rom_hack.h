@@ -39,6 +39,8 @@ typedef struct {
  * the songs' table, row by row, or none, as it is in any */
 enum { HACK_SPAN_SONGS = 0xFE, HACK_SPAN_ALWAYS = 0xFF };
 typedef struct { uint32_t end; uint8_t part; } RomHackSpan;
+/* ... and a stretch of it alone */
+typedef struct { uint32_t from, end; } RomHackRange;
 
 typedef struct RomHack {
 	const char *name, *sha1;
@@ -58,6 +60,8 @@ typedef struct RomHack {
 	const uint32_t *splits;     /* its code's own copies of the cartridge's split of a chip entry at nine bits (xchips_wide.c), to 0 */
 	const RomHackSpan *map;     /* which part each stretch it changes is, to an end of 0 */
 	uint32_t sprites_first, sprites_end, sprite_none;   /* the sprites' lists, a word each, and the word of a place in them with no sprite */
+	const RomHackRange *cross_sprites;   /* ... those of them its Crosses draw from, {0, 0} last, */
+	const RomHackRange *cross_worn;      /* ... and those one wears, the hack's wherever its Crosses play */
 	uint8_t mark;              /* its byte at ROM_HACK_MARK */
 	const char *beast;         /* its Beast Out in no Cross, by name */
 } RomHack;
@@ -81,16 +85,25 @@ const RomHack *rom_hack_twin(const RomHack *hack);
  * hack's other version's without its file (rom_hack_parts.h) */
 bool rom_cross_there(int cross);
 
-/* The hack whose code and records are in play (its Mechanics:
- * rom_hack_parts.h) answers all of these. Its own Cross `cross` (1-5), or its
+/* The hack whose Crosses are in play (rom_hack_parts.h): its own Cross `cross` (1-5), or its
  * twin's (6-10, in the place of Falzar's) while its ROM is BN6's, else NULL */
 const RomHackCross *rom_hack_cross(int cross);
-/* ... and its own Navi `navi`, NULL where the cartridge's stays */
+/* The hack whose code and records are in play (its Mechanics): its own Navi `navi`, NULL where the cartridge's stays */
 const RomHackNavi *rom_hack_navi(int navi);
 /* ... as `hack` has him, whatever plays */
 const RomHackNavi *rom_hack_navi_of(const RomHack *hack, int navi);
 /* ... and whether chip record `id` is its own (RomHack.chips) */
 bool rom_hack_chip(int id);
+/* Whose name, row in the list and face Cross `cross` (1-10) wears, which go
+ * with the hack's Sprites, by the form it becomes, whoever's moves that has:
+ * the hack's own (`row` 0-4 of its list), its other version's where its file
+ * is there, else the cartridge's (`row` 0-9, Falzar's after Gregar's) */
+typedef enum { LOOK_CARTRIDGE, LOOK_HACK, LOOK_TWIN } RomLookOf;
+typedef struct { RomLookOf of; int row; const char *name; } RomCrossLook;
+RomCrossLook rom_cross_look(int cross);
+/* ... its name alone, NULL with no hack or none of either part of it */
+const char *rom_cross_name(int cross);
+
 /* BN6_BATTLE_FORM's number and the Cross it is, alone or in Beast Out
  * (BN6_FORM_CROSS_BEAST on): the same on the cartridge, where Cross i is
  * form i; a hack's as its list and its Beast Out commit them. The rest as they came. */

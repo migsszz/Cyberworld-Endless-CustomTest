@@ -48,7 +48,7 @@ const char *forms_power_name(int form, int p) {
 	if (bn5_cross(p)) return crosses[p - BN5_BASS_GOLD];
 	int n;
 	const Power *pw = powers_of(form, &n);
-	if (form == RUN_FORM_CROSS && rom_hack_cross(p)) return rom_hack_cross(p)->name;
+	if (form == RUN_FORM_CROSS && rom_cross_name(p)) return rom_cross_name(p);
 	return pw && p >= 1 && p <= n ? pw[p - 1].name : NULL;
 }
 

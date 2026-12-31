@@ -24,8 +24,8 @@ const char *cross_trick(int game) {
 	unsigned held = run.form == RUN_FORM_CROSS ? (unsigned)run.cross_held << 1 : layer_crosses(run.depth);
 	for (int i = 0; i < 2; ++i)
 		if (tricks[game][i].name && held >> tricks[game][i].navi & 1) {
-			const RomHackCross *own = rom_hack_cross(tricks[game][i].navi);
-			return own ? own->name : tricks[game][i].name;
+			const char *own = rom_cross_name(tricks[game][i].navi);
+			return own ? own : tricks[game][i].name;
 		}
 	return NULL;
 }

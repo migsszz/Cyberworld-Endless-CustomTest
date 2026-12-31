@@ -161,6 +161,12 @@ typedef struct {
 
 extern Rom R;
 
+/* While `on`, R is the unmodified cartridge a hack is made from, where the
+ * hack's moves play without its Sprites (rom_hack_parts.h): what the engine
+ * draws anew in the cartridge's look is read from it. Returns whether it is:
+ * R stays as it was in any other mix. Always turned off by who turned it on */
+bool rom_as_cartridge(bool on);
+
 /* BN6 is the Japanese cartridge, laid out as the USA one (rom_jp.h) */
 static inline bool rom_bn6_japanese(void) { return R.version == ROM_BN6_GREGAR_J; }
 

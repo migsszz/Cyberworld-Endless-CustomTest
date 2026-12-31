@@ -196,9 +196,9 @@ static uint8_t grey_of(uint16_t c) {
 	return greys[l > 3 ? 3 : l];
 }
 
-bool cross_rows_make(uint8_t *art, uint8_t *pals) {
-	if (!R.data) return false;
-	const uint8_t *rows = R.data + (BN6_CROSS_ART - BUS), *rp = R.data + (BN6_CROSS_PALS - BUS);
+/* Falzar's five on Gregar's `rows`, their art and then their palettes as the cartridge has them */
+static bool rows_make(const uint8_t *rows, uint8_t *art, uint8_t *pals) {
+	const uint8_t *rp = rows + (BN6_CROSS_PALS - BN6_CROSS_ART);
 	uint8_t tpl[ROW_H][ROW_W], grey[ROW_H][ROW_W];
 	decode(rows + TEMPLATE * BN6_CROSS_ART_SIZE, tpl);
 	decode(rows + (BN6_CROSS_ROWS + TEMPLATE) * BN6_CROSS_ART_SIZE, grey);
@@ -229,10 +229,51 @@ bool cross_rows_make(uint8_t *art, uint8_t *pals) {
 	return true;
 }
 
+bool cross_rows_make(uint8_t *art, uint8_t *pals) { return R.data && rows_make(R.data + (BN6_CROSS_ART - BUS), art, pals); }
+
+/* Five rows as CROSSSELECT keeps them: the art, five and their five grey, and the palettes, five and the five chosen */
+typedef struct { uint8_t art[CROSSSELECT_ART_BYTES], pals[CROSSSELECT_PAL_BYTES]; } Rows;
+_Static_assert(BN6_CROSS_ART - BUS == ROM_HACK_ROWS && ROM_HACK_ROWS_SIZE == CROSSSELECT_ART_BYTES + CROSSSELECT_PAL_BYTES &&
+	BN6_CROSS_PALS - BN6_CROSS_ART == CROSSSELECT_ART_BYTES, "a ROM's rows as rom_hack_rows keeps them");
+
+static void row_copy(Rows *to, int row, const uint8_t *art, const uint8_t *pals, int from) {
+	for (int half = 0; half < 2 * BN6_CROSS_ROWS; half += BN6_CROSS_ROWS) {
+		memcpy(to->art + (row + half) * BN6_CROSS_ART_SIZE, art + (from + half) * BN6_CROSS_ART_SIZE, BN6_CROSS_ART_SIZE);
+		memcpy(to->pals + (row + half) * 0x20, pals + (from + half) * 0x20, 0x20);
+	}
+}
+
+/* The ten's rows where a hack's Sprites play without its Crosses or its
+ * Crosses without them: each by the Cross's look (rom_cross_look) */
+static bool rows_by_look(Rows out[2]) {
+	static Rows falzars;
+	const uint8_t *own = rom_hack_rows(false), *cartridge = rom_hack_rows(true), *twin = rom_hack_twin_at(ROM_HACK_ROWS, ROM_HACK_ROWS_SIZE);
+	if (!own || !cartridge) return false;
+	rom_as_cartridge(true);
+	bool made = rows_make(cartridge, falzars.art, falzars.pals);
+	rom_as_cartridge(false);
+	if (!made) return false;
+	for (int c = 0; c < BN6_CROSSES; ++c) {
+		RomCrossLook look = rom_cross_look(c + 1);
+		bool falzar = look.of == LOOK_CARTRIDGE && look.row >= BN6_CROSS_ROWS;
+		const uint8_t *from = look.of == LOOK_HACK ? own : look.of == LOOK_TWIN ? twin : cartridge;
+		row_copy(&out[c / BN6_CROSS_ROWS], c % BN6_CROSS_ROWS, falzar ? falzars.art : from, falzar ? falzars.pals : from + CROSSSELECT_ART_BYTES,
+			look.row % BN6_CROSS_ROWS);
+	}
+	return true;
+}
+
 void cross_rows_install(void) {
 	static uint8_t art[CROSSSELECT_ART_BYTES], pals[CROSSSELECT_PAL_BYTES];
+	static Rows looks[2];
 	if (crossselect_falzar()) return;
+	const bool crosses = rom_hack_with(HACK_CROSSES) != NULL;
+	if (crosses != (rom_hack_with(HACK_SPRITES) != NULL) && rows_by_look(looks)) {
+		crossselect_first(looks[0].art, looks[0].pals);
+		if (rom_cross_there(BN6_CROSS_ROWS + 1)) crossselect_install(looks[1].art, looks[1].pals);
+		return;
+	}
 	/* (a hack's other version draws its own five's, laid out the same) */
-	if (rom_hack_with(HACK_MECHANICS)) crossselect_install(rom_hack_twin_at(BN6_CROSS_ART - BUS, sizeof art), rom_hack_twin_at(BN6_CROSS_PALS - BUS, sizeof pals));
+	if (crosses) crossselect_install(rom_hack_twin_at(BN6_CROSS_ART - BUS, sizeof art), rom_hack_twin_at(BN6_CROSS_PALS - BUS, sizeof pals));
 	else if (cross_rows_make(art, pals)) crossselect_install(art, pals);
 }
