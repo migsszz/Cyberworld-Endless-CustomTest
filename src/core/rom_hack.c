@@ -15,7 +15,10 @@ static const RomHack hacks[] = {
 			{ "Cancer", 8, 2, "Elec", "Aqua chips +30" },
 			{ "Gemini", 10, 3, "Wood", NULL },
 			{ "Ophiuca", 7, 4, "Fire", NULL },
-		} },
+		},
+		/* (the title's load list, 0x02FCD8, names its picture's; the looks' accent is the visor) */
+		0xDE660C, 0xDEA364, 0xDEA8B4,
+		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } } },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }

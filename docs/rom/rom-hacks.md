@@ -75,6 +75,43 @@ What stands on it all the same:
   from SubChip and F, l and r from their places there.
 - Its Crosses are its own, under other form numbers (below).
 
+### Its moved art
+
+Four of MegaMan's pictures and the title stand past 8 MB. The engine draws
+them itself on the PET, the battle's emotion window and the title, so it
+follows the ROM's own words to them (`moved_pals`,
+`src/emu/look_palette.c`), and the title's three places are named with the
+hack (`src/core/rom_hack.c`).
+
+| Art | Named by | Cartridge's | The hack's |
+| --- | --- | --- | --- |
+| Battle sprite | `0x08031CEC` | its own | `0x08800360` |
+| Field sprite | `0x08032270` | its own | `0x08D0DC8C` |
+| Chat box's face | `0x08032674` | its own | `0x08D98ED0` |
+| Emotion window's faces | `0x0801CD04` | its own | `0x08AA7CBC` |
+| ... their palettes | `0x0801CD74` | its own | `0x0885F090` |
+| Title's tiles, map, palette | the load list at `0x02FCD8` | `0x7F3040`, `0x7F7CFC`, `0x7F2E40` | `0xDE660C`, `0xDEA364`, `0xDEA8B4` |
+
+His colours stand at other indexes, so what Colours paints is a set of
+bits for each picture (`RomHack.look`, `look_ramp`): battle and field
+armour 2-4, suit 5-6, accent 13. The chat face's armour is 3, 7 and 9, its
+accent 11 and 14. The emotion face's armour is 8 and 14, its accent 11
+and 13.
+
+The PET menu's panel is three tabbed boxes, not one frame. `strip`
+(`src/director/pet_menu_frame.c`) samples them from their own columns and
+copies the labels by their ink.
+
+Two things look odd and are the hack's own data. STATUS has black bars
+behind MegaMan: its backdrop uses palette 4, whose colours 5 to 8 the
+game's own load leaves black. Its Library numbers eight more chips 1.
+
+### Its title
+
+The logo is lifted off its starfield by a flood fill from the edges
+(`src/scenes/title_hack.c`), its 3 taken out and the infinity mark put
+there, smaller, since the name runs nearly to the picture's edge.
+
 ### Its Crosses
 
 Each of Gregar's five Cross flags gives one of the hack's. Its list reads
@@ -151,6 +188,9 @@ player's.
 
 ## Not done
 
+- With BN5 and BN4 beside it, 33 of 116 scenarios of its forms, looks, PET
+  and title fail. BN5's Souls and the DS chips' Unite do not go in, Falzar's
+  Crosses are not listed, and its cards' counts, folder and HP differ.
 - BN5 and BN4 beside it start and lay out a run, and little more has been
   played. Their songs take slots the hack fills, and a taken slot is passed
   over, so some would be silent.

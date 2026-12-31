@@ -9,6 +9,7 @@
 
 #include "gfx.h"
 #include "looks_screen_text.h"
+#include "look_apply.h"
 #include "pet_look.h"
 
 #define W 240
@@ -94,10 +95,13 @@ static void slot(int x, int y, const LooksView *v) {
 
 /* the channel's colour as he wears it: the colour picked, else BN6's own mid shade of its ramp */
 static SDL_Color channel_colour(const LooksView *v, int c) {
-	static const int mid[LOOK_CHANNELS] = { 3, 7, 11 };   /* (battle palette 0: the armour's ramp 2-5, the suit's 6-9, the gold 11) */
 	if (v->look.palette[c] != LOOK_NONE) return colour(looks_colour(v->look.palette[c], v->look.colour[c]));
+	/* (battle palette 0: the armour's ramp 2-5 and its 3, the suit's 6-9 and its 7, the gold 11; a ramp's second) */
 	const uint8_t *pal = v->preview.pal[LOOKS_ART_BATTLE];
-	return colour((uint16_t)(pal[2 * mid[c]] | pal[2 * mid[c] + 1] << 8));
+	int ramp = look_ramp(LOOK_SPRITE_BATTLE, c), mid = 1, past = 0;
+	if (ramp & (ramp - 1)) past = 1;
+	while (mid < 15 && (!(ramp >> mid & 1) || past--)) ++mid;
+	return colour((uint16_t)(pal[2 * mid] | pal[2 * mid + 1] << 8));
 }
 
 /* a channel's swatch: its colour in white, its frame orange while a pick

@@ -24,6 +24,7 @@
 #include "flags.h"
 #include "gamecall.h"
 #include "guardians.h"
+#include "look_apply.h"
 #include "picture_ink.h"
 #include "platform.h"
 #include "talk.h"
@@ -77,7 +78,7 @@ void caller_begin(const GuardianStage *g) {
 	if (!its_layer(g)) return;
 	C.ahead = camp_story_noted(NOTE_MET);
 	C.here = !C.ahead;
-	for (int i = 1; i < 16; ++i) C.his[i] = emu_read16(BN6_LOOK_FIELD_PALS + 2u * (uint32_t)i);
+	for (int i = 1; i < 16; ++i) C.his[i] = emu_read16(look_palette_at(LOOK_SPRITE_FIELD) + 2u * (uint32_t)i);
 }
 
 bool caller_here(void) { return C.here; }

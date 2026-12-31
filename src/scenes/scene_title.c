@@ -25,6 +25,7 @@
 #include "saves.h"
 #include "saves_cloud.h"
 #include "second.h"
+#include "title_hack.h"
 #include "title_marks.h"
 #include "title_menu.h"
 #include "navi_log.h"
@@ -104,6 +105,8 @@ typedef struct {
 	int bottom;            /* the last row above the plate */
 	int plate_y;           /* the subtitle's first */
 	uint8_t outline, plate[9], plate_ring[2], six[20], six_edge, six_ring[2];
+	int mark_x, mark_y;    /* the infinity mark's middle, its size and half its stroke */
+	float size, stroke;
 } LogoArt;
 
 static const LogoArt art_us = {
@@ -111,14 +114,21 @@ static const LogoArt art_us = {
 	.plate = { 0x24, 0x35, 0x24, 0x2C, 0x2D, 0x2D, 0x2C, 0x24, 0x35 }, .plate_ring = { 0x18, 0x27 },
 	.six = { 0x3E, 0x3E, 0x3D, 0x3D, 0x3D, 0x3C, 0x41, 0x42, 0x45, 0x45,
 	         0x44, 0x44, 0x39, 0x33, 0x31, 0x30, 0x30, 0x2F, 0x2F, 0x2E },
-	.six_edge = 0x46, .six_ring = { 0x18, 0x02 },
+	.six_edge = 0x46, .six_ring = { 0x18, 0x02 }, .mark_x = 201, .mark_y = 62, .size = 1, .stroke = 3.6f,
 };
 static const LogoArt art_j = {
 	.bottom = 84, .plate_y = 92, .outline = 0x4F,
 	.plate = { 0x29, 0x29, 0x2A, 0x2B, 0x2D, 0x21, 0x23, 0x25, 0x27 }, .plate_ring = { 0x49, 0x32 },
 	.six = { 0x15, 0x15, 0x14, 0x14, 0x0F, 0x0F, 0x12, 0x0E, 0x0D, 0x0D,
 	         0x0C, 0x0C, 0x09, 0x09, 0x08, 0x07, 0x07, 0x06, 0x05, 0x04 },
-	.six_edge = 0x0B, .six_ring = { 0x49, 0x48 },
+	.six_edge = 0x0B, .six_ring = { 0x49, 0x48 }, .mark_x = 201, .mark_y = 62, .size = 1, .stroke = 3.6f,
+};
+/* (SF Black Ace's, by its own palette: the subtitle in BLACK ACE's silver, the mark in the red of the 3 it stands for) */
+static const LogoArt art_hack = {
+	.bottom = 159, .plate_y = 101, .outline = 0x29,
+	.plate = { 0x37, 0x1B, 0x1B, 0x4F, 0x07, 0x63, 0x63, 0x0D, 0x0D }, .plate_ring = { 0x6D, 0x4D },
+	.six = { 0xC5, 0xC5, 0xC5, 0x5D, 0x2B, 0x2B, 0x2B, 0x2B, 0x19, 0x19,
+	         0x19, 0x19, 0x3B, 0x3B, 0x3B, 0x58, 0x58, 0x01, 0x01, 0x01 }, .six_edge = 0x93, .six_ring = { 0x37, 0x4D }, .mark_x = 212, .mark_y = 59, .size = .68f, .stroke = 3.1f,
 };
 static const LogoArt *art = &art_us;
 
@@ -126,6 +136,7 @@ static const LogoArt *art = &art_us;
  * shared its colours), then follow the italic N and BATTLE NETWORK's K; the
  * Japanese name's last letter, ROCKMAN EXE above it. */
 static int six_left(int y) {
+	if (art == &art_hack) return CORE_W;
 	if (art == &art_j) return y < 54 ? 104 : 166 - (y - 54) / 3;
 	if (y < 47) return 80;
 	if (y < 54) return 177 - (y - 44) / 2;
@@ -138,6 +149,7 @@ static bool rim(uint8_t v) { return v == 0x01 || v == 0x02 || (v >= 0x16 && v <=
 
 /* a colour of the logo's dark outlines */
 static bool dark(uint8_t v) {
+	if (art == &art_hack) return title_hack_dark(v);
 	if (art == &art_j) return v == 0x2F || (v >= 0x3A && v <= 0x3F) || v >= 0x45;
 	return v == art->outline || rim(v);
 }
@@ -184,12 +196,14 @@ static void build_subtitle(void) {
 
 /* Position around the two loops for a glint to follow. Use the same
  * nearest point as the stroke, so the light passes under at the crossing. */
-enum { LOOP_W = 96, LOOP_H = 52, LOOP_X = 201 - LOOP_W / 2, LOOP_Y = 62 - LOOP_H / 2, LOOP_STEPS = 160 };
+enum { LOOP_W = 96, LOOP_H = 52, LOOP_STEPS = 160 };
 enum { GLINT_START = 44, GLINT_TRAIL = 20 };
 static uint8_t arc[LOOP_H][LOOP_W];   /* 0 outside the gold, 1 at the left turn */
-#define LOOP_A 23.8f       /* half its width, half its height's measure, its lean */
-#define LOOP_B 40.8f
+#define LOOP_A (23.8f * art->size)       /* half its width, half its height's measure (each by art's size), its lean */
+#define LOOP_B (40.8f * art->size)
 #define LOOP_SLANT 0.42f
+#define LOOP_X (art->mark_x - LOOP_W / 2)
+#define LOOP_Y (art->mark_y - LOOP_H / 2)
 
 /* The infinity mark: a lemniscate of Bernoulli drawn as a thick stroke,
  * slanted like the logo, the stroke from the upper right to the lower left
@@ -197,7 +211,7 @@ static uint8_t arc[LOOP_H][LOOP_W];   /* 0 outside the gold, 1 at the left turn 
  * the 6's size it stood over them and outweighed the name). */
 static void build_infinity(void) {
 	enum { W = LOOP_W, H = LOOP_H, N = 360 };
-	const float RAD = 3.6f;
+	const float RAD = art->stroke;
 	const float rad2 = RAD * RAD, near2 = (RAD + 1.2f) * (RAD + 1.2f);
 	static float seg[2][N + 1][2];
 	for (int s = 0; s < 2; ++s)
@@ -244,7 +258,7 @@ static bool build_logo(void) {
 	uint8_t *tiles = lz77_decompress(R.data + T.bg_tiles, ROM_SIZE - T.bg_tiles, &n);
 	if (!tiles) return false;
 	memset(logo, 0, sizeof logo);
-	art = rom_bn6_japanese() ? &art_j : &art_us;
+	art = R.layout->hack ? &art_hack : rom_bn6_japanese() ? &art_j : &art_us;
 	for (int ty = 0; ty < 20; ++ty)
 		for (int tx = 0; tx < 32; ++tx) {
 			uint16_t e = rom_u16(T.bg_map + (uint32_t)(ty * 32 + tx) * 2);
@@ -254,10 +268,11 @@ static bool build_logo(void) {
 				for (int x = 0; x < 8; ++x) {
 					int X = tx * 8 + ((e & 0x400) ? 7 - x : x), Y = ty * 8 + ((e & 0x800) ? 7 - y : y);
 					uint8_t v = tiles[at + y * 8 + x];
-					if (v < LOGO_END && Y <= art->bottom && X < six_left(Y)) logo[Y][X] = v;
+					if ((v < LOGO_END || art == &art_hack) && Y <= art->bottom && X < six_left(Y)) logo[Y][X] = v;
 				}
 		}
 	free(tiles);
+	if (art == &art_hack) title_hack_logo(logo);
 	/* the 6's rim where it leant against the N (the Japanese one stands apart) */
 	for (int y = 44; y < 82 && art == &art_us; ++y)
 		for (int x = six_left(y) - 1; x > 0 && rim(logo[y][x]); --x) logo[y][x] = 0;
@@ -656,7 +671,7 @@ static uint32_t logo_pixel(int x, int y, int beat) {
 static void sparkle(uint32_t *px, int up, int beat) {
 	int size = 6 - abs(beat - (GLINT_START + 34));
 	if (size <= 0) return;
-	uint32_t *centre = px + (LOOP_Y + 8 - up) * CORE_W + LOOP_X + 70;
+	uint32_t *centre = px + (art->mark_y - (int)(18 * art->size) - up) * CORE_W + art->mark_x + (int)(22 * art->size);
 	*centre = 0xFFFFFFFF;
 	for (int i = 1; i <= size; ++i) {
 		uint32_t c = i == size ? 0xFFFFDE63 : 0xFFFFFFFF;

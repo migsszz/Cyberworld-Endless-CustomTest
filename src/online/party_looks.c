@@ -30,7 +30,7 @@ static struct {
 	uint8_t slot[PARTY_MOST][AS_KINDS];
 } P;
 
-static uint32_t pal_at(int palette) { return BN6_LOOK_BATTLE_PALS + (uint32_t)palette * BN6_LOOK_PAL_SIZE; }
+static uint32_t pal_at(int palette) { return look_palette_at(LOOK_SPRITE_BATTLE) + (uint32_t)palette * BN6_LOOK_PAL_SIZE; }
 
 static void write_pal(uint8_t *rom, uint8_t pal_index, const Look *look, int sprite) {
 	uint16_t pal[16];

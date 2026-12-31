@@ -101,14 +101,24 @@ static bool rom_pal(uint32_t at, uint16_t out[16]) {
 	return true;
 }
 
+/* A hack's own: its first frame's palettes, by the sprite's word in its
+ * list (his art moved past the cartridge's 8 MB) */
+static uint32_t moved_pals(uint32_t word) {
+	uint32_t data = rom_u32(word - GBA_ROM) + 4, frame = data + rom_u32(data - GBA_ROM);
+	return data + rom_u32(frame - GBA_ROM + BN6_LOOK_FRAME_PALS) + 4;
+}
+
+static uint32_t battle_pals(void) { return R.layout && R.layout->hack ? moved_pals(BN6_LOOK_BATTLE_WORD) : BN6_LOOK_BATTLE_PALS; }
+
 uint32_t look_palette_at(int which) {
+	bool hack = R.layout && R.layout->hack;
 	switch (which) {
-	case LOOK_SPRITE_BATTLE: return BN6_LOOK_BATTLE_PALS + BN6_LOOK_PAL_PLAIN * BN6_LOOK_PAL_SIZE;
-	case LOOK_SPRITE_BATTLE_PALE: return BN6_LOOK_BATTLE_PALS + BN6_LOOK_PAL_PALE * BN6_LOOK_PAL_SIZE;
-	case LOOK_SPRITE_BATTLE_SYNCHRO: return BN6_LOOK_BATTLE_PALS + BN6_LOOK_PAL_SYNCHRO * BN6_LOOK_PAL_SIZE;
-	case LOOK_SPRITE_FIELD: return BN6_LOOK_FIELD_PALS;
-	case LOOK_SPRITE_MUGSHOT: return BN6_LOOK_MUGSHOT_PAL;
-	case LOOK_SPRITE_FACE: return BN6_FACE_PALS;
+	case LOOK_SPRITE_BATTLE: return battle_pals() + BN6_LOOK_PAL_PLAIN * BN6_LOOK_PAL_SIZE;
+	case LOOK_SPRITE_BATTLE_PALE: return battle_pals() + BN6_LOOK_PAL_PALE * BN6_LOOK_PAL_SIZE;
+	case LOOK_SPRITE_BATTLE_SYNCHRO: return battle_pals() + BN6_LOOK_PAL_SYNCHRO * BN6_LOOK_PAL_SIZE;
+	case LOOK_SPRITE_FIELD: return hack ? moved_pals(BN6_LOOK_FIELD_WORD) : BN6_LOOK_FIELD_PALS;
+	case LOOK_SPRITE_MUGSHOT: return hack ? moved_pals(BN6_LOOK_MUGSHOT_WORD) : BN6_LOOK_MUGSHOT_PAL;
+	case LOOK_SPRITE_FACE: return hack ? rom_u32(BN6_FACE_PALS_REF - GBA_ROM) : BN6_FACE_PALS;
 	default: return 0;
 	}
 }
@@ -118,17 +128,28 @@ static int base_of(int which) {
 	return which == LOOK_SPRITE_BATTLE_PALE || which == LOOK_SPRITE_BATTLE_SYNCHRO ? LOOK_SPRITE_BATTLE : which;
 }
 
+uint16_t look_ramp(int which, int ch) {
+	if (which < 0 || which >= LOOK_SPRITE_COUNT || ch < 0 || ch >= LOOK_CHANNELS) return 0;
+	if (R.layout && R.layout->hack) return R.layout->hack->look[base_of(which)][ch];
+	Span sp = arts[which].ramp[ch];
+	return sp.first ? (uint16_t)((2u << sp.last) - (1u << sp.first)) : 0;
+}
+
 /* One channel's ramp in `pal` coloured by pick `c`, its means from `base` */
-static void colour_ramp(uint16_t pal[16], const uint16_t base[16], Span sp, uint16_t c) {
-	int n = sp.last - sp.first + 1, first_h = hsv_of(base[sp.first]).h, dh = 0, s = 0, v = 0;
-	for (int i = sp.first; i <= sp.last; ++i) {
+static void colour_ramp(uint16_t pal[16], const uint16_t base[16], uint16_t ramp, uint16_t c) {
+	int n = 0, first_h = 0, dh = 0, s = 0, v = 0;
+	for (int i = 1; i < 16; ++i) {
+		if (!(ramp >> i & 1)) continue;
 		Hsv o = hsv_of(base[i]);
+		if (!n++) first_h = o.h;
 		dh += hue_off(o.h, first_h);
 		s += o.s;
 		v += o.v;
 	}
+	if (!n) return;
 	Hsv mean = { first_h + dh / n, s / n, v / n }, pick = hsv_of(c);
-	for (int i = sp.first; i <= sp.last; ++i) pal[i] = rgb_of(placed(hsv_of(pal[i]), mean, pick));
+	for (int i = 1; i < 16; ++i)
+		if (ramp >> i & 1) pal[i] = rgb_of(placed(hsv_of(pal[i]), mean, pick));
 }
 
 bool look_palette_of(const Look *look, int which, uint16_t out16[16]) {
@@ -136,9 +157,9 @@ bool look_palette_of(const Look *look, int which, uint16_t out16[16]) {
 	if (which < 0 || which >= LOOK_SPRITE_COUNT || !rom_pal(look_palette_at(which), pal) || !rom_pal(look_palette_at(base_of(which)), base))
 		return false;
 	for (int ch = 0; look && look_valid(look) && ch < LOOK_CHANNELS; ++ch) {
-		Span sp = arts[which].ramp[ch];
-		if (!sp.first || look->palette[ch] == LOOK_NONE) continue;
-		colour_ramp(pal, base, sp, looks_colour(look->palette[ch], look->colour[ch]));
+		uint16_t ramp = look_ramp(which, ch);
+		if (!ramp || look->palette[ch] == LOOK_NONE) continue;
+		colour_ramp(pal, base, ramp, looks_colour(look->palette[ch], look->colour[ch]));
 	}
 	memcpy(out16, pal, sizeof pal);
 	return true;

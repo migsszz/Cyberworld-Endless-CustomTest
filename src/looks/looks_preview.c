@@ -2,7 +2,7 @@
  * direction going round (8 his back, 12 his front); the battle body's 0
  * stands, 9 fires the buster, 12 throws, 8 fires a charged shot (read from
  * the player's ROM, sprite lists 6's 0x37 and 0's 0); his face is list 8's
- * 0x37. A channel's indexes in each art are docs/rom/megaman-colours.md's. */
+ * 0x37. A channel's indexes in each art are look_ramp's. */
 #include "looks_preview.h"
 
 #include <string.h>
@@ -45,12 +45,8 @@ static const Step hold[] = {
 };
 #define HOLD_AGAIN 2    /* the step the grid's course goes on from */
 
-/* each channel's indexes in each art, first to last (0 0: none) */
-static const uint8_t ramps[LOOKS_ARTS][LOOK_CHANNELS][2] = {
-	[LOOKS_ART_FIELD] = { { 2, 5 }, { 6, 8 }, { 10, 10 } },
-	[LOOKS_ART_BATTLE] = { { BN6_LOOK_ARMOUR_FIRST, BN6_LOOK_ARMOUR_LAST }, { BN6_LOOK_SUIT_FIRST, BN6_LOOK_SUIT_LAST }, { BN6_LOOK_GOLD, BN6_LOOK_GOLD } },
-	[LOOKS_ART_FACE] = { { BN6_LOOK_MUGSHOT_BLUE_FIRST, BN6_LOOK_MUGSHOT_BLUE_LAST }, { 0, 0 }, { 11, 11 } },
-};
+/* each art's sprite (look_apply.h) */
+static const int which[LOOKS_ARTS] = { LOOK_SPRITE_FIELD, LOOK_SPRITE_BATTLE, LOOK_SPRITE_MUGSHOT };
 
 static const Step *course(const LooksPreview *p, int *n) {
 	*n = p->hold ? (int)(sizeof hold / sizeof *hold) : (int)(sizeof loop / sizeof *loop);
@@ -99,14 +95,12 @@ void looks_preview_mark(LooksPreview *p, int c) {
 }
 
 void looks_preview_colours(LooksPreview *p, const Look *look) {
-	static const int which[LOOKS_ARTS] = { LOOK_SPRITE_FIELD, LOOK_SPRITE_BATTLE, LOOK_SPRITE_MUGSHOT };
-	static const uint32_t own[LOOKS_ARTS] = { BN6_LOOK_FIELD_PALS, BN6_LOOK_BATTLE_PALS, BN6_LOOK_MUGSHOT_PAL };
 	for (int k = 0; k < LOOKS_ARTS; ++k) {
 		uint16_t pal[16];
 		p->have[k] = look_palette_of(look, which[k], pal);
 		/* (none from the core: BN6's own, from the player's ROM) */
 		if (!p->have[k] && R.data) {
-			memcpy(p->pal[k], R.data + (own[k] - 0x08000000u), 32);
+			memcpy(p->pal[k], R.data + (look_palette_at(which[k]) - 0x08000000u), 32);
 			p->have[k] = true;
 			continue;
 		}
@@ -142,10 +136,10 @@ static void sprite(const LooksPreview *p, Sprite *s, int anim, int frame, int k,
 	}
 	uint8_t pal[32];
 	memcpy(pal, p->pal[k], 32);
-	const uint8_t *r = p->mark >= 0 && p->mark < LOOK_CHANNELS ? ramps[k][p->mark] : NULL;
+	uint16_t ramp = look_ramp(which[k], p->mark);
 	/* (the channel blinking: its colours turned over, so it shows whatever it is) */
-	if (r && r[0] && p->mark_t > 0 && p->mark_t / 4 % 2)
-		for (int i = r[0]; i <= r[1]; ++i) pal[2 * i] ^= 0xFF, pal[2 * i + 1] ^= 0x7F;
+	for (int i = 1; i < 16 && p->mark_t > 0 && p->mark_t / 4 % 2; ++i)
+		if (ramp >> i & 1) pal[2 * i] ^= 0xFF, pal[2 * i + 1] ^= 0x7F;
 	sprite_draw_palette(s, anim, frame, x, y, false, pal);
 }
 

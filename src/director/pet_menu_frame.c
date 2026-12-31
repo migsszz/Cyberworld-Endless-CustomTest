@@ -28,6 +28,7 @@
 #include "emu.h"
 #include "pet_options.h"
 #include "platform.h"
+#include "rom.h"
 
 #define W 240
 #define H 160
@@ -84,6 +85,8 @@ _Static_assert(COL_X >= 0 && ROWS_Y + CELL_TOP > BAND_DRAWN, "the grid off the s
 #define STAT_X1 (STRIP_X1 - 3)
 #define HP_W 78
 #define FRAGS_W 54
+#define HACK_INK_X 142              /* a pixel of the hack's HP label's H */
+#define HACK_INK_Y 32
 static const struct { int label_y, box_y, x, w; } stats[3] = {
 	{ 26, 34, STAT_X0, HP_W },
 	{ 50, 58, STAT_X0 + HP_W + STAT_GAP, STAT_X1 - STAT_X0 - HP_W - FRAGS_W - 2 * STAT_GAP },
@@ -269,9 +272,13 @@ static void rows(uint32_t *px) {
  * letters on its green, each box its left end and its right end with the
  * digits */
 static void strip(uint32_t *px) {
-	uint32_t hi = get(136, 40), green = get(137, 40), dark = get(223, 40);
+	/* (BN6's panel one frame from x 136 to 222. The hack's three boxes from 138 to 220, each with its label on a tab
+	 * three rows lower and slanted, the field past the slant: its letters alone are copied, by their colour) */
+	const bool hack = R.layout->hack;
+	const int left = hack ? 138 : 136, right = hack ? 220 : 222, down = hack ? 3 : 0;
+	uint32_t hi = get(left, 40), green = get(left + 1, 40), dark = get(right + 1, 40), ink = get(HACK_INK_X, HACK_INK_Y);
 	/* (BN6's panel in its place, not sliding or fading in: its frame's light edge at both ends) */
-	if (hi != get(222, 40) || hi == green || (hi >> 8 & 0xFF) < 0xC0) return;
+	if (hi != get(right, 40) || (hi == green) != hack || (hi >> 8 & 0xFF) < (hack ? 0xA0 : 0xC0)) return;
 	for (int y = STRIP_Y; y < STRIP_Y + STRIP_H; ++y)
 		for (int x = STRIP_X0; x < STRIP_X1; ++x) {
 			bool edge = y == STRIP_Y || y == STRIP_Y + STRIP_H - 1 || x == STRIP_X0 || x == STRIP_X1 - 2;
@@ -280,11 +287,11 @@ static void strip(uint32_t *px) {
 	for (int i = 0; i < 3; ++i) {
 		for (int y = 0; y < 8; ++y)
 			for (int x = 0; x < stats[i].w; ++x) {
-				uint32_t c = get(140 + x, stats[i].label_y + y);   /* (each label at its box's left, as BN6 has it) */
-				if (c != green && c != hi) put(px, stats[i].x + x, STRIP_Y + 2 + y, c);
+				uint32_t c = get(140 + x, stats[i].label_y + down + y);   /* (each label at its box's left, as BN6 has it) */
+				if (hack ? c == ink : c != green && c != hi) put(px, stats[i].x + x, STRIP_Y + 2 + y, c);
 			}
 		for (int y = 0; y < 16; ++y)
-			for (int x = 0; x < stats[i].w; ++x) put(px, stats[i].x + x, STRIP_Y + 9 + y, get(x < 3 ? 140 + x : 218 - (stats[i].w - 1 - x), stats[i].box_y + y));
+			for (int x = 0; x < stats[i].w; ++x) put(px, stats[i].x + x, STRIP_Y + 9 + y, get(x < 3 ? 140 + x : 218 - (stats[i].w - 1 - x), stats[i].box_y + (hack ? 1 : 0) + y));
 	}
 }
 

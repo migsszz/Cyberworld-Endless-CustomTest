@@ -57,7 +57,7 @@ void arena_looks_set(const Look *side0, const Look *side1) {
 
 bool arena_looks_on(void) { return L.on; }
 
-static uint32_t pal_at(int palette) { return BN6_LOOK_BATTLE_PALS + (uint32_t)palette * BN6_LOOK_PAL_SIZE; }
+static uint32_t pal_at(int palette) { return look_palette_at(LOOK_SPRITE_BATTLE) + (uint32_t)palette * BN6_LOOK_PAL_SIZE; }
 
 static void put16(uint8_t *rom, uint32_t at, const uint16_t in[16]) {
 	for (int i = 0; i < 16; ++i) {

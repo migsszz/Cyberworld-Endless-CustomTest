@@ -8,6 +8,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #define ROM_HACK_CROSSES 5
 
@@ -28,6 +29,10 @@ typedef struct RomHack {
 	const char *folder;   /* its saves' own folder in the data folder: no run or state of another ROM's fits it */
 	const char *title;    /* what its cartridge is called on the ROMs screen */
 	RomHackCross crosses[ROM_HACK_CROSSES];
+	uint32_t title_tiles, title_map, title_pal;   /* its title picture's file offsets (RomLayout.title's bg_ ones) */
+	/* the colours (a bit an index) of MegaMan's armour, suit and accent in his battle body, his field sprite, his chat
+	 * box's face and the emotion window's (look_apply.h's LOOK_SPRITE_ order) */
+	uint16_t look[4][3];
 } RomHack;
 
 /* The one with this game code and size, NULL for none (its SHA-1 still to

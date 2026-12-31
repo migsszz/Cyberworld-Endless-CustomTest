@@ -49,8 +49,10 @@ bool look_palette_of(const Look *look, int which, uint16_t out16[16]);
  * looks to be, his armour's blue, his suit's dark or his gold */
 void look_picture(const Look *look, uint16_t *colours, int n);
 /* (look_palette.c) Where BN6 keeps sprite `which`'s palette in its ROM (0
- * out of range); the face's is BN6_FACE_PALS's face 0, which the game's
+ * out of range), a hack where its sprite lists' words lead; the face's is BN6_FACE_PALS's face 0, which the game's
  * core reads through BN6_FACE_PALS_REF */
 uint32_t look_palette_at(int which);
+/* (look_palette.c) The indexes channel `ch` colours in sprite `which`, a bit each: BN6's, or its hack's own */
+uint16_t look_ramp(int which, int ch);
 
 #endif

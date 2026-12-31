@@ -1,0 +1,4 @@
+by: claude-code/claude
+at: 2026-12-31T07:10:00Z
+* **Update**: rom/rom-hacks.md (Its moved art and Its title: where the hack keeps MegaMan's pictures and its title, and how they are drawn).
+* **Update**: code/screens.md (`title_hack.c`).

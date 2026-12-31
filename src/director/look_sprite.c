@@ -56,7 +56,7 @@ int look_sprite_install(LookSprite *s, int puppets, const char *who) {
 	uint32_t block_room = 4 + (uint32_t)palettes * BN6_LOOK_PAL_SIZE;
 	uint32_t sprite = emu_read32(list_entry(PUPPET_MEGAMAN)), frames = 0, anims;
 	uint16_t bn6[16];
-	for (int i = 0; i < 16; ++i) bn6[i] = (uint16_t)get16(R.data + (BN6_LOOK_FIELD_PALS - BUS) + 2 * i);
+	for (int i = 0; i < 16; ++i) bn6[i] = (uint16_t)get16(R.data + (look_palette_at(LOOK_SPRITE_FIELD) - BUS) + 2 * i);
 	if (sprite >> 31 || !(anims = copy_frames(sprite, copy, COPY_MOST - block_room, &frames))) {
 		fprintf(stderr, "%s looks: BN6's MegaMan not as measured; the others in his colours\n", who);
 		return PUPPET_MEGAMAN;
