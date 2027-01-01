@@ -221,14 +221,14 @@ forms, nor DiVE's for a held Wind chip, which is another mod's.
 A mod that draws a gun, three saber slashes and a shield (the Hub OS's Zero
 and both of OpenNetBattle's) fights with them, as a Cross and in MegaMan's
 place alike. The player's calls of 1 January 2027 for the buttons; the
-numbers are the mod's own.
+damage of the shield's throw and of the combo is the player's too (the mod has 5 an Attack, and 96 in all at Attack 1).
 
 | Button | Move |
 | --- | --- |
 | B | his gun in place of the arm cannon, with its own flash: BN6's buster in all else |
 | B held | his gun's charged shot, MegaMan's 10 an Attack, in his own sparks as it charges |
-| B and back | his shield up, 20 frames at least and 60 at most while a button of it is held; what would be blocked by BN6's Shield is. B again throws it down the row and back, over holes, 5 an Attack each way |
-| A held 50 frames on a Sword chip | his three slashes, 5, 5 and 6 an Attack, then the charged one, 60 and 20 an Attack: 96 at Attack 1, 240 at 5. The chip is spent, its own power not counted |
+| B and back | his shield up, 20 frames at least and 60 at most while a button of it is held; what would be blocked by BN6's Shield is. B again throws it down the row and back, over holes, 20 each way and 10 more an Attack past the first |
+| A held 50 frames on a Sword chip | his three slashes, 20 each and 10 more an Attack past the first, then the charged one, 100 and 30 more: 160 at Attack 1, 400 at 5. The chip is spent, its own power not counted |
 
 The combo ends where the player says: a way or B pressed anew breaks it off
 at once, and he walks, shoots or raises his shield. That leaves the big last blow on

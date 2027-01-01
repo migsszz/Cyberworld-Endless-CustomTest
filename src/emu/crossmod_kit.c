@@ -37,7 +37,8 @@ enum { RAISED = 1, HELD, THROWN, LOWERED };
 #define GUARD_LOCK 0x28       /* ... frames till the next, BN6's own; */
 #define THROW_LOCK 0x50       /* ... and after one thrown */
 #define THROW_FROM 4          /* (the B that raised it is not the one that throws it) */
-#define THROW_RATE 5          /* its damage an Attack */
+#define THROW_BASE 10         /* its damage each way, 20 at Attack 1, */
+#define THROW_RATE 10         /* ... and for each Attack */
 #define MARK       0xA5u      /* a wave's third parameter where it is his shield, its second whose, its fourth the column it comes back to */
 #define BACK       0x80u      /* ... and that it does */
 #define PANEL_W    40
@@ -87,7 +88,7 @@ static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
 
 /* what the slash does as it lands: a column before him, two panels ahead twice, then BN6's wide one */
 static void strikes(uint32_t he, int slash) {
-	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 5, 0 }, { 2, 5, 0 }, { 2, 6, 0 }, { 0x10, 20, 60 } };
+	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 10, 10 }, { 2, 10, 10 }, { 2, 10, 10 }, { 0x10, 30, 70 } };
 	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
 	call(BN6_SWORD_HIT, (uint32_t)(hook_read8(he + BN6_T1_PANEL_X) + facing(he)) & 0xFF);
 	Call *c = called();
@@ -128,38 +129,49 @@ static void throws(int k, uint32_t he) {
 	Call *c = called();
 	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
 	c->r[4] = BN6_WAVE_KIND_FAST | (uint32_t)k << 8 | MARK << 16 | (uint32_t)x << 24;
-	c->r6 = THROW_RATE * attack_of(he);
+	c->r6 = THROW_BASE + THROW_RATE * attack_of(he);
+}
+
+/* (what struck him while it is up, 0 nothing) */
+static uint32_t struck_by(uint32_t he) {
+	const uint32_t coll = hook_read32(he + BN6_T1_COLLISION);
+	return hook_read8(coll + 3) >> (hook_read8(he + BN6_T1_FLIP) & 7) & 1 ? hook_read32(coll + BN6_COLL_HITS_WORD) : 0;
+}
+
+/* the shield up for `up` frames, `t` of them in this step: the step after this frame's keys */
+static uint32_t shield_next(int k, uint32_t he, uint32_t step, uint32_t t, uint32_t up) {
+	const uint32_t ai = hook_read32(he + BN6_T1_AI_DATA), back = facing(he) > 0 ? BN6_KEY_LEFT : BN6_KEY_RIGHT;
+	const uint32_t held = hook_read16(ai + BN6_AI_HELD), pressed = hook_read16(ai + BN6_AI_PRESSED);
+	if (step > HELD) return step;
+	if (up >= THROW_FROM && pressed & BN6_KEY_B) return THROWN;
+	if (up >= GUARD_MOST || (up >= GUARD_LEAST && !(held & (BN6_KEY_B | back)))) return LOWERED;
+	return step == RAISED && t >= kits[k].moves[CROSSMOD_MOVE_SHIELD].time ? HELD : step;
 }
 
 static void shield(int k, uint32_t he, uint32_t r7) {
-	const uint32_t ai = hook_read32(he + BN6_T1_AI_DATA), coll = hook_read32(he + BN6_T1_COLLISION);
-	const uint32_t held = hook_read16(ai + BN6_AI_HELD), pressed = hook_read16(ai + BN6_AI_PRESSED), back = facing(he) > 0 ? BN6_KEY_LEFT : BN6_KEY_RIGHT;
+	static const uint8_t shows[] = { [RAISED] = CROSSMOD_MOVE_SHIELD, [HELD] = CROSSMOD_MOVE_SHIELD_HELD, [THROWN] = CROSSMOD_MOVE_SHIELD_THROWN, [LOWERED] = CROSSMOD_MOVE_SHIELD_LOWERED };
 	uint32_t step = hook_read8(r7 + 1), t = hook_read16(r7 + 0x10), up = hook_read16(r7 + 0x12);
-	const CrossmodMove *raised = &kits[k].moves[CROSSMOD_MOVE_SHIELD], *lowered = &kits[k].moves[CROSSMOD_MOVE_SHIELD_LOWERED], *thrown = &kits[k].moves[CROSSMOD_MOVE_SHIELD_THROWN];
+	const CrossmodMove *lowered = &kits[k].moves[CROSSMOD_MOVE_SHIELD_LOWERED], *thrown = &kits[k].moves[CROSSMOD_MOVE_SHIELD_THROWN];
 	if (!step) {
 		call(BN6_FLAG_SET, BN6_FLAG_GUARD);
 		call(BN6_FLAG_SET, BN6_FLAG_ACTING);
-		stands(r7, step = RAISED, (uint32_t)raised->anim);
+		stands(r7, step = RAISED, (uint32_t)kits[k].moves[CROSSMOD_MOVE_SHIELD].anim);
 		hook_write8(r7 + 5, GUARD_LOCK);
 		t = up = 0;
 	} else if (step <= HELD || (step == LOWERED && t < lowered->hit)) {
-		const uint32_t struck = hook_read8(coll + 3) >> (hook_read8(he + BN6_T1_FLIP) & 7) & 1 ? hook_read32(coll + BN6_COLL_HITS_WORD) : 0;
+		const uint32_t struck = struck_by(he), next = shield_next(k, he, step, t, up);
 		if (struck & BN6_STRUCK_BROKEN) {
 			call(BN6_FLAG_CLEAR, BN6_FLAG_GUARD);
 			call(BN6_EXIT_ATTACK, 0);
 			return;
 		}
 		if (struck) call(BN6_SOUND, 0xC5);
-		if (step <= HELD && up >= THROW_FROM && pressed & BN6_KEY_B) {
+		if (next == THROWN) {
 			call(BN6_FLAG_CLEAR, BN6_FLAG_GUARD);
 			hook_write8(r7 + 5, THROW_LOCK);
-			stands(r7, step = THROWN, (uint32_t)thrown->anim);
-			t = 0;
-		} else if (step <= HELD && (up >= GUARD_MOST || (up >= GUARD_LEAST && !(held & (BN6_KEY_B | back))))) {
-			stands(r7, step = LOWERED, (uint32_t)lowered->anim);
-			t = 0;
-		} else if (step == RAISED && t >= raised->time) {
-			stands(r7, step = HELD, (uint32_t)kits[k].moves[CROSSMOD_MOVE_SHIELD_HELD].anim);
+		}
+		if (next != step) {
+			stands(r7, step = next, (uint32_t)kits[k].moves[shows[next]].anim);
 			t = 0;
 		}
 	}
