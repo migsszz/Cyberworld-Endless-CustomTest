@@ -86,9 +86,9 @@ static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
 
 /* ---- the combo ---- */
 
-/* what the slash does as it lands: a column before him, two panels ahead twice, then BN6's wide one */
+/* what the slash does as it lands, each two panels deep: three rows, his own twice, then BN6's wide one */
 static void strikes(uint32_t he, int slash) {
-	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 12, 18 }, { 2, 12, 18 }, { 2, 12, 18 }, { 0x10, 36, 114 } };
+	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 12, 18 }, { 0, 12, 18 }, { 0, 12, 18 }, { 0x10, 36, 114 } };
 	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
 	call(BN6_SWORD_HIT, (uint32_t)(hook_read8(he + BN6_T1_PANEL_X) + facing(he)) & 0xFF);
 	Call *c = called();
@@ -232,12 +232,13 @@ static HookAct left_power(HookRegs *r, void *user) {
 	return HOOK_JUMP;
 }
 
-/* (r5 a sword's hit, r3 what it leaves: a slash before the last no flash, which the next would pass through; none of them seen) */
+/* (r5 a sword's hit, r3 what it leaves: a slash before the last no flash, which the next would pass through; none of them seen, nor flying on down the row) */
 static HookAct sword_leaves(HookRegs *r, void *user) {
 	(void)user;
 	const uint8_t how = hook_read8(r->r[5] + BN6_T1_PARAM + 1);
 	if (how != UNFLASHED && how != UNSEEN) return HOOK_CONTINUE;
 	hook_write8(r->r[5], hook_read8(r->r[5]) & (uint8_t)~BN6_OBJECT_SHOWN);
+	hook_write8(r->r[5] + BN6_SWORD_FLIES, 1);
 	if (how == UNSEEN) return HOOK_CONTINUE;
 	r->r[3] = BN6_LEAVES_FLINCH;
 	r->r[12] = BN6_SWORD_LEAVES_NEXT | 1;

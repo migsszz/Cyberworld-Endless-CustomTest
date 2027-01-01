@@ -96,10 +96,11 @@
 #define BN6_FLAG_GUARD        0x00000001u /* ... as BN6's Shield has him while it is up (0x080EE4BE), */
 #define BN6_FLAG_ACTING       0x00400000u /* ... and as every attack does to its end */
 #define BN6_SWORD_HIT         0x080D9A92u /* a sword's hit, the third kind's 0x96: r0 and r1 the panel before him, r2 its element, r4 its parameters (its
-                                           * kind, a row of 16 at 0x080D97BC: 1 the column there, 2 that panel and the one behind, 0x10 SlashCross's), r6 its damage */
+                                           * kind, a row of 16 at 0x080D97BC: 0 that panel, 1 its column, 2 it and the one behind, 0x10 SlashCross's), r6 its damage */
 #define BN6_SWORD_ELEMENT     0x80
 #define BN6_SWORD_LEAVES      0x080D99A6u /* ldrb r3,[r7,#2] as it is set up (r5 it): what it leaves, on to */
 #define BN6_SWORD_LEAVES_NEXT 0x080D99A8u
+#define BN6_SWORD_FLIES       7           /* ... in it, how many panels it flies on before it is gone: 8 of BN6's kinds 1 and 2, 1 of SlashCross's */
 #define BN6_OBJECT_SHOWN      0x02u       /* ... and in its first byte whether it is drawn */
 #define BN6_SWORD_BLINKS      0x080D9A0Au /* ldrb r0,[r5] as a hit that struck is shown again every other frame, on to */
 #define BN6_SWORD_BLINKED     0x080D9A78u

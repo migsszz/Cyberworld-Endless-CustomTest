@@ -116,8 +116,9 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   of the table the Souls grew): five instructions of Thumb with two hooks,
   which each frame call BN6's own routines one after the other. All that
   lasts is in the attack's variables (r7) and the objects, so a state has it.
-- Each slash is BN6's sword hit (`0x080D9A92`): kind 1, 2, 2 and SlashCross's
-  0x10. Its second parameter, which BN6 reads nowhere, marks it ours: at
+- Each slash is BN6's sword hit (`0x080D9A92`): kind 1, 0, 0 and SlashCross's
+  0x10, which flies on down the row: 8 panels but for the last's 1, so its +7 is
+  set to 1 and each reaches two. Its second parameter, which BN6 reads nowhere, marks it ours: at
   `0x080D99A6` it is not drawn and, but for the last, leaves a flinch and no
   flash, which the next would pass through; `0x080D9A0A` would show it again
   as it blinks.

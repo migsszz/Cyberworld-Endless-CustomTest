@@ -464,6 +464,8 @@ static void check_onb(const char *roms, const char *dir, const uint8_t *png, siz
 	const char *name = strrchr(dir, '/') + 1;
 	snprintf(toml, sizeof toml, "%s/package.toml", dir);
 	remove(toml);
+	snprintf(path, sizeof path, "%s/emotions.animation", dir);
+	remove(path);
 	text_write(dir, "entry.lua", "function package_init(package)\n  package:declare_package_id(\"made.up\")\nend\n");
 	CHECK(!crossmod_there(dir), "OpenNetBattle's package of something else refused");
 	file_write(dir, "fighter.png", png, n);

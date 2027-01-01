@@ -233,8 +233,10 @@ damage of the shield's throw and of the combo is the player's too (the mod has 5
 The combo ends where the player says: a way or B pressed anew breaks it off
 at once, and he walks, shoots or raises his shield. That leaves the big last blow on
 the table, and standing through all four (72 frames) is its price.
-The first three flinch and do not flash, so that each lands on a foe that
-stays. BN6's own slash is not drawn over his.
+Each reaches two panels ahead, the first and the last the rows beside his
+too. The first three flinch and do not flash, so a Navi in his row is held for
+the next: his attack is broken off for 23 frames and no gap is longer. What BN6's
+swords do not stop (a virus, SuperArmor) moves and attacks on. BN6's own slash is not drawn over his.
 
 A NaviCust program that gives B and back something else goes before his
 shield; BN6's own Shield becomes his. In a Cross of his it is always there.
