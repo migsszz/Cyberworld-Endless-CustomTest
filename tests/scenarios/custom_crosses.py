@@ -240,16 +240,32 @@ MANY = {
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
                ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=20')]),
     # (from the top row at a foe in the bottom one: the last slash alone, which takes the column)
-    'custom-character-own-column': dict(
+    'custom-character-own-lifesword': dict(   # (the row below him, two columns on as the last slash lands: it alone)
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@53'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=110')]),
+    'custom-character-own-wide': dict(   # (the row below him, rolling into the column before him for the last two of the three)
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@43'), ('until', 'phase=custom', 1200),
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
-               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'press UP; wait 10; hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=110')]),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=50')]),
+    'custom-character-own-no-further': dict(   # (two rows below: none)
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@43'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'press UP; wait 15; hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=260')]),
     'custom-character-own-shield': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
                ('do', 'wait 60'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'),
                ('do', 'hold B 3; hold B+LEFT 10; shot; hold LEFT 6; hold B+LEFT 3; hold LEFT 20; shot; wait 90; shot'), ('expect', 'enemyhp=90')]),
+    'custom-character-own-shield-back-first': dict(
+        START=BASE + 'god,hp=900,character=1,program=9', FILES=KILO,   # (back before B, B let go within the step; Reflect put in)
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'),
+               ('do', 'hold LEFT 2; hold LEFT+B 5; wait 20; shot; hold B 3; wait 110; shot'), ('expect', 'enemyhp=90'),
+               ('do', 'hold LEFT 12; hold LEFT+B 2; wait 16; shot; hold B 3; wait 110; shot'), ('expect', 'enemyhp=50')]),
     'custom-character-own-gun': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),

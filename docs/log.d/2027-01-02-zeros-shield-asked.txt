@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2027-01-02T12:00:00Z
+* **Update**: game/meta/custom-crosses.md and rom/custom-crosses.md (the shield of his own comes up for B and back in any order, in a step too; Reflect becomes it).

@@ -116,10 +116,10 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   of the table the Souls grew): five instructions of Thumb with two hooks,
   which each frame call BN6's own routines one after the other. All that
   lasts is in the attack's variables (r7) and the objects, so a state has it.
-- Each slash is BN6's sword hit (`0x080D9A92`): kind 1, 0, 0 and SlashCross's
-  0x10, which flies on down the row: 8 panels but for the last's 1, so its +7 is
-  set to 1 and each reaches two. The last's region is turned at `0x080D99B2` to 45 of
-  the lists at `0x08019B78`, a whole column. Its second parameter, which BN6 reads nowhere, marks it ours: at
+- Each slash is BN6's sword hit (`0x080D9A92`): kind 0 three times and SlashCross's
+  0x10, which would fly on down the row. Its region is turned at `0x080D99B2` to 20 of the
+  lists at `0x08019B78` (WideSword's and LongSword's together), the last's to 17
+  (LifeSword's), and it stays where it landed (`0x080D9A2A`). Its second parameter, which BN6 reads nowhere, marks it ours: at
   `0x080D99A6` it is not drawn and, but for the last, leaves a flinch and no
   flash, which the next would pass through; `0x080D9A0A` would show it again
   as it blinks.
@@ -127,6 +127,12 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   is bit 0 of his collision's flags, as there. Thrown, it is BN6's ground
   wave (`0x080C8554`) with parameters of ours: its sprite his, over holes
   (`0x080C83E8`, `0x080C84A0`), turned round at the last column (`0x080C8508`).
+- B and the one back: BN6 takes only the one back pressed anew within 8 frames
+  of B, and only as he stands (`0x08013136`-`0x08013174`); its gun's requests
+  go before this one's (`0x080F17AE`, `0x080F1812`) and one asked for in a
+  step is lost at its end. So both are noted from every iteration's keys
+  (`0x08012E2A`) and asked for at `0x08013136`, the gun's taken back, going on
+  past B's shot at `0x080131D8`. Reflect (0x8B) becomes the Shield's 0x3B.
 - His gun: the animation at `0x080EC7A2` and `0x080ED1A6`, BN6's flash at the
   buster's mouth left out at `0x080EC826` and `0x080ED1D0`. His sparks: the
   glow's sprite at `0x080E2274`.
