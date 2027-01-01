@@ -5,6 +5,7 @@ the next; he is in the guardian's battle too, and the battle won is the
 run's as any."""
 
 import battle_duel as duel
+import battle_forms as forms
 
 ARRIVE = [
     ('do', 'wait 150; mash A 300; wait 20'),
@@ -24,6 +25,8 @@ def fight(foes):
         ('do', 'wait 60; press START; wait 6; press A'),
     ]
 
+
+BESIDE = [('until', 'buddy~23 hp', 300), ('repeat', 'hold B 90; wait 10', 'phase=results', 30), ('expect', 'result=won')]
 
 MANY = {
     # (ProtoMan's own shots: nobody else presses a button)
@@ -74,4 +77,9 @@ MANY = {
         ('expect', 'battle=duel'),
         ('expect', 'buddy=none'),
     ]),
+    # (MegaMan's form is his own: the buddy stays as he came)
+    'beside-a-cross': dict(START='--scene emu --seed 1 --run-depth 2 --setup short,0,0,0,1 --dev god,quiet,buddy=35',
+                           STEPS=[*forms.ARRIVE, ('do', 'press UP; wait 30; press A; wait 60'), *forms.FIGHT, ('expect', 'form=HeatCross'), *BESIDE]),
+    'beside-a-beast': dict(START='--scene emu --seed 1 --run-depth 2 --dev god,powers,quiet,buddy=35',
+                           STEPS=[*forms.ARRIVE, ('do', 'press START; wait 10; press DOWN; wait 10; press A; wait 60'), *forms.FIGHT, ('expect', 'form=BeastOut'), *BESIDE]),
 }

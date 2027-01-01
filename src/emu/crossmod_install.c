@@ -111,12 +111,16 @@ void crossmod_strip(uint8_t *rom, size_t size) {
 
 static bool (*is_mate)(uint32_t object);
 
+/* whether `object` is a buddy, MegaMan's side's and none of his (buddy_field.h) */
+static bool mate(uint32_t object) { return is_mate && is_mate(object); }
+
 /* the one whose form `f` is, -1 none; and whose Cross's alone */
 static int whose(uint32_t f) { return f < FORMS ? on[f] - 1 : -1; }
 static int whose_cross(uint32_t f) { return f < BN6_FORM_CROSS_BEAST ? whose(f) : -1; }
 
-/* the form of the side `object` is on */
+/* the form of the side `object` is on; a buddy's past them all, for he wears none and is not the run's character */
 static uint32_t form_of(uint32_t object) {
+	if (mate(object)) return FORMS;
 	return hook_read8(BN6_BATTLE_NAVI + (hook_read8(object + BN6_T1_ALLIANCE) & 1u) * BN6_BATTLE_NAVI_SIZE + BN6_NAVI_FORM);
 }
 
@@ -124,7 +128,7 @@ static uint32_t form_of(uint32_t object) {
 static HookAct sprite_of(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t k = r->r[3] / 4 - SPRITE, wave = wave_sprite_of(r);
-	if (!r->r[2] && is_mate && is_mate(hook_read32(r->sp + 4))) wave = MATE_AT;
+	if (!r->r[2] && mate(hook_read32(r->sp + 4))) wave = MATE_AT;
 	if (!wave) wave = kit_sprite_of(r);
 	if (wave) {
 		r->r[0] = wave;
@@ -268,24 +272,24 @@ static HookAct face_end(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-/* (where MegaMan is in no form, r4 his AI data: his charged shot's power attack kept in it, and a held chip's in r0: the
+/* (where MegaMan is in no form, r5 he, r4 his AI data: his charged shot's power attack kept in it, and a held chip's in r0: the
  * run's character's) */
 static HookAct plain_charged(HookRegs *r, void *user) {
 	(void)user;
-	if (on[0] && own[HERO].charged) hook_write8(r->r[4] + 7, own[HERO].charged);
+	if (on[0] && own[HERO].charged && !mate(r->r[5])) hook_write8(r->r[4] + 7, own[HERO].charged);
 	return HOOK_CONTINUE;
 }
 
 static HookAct plain_chips(HookRegs *r, void *user) {
 	(void)user;
-	if (on[0] && own[HERO].chips) r->r[0] = own[HERO].chips;
+	if (on[0] && own[HERO].chips && !mate(r->r[5])) r->r[0] = own[HERO].chips;
 	return HOOK_CONTINUE;
 }
 
 /* (... and B and Left's, r0: his own shield, in a Shield's and a Reflect's place too: BN6's AntiDmg is another thing) */
 static HookAct plain_left(HookRegs *r, void *user) {
 	(void)user;
-	if (on[0] && (r->r[0] == 0xFF || r->r[0] == BN6_POWER_REFLECT) && kit_shields(HERO)) r->r[0] = BN6_POWER_SHIELD;
+	if (on[0] && !mate(r->r[5]) && (r->r[0] == 0xFF || r->r[0] == BN6_POWER_REFLECT) && kit_shields(HERO)) r->r[0] = BN6_POWER_SHIELD;
 	return HOOK_CONTINUE;
 }
 
