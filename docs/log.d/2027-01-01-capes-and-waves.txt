@@ -2,4 +2,4 @@ by: claude-code/claude
 
 at: 2027-01-01T06:00:00Z
 
-* **Update**: game/meta/custom-crosses.md (a cape in step with its wearer, Hell's Rolling for a held chip, the poison wave), rom/custom-crosses.md (the wave's object and its parameters, BN6's count of poison), code/emu.md (crossmod_attacks.c).
+* **Update**: game/meta/custom-crosses.md (a cape in step with its wearer, Hell's Rolling for a held chip, the poison wave), rom/custom-crosses.md (the wave's object and its parameters, BN6's count of poison, what is drawn over a picture's first part), code/emu.md (crossmod_attacks.c).

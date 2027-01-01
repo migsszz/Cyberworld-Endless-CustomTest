@@ -104,6 +104,12 @@ static void check_sprite(const Crossmod *m, bool sword) {
 			"animation %d keeps the times and cues BN6 waits for", a);
 		CHECK(4 + (size_t)get32(s.data + at) < s.size && 4 + (size_t)get32(s.data + at + 12) < s.size, "animation %d's pictures in the sprite", a);
 	}
+	/* (his first part, which a barrier goes over, a clear tile: the last of the picture's) */
+	const uint8_t *shown = s.data + 4 + get32(s.data + 4), *parts = s.data + 4 + get32(shown + 12), *tiles = s.data + 4 + get32(shown);
+	parts += get32(parts);
+	int clear = 0;
+	for (int i = 0; i < 32; ++i) clear += !tiles[4 + 32 * parts[0] + i];
+	CHECK(32u * (parts[0] + 1u) == get32(tiles) && !parts[3] && !parts[4] && clear == 32 && parts[5] != 0xFF, "nothing of him in his first part: tile %d", parts[0]);
 	free(s.data);
 	CHECK(!crossmod_sprite(m, base, sizeof base, 1000, &s), "refused past its room");
 	CHECK(!crossmod_sprite(m, base, 60, 0x20000, &s), "refused on a MegaMan cut short");

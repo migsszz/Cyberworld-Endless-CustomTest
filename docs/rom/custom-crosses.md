@@ -121,6 +121,10 @@ of BN6's own field MegaMan stands there instead.
   the arm raised, for half of it, where a mod may give all four the same
   time. Pictures with a `Hilt` point have no arm drawn, as Hub OS puts it
   on with the sword, and are left out.
+- **What shares his depth** (a barrier, an aura) BN6 draws over the first
+  part of his picture and under the rest. MegaMan's first part is his feet
+  and shadow; a mod's picture begins with a clear tile, so that no body
+  goes under.
 - **On the field:** the word of list 6's entry 0x37 (`BN6_LOOK_FIELD_WORD`).
   BN6's MegaMan has 73 animations there, looked at one by one against the
   mods' states: 0-7 standing and 8-15 walking (up, up right and on round),

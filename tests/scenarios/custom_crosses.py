@@ -108,10 +108,10 @@ MANY = {
     'custom-cross-shot': charge(1 << 13, 1, 'hold B 150', 130, 114),
     # (Hell's Rolling: BN6's own, 10 an Attack each blow)
     'custom-cross-rolling': charge(1 << 10, 1, 'hold B 150', 130, 100),
-    # (BN6's ground wave, 8 an Attack, struck twice as the foe steps back into it, and 6 of poison; a Cannon held
-    # the wheel, 17 and 3 an Attack each of its blows)
+    # (BN6's ground wave, 8 an Attack, two with his Buster +1, and 6 of poison; a Cannon held the wheel, 17 and 3
+    # an Attack each of its three blows)
     'custom-cross-wave': charge(1 << 10, 1, 'hold B 150', 130, 108, ODD),
-    'custom-cross-held-rolling': charge(1 << 11, 1, 'hold A 100', 130, 70, ODD),
+    'custom-cross-held-rolling': charge(1 << 11, 1, 'hold A 100', 130, 61, ODD),
     'custom-cross-earned': dict(
         START='CYBERWORLD_AUTOPILOT=1 ' + BASE + 'onehit,hp=1000 --guardian 29', NEEDS=('bn5',), FILES=FILES,
         STEPS=[('expect', 'powers=none'), ('until', 'battle=guardian', 4200), ('until', 'data=fresh|data=waiting', 4600),

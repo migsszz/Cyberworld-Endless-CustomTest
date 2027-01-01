@@ -263,6 +263,12 @@ bool mk_picture(Making *k, const CrossmodFrame *f, uint32_t *tiles, uint32_t *pa
 			memset(t, 0, 32);
 			memcpy(p, (uint8_t[2 * PART]){ 0, 0, 0xF8, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }, 2 * PART);
 			n = np = 1;
+		} else if (n < TILES_MOST && np < PARTS_MOST) {
+			/* (what shares his depth, a barrier round him, BN6 puts over his first part and under the rest: MegaMan's is his
+			 * feet and shadow, his a clear tile, so that none of his body goes under) */
+			memmove(p + PART, p, PART * (size_t)(np++ + 1));
+			memcpy(p, (uint8_t[PART]){ (uint8_t)n, 0, 0xF8, 0, 0 }, PART);
+			memset(t + n++ * 32, 0, 32);
 		}
 		if (n > k->most) k->most = n;
 		put32(len, (uint32_t)n * 32);
