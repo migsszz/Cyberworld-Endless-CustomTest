@@ -40,6 +40,7 @@ typedef struct {
 	int w, h;
 	uint8_t *mug, *emotions;   /* its portrait, and its emotion window's pictures (NULL: none) */
 	int mug_w, mug_h, emotions_w, emotions_h;
+	bool emotions_count;       /* ... with a number in it: it has them by one alone */
 	CrossmodState states[CROSSMOD_STATES];
 	int nstates;
 	CrossmodFrame frames[CROSSMOD_FRAMES];
@@ -72,6 +73,12 @@ bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, s
  * `ch`, in `inks` colours at most (15): 0 where it is clear, else 1 on, into
  * `out`, a byte a pixel, and the colours into `pal` */
 void crossmod_window(const uint8_t *rgba, int w, int h, int x, int y, int cw, int ch, int inks, uint8_t *out, uint16_t pal[16]);
+
+/* His emotion window as BN6 draws one (crossmod_face.c): the face's tiles,
+ * four across and two down, then those of its right end, two and two, and
+ * its palette. False where the mod has none of a window's size. */
+#define CROSSMOD_FACE_BYTES 0x180
+bool crossmod_face(const Crossmod *m, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_t pal[0x20]);
 
 /* ---- the player's files of them (crossmod_find.c) ---- */
 

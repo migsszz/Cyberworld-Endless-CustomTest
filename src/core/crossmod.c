@@ -197,8 +197,8 @@ static void coloured(Crossmod *m, const char *path, const char *stem) {
 }
 
 /* a picture's state `state` alone, its first frame, where an animation beside it says where that is: a portrait's or an
- * emotion window's sheet has all of them */
-static uint8_t *still(const char *path, const char *png, const char *anim, const char *state, int *w, int *h) {
+ * emotion window's sheet has all of them (the latter's may be numbered, `number_in`: NULL where none is) */
+static uint8_t *still(const char *path, const char *png, const char *anim, const char *state, int *w, int *h, bool *number_in) {
 	uint8_t *px = picture(path, png, w, h);
 	size_t n = 0;
 	char *text = px ? (char *)file_read(path, anim, TEXT_MOST, &n) : NULL, name[32];
@@ -207,7 +207,9 @@ static uint8_t *still(const char *path, const char *png, const char *anim, const
 		while (*l == ' ' || *l == '\t') ++l;
 		if (!strncmp(l, "animation ", 10)) {
 			quoted(l, "state", name, sizeof name);
-			in = !strcmp(name, state);
+			size_t len = strlen(state);
+			in = !strncmp(name, state, len) && (!name[len] || (number_in && isdigit((unsigned char)name[len])));
+			if (in && number_in) *number_in = name[len] != 0;
 		} else if (in && !strncmp(l, "frame ", 6)) {
 			int x = number(l, "x", 0), y = number(l, "y", 0), fw = number(l, "w", 0), fh = number(l, "h", 0);
 			if (x < 0 || y < 0 || fw < 1 || fh < 1 || fw > *w - x || fh > *h - y) break;
@@ -268,11 +270,11 @@ Crossmod *crossmod_read(const char *path) {
 		free(text);
 		field(toml, "mugshot_texture_path", from, sizeof from);
 		field(toml, "mugshot_animation_path", name, sizeof name);
-		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h);
+		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h, NULL);
 		/* (some name theirs in the script alone) */
 		field(toml, "emotions_texture_path", from, sizeof from);
 		field(toml, "emotions_animation_path", name, sizeof name);
-		m->emotions = still(path, from[0] ? from : "emotions.png", name[0] ? name : "emotions.animation", "DEFAULT", &m->emotions_w, &m->emotions_h);
+		m->emotions = still(path, from[0] ? from : "emotions.png", name[0] ? name : "emotions.animation", "DEFAULT", &m->emotions_w, &m->emotions_h, &m->emotions_count);
 		m->kind = kind_of(m);
 		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
 		crossmod_moves(m, lua);

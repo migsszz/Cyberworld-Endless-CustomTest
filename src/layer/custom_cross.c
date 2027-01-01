@@ -19,8 +19,6 @@
 #include "rom.h"
 
 #define BUS     0x08000000u
-#define FACE_W  32           /* the emotion window's */
-#define FACE_H  16
 #define EYES    40           /* where a portrait's eyes are down it, in hundredths: the row's face starts there (and at its right, the way he looks) */
 
 static bool tried;                    /* (the core has started: what was on then, and what of it plays) */
@@ -88,23 +86,6 @@ void custom_cross_ready(void) {
 	}
 }
 
-/* the emotion window's face: the mod's own at rest, its left 32 pixels, as BN6's stand there */
-static bool face_make(const Crossmod *m, uint8_t tiles[0x100], uint8_t pal[0x20]) {
-	uint8_t px[FACE_H * FACE_W];
-	uint16_t colours[16];
-	if (!m->emotions || m->emotions_h < FACE_H || m->emotions_w < FACE_W) return false;
-	crossmod_window(m->emotions, m->emotions_w, m->emotions_h, 0, 0, FACE_W, FACE_H, 15, px, colours);
-	memset(tiles, 0, 0x100);
-	for (int y = 0; y < FACE_H; ++y)
-		for (int x = 0; x < FACE_W; ++x)
-			tiles[(y / 8 * 4 + x / 8) * 32 + y % 8 * 4 + x % 8 / 2] |= (uint8_t)(px[y * FACE_W + x] << (x & 1) * 4);
-	for (int i = 0; i < 16; ++i) {
-		pal[2 * i] = (uint8_t)colours[i];
-		pal[2 * i + 1] = (uint8_t)(colours[i] >> 8);
-	}
-	return true;
-}
-
 /* the row's: his portrait round the eyes, else his head as he stands */
 static bool row_make(const Crossmod *m, uint8_t *art, uint8_t *pals) {
 	uint8_t px[CROSS_FACE_H * CROSS_FACE_W];
@@ -129,7 +110,7 @@ static bool armed(const Crossmod *m) {
 static bool put(int k, const Crossmod *m) {
 	static uint8_t arts[CROSS_CHOICES][2 * CROSSSELECT_ROW_BYTES], all_pals[CROSS_CHOICES][2 * 0x20];
 	uint8_t *art = arts[k], *pals = all_pals[k];
-	uint8_t face[0x100], face_pal[0x20];
+	uint8_t face[CROSSMOD_FACE_BYTES], face_pal[0x20];
 	CrossmodSprite sprite;
 	/* (MegaMan's own, the first of his list: a hack's where its Sprites play) */
 	uint32_t list = rom_u32(R.layout->sprite_lists), base = list - BUS < ROM_SIZE ? rom_u32(list - BUS) - BUS : ROM_SIZE;
@@ -137,7 +118,7 @@ static bool put(int k, const Crossmod *m) {
 		fprintf(stderr, "custom cross: %s could not be drawn as BN6 draws MegaMan\n", m->name);
 		return false;
 	}
-	bool faced = face_make(m, face, face_pal), rowed = row_make(m, art, pals);
+	bool faced = crossmod_face(m, face, face_pal), rowed = row_make(m, art, pals);
 	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
 		.row = rowed ? art : NULL, .row_pal = pals });
 	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);

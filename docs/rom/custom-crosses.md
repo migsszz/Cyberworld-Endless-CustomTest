@@ -52,6 +52,15 @@ mod's is drawn into his. BN6 then puts the arm of the Cross whose place he
 has over that (the arm's flash by form, `0x080EC8D8`; the hacks' have none):
 for him a hook takes the routine's way out with no object (`0x080EC916`).
 
+The emotion window is a face of 32 pixels and a right end of 16 that BN6 has
+once for all (`0x0872B850`, sent at `0x0801CBDE`), or a turn count's digit in
+its place. Both are drawn in the face's own palette: 1 the frame, 2 what is
+behind him, 15 a tone beside it. A mod's window is one picture, 43 to 47
+wide. `src/core/crossmod_face.c` brings it to BN6's 46, keeps those three
+colours at their numbers and cuts an end of his own, which a hook sends for
+his face. Where the mod has only windows with a number in them
+(`DEFAULT3`), the number is painted over.
+
 ## His charges
 
 His loadout row (`BN6_FORM_LOADOUTS`, six bytes a form) names the power

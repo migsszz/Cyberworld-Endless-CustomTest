@@ -159,6 +159,28 @@ static void check_arm(const char *dir, bool buster) {
 	crossmod_free(m);
 }
 
+/* an emotion window of `w` pixels: its frame, face and right end as BN6 has them, a number in it painted over */
+static void check_face(int w, bool number) {
+	static uint8_t px[4 * 47 * 16];
+	uint8_t tiles[CROSSMOD_FACE_BYTES], pal[0x20];
+	for (int i = 0; i < w * 16; ++i) {
+		int x = i % w, y = i / w;
+		bool frame = !x || !y || x == w - 1 || y == 15, digit = x > 36 && x < 40 && y > 4 && y < 9;
+		put32(px + 4 * i, frame ? 0xFF800000u : x < 30 ? 0xFF0000FFu : digit ? 0xFFFFFFFFu : 0xFF00C000u);
+	}
+	Crossmod m = { .emotions = px, .emotions_w = w, .emotions_h = 16, .emotions_count = number };
+	CHECK(crossmod_face(&m, tiles, pal), "a window of %d", w);
+	/* (tile 9 the right end's second: BN6's window ends at its sixth pixel, the frame's) */
+	const uint8_t *end = tiles + 9 * 32 + 4 * 2;
+	CHECK(tiles[0] == 0x11 && (end[2] >> 4) == 1 && !end[3] && (end[2] & 15) == 2, "%d wide: its edge where BN6's is: %x %x", w, end[2], end[3]);
+	bool left = false;
+	for (int i = 0x100; i < CROSSMOD_FACE_BYTES; ++i) left |= (tiles[i] & 15) > 2 || tiles[i] >> 4 > 2;
+	CHECK(left == !number, "a number of its own %s", number ? "gone" : "is a picture");
+	CHECK(get16(pal + 2) == 0x10 << 10 && get16(pal + 4) == 0x18 << 5, "the frame's colour and what is behind: %x %x", get16(pal + 2), get16(pal + 4));
+	m.emotions_w = 30;
+	CHECK(!crossmod_face(&m, tiles, pal), "none from a picture too narrow");
+}
+
 static void check_png(const uint8_t *png, size_t n) {
 	int w = 0, h = 0;
 	uint8_t *px = png_read(png, n, &w, &h);
@@ -229,6 +251,8 @@ int test_crossmod(void) {
 	check_character(roms, dir, "SHOOT", CROSSMOD_BUSTER);
 	check_arm(dir, true);
 	check_arm(dir, false);
+	check_face(43, false);
+	check_face(47, true);
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	static const char *const files[] = { "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {

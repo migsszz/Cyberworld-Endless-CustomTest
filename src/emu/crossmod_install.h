@@ -25,7 +25,7 @@ typedef struct {
 	uint8_t rate;               /* his charged shot's damage an Attack, 0 as it is */
 	bool chips, armed;          /* a held chip charges; his pictures have an arm of his own to shoot with */
 	const CrossmodSprite *sprite;
-	const uint8_t *face;        /* the emotion window's face, 0x100 bytes, and its palette, 0x20 (NULL: MegaMan's) */
+	const uint8_t *face;        /* the emotion window, crossmod_face's, and its palette, 0x20 (NULL: MegaMan's) */
 	const uint8_t *face_pal;
 	const uint8_t *row, *row_pal;   /* CROSSSELECT's row, as crossselect_custom takes it (kept by the caller) */
 } CrossmodPut;

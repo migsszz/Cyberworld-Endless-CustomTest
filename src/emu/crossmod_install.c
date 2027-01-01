@@ -22,7 +22,7 @@
 #include "xattack_grow.h"
 
 #define BUS          0x08000000u
-#define FACE_SIZE    0x100u
+#define FACE_SIZE    0x180u   /* (CROSSMOD_FACE_BYTES: its right end past 0x100) */
 #define PAL_SIZE     0x20u
 #define FACE         0x78u     /* his face's number, past every face BN6 or an install has, */
 #define FACE_TIRED   5u        /* ... and what BN6 adds to a Cross's once it is worn out */
@@ -176,6 +176,15 @@ static HookAct own_arm(HookRegs *r, void *user) {
 	return HOOK_JUMP;
 }
 
+/* (r4 the face about to be shown, r0 the window's right end: his own) */
+static HookAct face_end(HookRegs *r, void *user) {
+	(void)user;
+	uint32_t k = r->r[4] - FACE;
+	if (k >= FACE_TIRED) k -= FACE_TIRED;
+	if (k < MOST && own[k].in) r->r[0] = FACE_AT + k * FACE_SIZE + 0x100;
+	return HOOK_CONTINUE;
+}
+
 /* (r7 the form as the Custom screen sets up: DustCross's button is not his) */
 static HookAct no_button(HookRegs *r, void *user) {
 	(void)user;
@@ -191,7 +200,8 @@ static bool hooks(void) {
 		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
 	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL) &&
-		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL) && emu_hook(BN6_ARM_FLASH, own_arm, NULL);
+		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL) && emu_hook(BN6_ARM_FLASH, own_arm, NULL) &&
+		emu_hook(BN6_FACE_END_SENT, face_end, NULL);
 }
 
 /* ---- the tables ---- */
