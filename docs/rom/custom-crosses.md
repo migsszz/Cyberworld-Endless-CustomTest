@@ -232,6 +232,43 @@ of BN6's own field MegaMan stands there instead.
 The other players' copies of MegaMan on the net are made from the
 cartridge's sprite (`look_sprite.c`), never from his.
 
+## A Navi of the games'
+
+**On the field** BN6's playable Navis, BN5's among them, have MegaMan's first 51
+animations under his numbers (0-50) and none of his story's past them;
+`src/core/navi_field.c` widens one to MegaMan's 73 with his stance, and
+`crossmod_install` puts it, his portrait and his name where a character's go.
+
+**In battle** BN6 plays twelve by itself. `NaviStats` +0x29 is whose they are: 0
+MegaMan, 1-5 HeatMan, ElecMan, SlashMan, EraseMan, ChargeMan, 6-10 Falzar's five, 11
+ProtoMan. The player's spawn adds it to 0x1A0 for his NameID (`0x08007582`,
+`BN6_PLAYER_WHO`), whose row at `0x080182C4` (kind, AI) has the AI of the
+player's kind: his own states in the table `0x080EB808` names, his sprite
+(`0x0800FC9E`), element, window and navi chip all follow.
+
+`BN6_PLAYED_NAVIS` (`0x080210DD`) has 16 bytes a Navi to begin his stats with. With
+no form on, `0x0800FEEC` reads three of the moves among them: +5 (its byte 9) the
+attack B held lets go, +7 (byte 10) the one on B and back, +0x39 (byte 15) what A held does
+with a chip. Their damage is at `0x080212D4`, two bytes each, the base and what each Attack adds
+(`0x08010D04`, `0x08012642`): HeatMan 20+20, ElecMan 40+20, SlashMan
+10+10, EraseMan 50+20, ChargeMan 20+10 a car, ProtoMan 60+20, and BN6 counts
+Attack from 1.
+
+`src/emu/navi_played.c` writes those four bytes, and no other, into the battle's own copy as
+the player is spawned, never the run's NaviStats: nothing of it is in a checkpoint. Over a link
+it does nothing.
+
+## Against MegaMan
+
+`crossmod_rival` has a character's data ready beside the run's, and `src/online/rival_field.c`
+puts a player of BN6's kind on side 1 in an enemy's entry of the battle's list (`BN6_SPAWN_ENTITIES`),
+with a `NaviStats` and a hand of chips of his own; his keys go into his AI at
+`BN6_KEY_COPY`, `rival_brain`'s. `BN6_OPPONENT_CHIP` (`0x0801EB18`) would show the name of
+the chip he uses: it returns at once. The panels light by BN6's own routine
+(`BN6_PANELS_LIGHT`, `0x0800CCD4`: a column, a row, a pattern of the table `0x08019B78`),
+called each frame of a wind-up as its swordsmen do (`0x080F613A`, `0x080F620A`), and blink
+four frames on and four off by its own drawing (`0x0800C79A`).
+
 ## Full
 
 What a mod has built in ([Full](../game/meta/custom-crosses.md#full-his-mods-programs))

@@ -195,6 +195,8 @@ extern DevFlags dev;
 void devtools_parse(const char *spec);
 /* MegaMan in battle as a hit of what his form is weak to leaves him, its damage apart (the weakhit step) */
 void devtools_weak_hit(void);
+/* (onehit and wipe over: the next battle's foes with their own HP) */
+void devtools_spare(void);
 /* MegaMan at half his HP, on a map (the hurt step) */
 void devtools_hurt(void);
 /* With `veteran`, once the profile is loaded: its guardians' records and

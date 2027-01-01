@@ -1,8 +1,8 @@
 /* title_navi.h. Drawn as the Liberation's team pick is (liberation_pick_draw.c),
  * with Navi Log's grid for its list, as there may be more of them than a
- * list shows, under two tabs: BN6's own and the mods'. A mod's pictures are its own pixels (crossmod_show.h) on one
- * picture of the window's size, made in the update and only shown by the
- * draw; MegaMan's are BN6's, in his colours (looks.h). */
+ * list shows, under two tabs: the games' own (title_hero.h) and the mods'.
+ * A mod's pictures are its own pixels (crossmod_show.h) on one picture of
+ * the window's size, made in the update and only shown by the draw. */
 #include "title_navi.h"
 
 #include <SDL.h>
@@ -11,7 +11,6 @@
 #include <string.h>
 
 #include "audio.h"
-#include "bn6_faces.h"
 #include "buttons.h"
 #include "crossmod.h"
 #include "controls_prompt.h"
@@ -20,13 +19,12 @@
 #include "game.h"
 #include "gfx.h"
 #include "lcd_canvas.h"
-#include "looks.h"
-#include "looks_preview.h"
 #include "pet_look.h"
 #include "pet_panel.h"
 #include "platform.h"
-#include "rom.h"
+#include "run_hero.h"
 #include "title_built.h"
+#include "title_hero.h"
 #include "title_moves.h"
 #include "title_setup_text.h"
 
@@ -63,7 +61,7 @@
 #define MEGA_H 38         /* ... MegaMan over his feet under it (crossmod_reach's), */
 #define ASIDE 24          /* ... and the way out from under it */
 #define REST 10           /* frames the cursor rests on one before his battle pictures are read */
-#define STANCE 70         /* frames he stands between two shots */
+#define STANCE 70         /* frames a mod's stands between two shots */
 
 typedef struct { uint32_t px[MUG_W * MUG_H]; bool read, has; } Face;
 
@@ -71,26 +69,27 @@ static struct {
 	bool shown, alone;       /* (the PET's: one Navi, no grid to go back to) */
 	int page;                /* his moves or what he has built in in the grid's place, 0 the grid */
 	int at, top, n, t, rest;
-	int mod;                 /* the mod the cursor was last on, where the tab goes back to */
-	Face *face;              /* each one's portrait, MegaMan's place empty */
+	int base;                /* the games' own of them, the first */
+	int was[2];              /* who the cursor was last on in each tab, where it goes back to */
+	Face *face;              /* each one's portrait, the games' own places empty */
 	Crossmod *body;          /* who is under the cursor, once read */
 	bool looked;             /* (or could not be) */
 	const CrossmodState *state;
 	int frame, held, stood;
-	LooksPreview colours;
-	Anim mega;
 	uint32_t px[CORE_W * CORE_H];   /* the mods' pictures where they are shown */
 	unsigned drawn;                 /* steps as it changes */
 } S;
 
 bool title_navi_shown(void) { return S.shown; }
 
-static const char *name_of(int k) { return k ? custom_hero_name(k - 1) : setup_word(SW_MEGAMAN); }
-/* (MegaMan alone on the first tab, the mods on the second: the cursor's tab, its first and how many) */
+/* (the games' own on the first tab, the mods on the second: the cursor's tab, its first and how many) */
 enum { TAB_BASE, TAB_MODS, TABS };
-static int tab_of(int k) { return k ? TAB_MODS : TAB_BASE; }
-static int first(void) { return S.at ? 1 : 0; }
-static int many(void) { return S.at ? S.n - 1 : 1; }
+static int tab_of(int k) { return k >= S.base ? TAB_MODS : TAB_BASE; }
+/* (a mod's place among the player's own, -1 one of the games') */
+static int own(int k) { return k >= S.base ? k - S.base : -1; }
+static bool modded(void) { return own(S.at) >= 0; }
+static int first(void) { return modded() ? S.base : 0; }
+static int many(void) { return modded() ? S.n - S.base : S.base; }
 static int rows(void) { return (many() + ACROSS - 1) / ACROSS; }
 static SDL_Rect cell_of(int k) { k -= first(); return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
 static bool in_sight(int k) { k -= first(); return k >= 0 && k < many() && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
@@ -111,9 +110,9 @@ static void copy(const Face *f, int fx, int fy, SDL_Rect to) {
 static void compose(void) {
 	const SDL_Rect slot = slot_of(), mug = mug_of();
 	memset(S.px, 0, sizeof S.px);
-	for (int k = 1; !S.page && k < S.n; ++k)
+	for (int k = S.base; !S.page && k < S.n; ++k)
 		if (in_sight(k)) copy(&S.face[k], CROP_X, CROP_Y, cell_of(k));
-	if (S.at) copy(&S.face[S.at], 0, 0, mug);
+	copy(&S.face[S.at], 0, 0, mug);
 	if (S.body && S.state) {
 		const CrossmodShow in = { S.px + (slot.y + 1) * CORE_W + slot.x + 1, slot.w - 2, slot.h - 2, CORE_W };
 		/* (a tall one stands beside the slot's tag) */
@@ -127,11 +126,11 @@ static void compose(void) {
 static void face_read(int k) {
 	Face *f = &S.face[k];
 	const CrossmodShow out = { f->px, MUG_W, MUG_H, MUG_W };
-	Crossmod *m = crossmod_part(custom_hero_file(k - 1), CROSSMOD_TALK);
+	Crossmod *m = crossmod_part(custom_hero_file(own(k)), CROSSMOD_TALK);
 	f->read = true;
 	f->has = m && crossmod_show_face(m, &out);
 	crossmod_free(m);
-	if (f->has || !(m = crossmod_read(custom_hero_file(k - 1)))) return;
+	if (f->has || !(m = crossmod_read(custom_hero_file(own(k))))) return;
 	const CrossmodFrame *stands = &m->frames[crossmod_state(m, "IDLE")->first];
 	crossmod_show(m, stands, MUG_W / 2, stands->oy + CROP_Y, &out);
 	f->has = true;
@@ -141,9 +140,10 @@ static void face_read(int k) {
 /* the next of the portraits in sight, the cursor's first: whether there was one */
 static bool faces_step(void) {
 	int k = S.at;
-	if (!k || S.face[k].read)
-		for (k = S.top * ACROSS + 1; k < S.n && in_sight(k) && S.face[k].read; ++k) { }
-	if (!in_sight(k) || !k) return false;
+	if (!modded()) return false;
+	if (S.face[k].read)
+		for (k = first() + S.top * ACROSS; k < S.n && in_sight(k) && S.face[k].read; ++k) { }
+	if (k >= S.n || !in_sight(k)) return false;
 	face_read(k);
 	return true;
 }
@@ -158,23 +158,12 @@ static void body_drop(void) {
 	S.rest = S.frame = S.held = S.stood = 0;
 }
 
-static void mega_stands(void) {
-	Sprite *s = sprite_get(SPR_BATTLE, 0);
-	if (s) anim_play(&S.mega, s, 0);
-}
-
 /* his stance, a shot after a while, and the stance again: whether his picture is another */
 static bool body_step(void) {
-	if (!S.at) {
-		if (!S.mega.spr) return false;
-		anim_update(&S.mega);
-		if (++S.stood == STANCE) anim_play(&S.mega, S.mega.spr, 9);   /* (the buster's) */
-		else if (S.stood > STANCE && S.mega.done) { mega_stands(); S.stood = 0; }
-		return false;
-	}
+	if (!modded()) { title_hero_step(); return false; }
 	if (!S.looked && ++S.rest >= REST) {
 		S.looked = true;
-		S.body = crossmod_read(custom_hero_file(S.at - 1));
+		S.body = crossmod_read(custom_hero_file(own(S.at)));
 		if (S.body) S.state = crossmod_state(S.body, "IDLE");
 		return S.body != NULL;
 	}
@@ -201,9 +190,9 @@ static void to(int k) {
 	if (k == S.at) return;
 	if (tab_of(k) != tab_of(S.at)) S.top = 0;
 	S.at = k;
-	if (k) S.mod = k;
+	S.was[tab_of(k)] = k;
 	body_drop();
-	mega_stands();
+	title_hero_stands(run_hero_mate(k));
 	scroll();
 	compose();
 	audio_sfx(SFX_CURSOR);
@@ -216,7 +205,7 @@ static void by_rows(int d) {
 }
 
 /* the tab `tab`, where its cursor was */
-static void to_tab(int tab) { if (tab != tab_of(S.at)) to(tab == TAB_MODS ? S.mod : 0); }
+static void to_tab(int tab) { if (tab != tab_of(S.at) && (tab == TAB_BASE || S.n > S.base)) to(S.was[tab]); }
 
 /* his page `page`, and back from it */
 static void turn(int page) {
@@ -248,20 +237,22 @@ static bool tapped(void) {
 
 void title_navi_open(int chosen) {
 	title_navi_close();
-	S.n = custom_hero_count() + 1;
+	S.n = run_hero_count();
+	S.base = run_hero_base();
 	S.face = calloc((size_t)S.n, sizeof *S.face);
 	if (!S.face) return;
 	S.shown = true;
 	S.page = 0;
 	S.alone = false;
 	S.at = chosen >= 0 && chosen < S.n ? chosen : 0;
-	S.mod = S.at ? S.at : 1;
+	S.was[TAB_BASE] = 0;
+	S.was[TAB_MODS] = S.base;
+	S.was[tab_of(S.at)] = S.at;
 	S.t = 0;
 	S.top = 0;
 	scroll();
-	const Look look = looks_get(looks_slot());
-	looks_preview_colours(&S.colours, &look);
-	mega_stands();
+	title_hero_open();
+	title_hero_stands(run_hero_mate(S.at));
 	compose();
 	platform_picture_taps(true);
 }
@@ -307,7 +298,7 @@ int title_navi_update(void) {
 	if (S.page && btn_pressed(BTN_B)) { turn(S.page); return NAVI_CHOOSING; }
 	if (btn_pressed(BTN_B)) { audio_sfx(SFX_CANCEL); return NAVI_BACK; }
 	/* (left and right go on through both tabs) */
-	if (btn_pressed(BTN_SELECT) && !S.page) to_tab(S.at ? TAB_BASE : TAB_MODS);
+	if (btn_pressed(BTN_SELECT) && !S.page) to_tab(modded() ? TAB_BASE : TAB_MODS);
 	else if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
 	else if (btn_repeat(BTN_RIGHT)) to((S.at + 1) % S.n);
 	/* (no grid on his moves' page: up and down the one before and after) */
@@ -319,13 +310,13 @@ int title_navi_update(void) {
 }
 
 /* what the one under the cursor has built in, NULL nothing or not yet read */
-static const CrossmodTraits *built(void) { return S.at && S.looked ? custom_hero_traits(S.at - 1) : NULL; }
+static const CrossmodTraits *built(void) { return modded() && S.looked ? custom_hero_traits(own(S.at)) : NULL; }
 
 void title_navi_describe(FILE *f) {
 	if (!S.shown) return;
-	fprintf(f, "naviselect %s\nnavitab %s\nnaviplace %d/%d\n", name_of(S.at), S.at ? "mods" : "base", S.at - first() + 1, many());
+	fprintf(f, "naviselect %s\nnavitab %s\nnaviplace %d/%d\n", run_hero_name(S.at), modded() ? "mods" : "base", S.at - first() + 1, many());
 	if (S.page != NAVI_MOVES) fprintf(f, "navimoves none\n");
-	else if (!S.at || S.body) title_moves_describe(f, S.body);
+	else if (!modded() || S.body) title_moves_describe(f, S.body, run_hero_mate(S.at));
 	if (S.page == NAVI_BUILT) title_built_describe(f, built());
 }
 
@@ -352,27 +343,11 @@ static void pictures_draw(int x0, int y0) {
 	SDL_RenderCopy(P.renderer, tex, NULL, &at);
 }
 
-/* MegaMan's portrait, its corner at (x, y), kept in `in` */
-static void mega_face(int x, int y, SDL_Rect in) {
-	Sprite *s = sprite_get(SPR_MUGSHOT, FACE_MEGAMAN);
-	if (!s) return;
-	gfx_clip(&in);
-	if (S.colours.have[LOOKS_ART_FACE]) sprite_draw_palette(s, 0, 0, x + MUG_W / 2, y + MUG_H / 2, false, S.colours.pal[LOOKS_ART_FACE]);
-	else sprite_draw_frame(s, 0, 0, x + MUG_W / 2, y + MUG_H / 2, false, 0, 0);
-	gfx_clip(NULL);
-}
-
-static void mega_body(SDL_Rect in) {
-	if (!S.mega.spr) return;
-	const int x = in.x + in.w / 2, y = in.y + in.h - FEET_UP;
-	if (S.colours.have[LOOKS_ART_BATTLE]) sprite_draw_palette(S.mega.spr, S.mega.anim, S.mega.frame, x, y, false, S.colours.pal[LOOKS_ART_BATTLE]);
-	else anim_draw(&S.mega, x, y, false, 0, 0);
-}
-
 static void grid_draw(int x0, int y0) {
 	SDL_Rect win = { x0 + WIN_X, y0 + GRID_TOP, WIN_W, WIN_Y + WIN_H - GRID_TOP };
 	look_window(win.x, win.y, win.w, win.h, 0, true);
-	for (int tab = 0; tab < TABS; ++tab) {
+	/* (no second tab with no mods to go under it) */
+	for (int tab = 0; tab < (S.n > S.base ? TABS : 1); ++tab) {
 		const SDL_Rect r = tab_rect(tab);
 		const char *name = setup_word(tab == TAB_MODS ? SW_TAB_MODS : SW_TAB_BASE);
 		const bool lit = tab == tab_of(S.at);
@@ -380,19 +355,19 @@ static void grid_draw(int x0, int y0) {
 		else look_pill(x0 + r.x, y0 + r.y, r.w);
 		look_title(x0 + r.x + (r.w - look_title_width(name)) / 2, y0 + r.y + 4, name, lit ? LOOK_PAGE : LOOK_TEXT);
 	}
-	control_tag(win.x + win.w - 11, win.y + win.h - 13, BTN_SELECT, setup_word(S.at ? SW_TAB_BASE : SW_TAB_MODS));
+	if (S.n > S.base) control_tag(win.x + win.w - 11, win.y + win.h - 13, BTN_SELECT, setup_word(modded() ? SW_TAB_BASE : SW_TAB_MODS));
 	for (int k = first() + S.top * ACROSS; in_sight(k); ++k) {
 		SDL_Rect r = cell_of(k);
 		r.x += x0;
 		r.y += y0;
 		fill_rect(r.x, r.y, r.w, r.h, LOOK_SLOT);
-		if (!k) mega_face(r.x - CROP_X, r.y - CROP_Y, r);
+		if (own(k) < 0) title_hero_face(run_hero_mate(k), r.x - CROP_X, r.y - CROP_Y, r);
 	}
 	look_scroll(win, 0, S.top, DOWN, rows());
 }
 
 static void name_caps(char *out, size_t n) {
-	snprintf(out, n, "%s", name_of(S.at));
+	snprintf(out, n, "%s", run_hero_name(S.at));
 	for (char *c = out; *c; ++c) *c = (char)toupper((unsigned char)*c);
 }
 
@@ -403,11 +378,12 @@ static void side_draw(int x0, int y0) {
 	look_info(x0 + SIDE_X, y0 + WIN_Y, SIDE_W, LOOK_NAV_H, label);
 	SDL_Rect mug = { x0 + MUG_X, y0 + MUG_Y, MUG_W, MUG_H }, page = { mug.x + MUG_W, mug.y, SIDE_W - MUG_W - 5, MUG_H };
 	fill_rect(mug.x, mug.y, mug.w, mug.h, LOOK_SLOT);
-	if (!S.at) mega_face(mug.x, mug.y, mug);
+	const int navi = run_hero_mate(S.at);
+	if (!modded()) title_hero_face(navi, mug.x, mug.y, mug);
 	fill_rect(page.x, page.y, page.w, page.h, LOOK_PAGE);
-	const char *strong = S.at ? S.looked ? custom_hero_strong(S.at - 1) : "" : setup_word(SW_BUSTER);
+	const char *strong = modded() ? S.looked ? custom_hero_strong(own(S.at)) : "" : navi ? title_moves_charged(navi) : setup_word(SW_BUSTER);
 	char both[48];
-	if (S.at && S.looked && custom_hero_held(S.at - 1)[0]) {
+	if (modded() && S.looked && custom_hero_held(own(S.at))[0]) {
 		/* (two lines hold its first word and theirs) */
 		snprintf(both, sizeof both, "%.*s %s", (int)strcspn(strong, " "), strong, setup_word(SW_AND_CHIPS));
 		strong = both;
@@ -417,18 +393,18 @@ static void side_draw(int x0, int y0) {
 		look_wrapped(strong, page.x + 4, page.y + 2 + LOOK_NAV_LINE, page.w - 6, 2, LOOK_INK, LOOK_INK_SHADE);
 	}
 	SDL_Rect slot = look_slot(x0 + SIDE_X, y0 + SLOT_Y, SIDE_W, SLOT_H);
-	if (!S.at) mega_body(slot);
+	if (!modded()) title_hero_body(slot, FEET_UP, TAG_H, ASIDE);
 }
 
 /* his pages: his portrait and his body down the left, the list beside them */
 static void moves_draw(int x0, int y0) {
 	const SDL_Rect mug = mug_of(), slot = slot_of(), face = { x0 + mug.x, y0 + mug.y, mug.w, mug.h };
 	look_box(face.x - 2, face.y - 2, face.w + 4, face.h + 4, LOOK_SLOT);
-	if (!S.at) mega_face(face.x, face.y, face);
+	if (!modded()) title_hero_face(run_hero_mate(S.at), face.x, face.y, face);
 	SDL_Rect in = look_slot(x0 + slot.x, y0 + slot.y, slot.w, slot.h);
-	if (!S.at) mega_body(in);
-	if (S.page == NAVI_BUILT && (!S.at || S.looked)) title_built_draw(x0 + MOVES_X, y0 + WIN_Y, built(), S.alone);
-	else if (!S.at || S.body) title_moves_draw(x0 + MOVES_X, y0 + WIN_Y, S.body);
+	if (!modded()) title_hero_body(in, FEET_UP, 0, 0);
+	if (S.page == NAVI_BUILT && (!modded() || S.looked)) title_built_draw(x0 + MOVES_X, y0 + WIN_Y, built(), S.alone);
+	else if (!modded() || S.body) title_moves_draw(x0 + MOVES_X, y0 + WIN_Y, S.body, run_hero_mate(S.at));
 	else look_window(x0 + MOVES_X, y0 + WIN_Y, TITLE_MOVES_W, TITLE_MOVES_H, 0, false);
 }
 

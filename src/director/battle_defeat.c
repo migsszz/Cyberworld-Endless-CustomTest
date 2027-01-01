@@ -13,6 +13,7 @@
 #include "bn6.h"
 #include "bn6_panels.h"
 #include "boss.h"
+#include "custom_mate.h"
 #include "data.h"
 #include "emu.h"
 #include "game.h"
@@ -148,8 +149,8 @@ static int current_kind(int navi) {
 
 void defeat_freeze(void) {
 	W.frozen = true;
-	int navi = boss_fighting() ? boss_foe() : D.lost_to;
-	W.kind = current_kind(navi);
+	int navi = boss_fighting() && !boss_foe_own() ? boss_foe() : D.lost_to;
+	W.kind = D.lost_own ? END_GUARDIAN : current_kind(navi);
 	W.navi = navi ? navi : (D.lost_duel || D.duel) ? PROTOMAN_NAVI : 0;
 }
 
@@ -180,9 +181,11 @@ void defeat_record(bool won) {
 	if (!navi && D.lost_duel) navi = PROTOMAN_NAVI;
 	title_end.kind = W.kind ? W.kind : current_kind(navi);
 	title_end.navi = navi;
+	if (D.lost_own) W.name_id = 0;   /* (the Navi whose place on the field he had) */
 	title_end.foe_id = W.name_id;
 	if (W.name_id > 0) enemy_name(W.name_id, title_end.foe_name, sizeof title_end.foe_name);
-	if (!title_end.foe_name[0] && navi) snprintf(title_end.foe_name, sizeof title_end.foe_name, "%s", guardian(navi)->name);
+	if (D.lost_own) snprintf(title_end.foe_name, sizeof title_end.foe_name, "%s", custom_mate_name(D.lost_own));
+	else if (!title_end.foe_name[0] && navi) snprintf(title_end.foe_name, sizeof title_end.foe_name, "%s", guardian(navi)->name);
 	title_end.foe_hp = W.foe_hp;
 	title_end.foe_max_hp = W.foe_max_hp;
 	title_end.foes_alive = W.foes_alive;

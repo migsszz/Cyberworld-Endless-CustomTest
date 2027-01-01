@@ -459,6 +459,38 @@ bool xbracket_faces_stage(void) {
 	return !xv_failed();
 }
 
+static bool mug_face(const uint8_t *mug, size_t size, uint8_t win[WIN_H][WIN_W], uint16_t pal[16]) {
+	static uint8_t px[MUG_H * MUG_W];
+	const Spr s = { mug + 4, (uint32_t)size - 4, NULL };
+	Frame fr;
+	int box[4];
+	if (size < 8 || !spr_frame(&s, 0, &fr)) return false;
+	spr_box(&fr, box);
+	if (box[2] - box[0] != MUG_W || box[3] - box[1] != MUG_H) return false;
+	memset(px, 0, sizeof px);
+	spr_draw(&s, &fr, px, MUG_W, MUG_H, box[0], box[1]);
+	colours_of(&s, &fr, pal);
+	halve(px, pal, win);
+	return true;
+}
+
+bool xbracket_face_own(int navi, const uint8_t *mug, size_t size) {
+	static uint8_t win[WIN_H][WIN_W];
+	uint16_t pal[16], frames[BN4_PLATE_VARIANTS][2];
+	uint8_t plate[XBF_PLATE_BYTES];
+	uint32_t n;
+	Place pl;
+	int k = 0;
+	while (k < XBF_FACES_BN6 && sources[k].navi != navi) ++k;
+	if (k == XBF_FACES_BN6 || !made[k] || !XR[XROM_BN4_RED_SUN_US].data) return false;
+	const uint8_t *sheet = sheet_of(0x00, &n);
+	if (!(mug ? mug_face(mug, size, win, pal) : face_of(k, win, pal)) || !frame_colours(frames) || !place_of(sheet, n, template_id(k), &pl)) return false;
+	plate_of(win, pal, frames, plate);
+	emu_write(XBF_SHEET_A + pl.tiles, plate, BN4_PLATE_TILES * 32);
+	for (int v = 0; v < BN4_PLATE_VARIANTS; ++v) emu_write(XBF_SHEET_A + pl.pal[v], plate + BN4_PLATE_TILES * 32 + 32 * v, 32);
+	return true;
+}
+
 /* ---- the check's dump: read back as the bracket reads a plate */
 
 static uint32_t moved_word(uint32_t lit) { return emu_read32(xvirus_code_at(&xbracket_bn4, lit)); }

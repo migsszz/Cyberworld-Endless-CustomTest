@@ -9,6 +9,7 @@
 #include "director_dark.h"
 #include "emu.h"
 #include "gamecall.h"
+#include "navi_played.h"
 #include "navi_traits.h"
 #include "net.h"
 #include "run.h"
@@ -59,10 +60,21 @@ bool full_navi_dark(void) {
 	return true;
 }
 
+/* who MegaMan's place in battle is BN6's own of (navi_played.h), by his number, 0 himself */
+static int fights_as(void) {
+	const uint32_t he = emu_read32(BN6_BATTLE_PLAYERS);
+	const int id = he ? emu_read16(he + BN6_T1_NAME_ID) - 0x1A0 : 0;
+	return id > 0 && id <= NAVI_PLAYED_LAST ? id : 0;
+}
+
 void full_navi_describe(FILE *f) {
+	fprintf(f, "fightsas %d\n", fights_as());
 	char say[320];
 	const CrossmodTraits *t = navi_traits();
 	fprintf(f, "traits %s\n", t ? crossmod_traits_say(say, sizeof say, t) : "none");
+	const CrossmodTraits *ally = navi_traits_ally();
+	if (!ally) fprintf(f, "allytraits none\n");
+	else fprintf(f, "allytraits %s\nallystats custom %d armor %d\n", crossmod_traits_say(say, sizeof say, ally), emu_read8(BN6_NAVI_STATS + BN6_NS_CUSTOM), emu_read8(BN6_NAVI_STATS + BN6_NS_SUPER_ARMOR));
 	if (!t) return;
 	fprintf(f, "navistats custom %d mega %d giga %d armor %d float %d shirt %d barrier %d left %d base %d\n", emu_read8(BN6_NAVI_STATS + BN6_NS_CUSTOM),
 		emu_read8(BN6_NAVI_MEGA_LEVEL), emu_read8(BN6_NAVI_GIGA_LEVEL), emu_read8(BN6_NAVI_STATS + BN6_NS_SUPER_ARMOR), emu_read8(BN6_NAVI_STATS + BN6_NS_FLOAT_SHOE),

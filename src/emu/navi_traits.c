@@ -68,6 +68,56 @@ uint32_t navi_traits_hurt(uint32_t object, uint32_t dealt, uint32_t hp, bool hit
 	return dealt + more;
 }
 
+/* ---- an ally's and a foe's ---- */
+
+typedef struct { CrossmodTraits t; volatile bool on; } Other;
+static Other ally, foe;
+
+static void other_set(Other *o, const CrossmodTraits *t) {
+	o->on = false;
+	if (!t) return;
+	o->t = *t;
+	o->on = true;
+}
+
+/* his programs over the stats at `stats` */
+static void other_stats(const Other *o, uint32_t stats, void (*put)(uint32_t, uint8_t)) {
+	static const struct { unsigned has; uint32_t field; uint8_t v; } programs[] = {
+		{ TRAIT_ARMOR, BN6_NS_SUPER_ARMOR, 1 }, { TRAIT_FLOAT, BN6_NS_FLOAT_SHOE, 1 }, { TRAIT_AIR, BN6_NS_AIR_SHOE, 1 }, { TRAIT_SHIRT, BN6_NS_UNDER_SHIRT, 1 },
+		{ TRAIT_BARRIER, BN6_NS_BARRIER, 1 }, { TRAIT_SHIELD, BN6_NS_LEFT, SHIELD_LEFT },
+		/* (two good bugs and a bad one, the same each time) */
+		{ TRAIT_BUGS, BN6_NS_BARRIER, 1 }, { TRAIT_BUGS, BN6_NS_SPEED, 4 }, { TRAIT_BUGS, BN6_NS_HP_BUG, 1 },
+	};
+	for (size_t i = 0; o->on && i < sizeof programs / sizeof *programs; ++i)
+		if (o->t.has & programs[i].has) put(stats + programs[i].field, programs[i].v);
+}
+
+/* (what strikes him twice as hard whatever it is, and the HP he begins with, are neither's: his HP is the place's he has) */
+static uint32_t other_hurt(const Other *o, uint32_t object, uint32_t dealt, bool hit) {
+	if (!o->on) return dealt;
+	const uint32_t coll = hook_read32(object + BN6_T1_COLLISION);
+	if (!hit) return (o->t.has & TRAIT_NO_POISON) && hook_read16(coll + BN6_COLL_POISON) ? 0 : dealt;
+	uint32_t more = 0;
+	for (uint32_t e = 1; e <= 4; ++e)
+		if (o->t.weak >> e & 1) more += hook_read16(coll + BN6_COLL_ELEM_DAMAGES + 2 * e);
+	return dealt + (more > dealt ? dealt : more);
+}
+
+void navi_traits_foe_set(const CrossmodTraits *t) { other_set(&foe, t); }
+const CrossmodTraits *navi_traits_foe(void) { return foe.on ? &foe.t : NULL; }
+void navi_traits_foe_stats(uint32_t stats) { other_stats(&foe, stats, hook_write8); }
+uint32_t navi_traits_foe_hurt(uint32_t object, uint32_t dealt, bool hit) { return other_hurt(&foe, object, dealt, hit); }
+
+void navi_traits_ally_set(const CrossmodTraits *t) {
+	other_set(&ally, t);
+	if (!t) return;
+	other_stats(&ally, BN6_NAVI_STATS, emu_write8);
+	const int hand = emu_read8(BN6_NAVI_STATS + BN6_NS_CUSTOM) + t->hand;
+	if (t->hand) emu_write8(BN6_NAVI_STATS + BN6_NS_CUSTOM, (uint8_t)(hand < 1 ? 1 : hand > HAND_MOST ? HAND_MOST : hand));
+}
+const CrossmodTraits *navi_traits_ally(void) { return ally.on ? &ally.t : NULL; }
+uint32_t navi_traits_ally_hurt(uint32_t object, uint32_t dealt, bool hit) { return other_hurt(&ally, object, dealt, hit); }
+
 const CrossmodTraits *navi_traits(void) { return on ? &now : NULL; }
 
 void navi_traits_set(const CrossmodTraits *t) {

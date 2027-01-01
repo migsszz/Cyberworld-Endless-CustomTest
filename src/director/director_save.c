@@ -499,6 +499,8 @@ static void forget_layer(void) {
 	emu_write32(BN6_PLAYER_Y, (uint32_t)D.start_y << 16);
 }
 
+bool director_resuming;
+
 bool director_resume(void) {
 	drop_events();
 	held_forget();
@@ -516,7 +518,10 @@ bool director_resume(void) {
 	folder_souls_load();
 	runlog_tally_load(run.seed);
 	/* the layer's tables live in the ROM copy, which a state does not hold */
-	if (!new_layer()) return false;
+	director_resuming = true;
+	const bool made = new_layer();
+	director_resuming = false;
+	if (!made) return false;
 	/* (saved at home: the town's too, the layer behind its port) */
 	bool home = act_note_ok && (act_note.where == SAVED_HOME || act_note.where == SAVED_HOME_HERE) && home_rebuild();
 	char path[600];

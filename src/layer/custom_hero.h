@@ -1,5 +1,5 @@
 /* The player's characters who dive in MegaMan's place (docs/game/meta/
- * custom-crosses.md): the Hub OS characters set to Character on Options'
+ * custom-crosses.md): the Hub OS characters whose Character is on on Options'
  * Mods page (cross_choice.h), one of them chosen as a run is set up
  * (run.character). The run keeps him by his file's name, so he dives as
  * long as it is there, whatever the page says since. */
@@ -21,6 +21,9 @@ void custom_hero_look(void);
 int custom_hero_count(void);
 uint32_t custom_hero_id(int k);
 int custom_hero_at(uint32_t id);
+/* Those whose Enemy is on, by number, into `id`: how many */
+#define CUSTOM_FOES 64
+int custom_hero_foes(uint32_t id[CUSTOM_FOES]);
 /* The k-th's file, "" none */
 const char *custom_hero_file(int k);
 /* The k-th's name, and what his charged attack is (read the first time it is asked) */
@@ -41,6 +44,19 @@ void custom_hero_wear(uint32_t id);
 bool custom_hero_fight(uint32_t id);
 /* ... and a Navi of the games' in his own body, in `form` (crossmod_body) */
 bool custom_hero_body(const CrossmodBody *b, uint32_t form);
+/* ... and him for the run, by `name`: till custom_hero_wear. run.character has a Navi's number for him, below any file's (run_hero.h) */
+#define CUSTOM_HERO_IDS 0x100u
+bool custom_hero_dive(const CrossmodBody *b, uint32_t form, const char *name);
+/* `name` as BN6's own lines have room for it, in its letters: how many */
+int custom_hero_called(const char *name, uint8_t out[CROSSMOD_CALLED]);
+/* ... and one against MegaMan (crossmod_rival), 0 nobody: how he fights, what his mod has built in and what he is called, till the next */
+typedef struct {
+	CrossmodCharged charged;
+	CrossmodHeld held;     /* what a chip held charges for him */
+	CrossmodTraits traits;
+	const char *name;
+} HeroRival;
+bool custom_hero_rival(uint32_t id, HeroRival *out);
 /* ... who was put in last, NULL where MegaMan dives */
 const char *custom_hero_worn(void);
 /* Who dives in the run, a line of the state where he is not MegaMan */

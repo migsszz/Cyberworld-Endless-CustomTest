@@ -1,6 +1,6 @@
-/* NAVI SELECT, the setup's first screen where the player has characters of
- * their own to dive as (custom_hero.h; docs/game/meta/custom-crosses.md):
- * MegaMan and each of them by his portrait in a grid, beside it the one
+/* NAVI SELECT, who dives (run_hero.h; docs/game/meta/custom-crosses.md), the
+ * setup's first screen where the player has characters of their own or
+ * dived last as another than MegaMan: each by his portrait in a grid, beside it the one
  * under the cursor, his name, what he charges and his battle body at it; L
  * his moves (title_moves.h), R what he has built in (title_built.h). */
 #ifndef CW_TITLE_NAVI_H
@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-/* On the one who is chosen: 0 MegaMan, k + 1 custom_hero.h's k-th */
+/* On the one who is chosen, run_hero.h's k-th */
 void title_navi_open(int chosen);
 /* ... on one of his pages alone, over the PET (pet_navi.h): `who` as above; its update gives NAVI_BACK once it is closed */
 enum { NAVI_MOVES = 1, NAVI_BUILT };

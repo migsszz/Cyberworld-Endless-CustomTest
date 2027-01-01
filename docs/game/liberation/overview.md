@@ -57,7 +57,7 @@ way at the next fork (Special routes).
   his command and his turn a phase, play passing on as BN5's board passes
   it (romlab, mission 2); the Navi in play walks as BN6's player in his own
   body (BN5's for a Soul's Navi, BN6's for a Cross's); a teammate's battle
-  is his own, seen as himself ([mode.md](mode.md#their-own-bodies)), in his Soul or Cross from the first turn with his HP, and
+  is his own, seen as himself ([mode.md](mode.md#their-own-bodies)), [with his own attacks or in his Soul](../meta/custom-crosses.md#the-games-own-navis) from the first turn with his HP, and
   deleted there he leaves the board, not the run.
 - **Allies who join:** in a run that is not the Liberation mode, Navis the
   run does not hold fill the places left, for that mission alone, whoever

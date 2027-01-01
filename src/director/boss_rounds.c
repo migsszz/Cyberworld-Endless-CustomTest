@@ -2,11 +2,14 @@
 #include "boss_rounds.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "bn6_fields.h"
 #include "bn6_shop.h"
 #include "bracket.h"
 #include "cinema.h"
+#include "custom_hero.h"
+#include "custom_mate.h"
 #include "debug.h"
 #include "director_folder.h"
 #include "emu.h"
@@ -15,7 +18,9 @@
 #include "guardians.h"
 #include "net.h"
 #include "platform.h"
+#include "rival_fight.h"
 #include "story_words.h"
+#include "xbracket_faces.h"
 
 static uint32_t opened;      /* the frame the bracket opened at */
 static uint32_t enter[4];    /* where the map entered again put MegaMan, before it was made his place */
@@ -37,6 +42,28 @@ void boss_title(int navi, int version, int round) {
 	cinema_title(top, name, gd->epithet, rgba(gd->r, gd->g, gd->b, 255), frames, round < 0);
 }
 
+void boss_title_own(uint32_t id, int tier, int round) {
+	char top[48], name[48];
+	snprintf(name, sizeof name, "%s%s", custom_mate_name(id), rival_tier_mark(tier));
+	if (round >= 0) snprintf(top, sizeof top, "%s", bracket_round_label(round));
+	else snprintf(top, sizeof top, "Guardian of %s", guardian_area_in_text(layer.biome, run.side_kind));
+	cinema_title(top, name, "Challenger", rgba(255, 222, 112, 255), 170, round < 0);
+}
+
+/* his portrait on his plate, till the next bracket is shown */
+static void own_plate(const RunBracket *b) {
+	static int dressed;
+	static char path[1400];
+	CrossmodSprite mug = { 0 };
+	if (dressed) xbracket_face_own(dressed, NULL, 0);
+	dressed = 0;
+	if (!b->own) return;
+	const int navi = bracket_own_plate(b);
+	if (custom_hero_path(b->own_id, path, sizeof path) && custom_hero_mug(path, &mug) && xbracket_face_own(navi, mug.data, mug.size)) dressed = navi;
+	if (emu_debug_on()) fprintf(stderr, "bracket: %s %s\n", custom_mate_name(b->own_id), dressed ? "on a plate of his own" : "has no portrait for a plate");
+	free(mug.data);
+}
+
 void boss_title_unknown(void) {
 	char top[24];
 	snprintf(top, sizeof top, "Layer %d", run.depth);
@@ -46,6 +73,7 @@ void boss_title_unknown(void) {
 void boss_bracket_open(const RunBracket *b, int won, bool out) {
 	XbrEntrant e[BN4_ENTRANTS];
 	bracket_entrants(b, won, out, e);
+	own_plate(b);
 	cinema_letterbox(false);
 	emu_encounters_hold(true);
 	opened = P.frame;

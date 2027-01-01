@@ -10,6 +10,7 @@
 #define CW_XBRACKET_FACES_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "bn4_tournament.h"
@@ -40,6 +41,9 @@
  * moved literals aimed at them; false (the step failed) where BN4's plates
  * or a Navi's face is not as the conversion reads it. */
 bool xbracket_faces_stage(void);
+/* Navi `navi`'s plate (one of BN6's) another's from here on: `mug` a chat portrait in BN6's format (crossmod_mug); NULL his own
+ * again. False where the plates are not in or it is not as one is */
+bool xbracket_face_own(int navi, const uint8_t *mug, size_t size);
 /* After the step's commit: with CYBERWORLD_XBRACKET_FACES=PATH, each plate
  * made written to PATH as a line ("navi" and its XBF_PLATE_BYTES in hex),
  * read back from the core's copy as the bracket reads it, through the

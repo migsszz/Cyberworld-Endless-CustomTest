@@ -102,18 +102,19 @@ static bool place_parse(const char *words, InputStep *s) {
 	return n >= 3;
 }
 
-/* (onehit 1: every foe held at 1 HP; 2, wipe: every foe's HP 0; 3, weakhit: MegaMan hit by his form's weakness; 4, hurt: he at
+/* (onehit 1: every foe held at 1 HP; 2, wipe: every foe's HP 0; 3, weakhit: MegaMan hit by his form's weakness; 5, spare: onehit and wipe over;
+ * 4, hurt: he at
  * half his HP; 0 another step) */
 static int hurt_step(const char *tok) {
-	static const char *const names[] = { "onehit", "wipe", "weakhit", "hurt" };
-	for (int k = 0; k < 4; ++k)
+	static const char *const names[] = { "onehit", "wipe", "weakhit", "hurt", "spare" };
+	for (int k = 0; k < 5; ++k)
 		if (!strcmp(tok, names[k])) return k + 1;
 	return 0;
 }
 
 /* a dev step that takes its words whole ("foes SPEC", "status SPEC",
  * "swap FORMS", "xrecord ADDR", "chip ID CODE [N]" or "chip ID", "cross F", "folder K", "onehit", "wipe",
- * "weakhit", "hurt", "by NAME"), into its step;
+ * "weakhit", "hurt", "spare", "by NAME"), into its step;
  * false where `tok` is none */
 static bool text_step(const char *tok, InputStep *s) {
 	if ((s->onehit = hurt_step(tok)) != 0) return true;
@@ -310,6 +311,7 @@ static void hurt_run(int step) {
 	if (step == 2) devtools_parse("wipe");
 	if (step == 3) devtools_weak_hit();
 	if (step == 4) devtools_hurt();
+	if (step == 5) devtools_spare();
 }
 
 /* A step's dev steps on the game: a battle, foes, a record of BN5's, a

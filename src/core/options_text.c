@@ -173,7 +173,7 @@ static const char *const words[] = {
 	"Add-ons",   /* OW_ADDONS */
 	"Play a hack of BN6 you added, whole or only parts of it",   /* OW_ADDONS_NOTE */
 	"Mods",   /* OW_MODS */
-	"Your own characters, each a Cross or one to play as",   /* OW_MODS_NOTE */
+	"Your own characters: Crosses, Navis to play as, enemies",   /* OW_MODS_NOTE */
 	"Add-on",   /* OW_ADDON */
 	"Sprites",   /* OW_SPRITES */
 	"Sounds",   /* OW_SOUNDS */
@@ -220,10 +220,16 @@ static const char *const words[] = {
 	"Mod folder",   /* OW_CROSS_FILES */
 	"Cross",   /* OW_ROLE_CROSS */
 	"Character",   /* OW_ROLE_CHARACTER */
+	"Enemy",   /* OW_ROLE_ENEMY */
+	"Char",   /* OW_ROLE_PLAY */
+	"A: choose what this character is: a Cross, one to play as, an enemy",   /* OW_MOD_NOTE */
+	"Not in NAVI SELECT, and no ally in a Liberation",   /* OW_CHARACTER_OFF_NOTE */
+	"Met in place of some bosses, in tournaments and in Liberations",   /* OW_ENEMY_ON_NOTE */
+	"Never met as an opponent",   /* OW_ENEMY_OFF_NOTE */
 	"Bring it to a dive, or get it from a Navi you beat who has no Cross of his own",   /* OW_CROSS_ON_NOTE */
-	"Dives as Lan's Navi. Pick who dives as you set up a run",   /* OW_CHARACTER_NOTE */
-	"Not used. Make it a Cross, or a Character to play as",   /* OW_CROSS_OFF_NOTE */
-	"Not used. It can be a Character: all five Crosses are taken",   /* OW_CROSS_FULL_NOTE */
+	"Dives as Lan's Navi, picked as you set up a run, and joins Liberations as an ally",   /* OW_CHARACTER_NOTE */
+	"Not one of MegaMan's Crosses",   /* OW_CROSS_OFF_NOTE */
+	"Not a Cross. All five places are taken: turn another Cross off first",   /* OW_CROSS_FULL_NOTE */
 	"Its file is no longer there. Choose its folder again, or turn it off",   /* OW_CROSS_GONE_NOTE */
 	"This character could not be made into a Cross: it needs BN6-sized battle pictures",   /* OW_CROSS_FAILED_NOTE */
 	"This character cannot dive: it needs BN6-sized battle pictures",   /* OW_CHARACTER_FAILED_NOTE */

@@ -93,7 +93,7 @@ static void pose(int u, int face, bool strike) {
 	int a = -1;
 	if (!lib_unit_navi(u)) a = lib_look_unit_anim(LB.b.unit[u].kind, face, strike);
 	else {
-		NpcBody body = guardian_body(lib_unit_navi(u), face);
+		NpcBody body = lib_unit_body(u, face);
 		if (body.list == 6) a = strike && body.pose >= 0 ? body.pose : body.anim;
 	}
 	if (a >= 0) LB.anim[u] = (uint8_t)a;
@@ -319,8 +319,8 @@ static void reach_frame(int u, int t) {
 	reach_blink(t);
 	if (t < BN5_LIB_REACH_LINE) return;
 	const int navi = lib_unit_navi(u);
-	const char *line = lib_strike_words(navi ? UNIT_DARKLOID : LB.b.unit[u].kind, guardian(navi)->name);
-	if (!lib_quiet() || !talk_start(line, navi ? guardian_face(navi) : FACE_NONE)) { LB.enemy_t = t; return; }
+	const char *line = lib_strike_words(navi ? UNIT_DARKLOID : LB.b.unit[u].kind, lib_unit_called(u));
+	if (!lib_quiet() || !talk_start(line, navi ? lib_unit_face(u) : FACE_NONE)) { LB.enemy_t = t; return; }
 	line_at = D.frame;
 	step(T_LINE);
 }

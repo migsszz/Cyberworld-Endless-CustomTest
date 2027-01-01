@@ -73,6 +73,9 @@ extern bool (*boss_party_fight)(const Encounter *e, int own_hp, int fought_hp);
 void boss_resume(void);
 /* The Navi MegaMan fights or is about to: the guardian's */
 int boss_foe(void);
+/* ... one of the player's characters in his arena (boss_own.h), 0 himself; and the name of who it is */
+uint32_t boss_foe_own(void);
+const char *boss_foe_name(void);
 /* Whether it is whoever came up that stands here in this one's place, for
  * whoever has a word on the guardian, and whether they have been met and gone
  * on by the exit pad (boss_caller.c) */

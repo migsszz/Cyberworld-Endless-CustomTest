@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "bn5_liberation.h"
+#include "battle_hurt.h"
 #include "bn6.h"
 #include "bn6_fields.h"
 #include "custom_hero.h"
@@ -34,12 +35,16 @@
 #include "liberation_state.h"
 #include "liberation_team_words.h"
 #include "netmap.h"
+#include "navi_played.h"
 #include "player_body.h"
+#include "run_hero.h"
+#include "navi_traits.h"
 #include "powers.h"
 #include "rom.h"
 #include "rom_hack.h"
 #include "rom_hack_parts.h"
 #include "run.h"
+#include "run_cast.h"
 #include "souls.h"
 #include "soulunite.h"
 #include "xnavi.h"
@@ -93,6 +98,8 @@ int lib_navi_sprite(int navi) {
 static bool soul_navi(int navi) { return navi >= MATE_COLONEL && navi <= MATE_TOADMAN; }
 
 bool lib_navi_there(int navi) {
+	/* (who dives for the run is no ally of his own) */
+	if (navi && navi == run_hero_navi()) return false;
 	if (lib_custom_slot(navi) >= 0) return custom_mate_there(lib_custom_id(navi));
 	if (lib_mate_cross(navi)) return true;
 	if (lib_mate_team(navi) ? soulunite_has_bn5(navi) : soul_navi(navi) && soulunite_ready()) return true;
@@ -142,6 +149,7 @@ int lib_navi_hp(int navi, int act) {
 const char *lib_navi_form(int navi) {
 	if (lib_custom_slot(navi) >= 0) return custom_mate_moves(lib_custom_id(navi));
 	int c = lib_mate_cross(navi);
+	if (lib_body_played(navi)) return lib_navi_name(navi);
 	return c ? powers_cross_name(c) : soul_navi(navi) || lib_mate_team(navi) ? lib_soul_form_name(navi) : "MegaMan";
 }
 
@@ -216,8 +224,10 @@ void lib_team_make(LibTeam *t, int act) {
 	 * spot as a held one's is) */
 	uint8_t guest[LIB_HELD];
 	const int guests = lib_guests(t, guest);
-	for (int i = 0; i < guests && t->n <= room && t->nheld < LIB_HELD; ++i)
+	for (int i = 0; i < guests && t->n <= room && t->nheld < LIB_HELD; ++i) {
+		run_cast_command(guest[i]);
 		if (join(t, guest[i], a)) t->held[t->nheld++] = guest[i];
+	}
 	if (emu_debug_on()) fprintf(stderr, "liberation team: %d Navis for act %d, %d held\n", t->n, a + 1, t->nheld);
 }
 
@@ -422,6 +432,14 @@ void lib_team_resume(void) {
 	LB.switch_t = 0;
 }
 
+/* (what one of the player's own has built in goes with him, whatever the run's own character is on) */
+static void ally_traits(uint32_t id) {
+	static char path[1400];
+	CrossmodTraits t;
+	navi_traits_ally_set(id && custom_hero_path(id, path, sizeof path) && crossmod_traits(path, &t) && crossmod_traits_any(&t) ? &t : NULL);
+	battle_hurt_settle();
+}
+
 void lib_team_fight_begin(void) {
 	int k = LB.in_play;
 	LB.mate_down = false;
@@ -433,10 +451,12 @@ void lib_team_fight_begin(void) {
 	int navi = LB.b.team.navi[k], form = lib_body_form(navi);
 	uint32_t own = lib_custom_id(navi);
 	/* (one of the player's own is himself: MegaMan in his body, in no form) */
-	if (own) { lib_battle_own(); lib_body_worn_is(custom_hero_fight(own)); }
+	if (own) { lib_battle_own(); lib_body_worn_is(custom_hero_fight(own)); ally_traits(own); }
+	else if (lib_body_played(navi)) lib_battle_own();
 	else if (form) lib_battle_cross(form);
 	else if (soulunite_mate(navi)) lib_battle_soul(navi);
 	else lib_battle_own();
+	navi_played(own ? 0 : lib_body_played(navi));
 	if (!own) lib_body_worn_is(lib_body_wear(navi));
 	/* (in his own form the whole battle: no other Cross offered) */
 	powers_crosses_hide(true);
@@ -452,8 +472,9 @@ bool lib_team_fight_end(void) {
 	uint16_t v[2] = { (uint16_t)saved_hp, (uint16_t)saved_max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
 	powers_crosses_hide(false);
-	custom_hero_wear(run.character);
+	run_hero_wear();
 	lib_body_worn_is(false);
+	ally_traits(0);
 	LB.mate[k].hp = down ? 0 : hp < 1 ? 1 : hp;
 	if (down) LB.b.mate[k].out = true;
 	if (emu_debug_on()) fprintf(stderr, "liberation team: %s's battle over, HP %d%s\n", lib_mate_name(k), LB.mate[k].hp, down ? ", deleted" : "");

@@ -22,7 +22,7 @@ GIVEN = '50 HP, 2x damage, SuperArmor, No DarkChips, Custom+2, Mega+2, Giga-1'
 DIVERS = ('Foxtrot', 'Golf')
 ALONE = ('Hotel', 'India', 'Juliet')
 # (one with moves of his own drawn: a gun, a saber's three slashes, a shield in a sheet past his own, sparks as he charges)
-OWNED = ('Kilo',)
+OWNED = ('Kilo', 'Lima')   # (Lima with a walk and a portrait besides, so whoever a run has him be)
 OWN_STATES = ('BUSTER', 'CBUSTER', 'Z-SABER_1', 'Z-SABER_2', 'Z-SABER_3')
 SHIELDS = ('SHIELD_START', 'SHIELD_LOOP', 'SHIELD_END', 'SHIELD_THROW', 'BOOMERANG')
 # (what each says of its charges: crossmod_moves.c reads the words)
@@ -71,7 +71,7 @@ def character(k, name):
                                     for i, s in enumerate(STATES)).encode(),
         'battle.png': png(48 * len(STATES), 48, dot),
     }
-    if name in DIVERS:
+    if name in DIVERS + OWNED[1:]:
         walk, ways = ('IDLE', 'WALK'), ('U', 'UR', 'R', 'DR', 'D', 'DL', 'L', 'UL')
         frame = 'frame x="{}" y="0" w="48" h="48" originx="24" originy="44" duration="0.1"\n'
         files.update({
@@ -105,6 +105,7 @@ for number, called in enumerate(NAMES + DIVERS + ALONE + OWNED + tuple(f'Zulu{n:
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
+LIMA = {'crosses.txt': f'folder {FOLDER}\nplay Lima\n'}
 KILO = {'crosses.txt': f'folder {FOLDER}\nplay Kilo\n'}
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
@@ -155,28 +156,32 @@ MANY = {
                ('do', 'foes 01@52'), ('until', 'phase=custom', 1200), ('do', 'wait 60; press UP; wait 40; shot; press A; wait 100'),
                ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60),
                ('expect', 'form=EchoCross'), ('do', 'shot')]),
-    # (Options' Mods page: off, a Cross, a character, and back)
+    # (Options' Mods page: each character's own, a Cross, one to play as and an enemy each on or off beside the others)
     'custom-mods-page': dict(
         START='--scene title', FILES=GONE,
         STEPS=[('repeat', 'press START; wait 40', 'title=menu'), ('do', 'press SELECT; wait 40; press L; wait 20; press UP; wait 12'),
                ('expect', 'line=mods'), ('do', 'press A; wait 30; shot'), ('expect', 'screen=options-mods'), ('expect', 'line=modfolder'),
-               ('do', 'press DOWN; wait 8'), ('expect', 'value=Off'), ('do', 'press RIGHT; wait 8'), ('expect', 'value=Cross'),
-               ('do', 'press RIGHT; wait 8'), ('expect', 'value=Character'), ('do', 'press RIGHT; wait 8'), ('expect', 'value=Off'),
-               ('do', 'press LEFT; wait 8; shot'), ('expect', 'value=Character'), ('do', 'press B; wait 20'), ('expect', 'line=mods')]),
+               ('do', 'press DOWN; wait 8'), ('expect', 'value=Off'), ('do', 'press A; wait 20'), ('expect', 'screen=options-mod'), ('expect', 'line=modcross'), ('expect', 'value=Off'),
+               ('do', 'press RIGHT; wait 8'), ('expect', 'value=On'), ('do', 'press DOWN; wait 8'), ('expect', 'line=modcharacter'), ('expect', 'value=Off'),
+               ('do', 'press DOWN; wait 8'), ('expect', 'line=modenemy'), ('do', 'press A; wait 8; shot'), ('expect', 'value=On'),
+               ('do', 'press B; wait 20; shot'), ('expect', 'screen=options-mods'), ('expect', 'value=Cross Enemy'),
+               ('do', 'press A; wait 20; press A; wait 8; press DOWN; wait 8; press A; wait 8; press B; wait 20; shot'), ('expect', 'value=Char Enemy'),
+               ('do', 'press A; wait 20; press UP; wait 8; press LEFT; wait 8; press B; wait 20'), ('expect', 'value=Character'),
+               ('do', 'press B; wait 20'), ('expect', 'line=mods')]),
     # (chosen in the setup, he dives; CONTINUE and the title and back keep him, and the Cross beside him its name)
     'custom-character-run': dict(
         START='--scene setup --dev quiet', FILES=PLAYS,
         # (NAVI SELECT first: round its ends, a short row's; B from the setup back to it, A on the row too)
-        STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'navitab=base'), ('expect', 'naviplace=1/1'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+        STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'navitab=base'), ('expect', 'naviplace=1/6'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
                # (its tabs by SELECT, the mods' cursor where it was; left and right on through both)
-               ('expect', 'navitab=mods'), ('expect', 'naviplace=2/2'), ('do', 'press SELECT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press DOWN; wait 5'), ('expect', 'naviselect=MegaMan'),
-               ('do', 'press SELECT; wait 30'), ('expect', 'naviselect=Golf'), ('do', 'press RIGHT; wait 5'), ('expect', 'navitab=base'), ('do', 'press LEFT; wait 5'), ('expect', 'naviselect=Golf'),
+               ('expect', 'navitab=mods'), ('expect', 'naviplace=2/2'), ('do', 'press SELECT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press DOWN; wait 5'), ('expect', 'naviselect=SlashMan'),
+               ('do', 'press SELECT; wait 30'), ('expect', 'naviselect=Golf'), ('do', 'press SELECT; wait 5'), ('expect', 'naviselect=SlashMan'), ('do', 'press SELECT; wait 30; press RIGHT; wait 5'), ('expect', 'navitab=base'), ('do', 'press LEFT; wait 5'), ('expect', 'naviselect=Golf'),
                # (L or R the moves of the one under the cursor, which still turns there; L, R or B back)
                ('do', 'press L; wait 30; shot'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves~Buster 1x1+1, '), ('do', 'press RIGHT; wait 5'), ('expect', 'navimoves=Buster 1x1+1, Charged shot 10x1+10'),
                ('do', 'press LEFT; wait 30; press B; wait 5'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves=none'), ('do', 'press R; wait 20; press R; wait 5'), ('expect', 'navimoves=none'),
-               ('do', 'press RIGHT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press RIGHT; wait 5; press A; wait 10'), ('expect', 'row=foot'), ('expect', 'character=Foxtrot'),
-               ('do', 'press B; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press LEFT; wait 5; press A; wait 10; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
-               ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'), ('do', 'press A; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press START; wait 10'), ('expect', 'row=navi'),
+               ('do', 'press RIGHT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press LEFT; wait 5; press LEFT; wait 5; press A; wait 10'), ('expect', 'row=foot'), ('expect', 'character=Foxtrot'),
+               ('do', 'press B; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press RIGHT; wait 5; press RIGHT; wait 5; press A; wait 10; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
+               ('do', 'press LEFT; wait 10; press LEFT; wait 10; shot'), ('expect', 'character=Foxtrot'), ('do', 'press A; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press START; wait 10'), ('expect', 'row=navi'),
                # (Programs for his forms from the start, and no Power row; MegaMan's choice his own)
                ('expect', 'form=programs'), ('do', 'press DOWN; wait 5; press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'row=form'), ('do', 'shot; press DOWN; wait 5'),
                ('expect', 'row=threat'), ('do', 'press UP; wait 5; press RIGHT; wait 5'), ('expect', 'form=CROSS'),
@@ -207,7 +212,7 @@ MANY = {
     # (as many as a folder brings: the list scrolled, round its ends, and B out of it to the title)
     'custom-character-many': dict(
         START='--scene setup --dev quiet', FILES=CROWD,
-        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/1'), ('do', 'press SELECT; wait 5'), ('expect', 'naviplace=1/23'), ('do', 'press UP; wait 30; shot'), ('expect', 'naviplace=22/23'), ('do', 'press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'naviplace=4/23'),
+        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/6'), ('do', 'press SELECT; wait 5'), ('expect', 'naviplace=1/23'), ('do', 'press UP; wait 30; shot'), ('expect', 'naviplace=22/23'), ('do', 'press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'naviplace=4/23'),
                ('do', 'press UP; wait 5; press UP; wait 5; press LEFT; wait 30'), ('expect', 'naviplace=21/23'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
                ('do', 'press B; wait 10; press B; wait 20'), ('expect', 'title=menu')]),
     'custom-character-continue': dict(

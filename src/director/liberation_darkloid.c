@@ -3,18 +3,27 @@
 #include "liberation_state.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
+#include "custom_mate.h"
 #include "darkbn6.h"
 #include "debug.h"
 #include "devtools.h"
 #include "director_state.h"
+#include "dive_link.h"
 #include "encounter.h"
 #include "guardians.h"
 #include "loot.h"
+#include "own_foe.h"
 #include "pacing.h"
+#include "rival_fight.h"
 #include "run.h"
 #include "save.h"
+#include "weekly.h"
 #include "xguardian.h"
+
+#define OWN_ONE_IN 4
+#define OWN_PLACE  4   /* (custom_mate_body's place past the team's four) */
 
 int lib_unit_navi(int u) { return u == 0 ? LB.darkloid : LB.b.unit[u].kind == UNIT_MINIBOSS ? LB.navi[u] : 0; }
 
@@ -24,7 +33,39 @@ void lib_navi_dress(int navi) {
 	if (guardian_darkloid(navi)) guardian_set_face(navi, xguardian_slot(navi));
 }
 
-Encounter lib_navi_battle(int navi) {
+void lib_own_named(void) {
+	LB.own = 0;
+	const uint32_t id = weekly_on() || dive_link_diving() ? 0 : own_foe_once_in(run.depth, 0x4C494255u, OWN_ONE_IN);   /* ("LIBU") */
+	if (!id || !custom_mate_there(id)) return;
+	/* (the miniboss nearest the start, whom a team is the surest to meet) */
+	LB.own_unit = 0;
+	int near = MAP_W + MAP_H;
+	for (int u = 1; u < LB.b.nunits; ++u) {
+		const int away = abs(LB.b.unit[u].x - LB.b.start_x) + abs(LB.b.unit[u].y - LB.b.start_y);
+		if (!lib_unit_navi(u) || away >= near) continue;
+		near = away;
+		LB.own_unit = u;
+	}
+	LB.own_body = custom_mate_body(OWN_PLACE, id);
+	if (LB.own_body < 0) return;
+	LB.own = id;
+	if (emu_debug_on()) fprintf(stderr, "liberation: %s in %s's place, unit %d\n", custom_mate_name(id), guardian(lib_unit_navi(LB.own_unit))->name, LB.own_unit);
+}
+
+bool lib_unit_own(int u) { return LB.own && u == LB.own_unit; }
+
+const char *lib_unit_called(int u) { return lib_unit_own(u) ? custom_mate_name(LB.own) : guardian(lib_unit_navi(u))->name; }
+
+NpcBody lib_unit_body(int u, int face) {
+	return lib_unit_own(u) ? (NpcBody){ 6, LB.own_body, face, false, false, -1, -1, -1 } : guardian_body(lib_unit_navi(u), face);
+}
+
+int lib_unit_face(int u) { return lib_unit_own(u) ? LB.own_body : guardian_face(lib_unit_navi(u)); }
+
+Encounter lib_navi_battle(int u) {
+	const int navi = lib_unit_navi(u);
+	Encounter own;
+	if (lib_unit_own(u) && rival_fight_next(LB.own, LB.hp[u], rival_tier(navi, guardian_darkloid(navi) ? xguardian_version(navi, run.depth) : make_boss(run.depth, run.biome, navi).foes[0].version), &own)) return own;
 	if (!guardian_darkloid(navi)) return make_boss(run.depth, run.biome, navi);
 	/* (his moved id at the version the act's band takes, his HP held to
 	 * the band as BN5's guardians' are: boss.c) */
@@ -48,7 +89,7 @@ void lib_darkloid_beaten(void) {
 	if (LB.phase <= LB.b.par - 2) achievement_earn(AC_PAR);
 	/* (BN5's own, deleted on his board: the version beaten noted for the Battle Lab, as a guardian's is, boss.c;
 	 * lab_navis.h) */
-	if (!guardian_darkloid(LB.darkloid)) return;
+	if (!guardian_darkloid(LB.darkloid) || lib_unit_own(0)) return;
 	int v = xguardian_version(LB.darkloid, run.depth);
 	if (v < 0 || v >= 8) return;
 	profile.lab_navi_versions[LB.darkloid] |= (uint8_t)(1u << v);

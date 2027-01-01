@@ -9,6 +9,8 @@
 #include "buttons.h"
 #include "controls_prompt.h"
 #include "gfx.h"
+#include "lib_body.h"
+#include "liberation_board.h"
 #include "pet_look.h"
 
 #define ROW_H 28
@@ -34,8 +36,50 @@ static const Move held_combo = { BTN_A, "Saber combo", "HOLD SWORD, x4", 240, 72
 static const Move held_shield = { BTN_B, "Shield", "+ BACK, THEN B", 20, 10, 1 };
 static const Move held_sword = { BTN_A, "Double slash", "HOLD SWORD CHIP", 65, 15, 2 };
 
-static int moves_of(Move out[MOST], const Crossmod *m) {
+/* The games' own: BN6's as it has them played (navi_played.h, each power the table's at 0x080212D4), BN5's by the Soul each is in,
+ * its own routines (docs/multirom/souls.md), their powers as a battle at Attack 1 showed them, none where it deleted the foe; one whose place a hack gave another has the hack's, by no name of ours */
+static const struct { int navi; Move of[3]; } theirs[] = {
+	{ MATE_HEATMAN, { { BTN_B, "Flame", "HOLD: WIDENS", 40, 20, 1 } } },
+	{ MATE_ELECMAN, { { BTN_B, "Thunder", "HOLD: FINDS A FOE", 60, 20, 1 } } },
+	{ MATE_SLASHMAN, { { BTN_B, "Claws", "HOLD: ALL ROWS", 20, 10, 1 } } },
+	{ MATE_ERASEMAN, { { BTN_B, "Scythe", "HOLD: 2 AHEAD", 70, 20, 1 } } },
+	{ MATE_CHARGEMAN, { { BTN_B, "Train", "HOLD: EACH CAR", 30, 10, 1 }, { BTN_A, "Chip charge", "HOLD FIRE CHIP", 0, 0, 1 } } },
+	{ MATE_PROTOMAN, { { BTN_B, "Wide slash", "HOLD", 80, 20, 1 }, { BTN_A, "Step slash", "HOLD SWORD CHIP", 0, 0, 1 }, { BTN_B, "Reflect", "+ BACK", 0, 0, 1 } } },
+	{ MATE_GYROMAN, { { BTN_B, "Tornado", "HOLD", 20, 0, 1 } } },
+	{ MATE_SEARCHMAN, { { BTN_B, "Scope gun", "HOLD", 12, 0, 5 } } },
+	{ MATE_NAPALMMAN, { { BTN_B, "Fire vulcan", "HOLD", 10, 0, 3 }, { BTN_A, "Napalm bomb", "HOLD FIRE CHIP: x2", 0, 0, 1 } } },
+	{ MATE_MAGNETMAN, { { BTN_B, "Magnet bolt", "HOLD", 40, 0, 1 }, { BTN_A, "Chip charge", "HOLD ELEC CHIP: x2", 0, 0, 1 }, { BTN_B, "Magnet hold", "+ BACK", 0, 0, 1 } } },
+	{ MATE_MEDDY, { { BTN_B, "Capsule bomb", "HOLD", 0, 0, 1 } } },
+	{ MATE_COLONEL, { { BTN_B, "Screen Divide", "HOLD", 50, 0, 1 } } },
+	{ MATE_SHADOWMAN, { { BTN_B, "Shadow slash", "HOLD", 60, 0, 1 }, { BTN_A, "Chip slash", "HOLD SWORD CHIP", 0, 0, 1 }, { BTN_B, "Counter", "+ BACK", 0, 0, 1 } } },
+	{ MATE_NUMBERMAN, { { BTN_B, "Number bomb", "HOLD", 0, 0, 1 } } },
+	{ MATE_TOMAHAWKMAN, { { BTN_B, "Tomahawk swing", "HOLD", 0, 0, 1 } } },
+	{ MATE_KNIGHTMAN, { { BTN_B, "Wrecking ball", "HOLD: CONFUSES", 0, 0, 1 }, { BTN_A, "Chip charge", "HOLD BREAK CHIP: x2", 0, 0, 1 } } },
+	{ MATE_TOADMAN, { { BTN_B, "Sound waves", "HOLD: PARALYZES", 30, 0, 1 }, { BTN_A, "Chip charge", "HOLD AQUA CHIP: x2", 0, 0, 1 } } },
+};
+static const Move hacks = { BTN_B, "Charged shot", "HOLD", 0, 0, 1 };
+
+static const Move *moves_of_navi(int navi) {
+	if (lib_mate_cross(navi) && !lib_body_played(navi)) return NULL;
+	for (size_t k = 0; k < sizeof theirs / sizeof *theirs; ++k)
+		if (theirs[k].navi == navi) return theirs[k].of;
+	return NULL;
+}
+
+const char *title_moves_charged(int navi) {
+	const Move *of = moves_of_navi(navi);
+	return of ? of->name : hacks.name;
+}
+
+static int moves_of(Move out[MOST], const Crossmod *m, int navi) {
 	int n = 0;
+	if (!m && navi) {
+		const Move *of = moves_of_navi(navi);
+		out[n++] = buster;
+		if (!of) out[n++] = hacks;
+		for (int k = 0; of && k < 3 && of[k].name; ++k) out[n++] = of[k];
+		return n;
+	}
 	out[n++] = buster;
 	out[n] = charged[m ? m->charged : CROSSMOD_SHOT];
 	if (m && m->charged == CROSSMOD_SHOT && m->rate) out[n].power = out[n].each = m->rate;
@@ -50,9 +94,9 @@ static int moves_of(Move out[MOST], const Crossmod *m) {
 	return n;
 }
 
-void title_moves_draw(int x, int y, const Crossmod *m) {
+void title_moves_draw(int x, int y, const Crossmod *m, int navi) {
 	Move of[MOST];
-	const int n = moves_of(of, m);
+	const int n = moves_of(of, m, navi);
 	SDL_Rect in = look_window(x, y, TITLE_MOVES_W, TITLE_MOVES_H, 0, false);
 	const int right = in.x + in.w - 4;
 	const SDL_Color none = { 0 };
@@ -67,15 +111,16 @@ void title_moves_draw(int x, int y, const Crossmod *m) {
 		snprintf(more, sizeof more, "+%d ATK", of[i].each);
 		control_key(in.x + 4, top + 1, of[i].button, false);
 		look_text(text, top, of[i].name, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
-		look_text(right, top, power, LOOK_TEXT, LOOK_SHADE, TEXT_RIGHT);
 		look_caps(text, top + 15, of[i].how, LOOK_DIM, none);
-		look_caps(right - look_caps_width(more), top + 15, more, LOOK_GOLD, none);
+		if (!of[i].power) continue;   /* (the chip's own, or the hack's) */
+		look_text(right, top, power, LOOK_TEXT, LOOK_SHADE, TEXT_RIGHT);
+		if (of[i].each) look_caps(right - look_caps_width(more), top + 15, more, LOOK_GOLD, none);
 	}
 }
 
-void title_moves_describe(FILE *f, const Crossmod *m) {
+void title_moves_describe(FILE *f, const Crossmod *m, int navi) {
 	Move of[MOST];
-	const int n = moves_of(of, m);
+	const int n = moves_of(of, m, navi);
 	fprintf(f, "navimoves ");
 	for (int i = 0; i < n; ++i) fprintf(f, "%s%s %dx%d+%d", i ? ", " : "", of[i].name, of[i].power, of[i].hits, of[i].each);
 	fprintf(f, "\n");

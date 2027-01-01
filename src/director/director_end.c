@@ -9,6 +9,7 @@
 #include "camp.h"
 #include "director_folder.h"
 #include "director_jobs.h"
+#include "custom_mate.h"
 #include "game.h"
 #include "guardians.h"
 #include "meta.h"
@@ -20,6 +21,7 @@
 /* where MegaMan was deleted, and by whom, the area named `area` */
 static void cause(char *out, size_t n, const char *area) {
 	if (D.lost_to) snprintf(out, n, "by %s in %s", guardian(D.lost_to)->name, area);
+	else if (D.lost_own) snprintf(out, n, "by %s in %s", custom_mate_name(D.lost_own), area);
 	else if (D.lost_duel) snprintf(out, n, "in ProtoMan's duel");
 	else snprintf(out, n, "in %s", area);
 }

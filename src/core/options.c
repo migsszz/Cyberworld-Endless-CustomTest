@@ -52,6 +52,7 @@ int options_lines(int kinds[LINES_MAX]) {
 	if (O.page == PAGE_ACCESS) return options_assist_lines(kinds);
 	if (O.page == PAGE_ADDONS) return options_addons_lines(kinds);
 	if (O.page == PAGE_MODS) return options_cross_lines(kinds);
+	if (O.page == PAGE_MOD) return options_role_lines(kinds);
 	if (O.page == PAGE_AUDIO) {
 		kinds[n++] = LINE_MUSIC;
 		kinds[n++] = LINE_EFFECTS;
@@ -104,7 +105,7 @@ int options_line_kind(void) {
  * set: START puts back the lines whose value Options turns) */
 bool options_page_resets(void) {
 	if (O.page == PAGE_ADDONS) return options_addons_resets();
-	if (O.page == PAGE_MODS) return false;
+	if (O.page == PAGE_MODS || O.page == PAGE_MOD) return false;
 	int kinds[LINES_MAX], n = options_lines(kinds);
 	for (int i = 0; i < n; ++i)
 		if (options_line_turns(kinds[i]) && kinds[i] != LINE_FULLSCREEN) return true;
@@ -163,7 +164,7 @@ bool options_shown(void) { return upper_shown() || own_shown(); }
 
 /* The screen shown, in a word, for a headless run's state (screen_name.c): NULL where none */
 const char *options_screen(void) {
-	static const char *const pages[PAGE_ALL] = { "options-display", "options-audio", "options-access", "options-game", "options-addons", "options-mods" };
+	static const char *const pages[PAGE_ALL] = { "options-display", "options-audio", "options-access", "options-game", "options-addons", "options-mods", "options-mod" };
 	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
@@ -328,7 +329,7 @@ static bool turn_game(int kind, int dir) {
  * value, which cannot always be turned */
 static void own_turn(int kind, int dir) {
 	bool turned = true;
-	if (options_line_crosses(kind)) turned = options_cross_turn(kind, dir);
+	if (options_line_crosses(kind)) turned = options_cross_turn(kind);
 	else if (kind < LINE_ASSIST) turned = options_addons_turn(kind, dir);
 	else options_assist_turn(kind, dir);
 	audio_sfx(turned ? SFX_CURSOR : SFX_CANCEL);
@@ -413,6 +414,7 @@ static void show_page(int p, Sfx sound) {
 
 /* B: away (no hub above the pages); the cursor's page and lines kept */
 static void leave(void) {
+	if (O.page == PAGE_MOD) { options_cross_look(); show_page(PAGE_MODS, SFX_CANCEL); return; }
 	if (O.page >= PAGE_COUNT) { show_page(PAGE_GAME, SFX_CANCEL); return; }
 	audio_sfx(SFX_CANCEL);
 	kept_page = O.page;
@@ -458,7 +460,12 @@ static void choose(void) {
 	/* (the download begun, or the download page opened: update.h) */
 	/* (the update box, its news and Yes; a failed download tried again at once) */
 	case LINE_UPDATE: if (news_box_open()) audio_sfx(SFX_SELECT); break;
-	default: turn(options_line_kind(), TURN_PRESS); break;
+	default:
+		if (O.page != PAGE_MODS) { turn(options_line_kind(), TURN_PRESS); break; }
+		options_cross_open(options_line_kind());
+		O.at[PAGE_MOD] = 0;
+		show_page(PAGE_MOD, SFX_SELECT);
+		break;
 	}
 }
 

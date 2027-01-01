@@ -58,6 +58,8 @@ static struct {
 	volatile int cross;    /* ... or his Cross, BN6's form (1-10: lib_body_form) */
 	volatile bool own;     /* ... or one of the player's own, himself */
 } arm;
+static volatile int run_soul, run_cross;   /* (the director's) the run's character's, where no teammate is in his place */
+static bool mate(void) { return arm.on && (arm.soul || arm.cross || arm.own); }
 static volatile bool down;     /* (the hooks') the teammate's deleting blow came */
 static int draw_pass;          /* (the hooks') the draw's banner shown: 0 TIME UP!, 1 LIBERATE FAILED! */
 static int turn_seen;          /* (the director's) the turn the battle is in */
@@ -177,22 +179,22 @@ static HookAct soul_ok(HookRegs *r, void *user) {
 	/* (a Cross Navi's: his Cross committed as CROSSSELECT's commit writes
 	 * it, BN6_CROSS_COMMIT: the form, 0 for its chaos, its used bit; from
 	 * then the battle's: no hit of his weakness breaks it, form_kept.h) */
-	if (arm.on && arm.cross && hook_read8(BN6_BATTLE_SCREENS) <= 1) {
-		int form = arm.cross;
+	const int form = mate() ? arm.cross : run_cross, soul = mate() ? arm.soul : run_soul;
+	if (form && hook_read8(BN6_BATTLE_SCREENS) <= 1) {
 		hook_write8(BN6_CROSS_RECORD, (uint8_t)form);
 		hook_write8(BN6_CROSS_RECORD + BN6_RECORD_CHAOS, 0);
 		hook_write32(BN6_CROSSES_USED, hook_read32(BN6_CROSSES_USED) | 1u << (form - 1));
 		return HOOK_CONTINUE;
 	}
-	if (!arm.on || !arm.soul || hook_read8(BN6_BATTLE_SCREENS) > 1 || hook_read8(BN6_SOULS + BN6_SOUL_ID)) return HOOK_CONTINUE;
+	if (!soul || hook_read8(BN6_BATTLE_SCREENS) > 1 || hook_read8(BN6_SOULS + BN6_SOUL_ID)) return HOOK_CONTINUE;
 	hook_write8(BN6_CROSS_RECORD, BN6_FORM_PROXY);
 	soulproxy_arm(true);
 	hook_write8(BN6_CROSS_RECORD + BN6_RECORD_CHAOS, 0);
 	hook_write8(BN6_CROSS_RECORD + BN6_RECORD_TURNS, 0xFF);
-	hook_write8(BN6_SOULS + BN6_SOUL_NEXT, (uint8_t)arm.soul);
+	hook_write8(BN6_SOULS + BN6_SOUL_NEXT, (uint8_t)soul);
 	hook_write8(BN6_SOULS + BN6_SOUL_NEXT_CHAOS, 0);
 	hook_write8(BN6_SOULS + BN6_SOUL_NEXT_TURNS, 0xFF);
-	hook_write32(BN6_SOULS + BN6_SOUL_USED, hook_read32(BN6_SOULS + BN6_SOUL_USED) | 1u << arm.soul);
+	hook_write32(BN6_SOULS + BN6_SOUL_USED, hook_read32(BN6_SOULS + BN6_SOUL_USED) | 1u << soul);
 	return HOOK_CONTINUE;
 }
 
@@ -214,6 +216,18 @@ void lib_battle_install(void) {
 
 /* ---- the director's ---- */
 
+/* a form that is the battle's whole: a teammate's, or the run's character's */
+static void kept(void) {
+	if (mate()) form_kept(arm.cross, (arm.soul || arm.cross) && lib_body_worn());
+	else form_kept(run_cross, run_soul || run_cross);
+}
+
+void lib_battle_run(int soul, int cross) {
+	run_soul = soul;
+	run_cross = cross;
+	kept();
+}
+
 void lib_battle_arm(int turns) {
 	arm.turns = turns;
 	arm.on = true;
@@ -222,7 +236,7 @@ void lib_battle_arm(int turns) {
 	down = false;
 	/* (a teammate's: every blow looked at while it runs) */
 	if (arm.soul || arm.cross || arm.own) battle_hurt_guard(soul_guard);
-	form_kept(arm.cross, (arm.soul || arm.cross) && lib_body_worn());
+	kept();
 }
 
 int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
@@ -246,7 +260,7 @@ void lib_battle_describe(FILE *f) {
 	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 10 ? form : 0);
 }
 
-bool lib_battle_soul_armed(void) { return arm.on && (arm.soul || arm.cross || arm.own); }
+bool lib_battle_soul_armed(void) { return mate(); }
 
 bool lib_battle_down(void) { return down; }
 
@@ -265,7 +279,7 @@ void lib_battle_disarm(void) {
 	arm.soul = arm.cross = 0;
 	arm.own = false;
 	battle_hurt_guard(NULL);
-	form_kept(false, false);
+	kept();
 	lib_cue_battle(false);
 }
 

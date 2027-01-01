@@ -24,8 +24,10 @@
 #include "xattack_grow.h"
 
 #define BUS        0x08000000u
-#define WHO        (CROSSSELECT_CUSTOMS + 1)
+#define WHO        (CROSSSELECT_CUSTOMS + 2)
 #define NEXT       (KIT_BEGIN + 2)
+#define FOE        (WHO - 1)   /* (crossmod_install.c's rival) */
+#define FOE_SHARE  3           /* his combo's blows a third: none of MegaMan's foes takes his whole HP in one */
 
 /* The attack's variables (r7): +3 which, +1 the step he is at, +0x10 its frames */
 enum { KIT_IS_COMBO = 1, KIT_IS_SHIELD };
@@ -96,7 +98,7 @@ static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
 /* ---- the combo ---- */
 
 /* what the slash does as it lands: what a WideSword and a LongSword reach together, and the last what a LifeSword does */
-static void strikes(uint32_t he, int slash) {
+static void strikes(int k, uint32_t he, int slash) {
 	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 0, 12, 18 }, { 0, 12, 18 }, { 0, 12, 18 }, { 0x10, 36, 114 } };
 	const int x = hook_read8(he + BN6_T1_PANEL_X) + facing(he);
 	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
@@ -106,7 +108,19 @@ static void strikes(uint32_t he, int slash) {
 	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
 	c->r[2] = BN6_SWORD_ELEMENT;
 	c->r[4] = hits[slash].kind | (slash < SLASHES - 1 ? UNFLASHED : UNSEEN) << 8;
-	c->r6 = (hits[slash].plus + hits[slash].rate * attack_of(he)) | COUNTERS << 16;
+	const uint32_t power = hits[slash].plus + hits[slash].rate * attack_of(he);
+	c->r6 = (k == FOE ? power / FOE_SHARE : power) | COUNTERS << 16;
+}
+
+/* (an opponent's last slash reaches past the ones before it: its panels lit while the third is out, as BN6's enemies light theirs) */
+static void warns(uint32_t he, uint32_t t) {
+	const int x = hook_read8(he + BN6_T1_PANEL_X) + facing(he);
+	if (t & 4 || x < 1 || x > BN6_FIELD_COLUMNS_LAST) return;
+	call(BN6_PANELS_LIGHT, (uint32_t)x);
+	Call *c = called();
+	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
+	c->r[2] = BN6_REACH_LIFE;
+	c->r[3] = hook_read8(he + BN6_T1_ALLIANCE) | (uint32_t)hook_read8(he + BN6_T1_FLIP) << 8;
 }
 
 static void combo(int k, uint32_t he, uint32_t r7) {
@@ -126,7 +140,8 @@ static void combo(int k, uint32_t he, uint32_t r7) {
 		stands(r7, (uint32_t)step, (uint32_t)(m ? m->anim : kits[k].slash));
 		t = 0;
 	}
-	if (t == (m ? m->hit : SLASH_HIT)) strikes(he, step - 1);
+	if (t == (m ? m->hit : SLASH_HIT)) strikes(k, he, step - 1);
+	if (k == FOE && step == SLASHES - 1) warns(he, t);
 	hook_write16(r7 + 0x10, (uint16_t)(t + 1));
 }
 

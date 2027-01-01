@@ -67,7 +67,7 @@ void crossmod_hero_gone(void);
 #define CROSSMOD_EFFECTS     0xC000u   /* ... and the two together */
 /* A form's moves in the cartridge's place of a hack's: its loadout (BN6_FORM_LOADOUTS), element and weakness, and no passive */
 typedef struct { uint8_t loadout[6], element, weakness; } CrossmodMoves;
-/* For one battle a Navi in his own body (navi_body.h), the run's character out of it: BN6's Cross form `form` or, 0, a Soul, whose
+/* For one battle a Navi in his own body (navi_body.h), the run's character out of it, or for the run: BN6's Cross form `form` or, 0, a Soul, whose
  * powers, weakness and charges stay the form's. crossmod_hero ends it. */
 typedef struct {
 	CrossmodSprite sprite;
@@ -75,6 +75,10 @@ typedef struct {
 	uint8_t face[3][CROSSMOD_FACE_BYTES], face_pal[3][0x20];   /* his emotion window: as he is, worried, in Full Synchro; */
 	int faces;                   /* ... the first 1 of them, all 3, or none: his form's stays */
 	const CrossmodMoves *moves;  /* his own in the form, NULL for the form's */
+	bool dives;                  /* for the run, not a battle: on the field too, and in a chat box, by his name */
+	CrossmodSprite field, mug;
+	uint8_t name[CROSSMOD_CALLED];
+	int letters;
 } CrossmodBody;
 bool crossmod_body(const CrossmodBody *b, uint32_t form);
 /* ... where its sprite goes, for one that draws from elsewhere in the cartridge */
@@ -84,6 +88,14 @@ uint32_t crossmod_body_at(void);
 #define CROSSMOD_MATE_ROOM 0x24000u
 uint32_t crossmod_mate_at(void);
 bool crossmod_mate(const CrossmodSprite *s, bool (*is_him)(uint32_t object));
+/* One of the player's characters against MegaMan (rival_field.h), side 1's first player for the battles till the next call: his body
+ * in the buddy's room, his charged attack, no Cross and no face. NULL: nobody. False where crossmod_install would be, or too large */
+#define CROSSMOD_RIVAL_CALLED 9   /* his name in BN6's letters, as `name` of crossmod_rival_name, and where it is as an archive of one */
+bool crossmod_rival(const CrossmodPut *put);
+/* ... and whether his own shield and his own combo play */
+bool crossmod_rival_shields(void);
+bool crossmod_rival_combo(void);
+uint32_t crossmod_rival_name(const uint8_t *name, int n);
 /* The Crosses CROSSSELECT is to list (bit i Cross i, CROSSSELECT_CUSTOM
  * on theirs): each of them given a place, the ones they had given back */
 void crossmod_listed(uint16_t five);

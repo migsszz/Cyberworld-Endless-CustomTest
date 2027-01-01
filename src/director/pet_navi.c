@@ -11,6 +11,7 @@
 #include "game.h"
 #include "platform.h"
 #include "run.h"
+#include "run_hero.h"
 #include "title_navi.h"
 #include "title_setup_text.h"
 
@@ -30,8 +31,7 @@ static bool status_up(void) {
 static int who(void) {
 	if (!run.character || !custom_hero_worn()) return 0;
 	custom_hero_look();
-	const int at = custom_hero_at(run.character);
-	return at < 0 ? -1 : at + 1;
+	return run_hero_at(run.character);
 }
 
 bool pet_navi_shown(void) { return shown; }

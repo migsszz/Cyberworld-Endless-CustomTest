@@ -31,6 +31,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 | `src/core/crossmod_traits.c`, `crossmod_traits.h` | What a character's mod has built in, read from its package and its script's words, and said in a few ([Full](../game/meta/custom-crosses.md#full-his-mods-programs)). |
 | `src/core/diver_name.c`, `diver_name.h` | Who dives, by name: a [character's](../game/meta/custom-crosses.md#in-megamans-place) in every line of ours that says MegaMan. |
 | `src/core/cross_choice.c`, `cross_choice.h`, `options_cross.c` | Which characters are Crosses, which dive in MegaMan's place, and their folder (`crosses.txt`); Options' Mods page. |
+| `src/core/navi_field.c`, `navi_field.h` | A Navi's sprite on the field given MegaMan's [animations](../rom/custom-crosses.md#a-navi-of-the-games). |
 | `src/core/rom_patch.c`, `rom_patch.h` | A hack's `.ips` beside its cartridge read as the hack's ROM, made in memory ([As a patch](../rom/rom-hacks.md)). |
 | `src/core/rom_text.c`, `rom_text.h` | The games' text: each cartridge's letter codes, the engine's strings with [Japanese letters](../rom/japan.md#the-letters) in UTF-8, and the archives' entries read from one game's codes into another's. BN6's fonts are named in `bn6_chips.h` and `bn6_letters.h` of `src/emu/`. |
 | `src/core/xchips_names.inc` | The chips' names as numbers, for [namesakes](../rom/japan.md#namesakes) across games and languages. `tools/chip_namesakes.py` writes it. |

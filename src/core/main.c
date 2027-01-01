@@ -246,6 +246,14 @@ static int setup_net(const char *s) {
 	return !strncmp(s, "short", 5) ? RUN_SHORT : !strncmp(s, "liberation", 10) ? RUN_LIBERATION : RUN_ENDLESS;
 }
 
+/* --dev character=, formless=: who dives in a run begun straight on the net */
+static void debug_diver(void) {
+	const int who = run_debug_character;
+	run.helpers |= (uint8_t)(run_debug_programs > 1 ? RUN_PROGRAMS | RUN_FULL : run_debug_programs * RUN_PROGRAMS);
+	if (who < 0) run.helpers |= RUN_PROGRAMS;   /* (as the setup has it for a Navi of the games') */
+	if (who) run.character = who < 0 ? (uint32_t)-who : custom_hero_id(who - 1);
+}
+
 /* The first scene, and the run it starts on: --scene's ("town" a new run
  * from the town as NEW GAME starts one, "setup" the title's setup, "dive"
  * the week's dive as the portal starts one, in its own save slot,
@@ -315,8 +323,7 @@ static void start_scene(const Options *o) {
 		start_run(o, home, net, folder, threat, helpers, cross);
 		run_setup_extras(off);
 		run_take_season();
-		run.helpers |= (uint8_t)(run_debug_programs > 1 ? RUN_PROGRAMS | RUN_FULL : run_debug_programs * RUN_PROGRAMS);
-		if (run_debug_character) run.character = custom_hero_id(run_debug_character - 1);
+		debug_diver();
 	}
 	/* (later NEW GAMEs take the next seeds, so a session replays) */
 	title_seed = !o->seed ? 0 : !s || s == &scene_title ? o->seed : o->seed + 1;

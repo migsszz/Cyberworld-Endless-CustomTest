@@ -11,11 +11,18 @@
 /* He in MegaMan's place for the battle about to begin, till custom_hero_wear; false where his sprite cannot be, MegaMan in his form as it is */
 bool lib_body_wear(int navi);
 
+/* ... or for the run, on the net's field and by name too */
+bool lib_body_dive(int navi);
+
 /* ... or read to stand beside him (crossmod_mate); the caller's till navi_body_free */
 bool lib_body_mate(int navi, CrossmodBody *b);
 
 /* BN6's form he fights in (a hack's are its Navis' own, whatever its list's order), 0 for BN5's twelve, whose powers are their Souls' */
 int lib_body_form(int navi);
+
+/* ... BN6's own number of him where BN6 lets him be played and he is as it has him (navi_played.h): he fights as himself then, in no
+ * form; 0 where he is one of BN5's alone, or a hack has another in his place */
+int lib_body_played(int navi);
 
 /* Whether BN5's Navi `navi` can fight in his body alone, where no Soul of his is in: BN5's ROM read, and the build has room for one */
 bool lib_body_there(int navi);

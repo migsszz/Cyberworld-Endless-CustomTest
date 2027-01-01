@@ -8,7 +8,9 @@
 #include "flags.h"
 #include "guardian_objs.h"
 #include "guardians.h"
+#include "lib_mode.h"
 #include "loot.h"
+#include "own_foe.h"
 #include "pacing.h"
 #include "rom.h"
 #include "xbracket.h"
@@ -93,10 +95,31 @@ static void pool_make(BracketPool *p) {
 	pool_bn4(p);
 }
 
+/* One of the run's own (run_cast.h) in a round's Navi's place, at his HP: the second's, or, where the last tournament's Navi is
+ * back in it, the first's; never the final's, whose Navi comes back and whose chip is the prize */
+static void own_draw(int depth, int rematch, RunBracket *b) {
+	b->own = 0;
+	b->own_id = 0;
+	if (run_liberation()) return;
+	if (!(b->own_id = own_foe_draw(depth, 0x4F574E53u))) return;   /* ("OWNS") */
+	b->own = rematch > 0 && b->navi[1] == rematch ? 1 : 2;
+}
+
+int bracket_own_plate(const RunBracket *b) {
+	for (unsigned i = 0; i < sizeof pool_bn6; ++i) {
+		bool in = false;
+		for (int r = 0; r < 3; ++r) in |= b->navi[r] == pool_bn6[i];
+		for (int o = 0; o < BRACKET_OTHERS; ++o) in |= b->others[o] == pool_bn6[i];
+		if (!in) return pool_bn6[i];
+	}
+	return 0;
+}
+
 void bracket_draw(int depth, int rank, int rematch, RunBracket *b) {
 	BracketPool p;
 	pool_make(&p);
 	run_bracket_draw(depth, rank, rematch, &p, b);
+	own_draw(depth, rematch, b);
 }
 
 int bracket_chip(int navi, int version, int depth, bool dark, int *code) {
@@ -121,6 +144,7 @@ void bracket_entrants(const RunBracket *b, int won, bool out, XbrEntrant e[BN4_E
 	 * fell, his `won` and no more, and the Navi he fell to one more than
 	 * his own) */
 	const int navi[BN4_ENTRANTS] = { 0, b->navi[0], b->navi[1], b->others[0], b->navi[2], b->others[1], b->others[2], b->others[3] };
+	const int own = b->own == 1 ? 1 : b->own == 2 ? 2 : b->own ? 4 : -1;   /* (his own's place) */
 	int wins[BN4_ENTRANTS] = { 3, 0, 1, 0, 2, 0, 1, 0 };
 	/* (the rounds settled on the screen: those MegaMan won, and the one he lost) */
 	int settled = won + (out ? 1 : 0);
@@ -133,7 +157,7 @@ void bracket_entrants(const RunBracket *b, int won, bool out, XbrEntrant e[BN4_E
 		int rounds = 0;
 		for (int r = 0; r < settled && r < wins[i]; ++r) rounds |= 1 << r;
 		int in = wins[i] >= settled ? BN4_ENTRANT_IN : wins[i] == settled - 1 ? BN4_ENTRANT_OUT : 0;
-		uint8_t id = i == 0 ? BN4_ENTRANT_MEGAMAN : navi[i] > 0 ? (uint8_t)plate_of(navi[i]) : 0xFF;
+		uint8_t id = i == 0 ? BN4_ENTRANT_MEGAMAN : i == own ? (uint8_t)XBR_PLATE_NAVI(bracket_own_plate(b)) : navi[i] > 0 ? (uint8_t)plate_of(navi[i]) : 0xFF;
 		e[i] = (XbrEntrant){ id, (uint8_t)(rounds | in), (uint8_t)(3 - wins[i]) };
 	}
 }

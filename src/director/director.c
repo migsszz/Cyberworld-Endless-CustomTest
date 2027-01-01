@@ -337,7 +337,8 @@ static bool gameover_update(void) {
 		/* (the battle he was deleted in: back on no map, after_battle
 		 * never counts it) */
 		if (D.in_battle) count_deleted(false);
-		D.lost_to = boss_fighting() ? boss_foe() : 0;
+		D.lost_own = boss_fighting() ? boss_foe_own() : 0;
+		D.lost_to = boss_fighting() && !D.lost_own ? boss_foe() : 0;
 		D.lost_duel = D.duel;
 		defeat_freeze();
 		/* (deleted in a duel: a duel lost, which the verdict, never

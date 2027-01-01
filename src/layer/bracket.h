@@ -28,6 +28,8 @@ void bracket_record_won(int final);
 /* The bracket of the tournament on the layer at `depth`, at `rank` with
  * `rematch` (the run's: bracket_rank, bracket_rematch; the reports': any) */
 void bracket_draw(int depth, int rank, int rematch, RunBracket *b);
+/* The Navi of BN6's, in none of `b`'s places, whose plate shows the player's own character (xbracket_face_own) */
+int bracket_own_plate(const RunBracket *b);
 /* A round's Navi chip at the version fought (BN5's xguardian_chip). A
  * dark win over a Navi who has a DS chip gives that (xguardian_ds_chip).
  * Its code into *code, 0 none. */

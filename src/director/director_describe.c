@@ -26,6 +26,7 @@
 #include "older_describe.h"
 #include "pet.h"
 #include "player_body.h"
+#include "rival_field.h"
 #include "save.h"
 #include "save_mask.h"
 #include "talk.h"
@@ -147,6 +148,7 @@ void director_describe(FILE *f) {
 	pet_describe(f);
 	home_describe(f);
 	custom_hero_describe(f);
+	rival_field_describe(f);
 	formless_describe(f);
 	older_describe(f);   /* (the older nets' lines: older_describe.h) */
 	director_crew_describe(f);   /* (a dive's pull-back and its crew's last battle: director_crew.h) */
@@ -179,6 +181,6 @@ void director_describe(FILE *f) {
 		fprintf(f, "guardian %s %s\n",
 			guardian_met(D.objs.guardian.navi) || guardian_heard() || boss_cinematic() || boss_fighting() || boss_beaten() || boss_done() ||
 					getenv("CYBERWORLD_STATE_POS")
-				? guardian(boss_foe())->name : "???",
+				? boss_foe_name() : "???",
 			boss_done() ? "done" : boss_beaten() ? "beaten" : boss_fighting() ? "fighting" : "waiting");
 }

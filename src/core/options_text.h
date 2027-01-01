@@ -77,7 +77,8 @@ typedef enum {
 	OW_PATCHES_OPEN, OW_PATCHES_SAME, OW_PATCHES_LOST,   /* ... its chooser open, nothing new in the folder, one not kept */
 	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Enemies, Chips and Crosses the same */
 	OW_NEXT_START, OW_ASK_ADDONS,   /* ... its box's label on a line that plays from the next start on, START's question */
-	OW_CROSS_FILES, OW_ROLE_CROSS, OW_ROLE_CHARACTER,   /* ... and the Mods page's: their folder, what one can be besides Off */
+	OW_CROSS_FILES, OW_ROLE_CROSS, OW_ROLE_CHARACTER, OW_ROLE_ENEMY, OW_ROLE_PLAY,   /* ... and the Mods page's: their folder, what one can be (Character short beside another), and a character's line */
+	OW_MOD_NOTE, OW_CHARACTER_OFF_NOTE, OW_ENEMY_ON_NOTE, OW_ENEMY_OFF_NOTE,
 	OW_CROSS_ON_NOTE, OW_CHARACTER_NOTE, OW_CROSS_OFF_NOTE, OW_CROSS_FULL_NOTE, OW_CROSS_GONE_NOTE, OW_CROSS_FAILED_NOTE, OW_CHARACTER_FAILED_NOTE,
 	OW_CROSS_PICK, OW_CROSS_PUT, OW_CROSS_OPEN, OW_CROSS_ADDED, OW_CROSS_LOST,   /* ... that folder: what A does (or where to put them), its chooser open, and what it came to */
 	OW_COUNT

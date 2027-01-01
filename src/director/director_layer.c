@@ -9,7 +9,9 @@
 
 #include "bass_field.h"
 #include "boss.h"
+#include "boss_own.h"
 #include "cinema.h"
+#include "custom_mate.h"
 #include "darkbn6.h"
 #include "darkchips.h"
 #include "debug.h"
@@ -21,6 +23,8 @@
 #include "director_folder.h"
 #include "director_home.h"
 #include "director_state.h"
+#include "guardian_objs.h"
+#include "run_cast.h"
 #include "stage_buddy.h"
 #include "emu.h"
 #include "encounter.h"
@@ -424,7 +428,7 @@ static bool build_layer(void) {
 	D.active = true;
 	D.frame = 0;
 	D.gameover = false;
-	D.act_guardian = D.objs.guardian.navi ? guardian(D.objs.guardian.navi)->name : NULL;
+	D.act_guardian = D.objs.guardian.own ? custom_mate_name(D.objs.guardian.own) : D.objs.guardian.navi ? guardian(D.objs.guardian.navi)->name : NULL;
 	bool first_of_act = run.side_kind == LAYER_NORMAL && layer_in_act(run.depth) == 0;
 	first_of_act |= run_liberation();
 	if (first_of_act || run.side_kind != LAYER_NORMAL || biome == BIOME_NEST) begin_area(first_of_act);
@@ -469,6 +473,8 @@ bool new_layer(void) {
 	star_records(run_all_star());
 	darkbn6_records();
 	D.dark_pack_due = true;
+	run_cast_note(director_resuming);
+	guardian_own = boss_own;
 	uint64_t t0 = SDL_GetPerformanceCounter();
 	netmap_make_begin();
 	bool ok = build_layer();

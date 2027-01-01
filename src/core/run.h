@@ -257,7 +257,7 @@ void run_setup_extras(int off);
  * Seasonal extra is off: after run_setup_extras, as the run begins */
 void run_take_season(void);
 extern int run_debug_programs;   /* (dev: --dev formless=1, the run takes no form) */
-/* (dev: --dev character=N, the N-th of the player's characters that are on dives) */
+/* (dev: --dev character=N, the N-th of the player's characters that are on dives; -N the games' Navi N, run_hero.h) */
 extern int run_debug_character;
 /* ... and its form (RUN_FORM_*, CROSS where none is given) and the
  * power it brought for UNITE (run.soul_start, 0 none) */
@@ -365,6 +365,8 @@ typedef struct {
 	int rank;
 	int others[BRACKET_OTHERS];
 	bool dark[3];   /* whether MegaMan used dark power in each won round */
+	int own;        /* the round one of the player's own characters fights in its Navi's place, 1 to 3, 0 none, */
+	uint32_t own_id;   /* ... and his number (custom_hero.h) */
 } RunBracket;
 void run_bracket_draw(int depth, int rank, int rematch, const BracketPool *pool, RunBracket *b);
 /* The copy's forms at the Glitch layer of `depth` (docs/game/glitch-layer.md):

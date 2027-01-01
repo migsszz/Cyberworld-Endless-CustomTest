@@ -9,6 +9,7 @@
 #include "boss_grand.h"
 #include "boss_stage.h"
 #include "cinema.h"
+#include "custom_mate.h"
 #include "debug.h"
 #include "emu.h"
 #include "encounter.h"
@@ -21,6 +22,7 @@
 #include "pacing.h"
 #include "platform.h"
 #include "powers.h"
+#include "rival_fight.h"
 #include "rivals.h"
 #include "rom.h"
 #include "save.h"
@@ -244,7 +246,7 @@ static void wait_update(void) {
 	cinema_input(CINEMA_WALK);
 	cinema_letterbox(true);
 	run_script(super_grand(B.g.navi) ? B.g.hush : B.g.fade);
-	guardian_meet(B.foe, B.foe_version);
+	if (!B.g.own) guardian_meet(B.foe, B.foe_version);
 	B.there = false;
 	to(B_ENTER);
 	enter_walk();   /* (his first step at once: a frame without one stopped him in the door) */
@@ -311,6 +313,15 @@ static void fight_begin(void) {
 	if (boss_party_fight && !e.backdrop_set && !e.map_backdrop) {
 		e.backdrop = biome_backdrop(e.biome, (int)(run.layer_seed & 1u));
 		e.backdrop_set = true;
+	}
+	/* (one of the player's own in his arena: as tough as he is, his song and his field) */
+	Encounter own_e;
+	if (B.g.own && rival_fight_next(B.g.own, B.fought_hp, rival_tier(B.foe, B.foe_version), &own_e)) {
+		own_e.song = e.song;
+		own_e.held = true;
+		B.fought = own_e;
+		emu_battle_force(&own_e);
+		return;
 	}
 	B.fought = e;
 	B.practice_version = moved ? version : e.foes[0].version;
@@ -553,13 +564,16 @@ static void remember(int result, int hp, int max) {
 
 void boss_battle_over(bool won) {
 	if (B.state != B_FIGHT) return;
+	rival_fight_over();
 	if (!won) {
 		/* not deleted but not won either: it waits to fight again */
 		to(B_WAIT);
 		return;
 	}
-	friends_result(B.foe, B.practice_version, RIVAL_MEGAMAN_WON);
-	remember(RIVAL_MEGAMAN_WON, B.hp, B.max);
+	if (!B.g.own) {
+		friends_result(B.foe, B.practice_version, RIVAL_MEGAMAN_WON);
+		remember(RIVAL_MEGAMAN_WON, B.hp, B.max);
+	}
 	achievements_refresh(false);
 	/* Only super bosses still require a win for each Lab copy. */
 	int beaten = B.fought.nfoes ? B.fought.foes[0].version : -1;
@@ -576,11 +590,15 @@ void boss_battle_over(bool won) {
 void boss_lost(void) {
 	if (B.state != B_FIGHT) return;
 	caller_lost();
+	rival_fight_over();
+	if (B.g.own) return;
 	friends_result(B.foe, B.practice_version, RIVAL_NAVI_WON);
 	remember(RIVAL_NAVI_WON, B.g_hp, B.g_max);
 }
 
 int boss_foe(void) { return B.foe; }
+uint32_t boss_foe_own(void) { return B.g.own; }
+const char *boss_foe_name(void) { return B.g.own ? custom_mate_name(B.g.own) : guardian(B.foe)->name; }
 int boss_form(void) { return B.form; }
 
 

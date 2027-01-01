@@ -309,7 +309,7 @@ static bool card_ahead(char *ahead, size_t n, int biome) {
 	/* (a CONTINUE by a guardian already deleted: it said he waited) */
 	if (D.objs.guardian.navi && boss_beaten()) {
 		signal = false;
-		snprintf(ahead, n, "%s deleted", fallen(guardian(D.objs.guardian.navi)->name));
+		snprintf(ahead, n, "%s deleted", fallen(boss_foe_name()));
 	}
 	/* (a trip back: what it has cost, docs/world/home/) */
 	if (run.side_kind == LAYER_BACK) snprintf(ahead, n, "The Net's clock: %d", run.clock);

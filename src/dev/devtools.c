@@ -25,6 +25,7 @@
 #include "guardians.h"
 #include "meta.h"
 #include "net.h"
+#include "own_foe.h"
 #include "platform.h"
 #include "rivals.h"
 #include "run.h"
@@ -70,7 +71,7 @@ static bool dev_switch(const char *t) {
 		{ "crosstalk=", &director_dev_crosstalk }, { "side=", &dev.side }, { "glitchstage=", &dev.glitch_stage }, { "battler=", &layer_battler_forced }, { "game=", &layer_game_forced }, { "train=", &run_debug_train }, { "bass=", &dev.bass }, { "legend=", &dev.legend }, { "beast=", &dev.beast }, { "heard=", &dev.heard }, { "proxybreak=", &dev.proxybreak },
 		{ "unitebreak=", &dev.unitebreak }, { "soulbreak=", &dev.soulbreak }, { "form=", &dev.form }, { "crosses=", &run_debug_crosses }, { "character=", &run_debug_character }, { "formless=", &run_debug_programs }, { "season=", &run_debug_season },
 		{ "arenadelay=", &dev.arena_delay }, { "arenalag=", &dev.arena_lag }, { "arenaown=", &dev.arena_own }, { "arenahp=", &dev.arena_hp }, { "arenacarry=", &dev.arena_carry }, { "arenadesync=", &dev.arena_desync },
-		{ "arenaroll=", &dev.arena_roll }, { "arena2v2=", &dev.arena_2v2 }, { "party=", &dev.party }, { "buddy=", &dev.buddy }, { "bleft=", &dev.bleft }, { "partyhp=", &dev.party_hp }, { "partyend=", &dev.party_end }, { "partydel=", &dev.party_del }, { "partyreward=", &dev.party_reward }, { "partycore=", &dev.party_core }, { "partytwin=", &dev.party_twin }, { "partyroll=", &dev.party_roll }, { "partybot=", &dev.party_bot }, { "partyview=", &dev.party_view }, { "joinwait=", &dev.join_wait }, { "partyscale=", &dev.party_scale }, { "partyaim=", &dev.party_aim }, { "partyhpper=", &dev.party_hp_per }, { "partysteps=", &dev.party_steps }, { "partydelay=", &dev.party_delay }, { "partyearly=", &dev.party_early }, { "partylead=", &dev.party_lead }, { "diveroom=", &dev.dive_room }, { "divelooks=", &dev.dive_looks }, { "teamhp=", &dev.team_hp }, { "arenawindow=", &dev.arena_window },
+		{ "arenaroll=", &dev.arena_roll }, { "arena2v2=", &dev.arena_2v2 }, { "party=", &dev.party }, { "buddy=", &dev.buddy }, { "ownfoe=", &own_foe_debug }, { "bleft=", &dev.bleft }, { "partyhp=", &dev.party_hp }, { "partyend=", &dev.party_end }, { "partydel=", &dev.party_del }, { "partyreward=", &dev.party_reward }, { "partycore=", &dev.party_core }, { "partytwin=", &dev.party_twin }, { "partyroll=", &dev.party_roll }, { "partybot=", &dev.party_bot }, { "partyview=", &dev.party_view }, { "joinwait=", &dev.join_wait }, { "partyscale=", &dev.party_scale }, { "partyaim=", &dev.party_aim }, { "partyhpper=", &dev.party_hp_per }, { "partysteps=", &dev.party_steps }, { "partydelay=", &dev.party_delay }, { "partyearly=", &dev.party_early }, { "partylead=", &dev.party_lead }, { "diveroom=", &dev.dive_room }, { "divelooks=", &dev.dive_looks }, { "teamhp=", &dev.team_hp }, { "arenawindow=", &dev.arena_window },
 		{ "friends=", &director_dev_friends }, { "lost=", &director_dev_lost }, { "story=", &director_dev_story }, { "storytold=", &story_dev_told }, { "storynoted=", &story_dev_noted }, { "otherhome=", &director_dev_other }, { "matehp=", &dev.mate_hp }, { "group=", &dev.group },
 		{ "arenafreeze=", &dev.arena_freeze }, { "arenaseed=", &dev.arena_seed }, { "arenabn4=", &dev.arena_bn4 }, { "arenaagain=", &dev.arena_again },
 		{ "arenaseedoff=", &dev.arena_seed_off }, { "teamseat=", &dev.team_seat }, { "teampick=", &dev.team_pick }, { "teambuster=", &dev.team_buster },
@@ -372,6 +373,8 @@ static void hold_max_hp(void) {
 	uint8_t v[6] = { (uint8_t)base, (uint8_t)(base >> 8), (uint8_t)now, (uint8_t)(now >> 8), (uint8_t)dev.hp, (uint8_t)(dev.hp >> 8) };
 	emu_write(BN6_NAVI_BASE_MAX_HP, v, sizeof v);
 }
+
+void devtools_spare(void) { dev.wipe = dev.onehit = 0; }
 
 void devtools_weak_hit(void) {
 	uint32_t he = emu_read32(BN6_BATTLE_PLAYERS);

@@ -24,6 +24,7 @@
 #include "platform.h"
 #include "rom.h"
 #include "run.h"
+#include "run_hero.h"
 #include "second.h"
 #include "tour.h"
 #include "xinstall.h"
@@ -96,7 +97,7 @@ static void enter(void) {
 #endif
 	game_hooks_install();
 	custom_mate_forget();
-	custom_hero_wear(run.character);   /* (over every table those changed) */
+	run_hero_wear();   /* (over every table those changed) */
 	full_navi_wear();
 	diver_name_set(custom_hero_worn());
 	pet_options_diver(custom_hero_worn());

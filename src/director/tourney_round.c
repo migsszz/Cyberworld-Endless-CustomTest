@@ -15,6 +15,7 @@
 #include "layer_objs.h"
 #include "loot.h"
 #include "pacing.h"
+#include "rival_fight.h"
 #include "rivals.h"
 #include "save.h"
 #include "talk.h"
@@ -24,6 +25,16 @@
 int tourney_round_fight(const RunBracket *b, int round) {
 	int navi = b->navi[round], version = b->version[round];
 	bool moved = guardian_moved(navi);
+	Encounter own_e;
+	if (b->own == round + 1 && rival_fight_next(b->own_id, pacing_clock_hp(b->hp[round], run.clock), rival_tier(navi, version), &own_e)) {
+		/* (the player's own in the place of the Navi drawn, as tough as he is; a battle of BN6's for the field he comes onto) */
+		emu_encounters_hold(false);
+		emu_battle_watch(0, true);
+		emu_battle_unpaid();
+		boss_stage_bn4_fight(&own_e, bracket_tournament(b->rank));
+		D.challenge = true;
+		return pacing_clock_hp(b->hp[round], run.clock);
+	}
 	Encounter e = moved ? xguardian_encounter(navi, version) : make_boss_at(run.depth, run.biome, navi, version);
 	int own = moved ? xguardian_hp(navi, version) : navi_hp(e.foes[0].family, e.foes[0].version);
 	int fought = pacing_clock_hp(moved ? b->hp[round] : own, run.clock);
@@ -39,6 +50,8 @@ int tourney_round_fight(const RunBracket *b, int round) {
 }
 
 void tourney_round_record(const RunBracket *b, int round, bool won) {
+	rival_fight_over();
+	if (b->own == round + 1) return;
 	int navi = b->navi[round], hp = emu_read16(BN6_NAVI_HP), max = emu_read16(BN6_NAVI_MAX_HP);
 	rival_result(navi, won ? RIVAL_MEGAMAN_WON : RIVAL_NAVI_WON, &(RivalEnd){ 0, won ? hp : 0, won ? max : 0 }, profile.runs + 1);
 }

@@ -26,8 +26,10 @@ static bool held(const LibTeam *t, int navi) {
 int lib_guests(const LibTeam *t, uint8_t navi[LIB_HELD]) {
 	int n = 0;
 	if (!come()) return 0;
-	for (int k = 0; k < LIB_ALLIES && n < LIB_HELD; ++k) {
+	for (int k = 0; k < LIB_EVERY && n < LIB_HELD; ++k) {
 		const int a = lib_ally_navi(k);
+		/* (the player's own: the run's, run_cast.h) */
+		if (lib_custom_slot(a) >= 0 && (!lib_custom_id(a) || lib_custom_id(a) == run.character)) continue;
 		if (!held(t, a) && lib_navi_there(a)) navi[n++] = (uint8_t)a;
 	}
 	uint32_t r = run.layer_seed ^ 0x6E57u;

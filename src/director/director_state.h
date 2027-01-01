@@ -87,6 +87,7 @@ typedef struct {
 	int arrived;           /* frames on the layer's map since the warp ended */
 	int act_viruses;       /* viruses deleted when the act began */
 	int act_frames;        /* frames spent in the act */
+	uint32_t lost_own;         /* one of the player's characters MegaMan was deleted by, in a guardian's place (boss_own.h), 0 none */
 	const char *act_guardian;  /* the guardian beaten on the way out */
 	bool town;             /* home: the town or Lan's HP; the next layer waits behind a portal */
 	bool home;             /* ... come home after an act (docs/world/home/), not the run's start */

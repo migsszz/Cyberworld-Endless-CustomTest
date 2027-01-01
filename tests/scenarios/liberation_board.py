@@ -451,9 +451,9 @@ c = Course(('expect', 'mate1=HeatMan 300/300 ready'), ('expect', 'inplay=MegaMan
            ('do', 'press R; wait 10'), ('repeat', 'press A; wait 20', 'inplay=HeatMan', 40), ('repeat', 'press A; wait 20', 'board=move', 40),
            ('do', 'board dark; wait 4'), ('expect', 'faces=dark'), ('repeat', 'press A; wait 10', 'board=menu', 4),
            ('repeat', 'press DOWN; wait 2', 'command=Napalm', 3))
-c.take().win(2, first=[('until', 'cross=1', 900), ('expect', 'hp!=100/100')]).paged()
+c.take().win(2, first=[('until', 'fightsas=1', 900), ('expect', 'hp!=100/100')]).paged()
 c.add(('expect', 'lastfight=won'), ('expect', 'freed>0'), ('moved', 'orderpoints', -1), ('expect', 'inplay=MegaMan'),
       ('expect', 'mate1~acted'), ('expect', 'mate0~MegaMan 100/100 inplay'), ('moved', 'boardphase', 0))
 scene('cross-team', """BN6's ROM alone, HeatCross brought: HeatMan joins the board as a teammate (the owner's decision 9, which
       needed BN5's ROM till December 2026), on the stage's 300 HP; his Napalm takes more panels by one battle,
-      fought as MegaMan in HeatCross on his HP, and play passes back to MegaMan.""", CROSS, c.steps)
+      fought as himself on his HP, and play passes back to MegaMan.""", CROSS, c.steps)

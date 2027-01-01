@@ -216,6 +216,8 @@ static void draft_instead(ScriptsDraft *draft, const ScriptsDraft *first, int na
 	rng_restore(was);
 }
 
+const GuardianOwn *(*guardian_own)(int navi);
+
 void guardian_scripts(TextArchive *text, const NetObj *o, int wx, int wy, int wz, GuardianStage *g) {
 	const Guardian *gd = guardian_faced(o->param);
 	g->navi = o->param;
@@ -223,8 +225,11 @@ void guardian_scripts(TextArchive *text, const NetObj *o, int wx, int wy, int wz
 	g->version = guardian_moved(g->navi) ? xguardian_version(g->navi, run.depth) : make_boss(run.depth, run.biome, o->param).foes[0].version;
 	g->x = wx; g->y = wy; g->z = wz;
 	meeting(g);
-	g->intro = ta_talk(text, guardian_intro(g->navi, g->version, layer.biome), guardian_face(g->navi));
-	g->defeat = ta_talk(text, super_boss(g->navi) ? super_defeat(g->navi, g->version) : run_legend_is(g->navi) ? legend_defeat(g->navi, legend_step(g->navi, run.depth))
+	const GuardianOwn *own = guardian_own ? guardian_own(g->navi) : NULL;
+	g->own = own ? own->id : 0;
+	g->own_body = own ? own->body : 0;
+	g->intro = own ? ta_talk(text, own->intro, own->body) : ta_talk(text, guardian_intro(g->navi, g->version, layer.biome), guardian_face(g->navi));
+	g->defeat = own ? ta_talk(text, own->defeat, own->body) : ta_talk(text, super_boss(g->navi) ? super_defeat(g->navi, g->version) : run_legend_is(g->navi) ? legend_defeat(g->navi, legend_step(g->navi, run.depth))
 		: guardian_defeat(g->navi), guardian_face(g->navi));
 	int code, chip = guardian_chip(g, &code);
 	ChipInfo ci = { 0 };
@@ -275,6 +280,11 @@ static void super_actors(NpcList *npcs, uint32_t archive, const GuardianStage *g
 		npcs->script[npcs->n++] = npc_guardian_data(g->x, g->y, g->z, MD_ANIM_GUARDIAN, archive, g->reward, &flags);
 }
 
+/* who stands there: the character's sprite as BN6 stands MegaMan's, come and gone with the beam */
+static NpcBody body_of(const GuardianStage *g) {
+	return g->own ? (NpcBody){ 6, g->own_body, g->face, false, false, -1, -1, -1 } : guardian_body(g->navi, g->face);
+}
+
 void guardian_sprites(NpcList *npcs, const GuardianStage *g) {
 	/* (JudgeMan's overworld sprite alone of the guardians' is compressed, and
 	 * no one asked for it: he stood as BN6's white ball, the owner saw on the
@@ -284,7 +294,7 @@ void guardian_sprites(NpcList *npcs, const GuardianStage *g) {
 		npc_need_sprite(npcs, b.body.list, b.body.index);
 		return;
 	}
-	NpcBody b = guardian_body(g->navi, g->face);
+	NpcBody b = body_of(g);
 	if (!npc_need_sprite(npcs, b.list, b.index) && emu_debug_on()) fprintf(stderr, "guardian %d: his sprite finds no room\n", g->navi);
 }
 
@@ -293,7 +303,7 @@ void guardian_actors(NpcList *npcs, uint32_t archive, const GuardianStage *g) {
 		super_actors(npcs, archive, g);
 		return;
 	}
-	NpcBody body = guardian_body(g->navi, g->face);
+	NpcBody body = body_of(g);
 	if (npcs->n < 32) npcs->script[npcs->n++] = npc_guardian(&body, g->x, g->y, g->z, &flags);
 	if (npcs->n < 32) npcs->script[npcs->n++] = npc_beam(g->x, g->y, g->z, &flags);
 	if (npcs->n < 32)

@@ -16,11 +16,14 @@
 #include "extras_text.h"
 #include "diver_name.h"
 #include "forms.h"
+#include "liberation_team.h"
 #include "meta.h"
 #include "pet_panel.h"
 #include "powers.h"
 #include "run.h"
+#include "run_hero.h"
 #include "save.h"
+#include "title_moves.h"
 #include "title_navi.h"
 #include "title_setup_text.h"
 
@@ -72,7 +75,7 @@ enum { ROW_NAVI, ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THRE
 typedef struct {
 	bool programs[2];                          /* NaviCust programs for forms (run_formless): MegaMan's runs, a character's */
 	bool full;                                 /* ... a character's with what his mod has built in (run_full) */
-	int character;                             /* who dives: 0 MegaMan, k + 1 custom_hero.h's k-th */
+	int character;                             /* who dives: run_hero.h's k-th, 0 MegaMan */
 	int net, folder, threat, helpers;   /* run_setup's */
 	int form, power;                           /* one starting choice for the form */
 	int partner, code;
@@ -104,11 +107,13 @@ static int row_new(int row) {
 	return row >= 0 && row < RUN_ROWS ? profile.setup_new & bits[row] : 0;
 }
 
+/* who dives among the player's own, -1 one of the games' */
+static int own(void) { return run_hero_custom(S.c.character); }
 /* whether the run takes programs for its forms: MegaMan's choice and a
- * character's, each kept */
-static bool formless(void) { return S.c.programs[S.c.character != 0]; }
+ * character's, each kept; a Navi of the games' is in his own form */
+static bool formless(void) { return run_hero_mate(S.c.character) || S.c.programs[S.c.character != 0]; }
 /* ... and the character all his mod has built in: where it has anything */
-static const CrossmodTraits *traits(void) { return S.c.character ? custom_hero_traits(S.c.character - 1) : NULL; }
+static const CrossmodTraits *traits(void) { return own() >= 0 ? custom_hero_traits(own()) : NULL; }
 static bool full(void) { return formless() && S.c.full && traits(); }
 
 /* a page's rows: the run's (on Programs, run_formless, no Power and no
@@ -118,7 +123,7 @@ static int rows_of(int tab, int row[ROWS_MAX]) {
 	int n = 0;
 	if (tab == TAB_RUN)
 		for (int r = 0; r < RUN_ROWS; ++r)
-			if ((r != ROW_PARTNER || partner_next(0, 1, false)) && (r != ROW_NAVI || custom_hero_count()) && (r != ROW_CROSS || !formless())) row[n++] = r;
+			if ((r != ROW_PARTNER || partner_next(0, 1, false)) && (r != ROW_NAVI || run_hero_count() > 1) && (r != ROW_CROSS || !formless())) row[n++] = r;
 	if (tab == TAB_HELP)
 		for (int h = 0; h < meta_helpers_shown(); ++h)
 			if (h != HELPER_BEAST || !formless()) row[n++] = h;
@@ -202,7 +207,7 @@ static void remember(void) {
 	profile.last_helpers = (uint8_t)S.c.helpers;
 	profile.last_extras_off = (uint16_t)S.c.extras_off;
 	if (S.c.seeded) profile.last_seed = S.c.seed;
-	custom_hero_dived(S.c.character - 1);
+	run_hero_dived(S.c.character);
 }
 
 /* (remembered here too: a first run jacks in with no setup, and its short
@@ -214,7 +219,7 @@ void title_setup_apply(void) {
 	run_setup_form(form_taken(), start_unite());
 	run_setup_extras(S.c.extras_off | (all && (all->has & TRAIT_NO_DARK) ? 1 << EXTRA_DARKCHIPS : 0));
 	run_take_season();
-	run.character = custom_hero_id(S.c.character - 1);
+	run.character = run_hero_id(S.c.character);
 	remember();
 }
 
@@ -229,8 +234,8 @@ void title_setup_open(bool keeping) {
 	S.t = 0;
 	custom_cross_ready();
 	custom_hero_look();
-	S.c.character = custom_hero_last() + 1;
-	custom_hero_strong(S.c.character - 1);
+	S.c.character = run_hero_last();
+	custom_hero_strong(own());
 	meta_unlocks_unsaid();
 	meta_shelf_seen();
 	S.c.net = net_offered(profile.last_net) ? profile.last_net : RUN_SHORT;
@@ -272,7 +277,7 @@ void title_setup_open(bool keeping) {
 		S.at[TAB_HELP] = HELPER_BEAST;
 	}
 	for (int t = 0; t < TABS; ++t) scroll(t);
-	if (custom_hero_count()) title_navi_open(S.c.character);
+	if (custom_hero_count() || S.c.character) title_navi_open(S.c.character);
 }
 
 /* ---- its keys ---- */
@@ -296,6 +301,7 @@ static bool help_foot(void) { return S.at[TAB_HELP] >= rows_count(TAB_HELP); }
 
 /* (the forms, then Programs, past the last of them, then Full for who has something built in) */
 static void turn_form(int d) {
+	if (run_hero_mate(S.c.character)) return;   /* (his own, all run) */
 	bool foot = help_foot();
 	const int at = value_of(ROW_FORM), all = FULL - RUN_FORM_CROSS + 1;
 	for (int k = 1; k < all; ++k) {
@@ -330,11 +336,11 @@ static void character_to(int k) {
 	/* (his forms his own: the page's rows may be others) */
 	if (last || S.at[TAB_RUN] > rows_count(TAB_RUN)) S.at[TAB_RUN] = rows_count(TAB_RUN);
 	scroll(TAB_RUN);
-	custom_hero_strong(k - 1);
+	custom_hero_strong(own());
 }
 
 static void turn_character(int d) {
-	int n = custom_hero_count() + 1;
+	int n = run_hero_count();
 	character_to((S.c.character + d + n) % n);
 }
 
@@ -460,7 +466,7 @@ static void navi_step(void) {
 
 /* (B: to NAVI SELECT where it came from there, else the title) */
 static void back(void) {
-	if (custom_hero_count()) title_navi_open(S.c.character);
+	if (custom_hero_count() || S.c.character) title_navi_open(S.c.character);
 	else S.shown = false;
 	audio_sfx(SFX_CANCEL);
 }
@@ -515,7 +521,7 @@ static const char *cross_note(char *buf, size_t n, char shut[][SHUT_MAX], int *n
 static const char *form_note(char *buf, size_t n, char shut[][SHUT_MAX], int *nshut) {
 	/* (the list itself where the box holds it) */
 	if (full()) return strlen(crossmod_traits_say(buf, n, traits())) <= FULL_SAID ? buf : setup_word(SW_FULL_NOTE);
-	if (formless()) return setup_word(SW_PROGRAMS_NOTE);
+	if (formless()) return setup_word(run_hero_mate(S.c.character) ? SW_NAVI_FORM_NOTE : SW_PROGRAMS_NOTE);
 	static const SetupWord notes[RUN_FORMS] = { SW_FORM_CROSS_NOTE, SW_FORM_CROSS_NOTE, SW_FORM_BN5_NOTE, SW_FORM_BN4_NOTE };
 	setup_form_best(shut[(*nshut)++], SHUT_MAX, meta_form_best(S.c.form));
 	if (!form_offered(RUN_FORM_SOUL_BN5) || !form_offered(RUN_FORM_SOUL_BN4)) snprintf(shut[(*nshut)++], SHUT_MAX, "%s", setup_word(SW_FORM_MORE));
@@ -540,7 +546,9 @@ static const char *folder_about(int k) {
 /* a RUN row's note */
 static const char *run_note(int row, char *buf, size_t n, char shut[][SHUT_MAX], int *nshut) {
 	switch (row) {
-	case ROW_NAVI: return S.c.character ? setup_character_note(buf, n, custom_hero_strong(S.c.character - 1), custom_hero_held(S.c.character - 1)) : setup_word(SW_MEGAMAN_NOTE);
+	case ROW_NAVI:
+		if (run_hero_mate(S.c.character)) return setup_navi_note(buf, n, title_moves_charged(run_hero_mate(S.c.character)), lib_navi_weakness(run_hero_mate(S.c.character)));
+		return own() >= 0 ? setup_character_note(buf, n, custom_hero_strong(own()), custom_hero_held(own())) : setup_word(SW_MEGAMAN_NOTE);
 	case ROW_NET:
 		return setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION_NOTE : S.c.net == RUN_ENDLESS ? SW_ENDLESS_NOTE : meta_endless_open() ? SW_SHORT_NOTE : SW_SHORT_WIN_NOTE);
 	case ROW_FOLDER: {
@@ -627,19 +635,6 @@ static void tabs_draw(int x0, int y0) {
 	look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, TABS, S.tab, names);
 }
 
-/* a row's name, a count after it in the PET's small capitals where
- * `count` ("3/6", the folders open), NEW after them where `fresh`: orange
- * capitals over their dark red, as BN6 marks a new mail */
-static void label_draw(int x0, int y, const char *s, bool fresh, const char *count) {
-	int x = x0 + LABEL_X + look_text_width(s) + 5;
-	look_text(x0 + LABEL_X, y, s, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
-	if (count) {
-		look_caps(x, y + 3, count, LOOK_TEXT, LOOK_SHADE);
-		x += look_caps_width(count) + 5;
-	}
-	if (fresh) look_new(x, y + 3, setup_word(SW_NEW));
-}
-
 /* a value at the right, BN6's small orange arrows either side where the
  * d-pad turns it (as Options' lines); one that cannot be taken in a list's
  * dim letters, the information box's tag before it saying so (a locked
@@ -711,15 +706,15 @@ static void run_row_draw(int x0, int y, int row) {
 	snprintf(v, sizeof v, "%d", S.c.threat);
 	setup_seed_code(code, sizeof code, S.c.seed);
 	const char *start = S.c.power ? forms_power_name(S.c.form, S.c.power) : setup_word(SW_NONE);
-	const char *values[RUN_ROWS] = { S.c.character ? custom_hero_name(S.c.character - 1) : setup_word(SW_MEGAMAN), setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION : S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
-		full() ? setup_word(SW_FULL) : formless() ? setup_word(SW_PROGRAMS) : meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
+	const char *values[RUN_ROWS] = { run_hero_name(S.c.character), setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION : S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
+		run_hero_mate(S.c.character) ? lib_navi_form(run_hero_mate(S.c.character)) : full() ? setup_word(SW_FULL) : formless() ? setup_word(SW_PROGRAMS) : meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
 	/* (the shelf turns through every folder, the open ones counted beside its name) */
-	bool turns[RUN_ROWS] = { true, true, true, true, powers_open(), true, meta_threat_open() > 0, true };
+	bool turns[RUN_ROWS] = { true, true, true, !run_hero_mate(S.c.character), powers_open(), true, meta_threat_open() > 0, true };
 	if (row == ROW_FOLDER) setup_folder_count(count, sizeof count, meta_folders_open(), meta_folders());
 	/* (NEW, a folder opened, gives way to a locked one's tag while the row shows one) */
 	bool won = row == ROW_FOLDER && achievement_won_with(S.look);
 	bool fresh = !won && row_new(row) && (row != ROW_FOLDER || meta_folder_open(S.look));
-	label_draw(x0, y, setup_word(run_row_word(row)), fresh, row == ROW_FOLDER ? count : NULL);
+	setup_label_draw(x0 + LABEL_X, y, setup_word(run_row_word(row)), fresh, row == ROW_FOLDER ? count : NULL);
 	if (row == ROW_PARTNER && S.c.partner) { partner_value(x0, y); return; }
 	if (row == ROW_SEED && S.edit) { seed_edit_draw(x0, y); return; }
 	if (won)
@@ -749,7 +744,7 @@ static void page_draw(int x0, int y0) {
 			bool on = S.tab == TAB_HELP ? S.c.helpers >> row[i] & 1 : !(S.c.extras_off >> row[i] & 1);
 			const char *name = S.tab == TAB_HELP ? (row[i] == HELPER_BEAST && soul_form() ? setup_word(SW_SOULT) : meta_helper(row[i])->name)
 				: extra_words(row[i])->name;
-			label_draw(x0, y, name, S.tab == TAB_HELP && row[i] == HELPER_BEAST && (profile.setup_new & SETUP_NEW_HELP), NULL);
+			setup_label_draw(x0 + LABEL_X, y, name, S.tab == TAB_HELP && row[i] == HELPER_BEAST && (profile.setup_new & SETUP_NEW_HELP), NULL);
 			value_draw(x0, y, setup_word(on ? SW_ON : SW_OFF), true, NULL);
 		}
 		/* (BN6's lists keep a line's colour under the cursor: the arrow alone says where it is) */
@@ -774,7 +769,7 @@ void title_setup_describe(FILE *f) {
 	char code[SEED_DIGITS + 1];
 	fprintf(f, "seed %s\n", S.c.seeded ? setup_seed_code(code, sizeof code, S.c.seed) : "random");
 	if (S.edit) fprintf(f, "seedtyping %d\n", S.digit);
-	fprintf(f, "character %s\n", S.c.character ? custom_hero_name(S.c.character - 1) : "MegaMan");
+	fprintf(f, "character %s\n", run_hero_name(S.c.character));
 	fprintf(f, "form %s\nstartsoul %s\n", full() ? "full" : formless() ? "programs" : meta_form_name(S.c.form), start_unite() ? forms_power_name(S.c.form, start_unite()) : "none");
 	/* (the shelf: the folder the row shows and its state, each folder's, issue #864) */
 	fprintf(f, "folderlook %s\nfolderstate %s\nshelf", meta_folder(S.look)->name, states[meta_folder_state(S.look)]);

@@ -14,9 +14,10 @@
 #include "rom.h"
 #include "text.h"
 
-typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong, *held; CrossmodTraits traits; } Hero;
-static Hero *heroes;   /* (room for CHARACTER_CHOICES, where a build has them at all) */
-static int nheroes;
+typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong, *held; CrossmodTraits traits; bool dives; } Hero;
+#define HEROES (2 * CHARACTER_CHOICES)
+static Hero *heroes;   /* (room for HEROES, where a build has them at all: those who dive, then those who are foes alone) */
+static int nheroes, ndive;
 static bool looked;
 static char failed[256];   /* (the file of the last who could not) */
 static char worn[CROSSMOD_NAME + 1];
@@ -27,36 +28,50 @@ static const char *file_of(const char *path) {
 	return s ? s + 1 : path;
 }
 
-/* a file's number: its name's, FNV's 32 bits, never 0 */
+/* a file's number: its name's, FNV's 32 bits, never one of the games' own Navis' (run_hero.h) */
 static uint32_t id_of(const char *path) {
 	uint32_t h = 2166136261u;
 	for (const char *s = file_of(path); *s; ++s) h = (h ^ (uint8_t)*s) * 16777619u;
-	return h ? h : 1;
+	return h < CUSTOM_HERO_IDS ? h + CUSTOM_HERO_IDS : h;
 }
 
 static bool take(const char *path, void *user) {
 	(void)user;
-	if (cross_choice_role(file_of(path)) != CROSS_ROLE_CHARACTER || custom_hero_at(id_of(path)) >= 0 || strlen(path) >= sizeof heroes[0].path) return false;
+	const bool dives = cross_choice_is(file_of(path), CROSS_ROLE_CHARACTER);
+	if ((!dives && !cross_choice_is(file_of(path), CROSS_ROLE_ENEMY)) || custom_hero_at(id_of(path)) >= 0 || strlen(path) >= sizeof heroes[0].path) return false;
 	Hero *h = &heroes[nheroes++];
 	snprintf(h->path, sizeof h->path, "%s", path);
 	crossmod_name_of(path, h->name, sizeof h->name);
 	h->strong = NULL;
-	return nheroes == CHARACTER_CHOICES;
+	h->dives = dives;
+	ndive += dives;
+	return nheroes == HEROES;
 }
 
-static int by_name(const void *a, const void *b) { return strcmp(((const Hero *)a)->name, ((const Hero *)b)->name); }
+static int by_name(const void *a, const void *b) {
+	const Hero *l = a, *r = b;
+	return l->dives != r->dives ? r->dives - l->dives : strcmp(l->name, r->name);
+}
 
 void custom_hero_look(void) {
 	looked = true;
-	nheroes = 0;
-	if (!custom_cross_here() || (!heroes && !(heroes = calloc(CHARACTER_CHOICES, sizeof *heroes)))) return;
+	nheroes = ndive = 0;
+	if (!custom_cross_here() || (!heroes && !(heroes = calloc(HEROES, sizeof *heroes)))) return;
 	custom_cross_each(take, NULL);
 	qsort(heroes, (size_t)nheroes, sizeof *heroes, by_name);
 }
 
 int custom_hero_count(void) {
 	if (!looked) custom_hero_look();
-	return nheroes;
+	return ndive;
+}
+
+int custom_hero_foes(uint32_t id[CUSTOM_FOES]) {
+	int n = 0;
+	(void)custom_hero_count();
+	for (int k = 0; k < nheroes && n < CUSTOM_FOES; ++k)
+		if (cross_choice_is(file_of(heroes[k].path), CROSS_ROLE_ENEMY)) id[n++] = id_of(heroes[k].path);
+	return n;
 }
 
 uint32_t custom_hero_id(int k) { return k >= 0 && k < custom_hero_count() ? id_of(heroes[k].path) : 0; }
@@ -90,7 +105,8 @@ const char *custom_hero_held(int k) { return custom_hero_strong(k)[0] ? heroes[k
 
 int custom_hero_last(void) {
 	const char *last = cross_choice()->last;
-	return last[0] ? custom_hero_at(id_of(last)) : -1;
+	const int at = last[0] ? custom_hero_at(id_of(last)) : -1;
+	return at < ndive ? at : -1;
 }
 
 void custom_hero_dived(int k) { cross_choice_dived(k >= 0 && k < nheroes ? file_of(heroes[k].path) : ""); }
@@ -144,13 +160,13 @@ static void moods_of(const char *path, CrossmodHero *h) {
 }
 
 /* his name for BN6's own lines: without its MegaMan where it is too long for them, then as much as they hold */
-static void name_of(const char *name, CrossmodHero *h) {
+int custom_hero_called(const char *name, uint8_t out[CROSSMOD_CALLED]) {
 	char s[24];
 	size_t kin = sizeof "MegaMan" - 1, n = (size_t)snprintf(s, sizeof s, "%s", name);
 	if (n >= sizeof s) n = sizeof s - 1;
 	if (n > CROSSMOD_CALLED && n > kin && !strcmp(s + n - kin, "MegaMan")) n -= kin;
 	s[n > CROSSMOD_CALLED ? CROSSMOD_CALLED : n] = 0;
-	h->letters = ta_encode(s, h->name, sizeof h->name);
+	return ta_encode(s, out, CROSSMOD_CALLED);
 }
 
 /* (`battle`: for one, as an ally) */
@@ -166,7 +182,7 @@ static bool wear(const char *path, bool battle) {
 		if (!battle && custom_hero_field(path, CROSSMOD_HERO_FIELD, &field)) h.field = &field;
 		if (!battle && custom_hero_mug(path, &mug)) h.mug = &mug;
 		moods_of(path, &h);
-		name_of(m->name, &h);
+		h.letters = custom_hero_called(m->name, h.name);
 		ok = crossmod_hero(&h);
 		custom_cross_effects_free(&effects);
 		if (ok && !battle) snprintf(worn, sizeof worn, "%s", m->name);
@@ -201,9 +217,39 @@ bool custom_hero_fight(uint32_t id) {
 	return wear(path, true);
 }
 
+bool custom_hero_rival(uint32_t id, HeroRival *out) {
+	static char path[1400], called[CROSSMOD_NAME + 1];
+	crossmod_rival(NULL);
+	if (!id || !custom_hero_path(id, path, sizeof path)) return false;
+	Crossmod *m = crossmod_read(path);
+	const uint32_t base = custom_cross_base(rom_u32(R.layout->sprite_lists));
+	CrossmodSprite body = { 0 };
+	bool ok = m && base && crossmod_sprite(m, R.data + base, ROM_SIZE - base, CROSSMOD_MATE_ROOM, &body);
+	if (ok) {
+		CrossmodPut put = custom_cross_put(m, &body);
+		CrossEffects effects;
+		custom_cross_effects(m, &effects, &put);
+		ok = crossmod_rival(&put);
+		custom_cross_effects_free(&effects);
+		*out = (HeroRival){ .charged = put.charged, .held = put.chips, .name = called };
+		if (!crossmod_traits(path, &out->traits)) memset(&out->traits, 0, sizeof out->traits);
+		snprintf(called, sizeof called, "%s", m->name);
+	}
+	printf("character: %s %s (%d bytes)\n", m ? m->name : path, ok ? "is the opponent" : "cannot be an opponent", (int)body.size);
+	free(body.data);
+	crossmod_free(m);
+	return ok;
+}
+
 bool custom_hero_body(const CrossmodBody *b, uint32_t form) {
 	fighting = true;
 	return custom_cross_here() && crossmod_body(b, form);
+}
+
+bool custom_hero_dive(const CrossmodBody *b, uint32_t form, const char *name) {
+	const bool ok = custom_hero_body(b, form);
+	snprintf(worn, sizeof worn, "%s", ok ? name : "");
+	return ok;
 }
 
 const char *custom_hero_worn(void) { return worn[0] ? worn : NULL; }

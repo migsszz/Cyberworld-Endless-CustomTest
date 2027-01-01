@@ -14,6 +14,7 @@
 #include "emu.h"
 #include "rom.h"
 #include "thumb_reloc.h"
+#include "xattack_grow.h"
 
 #define BUS 0x08000000u
 #define MARK 0x5Au            /* a wave's third parameter where it is his, its fourth how long it poisons */
@@ -152,4 +153,60 @@ bool wave_install(uint32_t at) {
 	wave_sprite(at, from);
 	sprite = at;
 	return true;
+}
+
+/* A held chip's attack, a power attack of ours in the place of one that does nothing: the chip used as SlashCross's are
+ * (0x08011CB4), then a sword's a LifeSword swung twice, 50 and 15 more an Attack each, another's a cannon's burst, 80 and 10 */
+void chips_code(uint8_t out[CHIPS_SIZE], uint32_t at) {
+	static const uint16_t code[] = {
+		0xB510,                   /* 00 push {r4,lr} */
+		0x2000,                   /* 02 movs r0,#0 */
+		0x4B12, 0, 0,             /* 04 BN6_CHIP_USE */
+		0x8AB8,                   /* 0A ldrh r0,[r7,#0x14]: the chip */
+		0x4B11, 0, 0,             /* 0C BN6_CHIP_RECORD_OF */
+		0x7984,                   /* 12 ldrb r4,[r0,#6]: its element */
+		0x2050, 0x210A,           /* 14 movs r0,#80; movs r1,#10 */
+		0x2C05, 0xD101,           /* 18 cmp r4,#5 (BN6_ELEMENT_SWORD); bne 20 */
+		0x2032, 0x210F,           /* 1C movs r0,#50; movs r1,#15 */
+		0x4B0D, 0, 0,             /* 20 BN6_POWER_BY_ATTACK */
+		0x8138,                   /* 26 strh r0,[r7,#8]: the damage */
+		0x2000, 0x80F8, 0x60F8,   /* 28 movs r0,#0; strh r0,[r7,#6]; str r0,[r7,#0xc] */
+		0x7138, 0x7178,           /* 2E strb r0,[r7,#4]; strb r0,[r7,#5] */
+		0x2100, 0x2200 | BN6_CANNON_BURST, 0x2332, 0x2000 | BN6_FAMILY_CANNON,   /* 32 the element, kind, mood and family, GigaCan's */
+		0x2C05, 0xD103,           /* 3A cmp r4,#5; bne 46 */
+		0x2180, 0x2200 | BN6_SWORD_TWICE, 0x231E, 0x2000 | BN6_FAMILY_SWORD,     /* 3E ... a sword's */
+		0x70B9, 0x70FA, 0x817B,   /* 46 strb r1,[r7,#2]; strb r2,[r7,#3]; strh r3,[r7,#0xa] */
+		0xBD10,                   /* 4C pop {r4,pc}: its caller's hook */
+		0x4718,                   /* 4E bx r3 */
+	};
+	static const uint32_t calls[] = { BN6_CHIP_USE, BN6_CHIP_RECORD_OF, BN6_POWER_BY_ATTACK };
+	static const uint8_t bls[] = { 0x06, 0x0E, 0x22 };
+	_Static_assert(sizeof code == 0x50 && sizeof code + sizeof calls <= CHIPS_SIZE, "the chips' routine past its room");
+	memset(out, 0, CHIPS_SIZE);
+	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
+	for (size_t i = 0; i < sizeof bls; ++i) {
+		put32(out + sizeof code + 4 * i, calls[i] | 1);
+		thumb_bl_write(out, bls[i], at, at + 0x4E);
+	}
+}
+
+/* Its charge, as BN4's AquaSoul sets up his (0x0800CF42), the shot the chip's (kind 4, a burst one panel behind): the mod's
+ * own 20 and 10 an Attack, held 65 frames, 5 fewer a Charge */
+void bubble_code(uint8_t out[BUBBLE_SIZE], uint32_t at) {
+	static const uint16_t code[] = {
+		0xB500, 0x2101,           /* 00 push {lr}; movs r1,#1 */
+		0x4B0A, 0, 0,             /* 04 BN6_NAVI_STAT: his Attack, from 0 */
+		0x3001, 0x210A, 0x4348, 0x3014,   /* 0A adds r0,#1; movs r1,#10; muls r0,r1; adds r0,#20 */
+		0x8138, 0x2094, 0x8178,   /* 12 strh r0,[r7,#8]; movs r0,#0x94; strh r0,[r7,#0xa] */
+		0x2002, 0x70B8, 0x70F8,   /* 18 movs r0,#2; strb r0,[r7,#2]: Aqua; strb r0,[r7,#3]: its timing */
+		0x2000, 0x7138, 0x7178, 0x80F8,   /* 1E movs r0,#0; strb r0,[r7,#4]; strb r0,[r7,#5]; strh r0,[r7,#6] */
+		0x2004, 0x60F8,           /* 26 movs r0,#4; str r0,[r7,#0xc]: the shot */
+		0x2000 | XATTACK_BN4, 0xBD00,     /* 2A the family; pop {pc} */
+		0x4718,                   /* 2E bx r3 */
+	};
+	_Static_assert(sizeof code == 0x30 && sizeof code + 4 <= BUBBLE_SIZE, "the Bubbler's routine past its room");
+	memset(out, 0, BUBBLE_SIZE);
+	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
+	put32(out + sizeof code, BN6_NAVI_STAT | 1);
+	thumb_bl_write(out, 0x06, at, at + 0x2E);
 }

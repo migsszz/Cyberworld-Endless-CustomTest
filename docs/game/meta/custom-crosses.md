@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "Custom Crosses and characters"
-description: "The player's own Hub OS characters, each set on Options' Mods page to be a Cross or a character who dives in MegaMan's place: the Crosses, up to five at once, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
+description: "The player's own Hub OS characters, each set on Options' Mods page to be a Cross, a character who dives in MegaMan's place, an enemy met in a run, or all three; the games' own Navis who dive beside them: the Crosses, up to five at once, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
 tags: [game, meta, crosses, characters, mods]
 generated: { by: claude-code/claude, at: 2026-12-31T21:00:00Z }
 sources:
@@ -14,6 +14,9 @@ sources:
   - id: owner-characters
     resource: "conversation"
     title: "The owner's call of 1 January 2027: each mod a Cross or a character who replaces MegaMan, chosen when a run is set up, on a Mods page of their own"
+  - id: owner-met
+    resource: "conversation"
+    title: "The owner's calls of 2 January 2027: the characters among the guardians, the tournament's entrants and the liberation's allies and foes, in the plain, EX and SP versions, no chip shown over them or named, their panels lit first; three switches a mod, Cross, Character and Enemy; the Navis a liberation plays on NAVI SELECT too"
   - id: owner-programs
     resource: "conversation"
     title: "The owner's calls of 1 January 2027: Crosses, Souls and Beast Out, or NaviCust programs instead, a choice of every run whoever dives; a character in a Cross wears his own body recoloured; his name and looks in dialogue and menus"
@@ -33,13 +36,16 @@ player's, read as the core starts, on Gregar's cartridge and
 
 Options' **Mods** page, on the title's Game page under Add-ons, has a
 **Mod folder** line (A chooses it, a phone copies what it finds in among
-the ROMs), and under it each character found: **Off**, **Cross** or
-**Character**, one of the three. Characters in a `Crosses` folder among the
+the ROMs), and under it each character found, with a page of three switches
+behind A: **Cross**, **Character** (on NAVI SELECT) and **Enemy** ([met in a
+run](#met-in-a-run)), any of them together. Characters in a `Crosses` folder among the
 ROMs, or dropped on the ROMs screen, are found without choosing. A folder
-just chosen makes its characters Crosses, those past the fifth Characters. Up to **five** are Crosses at
-once, the rows CROSSSELECT has, counted over the page; past that a turn of
-the line passes Cross over. A change of the Crosses plays from the next
-start, a character from the next run.
+just chosen makes its characters Crosses, those past the fifth Characters,
+none an Enemy. A `crosses.txt` from before the switches has its Characters
+as Enemies too, as they were met then. Up to **five** are Crosses at
+once, the rows CROSSSELECT has, counted over the page; past that the switch
+stays off. A change of the Crosses plays from the next
+start, the other two at once.
 
 One made for **OpenNetBattle**, the engine the Hub OS grew from, is taken
 the same: a .zip or folder with an `entry.lua` that has a `package_init` and
@@ -69,14 +75,15 @@ the second. With its file gone, the run no longer lists it.
 
 With any mod set to Character a new run opens on **NAVI SELECT**
 (`src/scenes/title_navi.c`), before the setup: two tabs, **BASE** with
-MegaMan and **MODS** with up to 64 of them, by portrait, nine in sight.
+MegaMan and [the games' own Navis](#the-games-own-navis) and **MODS** with
+up to 64 of them, by portrait, nine in sight. With none the run opens on the
+setup, whose Navi row leads to it, and there is no second tab; whoever dived last opens it too.
 SELECT or a tap turns to the other tab, its cursor where it was, and Left
 and Right go on from one into the other; L and R are his pages'. Beside them the one under the cursor, his name,
 his charged attack and his battle body standing and firing. It starts on who dived last, so A goes on with him. B from the
 setup comes back to it, and so does A on the **Navi** row the RUN page
 opens with, where Left and Right still turn through them. A mod with no
-portrait shows its battle body's head. Neither is there with no mod set to
-Character. The one chosen
+portrait shows its battle body's head. The one chosen
 is the run's, kept by his file's name (`run.character`), so CONTINUE has
 him whatever the Mods page says since; with his file gone MegaMan dives on.
 
@@ -160,8 +167,67 @@ form or an attack sets up in a function of its own is not built in. A mod's
 forms, and a bug BN6 has no like of (a walk that goes its own way, four
 seconds untouchable), are left out. A handicap comes with each gift, so Full
 is another way to play him, and it opens nothing. A Liberation ally in play
-has them as he has the board's programs, but not what is done to a hit. In the engine:
+has them for his battle, MegaMan's stats as they were after it, but neither a
+share of HP nor a rule that doubles a hit: his HP is the board's. In the engine:
 [the ROM's side](../../rom/custom-crosses.md#full).
+
+## The games' own Navis
+
+The seventeen a [Liberation](../liberation/mode.md) plays dive in any run: HeatMan, ElecMan, SlashMan,
+EraseMan and ChargeMan, and with BN5's ROM its twelve. All are open from the
+first run, as variety that gives no more than MegaMan has: his HP, chips and
+NaviCust, and Programs for his forms, as a Navi is always himself. His walk,
+portrait, name, emotion window and STATUS body are his. One in play is no ally
+on a board and no guest. `src/director/run_hero.c` has who may dive.
+
+- **BN6's five and ProtoMan fight as BN6 has them played**
+  (`src/emu/navi_played.c`, [how](../../rom/custom-crosses.md#a-navi-of-the-games)), on a
+  liberation's board too: HeatMan's flame, ElecMan's thunder, SlashMan's
+  claws, EraseMan's scythe, ChargeMan's train, ProtoMan's wide slash and
+  Reflect. Before, all wore their Cross or Soul, an ally's way of 2026: BN6's
+  own code was there and unused.
+- **BN5's other eleven** keep their Soul's attack and weakness. BN5 DS has them
+  played too, by code of its own not moved yet.
+- **On a hack** who stands in a Navi's place dives by its name, in the Cross
+  the hack gives him. With its Enemies off and its Sprites on that stays so:
+  its pictures of him have none for the cartridge's attacks.
+
+## Met in a run
+
+A mod whose Enemy is on is a foe, and one whose Character is on an ally. The seed
+draws them (`src/layer/own_foe.c`), never the one who dives, and the week's net
+and a shared dive have none.
+
+| Where | How often | In whose place |
+| --- | --- | --- |
+| an act's [guardian](../bosses/guardians.md) (`boss_own.c`) | one plain guardian in four | his HP, his Guardian Data and his record stay the guardian's |
+| a [tournament](../tournament.md) | its second round, each time | the entrant's |
+| a [liberation](../liberation/overview.md) | one board in four | the miniboss nearest the start, or the Darkloid where there is none |
+| a liberation's allies, in any run | with the other guests | nobody's: his body, moves and programs |
+
+**He fights** as BN6's other player of a NetBattle does, on side 1
+(`src/online/rival_field.c`), and `src/online/rival_brain.c` holds his keys: a
+saber's owner rushes the front, a gun's keeps his distance and changes rows, one whose
+attack takes an area stays at the back. He uses his buster, his charged attack, his shield and
+combo where he has them, and a hand of plain chips.
+
+**His version** is that of the Navi he replaces: V1 plain, V2 and V3 **EX**, SP **SP**.
+
+| | plain | EX | SP |
+| --- | --- | --- | --- |
+| Attack | 1 | 3 | 5 |
+| waits between moves | his own | a fifth shorter | two fifths shorter |
+| panels lit before a swing | 30 frames | 24 | 18 |
+| chips | Cannon, WideSwrd | HiCannon, LongSwrd | M-Cannon, LongSwrd |
+| buster shots a round | his own | one more | two more |
+
+An SP adds no move of his own to the plain one's. His combo does a third of a player's, as it would
+take a third of MegaMan's HP at once otherwise.
+
+**Shown, not told.** BN6 has no switch for a boss's panels: each attack's own routine lights the
+ones it will reach as it winds up, and an attack that runs along a row lights none. His do the same, by
+BN6's patterns; a hit as he takes aim has him begin again. The chip he holds is not drawn over him nor its name
+shown, as BN6's bosses have neither.
 
 ## What a Cross becomes
 
@@ -253,5 +319,5 @@ too large is refused, and its line says so.
 builds with no room past the cartridge (gpSP's, the PSP's among them).
 
 How it is done: [Custom Crosses and characters in BN6's engine](../../rom/custom-crosses.md).
-`tests/scenarios/custom_crosses.py` plays five made-up Crosses and two
-made-up characters.
+`tests/scenarios/custom_crosses.py` plays made-up Crosses and characters,
+`custom_foes.py` the same as foes and allies, `base_navis.py` the games' own.

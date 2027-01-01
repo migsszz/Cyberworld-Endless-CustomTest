@@ -162,6 +162,8 @@ enum { BN6_ARMADILL_RUN = 1, BN6_ARMADILL_CURL, BN6_ARMADILL_ROLL, BN6_ARMADILL_
 enum { BN6_CRAG_RAISE = 1, BN6_CRAG_DROP, BN6_CRAG_SETTLE, BN6_CRAG_REST };
 enum { BN6_NIGHT_RAISE = 1, BN6_NIGHT_SLASH, BN6_NIGHT_LOWER, BN6_NIGHT_FLOAT, BN6_NIGHT_RISE };
 #define BN6_SPRITES_NAVIS     2           /* sprite list 2, the Navis' battle sprites (struct1's list offset 8): */
+#define BN6_SPRITES_FIELD     6           /* ... list 6, who stands on the net's field, and */
+#define BN6_SPRITES_FACES     8           /* ... list 8, the portraits */
 #define BN6_SPRITES_NAVIS_COUNT 23        /* ... its numbers (0x08031DA4 on) */
 #define BN6_SPRITE_PLACEHOLDER 0x084DC040u /* the placeholder sprite (a white dot) a list's unused numbers point at: list 1's 0x00 and 0x1E, list 7's
                                              numbers no map lists (src/layer/xnavi.c) */

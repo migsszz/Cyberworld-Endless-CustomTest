@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "foes.h"
+#include "guardians.h"
 #include "liberation_board.h"
 
 /* The board's course */
@@ -92,6 +93,8 @@ typedef struct {
 	int from_x[LIB_OBJS], from_y[LIB_OBJS];   /* ... and where the map puts its object */
 	int darkloid;          /* the Darkloid's navi (guardians.h) */
 	uint8_t navi[LIB_UNITS];   /* ... each miniboss's */
+	uint32_t own;          /* one of the player's characters (custom_hero.h) in the place of one of them, 0 none (lib_own_named), */
+	int own_unit, own_body;   /* ... that one, and his sprite's and portrait's number */
 	int tour, tour_t;      /* the opening's look at the Darkloid (1 there, 2 back) and its frames there */
 	bool briefed;          /* MegaMan's word on the board, said */
 	bool met;              /* the Darkloid's word at his first turn, said (not kept: phase 1's alone) */
@@ -178,6 +181,9 @@ void lib_seats_frame(void);
 /* ... the board won: its way out open, and told to the run's request (director_jobs.h) */
 void lib_mission_told(void);
 
+/* (liberation_describe.c; debug) the board as text */
+void lib_board_print(void);
+
 /* (liberation_darkloid.c) The Navi unit u is, the Darkloid or a miniboss,
  * 0 a guardian */
 int lib_unit_navi(int u);
@@ -185,7 +191,15 @@ int lib_unit_navi(int u);
  * 30-33), before his unit's object is made; his battle: BN5's at the act's
  * version and band, else make_boss's */
 void lib_navi_dress(int navi);
-Encounter lib_navi_battle(int navi);
+Encounter lib_navi_battle(int u);
+/* ... one of the player's characters in the place of one of the board's in a mission of four: the miniboss's nearest the
+ * start, else the Darkloid's (docs/game/meta/custom-crosses.md, Met in a run), by the run's seed; whether unit u is he; and the name, body
+ * and face of the Navi unit u is, his or the guardian's */
+void lib_own_named(void);
+bool lib_unit_own(int u);
+const char *lib_unit_called(int u);
+NpcBody lib_unit_body(int u, int face);
+int lib_unit_face(int u);
 /* ... and he deleted: the version beaten noted in the profile, where he is BN5's own */
 void lib_darkloid_beaten(void);
 /* The script the board's prize is given by (LayerObjs.lib_prize), -1 none */

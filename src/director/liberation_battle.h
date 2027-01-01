@@ -58,6 +58,9 @@ void lib_battle_soul(int soul);
 void lib_battle_cross(int cross);
 /* ... one of the player's own, in no form but his: his HP guarded alike */
 void lib_battle_own(void);
+/* The run's own character a Navi of the games' (run_hero.h): in every battle where no teammate is in his place he has his Soul
+ * (1-12) or BN6's form `cross` on from the first Custom screen's OK, kept as a teammate's, his HP his; 0 and 0 nobody */
+void lib_battle_run(int soul, int cross);
 /* ... whether either is armed (no UNITE offered in it), and whether its blow
  * that would have deleted him came */
 bool lib_battle_soul_armed(void);

@@ -6,6 +6,7 @@
 #include "boss_rounds.h"
 #include "bracket.h"
 #include "cinema.h"
+#include "custom_mate.h"
 #include "debug.h"
 #include "director_hold.h"
 #include "director_state.h"
@@ -15,6 +16,8 @@
 #include "gamecall.h"
 #include "guardians.h"
 #include "layer_objs.h"
+#include "rival_field.h"
+#include "rival_fight.h"
 #include "runlog.h"
 #include "talk.h"
 #include "tourney_round.h"
@@ -187,8 +190,11 @@ static void round_in_update(void) {
 	if (T.t == 1) { cinema_letterbox(true); cinema_input(CINEMA_HOLD); }
 	if (T.t < 10 && music_on()) game_call(BN6_PLAY_MUSIC, SONG_STOP, 0);
 	if (T.t < CARD_AFTER) return;
-	guardian_meet(T.b.navi[T.round], T.b.version[T.round]);
-	boss_title(T.b.navi[T.round], T.b.version[T.round], T.round);
+	if (T.b.own == T.round + 1) boss_title_own(T.b.own_id, rival_tier(T.b.navi[T.round], T.b.version[T.round]), T.round);
+	else {
+		guardian_meet(T.b.navi[T.round], T.b.version[T.round]);
+		boss_title(T.b.navi[T.round], T.b.version[T.round], T.round);
+	}
 	to(T_TITLE);
 }
 
@@ -264,6 +270,6 @@ void tourney_describe(FILE *f) {
 	const char *at = T.state == T_WAIT ? "waiting" : T.state == T_ASK ? "asking" : T.state == T_STUDY ? "study" : T.state == T_SAVE ? "entered"
 		: T.state == T_SCREEN ? "screen"
 		: T.state == T_DONE || T.state == T_PRIZE || T.state == T_LOST ? (T.out ? "lost" : "won") : "round";
-	fprintf(f, "bracket %s\nround %d\nroundfoe %s\nrank %d\ntourneyswon %d\n", at, T.round + 1, guardian(foe())->name, T.b.rank, bracket_rank());
+	fprintf(f, "bracket %s\nround %d\nroundfoe %s\nrank %d\ntourneyswon %d\n", at, T.round + 1, T.b.own == (T.round > 2 ? 2 : T.round) + 1 ? custom_mate_name(T.b.own_id) : guardian(foe())->name, T.b.rank, bracket_rank());
 	if (T.state == T_FIGHT) fprintf(f, "roundhp %d\n", T.fought_hp);
 }

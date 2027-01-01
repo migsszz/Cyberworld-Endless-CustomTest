@@ -55,6 +55,15 @@
 #define BN6_HIT_COOL_SPAN     0x30        /* ... last pop (0x03007770): their bytes, the image's at 0x081D7C42 */
 #define BN6_SET_PANEL_TYPE_IW 0x030079A0u /* bn6f object_setPanelType in IWRAM (r0 column, r1 row, r2 type): a panel of type 0 refused, 9-12 given 0x708 */
 #define BN6_SET_PANEL_TYPE    0x0800CC0Au /* ... its ROM entry, every chip's and attack's: push {r4,r5,r6,lr}, then BN6_SET_PANEL_TYPE_IW */
+/* An enemy's attack about to strike: in its wind-up a swing or a blast's routine lights the panels it will reach, 4 frames on and 4
+ * off for as long as its version's wind-up is (0x080F613A, 0x080F620A); what flies along a row lights none. A panel's own byte,
+ * taken by its next draw (0x0800C79A) */
+#define BN6_PANEL_LIT         0x01        /* u8 1 lit (0x0800CBE8) */
+#define BN6_PANELS_LIGHT      0x0800CCD4u /* r0 column, r1 row, r2 a pattern (the table at 0x08019B78: pairs of offsets, 0x7F its end), r3 the attacker's side, his turn << 8 */
+#define BN6_REACH_LONG        0x02        /* ... from the panel before him: it and the one past it (a LongSword), */
+#define BN6_REACH_WIDE        0x04        /* ... its column's three (a WideSword), */
+#define BN6_REACH_LIFE        0x11        /* ... and the three past them (a LifeSword); */
+#define BN6_REACH_CROSS       0x14        /* ... a WideSword's and a LongSword's at once */
 #define BN6_PANEL_BLINK_SET   0x0800CC52u /* a panel (r0 column, r1 row) drawn as type r2 on side r3 while a chip's panels blink: its +8, +9 and +0xD 1
                                            * (seven calls from BN6's own panel changer's code, 0x080E31DC on); BN4_PANEL_BLINK_SET's twin by reading */
 #define BN6_PANEL_COUNT       0x0800CDB4u /* how many panels of type r0 (BN6_PANEL_TYPE) the side r1 (BN6_PANEL_ALLIANCE) holds, rows 1-3, columns 1-6:

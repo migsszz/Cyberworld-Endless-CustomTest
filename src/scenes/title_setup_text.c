@@ -4,6 +4,7 @@
 #include "title_setup_text.h"
 
 #include <stdio.h>
+#include "pet_look.h"
 #include "save.h"
 #include "xchips_text.h"
 
@@ -78,10 +79,11 @@ static const char *const words[] = {
 	"{B}Undo",   /* SW_SEED_UNDO */
 	"Navi",   /* SW_NAVI */
 	"MegaMan",   /* SW_MEGAMAN */
-	"MegaMan dives, or one of your own characters",   /* SW_MEGAMAN_NOTE */
+	"MegaMan dives, or another Navi",   /* SW_MEGAMAN_NOTE */
 	"Own charge, MegaMan's HP and chips",   /* SW_CHARACTER_NOTE */
 	"Programs",   /* SW_PROGRAMS */
 	"No Crosses, Souls or BeastOut. A NaviCust program in their place",   /* SW_PROGRAMS_NOTE */
+	"This Navi takes no forms. A NaviCust program for each one won",   /* SW_NAVI_FORM_NOTE */
 	"Full",   /* SW_FULL */
 	"His mod's own programs,|limits and HP. PROGRAMS|on NAVI SELECT lists them",   /* SW_FULL_NOTE */
 	"NAVI SELECT",   /* SW_NAVIS */
@@ -142,7 +144,23 @@ const char *setup_folder_heard(char *buf, size_t n, const char *opens) {
 	return buf;
 }
 
+const char *setup_navi_note(char *buf, size_t n, const char *charged, const char *weak) {
+	if (weak && weak[0]) snprintf(buf, n, "Charged: %s|%s hits do 2x", charged, weak);
+	else snprintf(buf, n, "Charged: %s|No weakness", charged);
+	return buf;
+}
+
 const char *setup_character_note(char *buf, size_t n, const char *strong, const char *held) {
 	snprintf(buf, n, "%s%s%s%s", strong[0] ? "Charged: " : "", strong, strong[0] ? "|" : "", held[0] ? held : setup_word(SW_CHARACTER_NOTE));
 	return buf;
+}
+
+void setup_label_draw(int x, int y, const char *s, bool fresh, const char *count) {
+	look_text(x, y, s, LOOK_TEXT, LOOK_SHADE, TEXT_LEFT);
+	x += look_text_width(s) + 5;
+	if (count) {
+		look_caps(x, y + 3, count, LOOK_TEXT, LOOK_SHADE);
+		x += look_caps_width(count) + 5;
+	}
+	if (fresh) look_new(x, y + 3, setup_word(SW_NEW));
 }

@@ -163,27 +163,27 @@ scene('command/shadowman', """ShadowMan's SneakAttack: a guardian in his reach s
                                     ('expect', 'unit1~weak|unit2~weak'), ('moved', 'guardians', 0), ('moved', 'orderpoints', -1)))
 scene('command/toadman', """ToadMan's LifeMelody: sung for MegaMan beside him, yet to act.""",
       soul(32, ',god'), commanded('ToadMan', 'LifeMelody', 'mate', 'mate', None, ('expect', 'mate0~sung'), ('moved', 'orderpoints', -1)))
-scene('command/heatman', """HeatMan's Napalm (a Cross Navi's, Team ProtoMan's): by a battle fought as MegaMan in HeatCross.""",
-      cross(1, ',god'), commanded('HeatMan', 'Napalm', 'dark', 'dark', 'cross=1'))
+scene('command/heatman', """HeatMan's Napalm (a Cross Navi's, Team ProtoMan's): by a battle fought as himself.""",
+      cross(1, ',god'), commanded('HeatMan', 'Napalm', 'dark', 'dark', 'fightsas=1'))
 c = Course(*in_play('HeatMan'))
 c.command('dark', down=1).add(('expect', 'command=Napalm'), ('expect', 'hits~3 ')).take().win(1, first=[
-    ('until', 'cross=1', 120), ('do', 'wait 60; weakhit; wait 90'), ('expect', 'cross=1'), ('expect', 'turn=1')])
-scene('battle/form-kept', """HeatMan's battle: his Cross on with no crossing shown, and a hit of its weakness leaves it on (it broke,
-      and he fought on with MegaMan's charged shot: a player's report).""", cross(1, ',god'), c.steps)
-scene('command/slashman', """SlashMan's WideSwrd: by a battle fought in SlashCross.""",
-      cross(3, ',god', 1), commanded('SlashMan', 'WideSwrd', 'dark', 'dark', 'cross=3'))
-scene('command/eraseman', """EraseMan's PanelSearch: its line's item panel freed by a battle fought in EraseCross.""",
-      cross(4, ',god', 3), commanded('EraseMan', 'PanelSearch', 'item', 'item', 'cross=4', ('moved', 'items', -1)))
+    ('until', 'fightsas=1', 120), ('do', 'wait 60; weakhit; wait 90'), ('expect', 'fightsas=1'), ('expect', 'cross=0'), ('expect', 'turn=1')])
+scene('battle/form-kept', """HeatMan's battle: himself from the start, in no Cross, and a hit of his weakness leaves him so (his Cross
+      broke once, and he fought on with MegaMan's charged shot: a player's report).""", cross(1, ',god'), c.steps)
+scene('command/slashman', """SlashMan's WideSwrd: by a battle fought as himself.""",
+      cross(3, ',god', 1), commanded('SlashMan', 'WideSwrd', 'dark', 'dark', 'fightsas=3'))
+scene('command/eraseman', """EraseMan's PanelSearch: its line's item panel freed by a battle fought as himself.""",
+      cross(4, ',god', 3), commanded('EraseMan', 'PanelSearch', 'item', 'item', 'fightsas=4', ('moved', 'items', -1)))
 scene('command/elecman', """ElecMan's MagnetBarrier: no battle, no harm on the board till the next phase.""",
       cross(2, ',god'), commanded('ElecMan', 'MagnetBarrier', 'dark', 'dark', None, ('expect', 'shield=on'), ('moved', 'orderpoints', -1)))
 scene('command/chargeman', """ChargeMan's BombLiberation: the dark panel he flies over freed with no battle.""",
       cross(5, ',god', 6), commanded('ChargeMan', 'BombLiberation', 'over', 'dark', None, ('moved', 'freed', 1), ('moved', 'orderpoints', -1)))
 
 # (ProtoSoul held: the real ProtoMan, Chaud's, in BN6's own body, list 6's 0x3B, his own WideSwrd)
-c = commanded('ProtoMan', 'WideSwrd', 'dark', 'dark', 'soul=1')
+c = commanded('ProtoMan', 'WideSwrd', 'dark', 'dark', 'fightsas=11')
 c.insert(c.index(('do', 'board dark; wait 4')), ('expect', 'body=59'))
 scene('command/protoman', """A held Team ProtoMan Soul brings its own Navi: ProtoMan on the board in BN6's own body, his own WideSwrd
-      by a battle fought as MegaMan in ProtoSoul on his HP.""", soul(64, ',god', 1), c)
+      by a battle fought as himself on his HP.""", soul(64, ',god', 1), c)
 
 # The first imported teammate gets his own body at list 6 slot 7.
 c = commanded('GyroMan', 'BombLiberation', 'over', 'dark', None, ('moved', 'freed', 1), ('moved', 'orderpoints', -1))

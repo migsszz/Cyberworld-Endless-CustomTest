@@ -14,6 +14,8 @@
 bool buddy_field_install(bool (*wanted)(void));
 /* `navi` (MATE_*) beside MegaMan from the next battle on, `hp` of `max` left to him and his buster's Attack, 1 on; 0 nobody */
 bool buddy_field_set(int navi, int hp, int max, int attack);
+/* his body where BN6 draws him from again, after another had its room (rival_field.h) */
+void buddy_field_dress(void);
 /* his HP as the last battle left it */
 int buddy_field_hp(void);
 /* the state's line: `buddy NAVI hp N @COLUMN,ROW` while a battle has him, else `buddy none` */

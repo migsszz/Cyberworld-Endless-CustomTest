@@ -6,6 +6,7 @@
 #ifndef CW_TITLE_SETUP_TEXT_H
 #define CW_TITLE_SETUP_TEXT_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -32,7 +33,7 @@ typedef enum {
 	SW_SEED, SW_RANDOM,   /* the SEED row and its value untyped (issue #915) */
 	SW_SEED_RANDOM_NOTE, SW_SEED_NOTE, SW_SEED_QUIET,   /* ... its notes, Random's and a typed seed's (what a race needs alike, that it counts for nothing) */
 	SW_SEED_EDIT_NOTE, SW_SEED_UNDO,   /* ... while its digits are typed */
-	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE, SW_PROGRAMS, SW_PROGRAMS_NOTE, SW_FULL, SW_FULL_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
+	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE, SW_PROGRAMS, SW_PROGRAMS_NOTE, SW_NAVI_FORM_NOTE, SW_FULL, SW_FULL_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
 	SW_NAVIS, SW_MOVES, SW_BUILT, SW_TAB_BASE, SW_TAB_MODS, SW_CHARGED, SW_BUSTER, SW_AND_CHIPS,   /* NAVI SELECT (title_navi.h): its band, its other two's (title_moves.h, title_built.h), his charged attack's label, MegaMan's, and that chips charge too */
 	SW_LIBERATION, SW_LIBERATION_NOTE,   /* the NET row's Liberation mode (lib_mode.h) */
 	SW_COUNT
@@ -45,6 +46,8 @@ const char *setup_partner_note(char *buf, size_t n, int ai, int editing);
 const char *setup_cross_note(char *buf, size_t n, const char *strong, const char *weak);
 /* a character's note, his charged attack (BN6's own words for a Cross's) before it, and in its place where chips held charge for him */
 const char *setup_character_note(char *buf, size_t n, const char *strong, const char *held);
+/* ... and one of the games' own Navis': what he charges, and the element that hits him twice as hard (NULL none) */
+const char *setup_navi_note(char *buf, size_t n, const char *charged, const char *weak);
 /* a helper's note: what it does, and what else, `more` (NULL: nothing) */
 /* a form's record, its best threat rung won (-1 none) */
 const char *setup_form_best(char *buf, size_t n, int rung);
@@ -58,5 +61,8 @@ const char *setup_folder_heard(char *buf, size_t n, const char *opens);
 /* A seed as the SEED row and the summary write it, eight hex digits
  * ("00C0FFEE"), into buf (9 bytes at least) */
 const char *setup_seed_code(char *buf, size_t n, uint32_t seed);
+/* a row's name at (x, y), a count after it in the PET's small capitals where `count` ("3/6", the folders open), NEW after them
+ * where `fresh`: orange capitals over their dark red, as BN6 marks a new mail */
+void setup_label_draw(int x, int y, const char *s, bool fresh, const char *count);
 
 #endif

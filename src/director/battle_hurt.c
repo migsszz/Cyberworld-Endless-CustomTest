@@ -5,6 +5,7 @@
 
 #include "battle_spare.h"
 #include "bn6.h"
+#include "bn6_forms.h"
 #include "bn6_panels.h"
 #include "emu.h"
 #include "events.h"
@@ -53,6 +54,8 @@ static HookAct hurt(HookRegs *r, void *user) {
 	if (!b.hp) return HOOK_CONTINUE;
 	scale(&b);
 	if (navi_traits() && !lib_body_worn() && b.object == megaman_object()) b.taken = navi_traits_hurt(b.object, b.taken, b.hp, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
+	if (navi_traits_ally() && b.object == megaman_object()) b.taken = navi_traits_ally_hurt(b.object, b.taken, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
+	if (navi_traits_foe() && b.object == hook_read32(BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP)) b.taken = navi_traits_foe_hurt(b.object, b.taken, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
 	if (guard) guard(&b);
 	if (watched) watch(r, &b);
 	r->r[0] = b.taken;
@@ -61,7 +64,7 @@ static HookAct hurt(HookRegs *r, void *user) {
 
 /* the hook on where a part wants it, off where none does */
 static void settle(void) {
-	bool wanted = percent[0] != 100 || percent[1] != 100 || guard || watched || navi_traits();
+	bool wanted = percent[0] != 100 || percent[1] != 100 || guard || watched || navi_traits() || navi_traits_ally() || navi_traits_foe();
 	if (wanted == hooked) return;
 	if (wanted) hooked = emu_hook(BN6_SUBTRACT_HP, hurt, NULL);
 	else {

@@ -322,6 +322,9 @@ instead.
   still come.
 - **Never**: ProtoMan (the rival's, Chaud's own), Bass, the Cybeast,
   navi 17, the Darkloids, Duo.
+- **The player's own:** with a [mod set to Enemy](meta/custom-crosses.md#met-in-a-run)
+  the second round's seat is one of theirs, at the version and HP of the
+  Navi the draw had there.
 - **With BN6 alone** every round has three Navis or more that fit (the
   table above); BN5's and BN4's widen the pool, and with BN4's eighteen
   moved about half the rounds' Navis would be BN4's.

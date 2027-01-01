@@ -11,6 +11,8 @@
 /* Navi `navi`'s title card at `version`: "Guardian of" his area over his
  * name, or a tournament's round (0, 1, 2 the final; -1 none) */
 void boss_title(int navi, int version, int round);
+/* ... one of the player's own characters', by his number */
+void boss_title_own(uint32_t id, int tier, int round);
 /* ... and the card of whoever stands in the guardian's place on this layer (boss_caller.c) */
 void boss_title_unknown(void);
 /* BN4's bracket screen, moved into BN6 (xbracket.h), under the title of

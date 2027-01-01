@@ -164,14 +164,14 @@ static void describe_units(FILE *f) {
 		standing += !LB.b.unit[u].gone;
 		gone += LB.b.unit[u].gone;
 	}
-	const char *darkloid = guardian(LB.darkloid)->name;
+	const char *darkloid = lib_unit_called(0);
 	fprintf(f, "darkholes %d\nclosed %d\nguardians %d\ndeleted %d\n", lib_holes_left(&LB.b), LB.b.nholes - lib_holes_left(&LB.b), standing, gone);
 	fprintf(f, "darkloid %s %s\ndarkloidhp %d/%d\n", darkloid, LB.b.unit[0].gone ? "deleted" : "standing", LB.b.unit[0].gone ? 0 : LB.hp[0], LB.hp_max[0]);
 	fprintf(f, "minibosses %d\n", lib_minis_left());
 	for (int u = 1; u < LB.b.nunits; ++u)
-		if (lib_unit_navi(u)) fprintf(f, "miniboss%d %s %s %d/%d\n", u, guardian(lib_unit_navi(u))->name, LB.b.unit[u].gone ? "deleted" : "standing", LB.b.unit[u].gone ? 0 : LB.hp[u], LB.hp_max[u]);
+		if (lib_unit_navi(u)) fprintf(f, "miniboss%d %s %s %d/%d\n", u, lib_unit_called(u), LB.b.unit[u].gone ? "deleted" : "standing", LB.b.unit[u].gone ? 0 : LB.hp[u], LB.hp_max[u]);
 	for (int u = 0; u < LB.b.nunits; ++u)
-		fprintf(f, "unit%d %s %s at %d %d%s\n", u, lib_unit_navi(u) ? guardian(lib_unit_navi(u))->name : lib_unit_name(LB.b.unit[u].kind), LB.b.unit[u].gone ? "gone" : "standing", LB.b.unit[u].x,
+		fprintf(f, "unit%d %s %s at %d %d%s\n", u, lib_unit_navi(u) ? lib_unit_called(u) : lib_unit_name(LB.b.unit[u].kind), LB.b.unit[u].gone ? "gone" : "standing", LB.b.unit[u].x,
 			LB.b.unit[u].y, LB.weak[u] ? " weak" : "");
 }
 
@@ -313,4 +313,47 @@ bool director_dev_board(const char *what) {
 		}
 	}
 	return false;
+}
+
+static bool x_is_start(int y) { return y == LB.b.start_y; }
+
+/* (debug) the board as text, a row per grid y: '.' clean, '#' dark, 'i'
+ * an item's, '?' a BonusPanel, 'O' a DarkHole, 'r' the Darkloid's ring,
+ * 'D' him, 'B' a barrier, 't' a trap, 'S' the start, 'g' a guardian, 'm' a miniboss */
+void lib_board_print(void) {
+	fprintf(stderr, "liberation: %d panels, %d dark, %d holes, %d units, par %d, darkloid %d (board try %d), start %d,%d, rules %x, barriers %d (sealed %d, route %d,%d), traps %d\n",
+		LB.b.panels, LB.b.dark, LB.b.nholes, LB.b.nunits, LB.b.par, LB.darkloid, LB.b.tries, LB.b.start_x, LB.b.start_y, LB.b.rules, LB.b.nbars, LB.b.sealed,
+		LB.b.route_x, LB.b.route_y, LB.b.traps);
+	fprintf(stderr, "liberation: the planner: %d of %d plays won, phases %d-%d-%d, dead %d of %d (%d strikes), moves %d, the route's %d\n", LB.b.m.wins, LB.b.m.plays,
+		LB.b.m.p25, LB.b.m.median, LB.b.m.p75, LB.b.m.dead, LB.b.m.phases, LB.b.m.strikes, LB.b.m.moves, LB.b.m.route);
+	fprintf(stderr, "liberation: tries before it rejected for (LIB_WHY:count)");
+	for (int w = 1; w < LIB_WHYS; ++w) if (LB.b.rejected[w]) fprintf(stderr, " %d:%d", w, LB.b.rejected[w]);
+	fputc('\n', stderr);
+	for (int y = 0; y < MAP_H; ++y) {
+		char row[MAP_W + 1];
+		bool any = false;
+		for (int x = 0; x < MAP_W; ++x) {
+			row[x] = " .#i?OrDBt"[LB.b.kind[y][x] < LIB_KINDS ? LB.b.kind[y][x] : 0];
+			any |= LB.b.kind[y][x] != LIB_VOID;
+			for (int u = 1; u < LB.b.nunits; ++u) if (LB.b.unit[u].x == x && LB.b.unit[u].y == y) row[x] = LB.b.unit[u].kind == UNIT_MINIBOSS ? 'm' : 'g';
+		}
+		if (x_is_start(y)) row[LB.b.start_x] = 'S';
+		row[MAP_W] = 0;
+		if (any) fprintf(stderr, "liberation %2d %s\n", y, row);
+	}
+	int wx, wy;
+	for (int h = 0; h < LB.b.nholes; ++h) { netmap_world(LB.b.hole_x[h], LB.b.hole_y[h], &wx, &wy); fprintf(stderr, "liberation: hole %d,%d at world %d %d\n", LB.b.hole_x[h], LB.b.hole_y[h], wx, wy); }
+	netmap_world(LB.b.boss_x, LB.b.boss_y, &wx, &wy);
+	fprintf(stderr, "liberation: darkloid %d,%d at world %d %d\n", LB.b.boss_x, LB.b.boss_y, wx, wy);
+	for (int u = 1; u < LB.b.nunits; ++u) {
+		netmap_world(LB.b.unit[u].x, LB.b.unit[u].y, &wx, &wy);
+		fprintf(stderr, "liberation: %s %d,%d at world %d %d\n", lib_unit_name(LB.b.unit[u].kind), LB.b.unit[u].x, LB.b.unit[u].y, wx, wy);
+	}
+	for (int y = 0; y < MAP_H; ++y)
+		for (int x = 0; x < MAP_W; ++x) {
+			int k = LB.b.kind[y][x];
+			if (k != LIB_BAR && k != LIB_TRAP && !(k == LIB_ITEM && (LB.b.item[y][x] & 15) >= LIB_GOT_KEY)) continue;
+			netmap_world(x, y, &wx, &wy);
+			fprintf(stderr, "liberation: %s %d,%d at world %d %d\n", k == LIB_BAR ? "barrier" : k == LIB_TRAP ? "trap" : "item", x, y, wx, wy);
+		}
 }

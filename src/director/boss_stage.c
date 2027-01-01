@@ -21,6 +21,7 @@
 #include "guardians.h"
 #include "lean.h"
 #include "platform.h"
+#include "rival_fight.h"
 #include "rom.h"
 #include "xbackdrop.h"
 #include "xsong.h"
@@ -62,6 +63,7 @@ bool boss_stage_enter(int t, bool there) {
 	}
 	if (t < SEAL_TITLE || !there) return false;
 	if (caller_here()) boss_title_unknown();
+	else if (g->own) boss_title_own(g->own, rival_tier(g->navi, g->version), -1);
 	else boss_title(g->navi, g->version, -1);
 	return true;
 }

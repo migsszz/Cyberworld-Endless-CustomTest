@@ -11,6 +11,14 @@
 
 #include "hook.h"
 
+/* DiVE's for a chip held, each of these its routine as it is at `at`, into
+ * `out`; CHIPS_POP is its last instruction, where the hook goes that has the
+ * sword swung again. And BN4's Bubbler charged */
+#define CHIPS_SIZE 0x60u
+#define CHIPS_POP 0x4Cu
+void chips_code(uint8_t out[CHIPS_SIZE], uint32_t at);
+#define BUBBLE_SIZE 0x40u
+void bubble_code(uint8_t out[BUBBLE_SIZE], uint32_t at);
 /* A Null chip held: the chip used, and Hell's Rolling at 17 and 3 an
  * Attack a blow, as its wheel strikes some three times in passing and the
  * mod's once, at 50 and 10. The routine as it is at `at`, into `out` */

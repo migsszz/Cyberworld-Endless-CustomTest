@@ -77,7 +77,7 @@ int options_tap(int x, int y) {
 	case BOX_DEFAULT: return TAP_DEFAULT;
 	default: if (O.asking) return TAP_NONE;
 	}
-	/* (the Add-ons and the Mods page have none, their own title in the place) */
+	/* (the Add-ons and the Mods pages have none, their own title in the place) */
 	if (O.page >= PAGE_COUNT && y < ROW_Y - 2) return TAP_NONE;
 	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
 	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
@@ -223,7 +223,7 @@ static void line_draw(int x0, int y, int kind, bool on) {
 	if (options_line_turns(kind)) { setting_value_draw(x0 + VALUE_R, y, value_word(kind), rests(kind)); return; }
 	const char *value = kind == LINE_STATS ? analytics_word(analytics_consent() == ANALYTICS_ON ? AW_ON : AW_OFF) :
 		kind == LINE_UPDATE ? update_value() : kind == LINE_PATCHES ? options_addons_value(kind) :
-		kind == LINE_CROSS_FILES ? options_cross_value(kind) : NULL;
+		options_line_crosses(kind) ? options_cross_value(kind) : NULL;
 	if (value) look_text(x0 + VALUE_R - look_text_width(value), y, value, LOOK_EDGE_HI, LOOK_SHADE, TEXT_LEFT);
 	bool chevron = kind != LINE_UPDATE || update_way() == UPDATE_WAY_INSTALL || update_way() == UPDATE_WAY_PAGE || update_way() == UPDATE_WAY_DEB;
 	if (chevron) look_pointer(x0 + VALUE_R + 6, y + 1, 3, false, on ? LOOK_GOLD : LOOK_DIM);
@@ -326,8 +326,8 @@ static const char *note_words(int kind) {
  * (Valhalla's tab row and its Q and E: docs/engine/settings-screens.md) */
 static void tabs_draw(int x0, int y0) {
 	if (O.page < PAGE_COUNT) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); return; }
-	/* (the Add-ons and the Mods page are none of them: the add-on's name, or the Crosses' places taken, no arrows) */
-	const char *name = O.page == PAGE_MODS ? options_cross_title() : options_addons_title();
+	/* (the Add-ons and the Mods pages are none of them: the add-on's name, the Crosses' places taken or the character's name, no arrows) */
+	const char *name = O.page == PAGE_MODS || O.page == PAGE_MOD ? options_cross_title() : options_addons_title();
 	int w = look_title_width(name) + 16, x = x0 + WIN_X + (WIN_W - w) / 2;
 	look_button(x, y0 + TABS_Y, w - 1, LOOK_PILL_H - 1);
 	look_title(x + 8, y0 + TABS_Y + 4, name, LOOK_PAGE);
@@ -344,7 +344,7 @@ static void list_draw(int x0, int y0) {
 
 /* the information box: the note on the cursor's line, or START's question */
 static void box_draw(int x0, int y0) {
-	static const OptionsWord asks[PAGE_ALL] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME, OW_ASK_ADDONS, OW_ASK_ADDONS };   /* (the Mods page asks nothing) */
+	static const OptionsWord asks[PAGE_ALL] = { OW_ASK_DISPLAY, OW_ASK_AUDIO, OW_ASK_ACCESS, OW_ASK_GAME, OW_ASK_ADDONS, OW_ASK_ADDONS, OW_ASK_ADDONS };   /* (the Mods pages ask nothing) */
 	SettingBox b = info_box(x0, y0);
 	setting_box_draw(&b);
 	/* (the scene in STATUS's slot, the box's height, beside the page) */
@@ -367,7 +367,7 @@ static void options_panel_draw(void) {
 	frame_part_end("options: the scene", part);
 	part = frame_part_begin();
 	/* (its tab holds six letters, the band the whole word) */
-	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : O.page == PAGE_ADDONS ? OW_ADDONS : O.page == PAGE_MODS ? OW_MODS : OW_TITLE));
+	pet_panel_draw(x0, y0, options_word(O.page == PAGE_ACCESS ? OW_ACCESSIBILITY : O.page == PAGE_ADDONS ? OW_ADDONS : O.page == PAGE_MODS || O.page == PAGE_MOD ? OW_MODS : OW_TITLE));
 	frame_part_end("options: the panel", part);
 	part = frame_part_begin();
 	list_draw(x0, y0);

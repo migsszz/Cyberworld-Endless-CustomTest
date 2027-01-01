@@ -58,16 +58,24 @@ bool buddy_field_install(bool (*wanted)(void)) {
 	return done;
 }
 
-bool buddy_field_set(int navi, int hp, int max, int attack) {
+static bool dress(int navi) {
 	CrossmodBody b = { 0 };
+	bool ok = lib_body_mate(navi, &b) && crossmod_mate(&b.sprite, is_him);
+	fprintf(stderr, "buddy: Navi %02X %s (%d bytes)\n", (unsigned)navi, ok ? "comes along" : "has no body to come in", (int)b.sprite.size);
+	navi_body_free(&b);
+	return ok;
+}
+
+void buddy_field_dress(void) {
+	if (who.navi && !dress(who.navi)) { who.navi = 0; field.n = 1; }
+}
+
+bool buddy_field_set(int navi, int hp, int max, int attack) {
 	in = false;
 	field.n = 1;
 	who.navi = 0;
 	if (!navi || hp <= 0) return false;
-	bool ok = lib_body_mate(navi, &b) && crossmod_mate(&b.sprite, is_him);
-	fprintf(stderr, "buddy: Navi %02X %s (%d bytes)\n", (unsigned)navi, ok ? "comes along" : "has no body to come in", (int)b.sprite.size);
-	navi_body_free(&b);
-	if (!ok) return false;
+	if (!dress(navi)) return false;
 	who.navi = navi; who.hp = hp; who.max = max; who.attack = attack;
 	field.hp[1] = (uint16_t)hp;
 	field.max_hp[1] = (uint16_t)max;

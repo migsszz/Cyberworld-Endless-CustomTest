@@ -16,4 +16,17 @@ void navi_traits_bugs(uint32_t roll);
 /* What a hit of `dealt` takes of the HP of the object at `object`, MegaMan, `hit` false a loss by no attack (the core's thread) */
 uint32_t navi_traits_hurt(uint32_t object, uint32_t dealt, uint32_t hp, bool hit);
 
+/* An ally's who fights a liberation's battle in MegaMan's place, NULL none: over the stats the battle about to begin takes (BN6
+ * makes MegaMan's afresh after it), and what a hit takes of him. His HP is the board's */
+void navi_traits_ally_set(const CrossmodTraits *t);
+const CrossmodTraits *navi_traits_ally(void);
+uint32_t navi_traits_ally_hurt(uint32_t object, uint32_t dealt, bool hit);
+
+/* A foe's, who stands where a link player does (rival_field.h), NULL none: what his side's stats at `stats` have of them as a
+ * battle begins (a shield of BN6's where he has none of his own), and what a hit takes */
+void navi_traits_foe_set(const CrossmodTraits *t);
+const CrossmodTraits *navi_traits_foe(void);
+void navi_traits_foe_stats(uint32_t stats);
+uint32_t navi_traits_foe_hurt(uint32_t object, uint32_t dealt, bool hit);
+
 #endif

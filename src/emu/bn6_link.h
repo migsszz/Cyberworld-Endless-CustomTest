@@ -8,6 +8,10 @@
 #define BN6_KEY_COPY          0x08012DFCu /* the battle loop's copy of a side's keys (r0 the side) from BN6_BATTLE_KEYS into its
                                              player's AI data: side 0's, then side 1's, once an iteration of the loop (bn6f sub_8012DFC) */
 #define BN6_KEY_COPY_BODY     0x08012DFEu /* after the push, before r7 takes the side in r0. Partner hands have just taken their picks. */
+#define BN6_PLAYER_HP         0x080141C8u /* push {lr}: a player's object (r5) given its side's NaviStats' MaxHP and CurHP as it sets itself up */
+#define BN6_NAME_PLATES       0x0801E58Au /* the Custom screen's name plates: r0 how many, r4 their NameIDs (u16), none a count run round from 0 */
+#define BN6_OPPONENT_CHIP     0x0801EB18u /* an opponent's chip's name and damage shown as he uses it, a routine's first instruction (push {r4,r5,lr}, 0x080105BA and 0x08010642) */
+#define BN6_NAME_PLATE_READ   0x0801E59Eu /* ... one's name found: r0 its archive, r1 its entry */
 #define BN6_HAND_POWER_END    0x0800AF32u /* handleVariableDamageChip_800AEE8's pop after it refreshes the front chip of both native hands */
 #define BN6_BATTLE_KEYS       0x02036820u /* each side's keys as the link delivered them, BN6_BATTLE_KEYS_STEP bytes a side: +2 held */
 #define BN6_BATTLE_KEYS_STEP  8
@@ -98,6 +102,15 @@
                                              arguments, called from the menus (the NaviCust's RUN, a map's load) */
 #define BN6_NS_CUSTOM         0x0A        /* u8 a NaviStats' Custom level: the chips a Custom screen deals (5, Custom1 6; 0x0802A408 reads
                                              the side's into BN6_HAND_SIZE_SET) */
+#define BN6_PLAYER_WHO        0x08007582u /* ldrb r0,[r5,#0x16]: a player's object (r5) as it is spawned, its NameID about to be its side's NaviStats' +0x29 + 0x1A0 */
+#define BN6_NS_NAVI           0x29        /* u8 whose NaviStats: 0 MegaMan, 1-5 Gregar's Navis BN6 lets be played, 6-10 Falzar's, 11 ProtoMan; */
+#define BN6_NS_CHARGED        0x05        /* ... the power attack of B held, */
+#define BN6_NS_CHIPS          0x39        /* ... and of A held with a chip (0x0800FEEC reads the three with no form on) */
+#define BN6_PLAYED_NAVIS      0x080210DDu /* their NaviStats' first, a row each from MegaMan's on, of */
+#define BN6_PLAYED_NAVI_SIZE  0x10
+#define BN6_PLAYED_CHARGED    9           /* ... B held's, */
+#define BN6_PLAYED_LEFT       10          /* ... B and back's (0xFF none) */
+#define BN6_PLAYED_CHIPS      15          /* ... and A held's (0xFF none) */
 #define BN6_NS_FLOAT_SHOE     0x1B        /* u8 a NaviStats' abilities the NaviCust's programs set (bn6f's NaviStats): FloatShoe, */
 #define BN6_NS_BARRIER        0x06        /* ... 1stBarr, */
 #define BN6_NS_LEFT           0x07        /* ... what B and Left does, 0xFF nothing (Shield 0x3B, Reflect 0x8B, AntiDmg 0x3D: 0x0813E698 on), */

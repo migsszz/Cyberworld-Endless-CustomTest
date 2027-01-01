@@ -58,6 +58,10 @@
 #define BN6_CHIP_ATK30        0xC3        /* ... Atk+30 to one with BN6_CHIP_SHOWS_POWER, */
 #define BN6_CHIP_NAVI20       0xC1        /* ... Navi+20 to one with BN6_CHIP_NAVI_FLAG */
 #define BN6_CHIP_CANNON       0x01        /* Cannon: three in a row of codes (A, B, C) picked in order are a Program Advance, */
+#define BN6_CHIP_HICANNON     0x02        /* ... HiCannon and MegCannon, its records' next two: 40, 100 and 180 */
+#define BN6_CHIP_MCANNON      0x03
+#define BN6_CHIP_WIDESWRD     0x48        /* WideSwrd and LongSwrd (0x47 the Sword; attack family 0x13, its shapes 1 and 2): 80 and 100 */
+#define BN6_CHIP_LONGSWRD     0x49
 #define BN6_PA_ZCANNON1       0x140       /* ... this one (a record of OK's check 0x08029520: count 3, kind 0, this id, chip 1) */
 #define BN6_PA_FIRST          0x140       /* the Program Advances' chip ids, the first and the last of the records OK's check walks (its tables'
                                              words at 0x080295B4 and 0x080295B8: 30 records, 3 or 4 chips each) */

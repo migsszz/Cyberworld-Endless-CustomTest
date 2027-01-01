@@ -33,6 +33,8 @@ void roll_encounter(void);
 int encounter_kind(int index);
 /* The run's layer made (run.depth, run.side_kind) and put in its map */
 bool new_layer(void);
+/* (a CONTINUE makes it, as it was saved) */
+extern bool director_resuming;
 /* How long that will take, in milliseconds, by the last one made and the
  * last area whose maps were learned */
 double layer_make_ms(void);

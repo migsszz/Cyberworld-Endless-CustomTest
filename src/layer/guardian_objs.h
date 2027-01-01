@@ -27,6 +27,8 @@ int guardian_chip_code(int chip);
 
 typedef struct {
 	int navi;                  /* 0: the layer has no guardian */
+	uint32_t own;              /* one of the player's characters in his arena (guardian_own; custom_hero.h's number), 0 himself, */
+	int own_body;              /* ... and the number of that one's sprite and portrait */
 	int version;               /* 0-2, as make_boss sets it (a super boss's: BN6's version index, super_boss.h) */
 	int x, y, z, face;         /* where it stands (world) and its animation */
 	/* where MegaMan steps up to meet him, beside him (guardian_stand), and
@@ -46,6 +48,11 @@ typedef struct {
  * objects are made. */
 #define GUARDIAN_PRELUDE 0x1C
 extern int guardian_prelude_song;
+
+/* One of the player's characters in guardian `navi`'s arena on the layer being made, NULL none (the director's, boss_own.h):
+ * his number, his sprite's and portrait's, and his words (ta_talk's boxes) */
+typedef struct { uint32_t id; int body; const char *intro, *defeat; } GuardianOwn;
+extern const GuardianOwn *(*guardian_own)(int navi);
 
 /* The guardian object `o` at world (wx, wy, wz): its scripts into `text`. */
 void guardian_scripts(TextArchive *text, const NetObj *o, int wx, int wy, int wz, GuardianStage *g);

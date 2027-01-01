@@ -44,6 +44,7 @@
 #include "loot.h"
 #include "bn5_liberation.h"
 #include "netmap.h"
+#include "rival_fight.h"
 #include "run.h"
 #include "talk.h"
 
@@ -96,7 +97,7 @@ static void unit_object(int u) {
 	int sprite = GUARDIAN_HEEL_SPRITE, anim = 5, list = 6;
 	if (lib_unit_navi(u)) {
 		lib_navi_dress(lib_unit_navi(u));
-		NpcBody body = guardian_body(lib_unit_navi(u), 5);
+		NpcBody body = lib_unit_body(u, 5);
 		list = body.list; sprite = body.index; anim = body.anim;
 	} else lib_look_unit(n->kind, &list, &sprite, &anim);
 	LB.anim[u] = (uint8_t)anim;
@@ -106,49 +107,6 @@ static void unit_object(int u) {
 	o->x = n->x; o->y = n->y;
 	o->param = sprite | anim << 8 | list << 16 | u << 20;
 	o->prop = -1;
-}
-
-static bool x_is_start(int y) { return y == LB.b.start_y; }
-
-/* (debug) the board as text, a row per grid y: '.' clean, '#' dark, 'i'
- * an item's, '?' a BonusPanel, 'O' a DarkHole, 'r' the Darkloid's ring,
- * 'D' him, 'B' a barrier, 't' a trap, 'S' the start, 'g' a guardian, 'm' a miniboss */
-static void board_print(void) {
-	fprintf(stderr, "liberation: %d panels, %d dark, %d holes, %d units, par %d, darkloid %d (board try %d), start %d,%d, rules %x, barriers %d (sealed %d, route %d,%d), traps %d\n",
-		LB.b.panels, LB.b.dark, LB.b.nholes, LB.b.nunits, LB.b.par, LB.darkloid, LB.b.tries, LB.b.start_x, LB.b.start_y, LB.b.rules, LB.b.nbars, LB.b.sealed,
-		LB.b.route_x, LB.b.route_y, LB.b.traps);
-	fprintf(stderr, "liberation: the planner: %d of %d plays won, phases %d-%d-%d, dead %d of %d (%d strikes), moves %d, the route's %d\n", LB.b.m.wins, LB.b.m.plays,
-		LB.b.m.p25, LB.b.m.median, LB.b.m.p75, LB.b.m.dead, LB.b.m.phases, LB.b.m.strikes, LB.b.m.moves, LB.b.m.route);
-	fprintf(stderr, "liberation: tries before it rejected for (LIB_WHY:count)");
-	for (int w = 1; w < LIB_WHYS; ++w) if (LB.b.rejected[w]) fprintf(stderr, " %d:%d", w, LB.b.rejected[w]);
-	fputc('\n', stderr);
-	for (int y = 0; y < MAP_H; ++y) {
-		char row[MAP_W + 1];
-		bool any = false;
-		for (int x = 0; x < MAP_W; ++x) {
-			row[x] = " .#i?OrDBt"[LB.b.kind[y][x] < LIB_KINDS ? LB.b.kind[y][x] : 0];
-			any |= LB.b.kind[y][x] != LIB_VOID;
-			for (int u = 1; u < LB.b.nunits; ++u) if (LB.b.unit[u].x == x && LB.b.unit[u].y == y) row[x] = LB.b.unit[u].kind == UNIT_MINIBOSS ? 'm' : 'g';
-		}
-		if (x_is_start(y)) row[LB.b.start_x] = 'S';
-		row[MAP_W] = 0;
-		if (any) fprintf(stderr, "liberation %2d %s\n", y, row);
-	}
-	int wx, wy;
-	for (int h = 0; h < LB.b.nholes; ++h) { netmap_world(LB.b.hole_x[h], LB.b.hole_y[h], &wx, &wy); fprintf(stderr, "liberation: hole %d,%d at world %d %d\n", LB.b.hole_x[h], LB.b.hole_y[h], wx, wy); }
-	netmap_world(LB.b.boss_x, LB.b.boss_y, &wx, &wy);
-	fprintf(stderr, "liberation: darkloid %d,%d at world %d %d\n", LB.b.boss_x, LB.b.boss_y, wx, wy);
-	for (int u = 1; u < LB.b.nunits; ++u) {
-		netmap_world(LB.b.unit[u].x, LB.b.unit[u].y, &wx, &wy);
-		fprintf(stderr, "liberation: %s %d,%d at world %d %d\n", lib_unit_name(LB.b.unit[u].kind), LB.b.unit[u].x, LB.b.unit[u].y, wx, wy);
-	}
-	for (int y = 0; y < MAP_H; ++y)
-		for (int x = 0; x < MAP_W; ++x) {
-			int k = LB.b.kind[y][x];
-			if (k != LIB_BAR && k != LIB_TRAP && !(k == LIB_ITEM && (LB.b.item[y][x] & 15) >= LIB_GOT_KEY)) continue;
-			netmap_world(x, y, &wx, &wy);
-			fprintf(stderr, "liberation: %s %d,%d at world %d %d\n", k == LIB_BAR ? "barrier" : k == LIB_TRAP ? "trap" : "item", x, y, wx, wy);
-		}
 }
 
 /* A panel of the layer's map as built: floor at the ground's height (its
@@ -183,6 +141,7 @@ bool lib_layer_made(void) {
 	lib_seat_rest();
 	LB.darkloid = run_darkloid(act, run.biome);
 	lib_minis_named(act);
+	lib_own_named();
 	/* (the exit where the Darkloid stands: it shows as he goes) */
 	for (int i = 0; i < layer.nobj; ++i)
 		if (layer.obj[i].type == OBJ_EXIT) { layer.obj[i].x = (float)LB.b.boss_x; layer.obj[i].y = (float)LB.b.boss_y; }
@@ -246,7 +205,7 @@ void lib_begin(void) {
 	lib_look_begin();
 	if (dev.lib_par > 0) LB.b.par = dev.lib_par;
 	/* (the world's places once the layer's map is built) */
-	if (emu_debug_on()) board_print();
+	if (emu_debug_on()) lib_board_print();
 }
 
 /* ---- the units' objects ---- */
@@ -451,8 +410,8 @@ static void fight(int cmd) {
 	LB.fight_unit = u;
 	LB.fx = fx; LB.fy = fy;
 	Encounter e;
-	if (u == 0) { LB.fight = LIB_FIGHT_DARKLOID; e = lib_navi_battle(LB.darkloid); }
-	else if (u > 0 && lib_unit_navi(u)) { LB.fight = LIB_FIGHT_MINIBOSS; e = lib_navi_battle(lib_unit_navi(u)); }
+	if (u == 0) { LB.fight = LIB_FIGHT_DARKLOID; e = lib_navi_battle(0); }
+	else if (u > 0 && lib_unit_navi(u)) { LB.fight = LIB_FIGHT_MINIBOSS; e = lib_navi_battle(u); }
 	/* (the challenges' band with no SP Navi in it, whom a Server alone brings; a guardian SneakAttack struck: the easier battle) */
 	else if (u > 0) { LB.fight = LIB_FIGHT_GUARDIAN; e = make_encounter(run.depth, run.biome, LB.weak[u] ? ENC_NORMAL : ENC_RED_DATA); }
 	else if (LB.b.kind[fy][fx] == LIB_HOLE) { LB.fight = LIB_FIGHT_HOLE; e = make_encounter(run.depth, run.biome, ENC_RED_DATA); }
@@ -575,7 +534,7 @@ static bool guardian_back(int u) {
 static void mini_paid(void) {
 	LB.op = LB.op + LIB_MINI_OP > LIB_OP_MAX ? LIB_OP_MAX : LB.op + LIB_MINI_OP;
 	find_due(D.objs.lib_bonus[LB.fight_unit % LIB_BONUS_CHIPS]);
-	say_more(lib_mini_words(guardian(lib_unit_navi(LB.fight_unit))->name, LB.op));
+	say_more(lib_mini_words(lib_unit_called(LB.fight_unit), LB.op));
 }
 
 static void fight_won(bool one_turn) {
@@ -645,6 +604,7 @@ static void after_action(const char *words) {
 
 static void after_fight(void) {
 	int turn = 0, out = lib_battle_end(&turn);
+	rival_fight_over();
 	bool down = lib_team_fight_end(), won = out == LIB_OUT_WON && !down, one_turn = won && turn <= 1;
 	if (emu_debug_on()) fprintf(stderr, "liberation: battle %d at %d,%d %s%s (turn %d)\n", LB.fight, LB.fx, LB.fy,
 		won ? "won" : out == LIB_OUT_TIME_UP ? "time up" : "lost", one_turn ? " in one turn" : "", turn);
@@ -684,7 +644,7 @@ static void enemy_update(void) {
 	/* (the Darkloid's word at his first turn, as BN5's says his once,
 	 * before anything of his phase: his face, his habit of speech) */
 	if (!LB.met && LB.phase == 1 && LB.enemy_unit == 0 && LB.enemy_t == 0 && LB.enemy_steps == 0 && !LB.b.unit[0].gone) {
-		if (talk_start(lib_entrance_words(guardian(LB.darkloid)->name), guardian_face(LB.darkloid))) LB.met = true;
+		if (talk_start(lib_entrance_words(lib_unit_called(0)), lib_unit_face(0))) LB.met = true;
 		return;
 	}
 	if (LB.enemy_unit < LB.b.nunits && !lib_turn(LB.enemy_unit)) return;
