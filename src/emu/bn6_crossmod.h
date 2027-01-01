@@ -100,6 +100,9 @@
 #define BN6_SWORD_ELEMENT     0x80
 #define BN6_SWORD_LEAVES      0x080D99A6u /* ldrb r3,[r7,#2] as it is set up (r5 it): what it leaves, on to */
 #define BN6_SWORD_LEAVES_NEXT 0x080D99A8u
+#define BN6_SWORD_REACHES     0x080D99B2u /* ldrb r0,[r7,#3] as it is set up: its region (BN6_COLL_REGION), on to */
+#define BN6_SWORD_REACHES_NEXT 0x080D99B4u
+#define BN6_REGION_COLUMN     45          /* ... its panel and two rows either way: a column from any row (the lists' table 0x08019B78) */
 #define BN6_SWORD_FLIES       7           /* ... in it, how many panels it flies on before it is gone: 8 of BN6's kinds 1 and 2, 1 of SlashCross's */
 #define BN6_OBJECT_SHOWN      0x02u       /* ... and in its first byte whether it is drawn */
 #define BN6_SWORD_BLINKS      0x080D9A0Au /* ldrb r0,[r5] as a hit that struck is shown again every other frame, on to */
@@ -140,7 +143,7 @@
 #define BN6_KEY_PAD           0xF0u       /* ... any way of it */
 #define BN6_FIELD_COLUMNS_LAST 6
 #define BN6_KIT_CODE { { BN6_ANIM_SET, 0xB500 }, { BN6_ATTACK_STANDS, 0xB500 }, { BN6_ATTACK_LOCKED, 0xB500 }, { BN6_FLAG_SET, 0x6D69 }, { BN6_FLAG_CLEAR, 0x6D69 }, \
-	{ BN6_SWORD_HIT, 0xB500 }, { BN6_SWORD_LEAVES, 0x78BB }, { BN6_SWORD_BLINKS, 0x7828 }, { BN6_WAVE_SPAWN, 0xB500 }, { BN6_WAVE_STANDS, 0x4218 }, { BN6_WAVE_STOOD, 0x4218 }, \
+	{ BN6_SWORD_HIT, 0xB500 }, { BN6_SWORD_LEAVES, 0x78BB }, { BN6_SWORD_BLINKS, 0x7828 }, { BN6_SWORD_REACHES, 0x78F8 }, { BN6_WAVE_SPAWN, 0xB500 }, { BN6_WAVE_STANDS, 0x4218 }, { BN6_WAVE_STOOD, 0x4218 }, \
 	{ BN6_WAVE_RUMBLES, 0x20A6 }, { BN6_WAVE_COUNTS, 0x7AA8 }, { BN6_WAVE_SENDS, 0x2300 }, { BN6_LEFT_POWER, 0x7A30 }, { BN6_LEFT_POWER_SET, 0xBDC0 }, \
 	{ BN6_SHOT_HELD, 0x2001 }, { BN6_SHOT_HELD_CHARGED, 0x2004 }, { BN6_SHOT_FLASHES, 0xB480 }, { BN6_SHOT_FLASHES_CHARGED, 0xB480 }, { BN6_GLOW_PICKED, 0x6EEB } }
 #define BN6_WEAK_BREAKER      0x10        /* BN6_FORM_WEAKNESSES: SlashCross's */

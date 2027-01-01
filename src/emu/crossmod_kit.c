@@ -86,7 +86,7 @@ static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
 
 /* ---- the combo ---- */
 
-/* what the slash does as it lands, each two panels deep: three rows, his own twice, then BN6's wide one */
+/* what the slash does as it lands, each two panels deep: three rows, his own twice, then BN6's wide one over the whole column */
 static void strikes(uint32_t he, int slash) {
 	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 12, 18 }, { 0, 12, 18 }, { 0, 12, 18 }, { 0x10, 36, 114 } };
 	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
@@ -245,6 +245,15 @@ static HookAct sword_leaves(HookRegs *r, void *user) {
 	return HOOK_JUMP;
 }
 
+/* (... his last slash takes the whole column, whichever row he is in) */
+static HookAct sword_reaches(HookRegs *r, void *user) {
+	(void)user;
+	if (hook_read8(r->r[5] + BN6_T1_PARAM + 1) != UNSEEN) return HOOK_CONTINUE;
+	r->r[0] = BN6_REGION_COLUMN;
+	r->r[12] = BN6_SWORD_REACHES_NEXT | 1;
+	return HOOK_JUMP;
+}
+
 /* (... and it stays unseen where BN6 has one that struck blink) */
 static HookAct sword_blinks(HookRegs *r, void *user) {
 	(void)user;
@@ -366,7 +375,7 @@ bool kit_install(uint32_t at, int (*rules)(uint32_t object), int (*looks)(uint32
 	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
 	emu_write(at, out, sizeof out);
 	placed = xattack_grow() && xattack_set(KIT_FAMILY, at | 1) && emu_hook(at + KIT_BEGIN, begun, NULL) && emu_hook(at + NEXT, next_call, NULL) &&
-		emu_hook(BN6_LEFT_POWER, left_power, NULL) && emu_hook(BN6_SWORD_LEAVES, sword_leaves, NULL) && emu_hook(BN6_SWORD_BLINKS, sword_blinks, NULL) &&
+		emu_hook(BN6_LEFT_POWER, left_power, NULL) && emu_hook(BN6_SWORD_LEAVES, sword_leaves, NULL) && emu_hook(BN6_SWORD_BLINKS, sword_blinks, NULL) && emu_hook(BN6_SWORD_REACHES, sword_reaches, NULL) &&
 		emu_hook(BN6_SHOT_HELD, gun_held, (void *)CROSSMOD_MOVE_GUN) && emu_hook(BN6_SHOT_HELD_CHARGED, gun_held, (void *)CROSSMOD_MOVE_GUN_CHARGED) &&
 		emu_hook(BN6_SHOT_FLASHES, gun_flash, NULL) && emu_hook(BN6_SHOT_FLASHES_CHARGED, gun_flash, (void *)1) &&
 		emu_hook(BN6_GLOW_PICKED, sparks, NULL) && emu_hook(BN6_WAVE_STANDS, flies_over, NULL) && emu_hook(BN6_WAVE_STOOD, flies_over, NULL) &&

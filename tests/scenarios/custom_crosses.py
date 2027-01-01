@@ -239,6 +239,12 @@ MANY = {
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@42'), ('until', 'phase=custom', 1200),
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
                ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=20')]),
+    # (from the top row at a foe in the bottom one: the last slash alone, which takes the column)
+    'custom-character-own-column': dict(
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@43'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'press UP; wait 10; hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=110')]),
     'custom-character-own-shield': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),

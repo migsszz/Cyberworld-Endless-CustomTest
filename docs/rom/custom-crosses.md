@@ -118,7 +118,8 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   lasts is in the attack's variables (r7) and the objects, so a state has it.
 - Each slash is BN6's sword hit (`0x080D9A92`): kind 1, 0, 0 and SlashCross's
   0x10, which flies on down the row: 8 panels but for the last's 1, so its +7 is
-  set to 1 and each reaches two. Its second parameter, which BN6 reads nowhere, marks it ours: at
+  set to 1 and each reaches two. The last's region is turned at `0x080D99B2` to 45 of
+  the lists at `0x08019B78`, a whole column. Its second parameter, which BN6 reads nowhere, marks it ours: at
   `0x080D99A6` it is not drawn and, but for the last, leaves a flinch and no
   flash, which the next would pass through; `0x080D9A0A` would show it again
   as it blinks.
