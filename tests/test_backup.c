@@ -324,7 +324,8 @@ static void test_pre_emulator_run(void) {
 	static const uint8_t before_allies[148];
 	for (size_t size = 147; size <= 148; ++size) {
 		b = run_carrier(0x43574548u, before_allies, size, &n);
-		CHECK(b && backup_info(b, n, &info) == (size == 148), "backup: a CWEH run is known by its size");
+		CHECK(b && backup_info(b, n, &info) && (info.status == BACKUP_INCOMPATIBLE_RUN) == (size != 148),
+			"backup: a CWEH run is known by its size");
 		free(b);
 	}
 	Run modern = { .active = true, .seed = 7, .depth = 4 };
