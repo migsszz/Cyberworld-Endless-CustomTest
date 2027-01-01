@@ -31,11 +31,12 @@ static bool good_blob(const uint8_t *data, uint32_t size) {
 static bool run_format(uint32_t magic, uint32_t size) {
 	/* ("CWE1" to "CWE9", then "CWEA", "CWEB", "CWEC" and "CWED": one Run,
 	 * "CWED"'s state's folders ten-bit; "CWEE" with MegaMan's form; "CWEF"
-	 * the same bytes, a dark layer a choice; "CWEG" today's, who dives past
-	 * their end, save_format.h) */
-	static const uint32_t sizes[] = { 0, 248, 56, 64, 0, 84, 88, 96, 100, 112, 112, 116, 116, 116, 124, 124, sizeof(Run) };
+	 * the same bytes, a dark layer a choice; "CWEG" who dives past
+	 * their end; "CWEH" today's, the Liberation mode's past that,
+	 * save_format.h) */
+	static const uint32_t sizes[] = { 0, 248, 56, 64, 0, 84, 88, 96, 100, 112, 112, 116, 116, 116, 124, 124, 128, sizeof(Run) };
 	unsigned int c = magic & 255u;
-	unsigned int format = c >= '1' && c <= '9' ? c - '0' : c >= 'A' && c <= 'G' ? 10 + (c - 'A') : 0;
+	unsigned int format = c >= '1' && c <= '9' ? c - '0' : c >= 'A' && c <= 'H' ? 10 + (c - 'A') : 0;
 	if ((magic & 0xffffff00u) != (RUN_MAGIC & 0xffffff00u) || !format) return false;
 	return sizes[format] && size == sizes[format];
 }

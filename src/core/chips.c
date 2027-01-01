@@ -701,7 +701,8 @@ int chips_art_of(int id) {
 	return id;
 }
 
-const uint8_t *chips_offset_bytes(uint32_t off, uint32_t n) { return off < 0x01000000u ? chips_bytes(BUS + off, n) : NULL; }
+/* (up to the cartridge's 32 MB: a wide build's chips stand past the first sixteen) */
+const uint8_t *chips_offset_bytes(uint32_t off, uint32_t n) { return off < 0x02000000u ? chips_bytes(BUS + off, n) : NULL; }
 
 bool chips_bn5(int id) { return xreg_at(id) != NULL; }
 

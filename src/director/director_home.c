@@ -20,12 +20,15 @@
 #include "director.h"
 #include "director_layer.h"
 #include "director_state.h"
+#include "liberation.h"
 #include "emu.h"
 #include "flags.h"
 #include "gamecall.h"
 #include "hp_map.h"
 #include "lanhp.h"
 #include "legend.h"
+#include "lib_hub.h"
+#include "lib_mode.h"
 #include "mapslot.h"
 #include "meta.h"
 #include "net.h"
@@ -51,6 +54,9 @@ static int next_act(void) { return (run.depth - 1) % CYCLE_LAYERS / 3; }
 static void work_out_ways(void) {
 	nways = run_ways(next_act(), meta_dark_way_open(), ways, &sealed);
 	taken = 0;
+	nolder = 0;
+	/* (the Liberation mode's next mission, the one way: lib_mode.h) */
+	if (run_liberation()) { nways = 1; sealed = false; ways[0].route = false; return; }
 	/* (the older Net's legend's way beside the act's own, where the act offers one: the same area, the legend in its guardian's
 	 * place, chosen or passed by here and nowhere else; the last choice's forgotten, docs/game/bosses/legends.md) */
 	run_legend_take(0, 0);
@@ -77,7 +83,7 @@ unsigned home_lit_back(void) {
 
 /* (the pink pad's own warp where it is the one way; where the run forks,
  * or a way back waits, it opens the panel instead: home_fork.c) */
-unsigned home_lit(void) { return nways > 1 || home_lit_back() ? 0u : 1u; }
+unsigned home_lit(void) { return run_liberation() || nways > 1 || home_lit_back() ? 0u : 1u; }
 
 int home_older(int k) {
 	int j = k - HOME_WAYS;
@@ -189,7 +195,7 @@ void home_route_passed(void) {
 }
 
 bool home_due(void) {
-	return boss_beaten() && guardian_leads_home();
+	return (run_liberation() ? !lib_exit_shut() : boss_beaten()) && guardian_leads_home();
 }
 
 /* Where BN6's jack-out from Lan's HP sets Lan down: where he jacked in,
@@ -221,9 +227,12 @@ static bool home_install(bool fresh) {
 		home_jobs_flags();
 		home_courier_visit();
 		home_gate_visit();
-		home_lab_visit();
-		home_spar_visit();
-		home_den_visit();
+		if (run_liberation()) lib_hub_visit(fresh);
+		else {
+			home_lab_visit();
+			home_spar_visit();
+			home_den_visit();
+		}
 		home_archive_visit();
 		home_other_visit();
 	}
@@ -268,10 +277,14 @@ bool home_run_start(bool abandoned) {
 	flag_clear(BN6_FLAG_NO_JACK);
 	flag_set(BN6_FLAG_NO_PET_SAVE);
 	flag_set(BN6_FLAG_NAVICUST);
-	if (!camp_story_start()) home_to_room();
+	/* (a run of Liberation Missions begins at its base, Lan's HP) */
+	D.home = D.hp_said = run_liberation();
+	D.home_saved = D.home_back = false;
+	D.home_beaten = NULL;
+	D.home_told = 0;
+	if (run_liberation()) { set_down_place(); home_to_hp(); }
+	else if (!camp_story_start()) home_to_room();
 	D.town = true;
-	D.home = false;
-	D.hp_said = false;
 	D.portal_taken = false;
 	D.town_seen = false;
 	D.town_frames = 0;
@@ -327,6 +340,7 @@ void home_resume(void) {
 	/* (the shops' lists in RAM are the state's: set again to match the ROM
 	 * copy's, as a layer's are after its CONTINUE) */
 	home_places_shops();
+	if (run_liberation()) lib_hub_shops();
 	/* (the game reloads the map's people and tiles from its tables, which a
 	 * state does not hold: Lan's HP, or the town where Lan stood) */
 	int g = emu_read8(BN6_MAP_GROUP), n = emu_read8(BN6_MAP_NUMBER), face = emu_read8(BN6_PLAYER_FACING);

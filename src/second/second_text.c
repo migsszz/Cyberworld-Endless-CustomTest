@@ -17,6 +17,7 @@
 #include "forms.h"
 #include "guardians.h"
 #include "job_words.h"
+#include "lib_mode.h"
 #include "library_pages.h"
 #include "meta.h"
 #include "navicust.h"
@@ -175,7 +176,7 @@ void second_home_setup(char *out, size_t n) {
 		snprintf(out, n, "This week's Deep Net|What you find stays here|%s folder", f && f->name ? f->name : "Standard");
 		return;
 	}
-	int k = snprintf(out, n, "%s net", run.mode == RUN_SHORT ? "Short" : "Endless");
+	int k = snprintf(out, n, "%s", run_liberation() ? "Liberation Missions" : run.mode == RUN_SHORT ? "Short net" : "Endless net");
 	if (k > 0 && (size_t)k < n && run.threat) k += snprintf(out + k, n - (size_t)k, ", threat %d", run.threat);
 	if (k > 0 && (size_t)k < n && f && f->name) k += snprintf(out + k, n - (size_t)k, "|%s folder", f->name);
 	if (k > 0 && (size_t)k < n && powers_cross_name(run.cross)) snprintf(out + k, n - (size_t)k, ", %s", powers_cross_name(run.cross));

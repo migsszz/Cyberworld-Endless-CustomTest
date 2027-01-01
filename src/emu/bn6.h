@@ -323,6 +323,7 @@
 #define BN6_GIVE_ITEM         0x0803CD6Cu /* GiveItem (Falzar 0x0803CD98): r0 the key item, r1 how many */
 #define BN6_CHAT_RUN_SCRIPT   0x08040359u /* chatbox_runScript (archive, script index) */
 #define BN6_GIVE_BUGFRAGS     0x0803D055u /* GiveBugfrags (count): the protected count and its checks, capped at 9999 (--talk bugfrags) */
+#define BN6_TAKE_ZENNY        0x0803D015u /* TakeZenny (amount): TakeBugfrags' twin on ProtectedZenny (GameState +0x5C), r0 0 taken, 2 too few */
 #define BN6_GIVE_ZENNY        0x0803CFCDu /* GiveZenny (amount): ProtectedZenny and its checks, capped at 999999 (Falzar 0x0803CFF9) */
 /* GiveItem's HPMemory branch (item 0x70, r1 the count): 20 max HP each counted into MaxBaseHP, then capped at
  * the word BN6_HP_MEMORY_CAP: BN6's soft cap of 1000, read not patched (the thumb ldr at 0x0803CF26 reads its

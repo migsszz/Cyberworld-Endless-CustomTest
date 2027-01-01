@@ -42,7 +42,7 @@ void end_run(void) {
 	const Rival *rv = D.lost_to ? rival(D.lost_to) : NULL;
 	snprintf(title_learned, sizeof title_learned, "%s", rv && rv->megaman_won + rv->navi_won == 1 ? guardian(D.lost_to)->name : "");
 	/* (a first run is no record to beat) */
-	title_new_best = profile.runs > 0 && run_reached() > profile.best_depth && !profile_run_seeded();
+	title_new_best = profile.runs > 0 && run_counts_depth() && run_reached() > profile.best_depth && !profile_run_seeded();
 	title_won = false;
 	defeat_record(false);
 	profile.last_lost_to = (uint8_t)D.lost_to;

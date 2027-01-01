@@ -13,6 +13,7 @@
 #include "director_state.h"
 #include "emu.h"
 #include "guardians.h"
+#include "lib_mode.h"
 #include "text.h"
 #include "weekly.h"
 
@@ -60,7 +61,8 @@ static int label_archive(const char *label, uint8_t *out, int max) {
 
 const char *director_layer_label(int depth) {
 	static char s[16];
-	snprintf(s, sizeof s, weekly_on() ? "Deep Net %d" : "Layer %d", depth);
+	if (run_liberation()) snprintf(s, sizeof s, "Mission %d", lib_depth_mission(depth));
+	else snprintf(s, sizeof s, weekly_on() ? "Deep Net %d" : "Layer %d", depth);
 	return s;
 }
 
@@ -79,7 +81,7 @@ void map_label(void) {
 	 * label of its own, the map's entry keeping "Layer 8"; a dive's says
 	 * whose net it is, as the map's */
 	char place[16];
-	if (D.town || run.side_kind != LAYER_NORMAL || run.biome == BIOME_NEST || weekly_on()) snprintf(place, sizeof place, "%s", name);
+	if (D.town || run.side_kind != LAYER_NORMAL || run.biome == BIOME_NEST || weekly_on() || run_liberation()) snprintf(place, sizeof place, "%s", name);
 	else snprintf(place, sizeof place, "%s %d", guardian_area_short(run.biome), run.depth);
 	director_map_label(home_in_hp() || home_in_den() || home_in_cafe() ? home_hp_label() : name, place);
 }

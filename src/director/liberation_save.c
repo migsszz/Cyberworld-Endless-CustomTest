@@ -22,7 +22,7 @@
 #include "run.h"
 #include "save_blob.h"
 
-#define LIB_NOTE_MAGIC 0x434C4235u   /* "CLB5": the team picked, its par, and the run's last pick (docs/game/liberation/building/cross-navis-team.md, The team picked) */
+#define LIB_NOTE_MAGIC 0x434C4236u   /* "CLB6": the Liberation mode's bench; "CLB5" the team picked, its par, and the run's last pick (docs/game/liberation/building/cross-navis-team.md, The team picked) */
 
 typedef struct {
 	uint32_t seed;                 /* the layer's (run.layer_seed) */
@@ -48,8 +48,9 @@ typedef struct {
 	int32_t par;
 	uint32_t pick_run;
 	uint8_t pick_n, pick[LIB_TEAM - 1], pad4[3];
+	int16_t bench[LIB_HELD], bench_phase;   /* (the Liberation mode's: LibState's) */
 } LibNote;
-_Static_assert(sizeof(LibNote) == 68 + LIB_UNITS * 5 + 2 * MAP_H * MAP_W + 4 + LIB_UNITS * 2 + 16 + LIB_TEAM * 14 + 2 + LIB_UNITS + 24 &&
+_Static_assert(sizeof(LibNote) == 68 + LIB_UNITS * 5 + 2 * MAP_H * MAP_W + 4 + LIB_UNITS * 2 + 16 + LIB_TEAM * 14 + 2 + LIB_UNITS + 24 + 2 * (LIB_HELD + 1) &&
 	offsetof(LibNote, kind) == 68 + LIB_UNITS * 5, "Liberation save layout changed: bump LIB_NOTE_MAGIC");
 
 bool lib_words_due(void) { return talk_due_now(); }
@@ -100,6 +101,8 @@ void lib_save(void) {
 		for (int u = 0; u < LIB_UNITS; ++u) n.weak[u] = LB.weak[u];
 		memcpy(n.team, LB.b.team.navi, sizeof n.team);
 		n.par = LB.b.par;
+		memcpy(n.bench, LB.bench, sizeof n.bench);
+		n.bench_phase = LB.bench_phase;
 	}
 	save_write_blob("run.lib", LIB_NOTE_MAGIC, &n, sizeof n);
 }
@@ -134,6 +137,8 @@ bool lib_resume(void) {
 		lib_team_dress(D.objs.lib_body);
 	}
 	if (n.par > 0) LB.b.par = n.par;
+	memcpy(LB.bench, n.bench, sizeof LB.bench);
+	LB.bench_phase = n.bench_phase;
 	memcpy(LB.b.kind, n.kind, sizeof LB.b.kind);
 	memcpy(LB.b.item, n.item, sizeof LB.b.item);
 	LB.route_found = n.route_found != 0;

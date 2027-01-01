@@ -369,7 +369,7 @@ static void navigator_note_draw(int x0, int y0) {
 
 static void best_words(char *out, size_t n) {
 	int layer = title_dive ? title_dive
-		: run_reached() > profile.best_depth && !profile_run_seeded() ? run_reached() : profile.best_depth;
+		: run_counts_depth() && run_reached() > profile.best_depth && !profile_run_seeded() ? run_reached() : profile.best_depth;
 	summary_layer(out, n, layer + U.past);
 }
 

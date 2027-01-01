@@ -12,6 +12,7 @@
 #include "boss.h"
 #include "cinema.h"
 #include "crosstalk.h"
+#include "lib_mode.h"
 #include "net_crosstalk.h"
 #include "director.h"
 #include "director_map_art.h"
@@ -416,6 +417,7 @@ static void place_title(char *out, size_t n) {
 	else if (run.side_kind == LAYER_GLITCH) snprintf(out, n, "LAYER %d?", run.depth);
 	else if (run.side_kind == LAYER_BACK) snprintf(out, n, "%s", guardian_area_short(run.biome));
 	else if (run.biome == BIOME_NEST) snprintf(out, n, "CYBEAST NEST");
+	else if (run_liberation()) snprintf(out, n, "MISSION %d", lib_depth_mission(run.depth));
 	else snprintf(out, n, "%s %d", guardian_area_short(run.biome), run.depth);
 	for (char *p = out; *p; ++p) if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 'a' + 'A');
 }

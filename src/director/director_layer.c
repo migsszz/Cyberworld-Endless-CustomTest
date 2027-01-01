@@ -26,6 +26,7 @@
 #include "game.h"
 #include "gamecall.h"
 #include "guardians.h"
+#include "lib_mode.h"
 #include "loot.h"
 #include "meta.h"
 #include "netmap.h"
@@ -422,6 +423,7 @@ static bool build_layer(void) {
 	D.gameover = false;
 	D.act_guardian = D.objs.guardian.navi ? guardian(D.objs.guardian.navi)->name : NULL;
 	bool first_of_act = run.side_kind == LAYER_NORMAL && layer_in_act(run.depth) == 0;
+	first_of_act |= run_liberation();
 	if (first_of_act || run.side_kind != LAYER_NORMAL || biome == BIOME_NEST) begin_area(first_of_act);
 	arrival_words();
 	layer_story_due();
@@ -539,7 +541,7 @@ bool director_start_layer(void) {
 	dev.side = 0;
 	/* (a headless run starting in the net: its folder as the town would
 	 * have set it, and no DarkChips but the dev flag's) */
-	if (run.depth == 1 && run.side_kind == LAYER_NORMAL) { set_start_folder(); library_to_game(); dark_new_run(run.seed); souls_new_run(run.seed); }
+	if ((run.depth == 1 || (run_liberation() && run.depth == lib_mission_depth(1))) && run.side_kind == LAYER_NORMAL) { set_start_folder(); library_to_game(); dark_new_run(run.seed); souls_new_run(run.seed); }
 	else { dark_begin(run.seed); souls_begin(run.seed); }
 	/* (and the Cross it brought at any depth, as a run has it there, and
 	 * BeastOut, and its chips in * with the All * helper) */

@@ -28,7 +28,7 @@ typedef enum {
 	SM_DIVE_NEW,      /* ... and where none of theirs waits */
 	SM_SEEDED,        /* a typed seed's run's information box, in the goal's place (issue #915) */
 	SM_FOLDER, SM_FORM, SM_NET,         /* the loadout rows when nothing unlocked */
-	SM_NET_SHORT, SM_NET_ENDLESS, SM_NET_DEEP,
+	SM_NET_SHORT, SM_NET_ENDLESS, SM_NET_DEEP, SM_NET_LIBERATION,
 	SM_COUNT
 } SummaryText;
 const char *summary_text(SummaryText w);

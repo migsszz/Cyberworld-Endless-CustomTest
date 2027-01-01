@@ -16,6 +16,7 @@
 #include "claims.h"
 #include "emu.h"
 #include "letters.h"
+#include "lib_mode.h"
 #include "options.h"
 #include "pixfont.h"
 #include "rom.h"
@@ -69,6 +70,8 @@ static const Pick emblem_picks[] = {
 	{ MEGAMAN, 3, false }, { SAVE, 2, false }, { CHIPFOLDER, 2, false },  /* avi */
 	{ BN6_PET_ENTRY_LIBRARY, 0, false }, { BN6_PET_ENTRY_COMM, 1, false }, { MEGAMAN, 2, false },  /* Log */
 };
+/* (the Liberation mode's row in Navi Log's place, its T drawn: lib_team_screen.h) */
+static const Pick team_picks[] = { { CHIPFOLDER, 8, false }, { MEGAMAN, 3, false }, { BN6_PET_ENTRY_COMM, 2, false } };   /* eam */
 static const Pick looks_picks[] = {
 	{ CHIPFOLDER, 0, false },            /* C */
 	{ BN6_PET_ENTRY_COMM, 1, false },    /* o */
@@ -115,6 +118,8 @@ static uint16_t looks_map[2 * BN6_PET_LABEL_W];    /* Colours' tile entries, as 
 static uint8_t looks_tiles[FORMS_TILES][TILE];
 static uint16_t emblem_map[2 * BN6_PET_LABEL_W];
 static uint8_t emblem_tiles[FORMS_TILES][TILE];
+static bool team_set;                              /* ... Team's word, on the same tiles' numbers */
+static uint8_t team_tiles[FORMS_TILES][TILE];
 static bool shown;      /* Options opened from here, until it closes */
 static uint32_t hush;   /* the keys held as it closed, kept from the game until let go */
 
@@ -192,9 +197,10 @@ static bool set_word(const Pick *p, size_t n, int on, uint8_t to, uint8_t word[L
 	blank_word(on, word);
 	LetterWord w = { &word[0][0], COLS * 8, LH };
 	int x = 0;
-	if (p == emblem_picks) {
-		/* NaviLog's leading N is missing from the row labels. */
-		static const uint8_t cap[] = { 25, 29, 29, 31, 23, 23, 19 };
+	if (p == emblem_picks || p == team_picks) {
+		/* NaviLog's leading N and Team's T are missing from the row labels. */
+		static const uint8_t caps[2][7] = { { 25, 29, 29, 31, 23, 23, 19 }, { 31, 31, 14, 14, 14, 14, 14 } };
+		const uint8_t *cap = caps[p == team_picks];
 		LetterStrip m = { &labels[MEGAMAN][0][0], LW, LH, ink(MEGAMAN) };
 		x = letters_shape(&w, 0, letters_top(&m), (LetterShape){ cap, 5, 7 }, to, BN6_PET_LABEL_SHADE);
 	}
@@ -220,7 +226,7 @@ static void word_tile(uint8_t word[LH][COLS * 8], int c, int r, uint8_t *out) {
 static bool bytes_are(uint32_t at, uint8_t a, uint8_t b) { return R.data[rom_off(at)] == a && R.data[rom_off(at) + 1] == b; }
 
 /* the four words as this BN6's labels are lettered: Options, Forms, NaviLog and Colours, which may not fit */
-typedef struct { uint8_t options[LH][COLS * 8], forms[LH][COLS * 8], log[LH][COLS * 8], looks[LH][COLS * 8]; } Words;
+typedef struct { uint8_t options[LH][COLS * 8], forms[LH][COLS * 8], log[LH][COLS * 8], looks[LH][COLS * 8], team[LH][COLS * 8]; } Words;
 
 static bool set_words(Words *w) {
 	const int comm = BN6_PET_ENTRY_COMM;
@@ -232,6 +238,7 @@ static bool set_words(Words *w) {
 	if (!cut_as_read() || !set_word(picks, sizeof picks / sizeof *picks, comm, ink(comm), w->options) ||
 		!set_word(forms_picks, sizeof forms_picks / sizeof *forms_picks, SAVE, FORMS_INK, w->forms) ||
 		!set_word(emblem_picks, sizeof emblem_picks / sizeof *emblem_picks, SAVE, FORMS_INK, w->log)) return false;
+	team_set = set_word(team_picks, sizeof team_picks / sizeof *team_picks, SAVE, FORMS_INK, w->team);
 	looks_set = set_word(looks_picks, sizeof looks_picks / sizeof *looks_picks, SAVE, FORMS_INK, w->looks);
 	return true;
 }
@@ -288,6 +295,7 @@ bool pet_options_install(void) {
 			word_tile(words.forms, c, r, forms_tiles[r * COLS + c]);
 			word_tile(words.log, c, r, emblem_tiles[r * COLS + c]);
 			word_tile(words.looks, c, r, looks_tiles[r * COLS + c]);
+			word_tile(words.team, c, r, team_tiles[r * COLS + c]);
 		}
 	own_map(forms_map, FORMS_FIRST);
 	own_map(emblem_map, NAVI_LOG_FIRST);
@@ -417,7 +425,7 @@ void pet_options_describe(FILE *f) {
 }
 
 const uint8_t *pet_options_forms_tile(int n) {
-	if (installed && n >= NAVI_LOG_FIRST && n < NAVI_LOG_FIRST + FORMS_TILES) return emblem_tiles[n - NAVI_LOG_FIRST];
+	if (installed && n >= NAVI_LOG_FIRST && n < NAVI_LOG_FIRST + FORMS_TILES) return (team_set && run_liberation() ? team_tiles : emblem_tiles)[n - NAVI_LOG_FIRST];
 	if (installed && looks_set && n >= LOOKS_FIRST && n < LOOKS_FIRST + FORMS_TILES) return looks_tiles[n - LOOKS_FIRST];
 	return installed && n >= FORMS_FIRST && n < FORMS_FIRST + FORMS_TILES ? forms_tiles[n - FORMS_FIRST] : NULL;
 }

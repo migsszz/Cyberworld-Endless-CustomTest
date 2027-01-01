@@ -2,6 +2,7 @@
  * is arrived at, and what the run's layers before it have shown. */
 #include "net_plan.h"
 
+#include "lib_mode.h"
 #include "net.h"
 #include "net_layouts.h"
 #include "net_signature.h"
@@ -21,8 +22,10 @@ bool is_boss_depth(int depth) {
 }
 
 /* The last exit of an act leads to Lan's HP. The short Nest goes
- * straight to its next fight or to the end of the run. */
+ * straight to its next fight or to the end of the run. A mission of the
+ * Liberation mode leads there always. */
 bool guardian_leads_home(void) {
+	if (run_liberation()) return run.side_kind == LAYER_NORMAL;
 	return run.side_kind == LAYER_NORMAL && is_boss_depth(run.depth) && !run_short_nest(run.depth);
 }
 

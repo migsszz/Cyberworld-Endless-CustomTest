@@ -16,6 +16,7 @@
 #include "friend_words.h"
 #include "guardians.h"
 #include "lab_keeper.h"
+#include "lib_mode.h"
 #include "looks_words.h"
 #include "layer_objs.h"
 #include "meta.h"
@@ -323,6 +324,7 @@ static const char *cross_words(void) {
 static int where_text(char *s, int k, int size, const char *area) {
 	#define ADD(...) (k += snprintf(s + k, k < size ? (size_t)(size - k) : 0, __VA_ARGS__))
 	if (run.side_kind == LAYER_BACK) return ADD("You went back to %s.", area);
+	if (run_liberation()) return ADD("You're on Liberation Mission %d,in %s.", lib_depth_mission(run.depth), area);
 	if (run.mode == RUN_SHORT) ADD("You're on layer %d of %d.", run.depth, SHORT_LAYERS + (run.threat >= 10));
 	else ADD("You're on layer %d.", run.depth);
 	if (run.side_kind == LAYER_NORMAL && run.biome != BIOME_NEST) ADD(" Act %d is %s.", ((run.depth - 1) % CYCLE_LAYERS) / 3 + 1, area);

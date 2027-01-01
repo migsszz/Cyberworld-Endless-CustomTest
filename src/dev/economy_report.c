@@ -377,7 +377,7 @@ static void act_jobs(LayerTally *t, int depth) {
 	if (run_short_nest(depth)) return;
 	Job j[JOB_ASKERS];
 	int cash = 0, capped = 0;
-	jobs_offers(run.seed, depth, j);
+	jobs_offers(run.seed, depth, false, j);
 	for (int k = 0; k < JOB_ASKERS; ++k) {
 		if (j[k].pay_kind == PAY_ZENNY) t->job_zenny += j[k].pay;
 		else if (j[k].pay_kind == PAY_BUGFRAGS) t->job_frags += j[k].pay;

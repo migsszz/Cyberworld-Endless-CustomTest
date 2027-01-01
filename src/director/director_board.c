@@ -151,6 +151,18 @@ int board_programs(uint8_t *out, int max) {
 	return n;
 }
 
+/* One more copy of variant `v` with MegaMan, the count and the check BN6
+ * keeps beside it */
+bool board_give_program(int v) {
+	uint32_t items = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_KEY_ITEMS), check = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_KEY_CHECK);
+	uint32_t id = BN6_PROGRAM_ITEMS + (uint32_t)v;
+	if (v < 4 || v >= NAVICUST_VARIANTS || items < BN6_EWRAM || items >= BN6_EWRAM_END || check < BN6_EWRAM || check >= BN6_EWRAM_END) return false;
+	int held = emu_read8(items + id);
+	if (held < 9) emu_write8(items + id, (uint8_t)(held + 1));
+	emu_write8(check + id, (uint8_t)(emu_read8(BN6_KEY_ITEM_SEEDS + id) ^ 0x55));
+	return true;
+}
+
 /* A copy of program `p`, in the first of its colours the ROM draws, given
  * as BN6 gives one (its check beside its count: the NaviCust lists no
  * other); whether there was one to give */

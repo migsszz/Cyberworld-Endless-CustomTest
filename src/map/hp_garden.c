@@ -52,8 +52,8 @@ const HpBay *hp_bay(int index) {
 	const HpBay *b = &bays[index];
 	if (b->kind == HP_CAFE && !here.cafe) return &sky;
 	if (b->kind == HP_LAWN && !here.spar) return &lookout;
-	if (b->kind == HP_LAB && !here.lab) return &closed_lab;
-	if (b->kind == HP_RING && !here.spar) return &closed_ring;
+	if (b->kind == HP_LAB && !here.lab && !here.liberation) return &closed_lab;
+	if (b->kind == HP_RING && !here.spar && !here.liberation) return &closed_ring;
 	return b;
 }
 
@@ -121,7 +121,8 @@ bool hp_standable(int x, int y, bool courier) {
 	if (occupied(x, y, HP_KEEPER_X, HP_KEEPER_Y)) return false;
 	if (courier && (occupied(x, y, HP_MAIL_X, HP_MAIL_Y) || occupied(x, y, HP_BOARD_X, HP_BOARD_Y))) return false;
 	if (here.pack >= 0 && (occupied(x, y, HP_FILE_X, HP_FILE_Y) || occupied(x, y, HP_SLOT_X, HP_SLOT_Y))) return false;
-	if (here.lab && (occupied(x, y, HP_LAB_X, HP_LAB_Y) || occupied(x, y, HP_TANK_X, HP_TANK_Y) ||
+	if (here.liberation && (occupied(x, y, HP_SHOP_X, HP_SHOP_Y) || occupied(x, y, HP_VENDOR_X, HP_SHOP_Y))) return false;
+	if ((here.lab || here.liberation) && (occupied(x, y, HP_LAB_X, HP_LAB_Y) || occupied(x, y, HP_TANK_X, HP_TANK_Y) ||
 	    occupied(x, y, HP_SCOPE_X, HP_SCOPE_Y))) return false;
 	return !here.spar || (!occupied(x, y, HP_SPARRING_X, HP_SPARRING_Y) &&
 		!occupied(x, y, HP_GUIDE_X, HP_GUIDE_Y) && !hp_den_pad(x, y, false));

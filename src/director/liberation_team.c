@@ -25,6 +25,7 @@
 #include "emu.h"
 #include "guardians.h"
 #include "liberation.h"
+#include "lib_mode.h"
 #include "liberation_battle.h"
 #include "liberation_state.h"
 #include "liberation_team_words.h"
@@ -83,8 +84,21 @@ int lib_navi_sprite(int navi) {
 	return 0;
 }
 
+static bool soul_navi(int navi) { return navi >= MATE_COLONEL && navi <= MATE_TOADMAN; }
+
+bool lib_navi_there(int navi) {
+	if (lib_mate_cross(navi)) return true;
+	return lib_mate_team(navi) ? soulunite_has_bn5(navi) : soul_navi(navi) && soulunite_ready();
+}
+
 int lib_team_held(uint8_t navi[LIB_HELD]) {
 	int n = 0;
+	/* (the Liberation mode's are the allies recruited, lib_mode.h) */
+	if (run_liberation()) {
+		for (int k = 0; k < LIB_ALLIES; ++k)
+			if (lib_board_ally(lib_ally_navi(k)) && lib_navi_there(lib_ally_navi(k))) navi[n++] = (uint8_t)lib_ally_navi(k);
+		return n;
+	}
 	if (soulunite_ready())
 		for (int k = 0; k < SOULS; ++k)
 			if (souls_held() >> k & 1) navi[n++] = (uint8_t)(MATE_COLONEL + k);
@@ -96,8 +110,6 @@ int lib_team_held(uint8_t navi[LIB_HELD]) {
 		if (powers_cross_held(c)) navi[n++] = (uint8_t)(MATE_HEATMAN + c - 1);
 	return n;
 }
-
-static bool soul_navi(int navi) { return navi >= MATE_COLONEL && navi <= MATE_TOADMAN; }
 
 const char *lib_navi_name(int navi) {
 	int g = lib_navi_guardian(navi);
@@ -161,7 +173,16 @@ void lib_team_make(LibTeam *t, int act) {
 	 * 9: their bodies BN6's own, their HP cross_hp's; Souls with BN5's) */
 	int a = clamp_act(act), cand[LIB_HELD], n = 0;
 	t->nheld = lib_team_held(t->held);
-	for (int i = 0; i < t->nheld; ++i) cand[n++] = t->held[i];
+	if (run_liberation()) {
+		/* (the player's own, in their places: the first of them as many as
+		 * BN5's team of the stage, the rest seated once the board is made,
+		 * liberation_seat.c) */
+		uint8_t own[LIB_TEAM_MATES];
+		int most = lib_board_team(own);
+		for (int i = 0; i < most && n < room_of[a] - 1; ++i)
+			if (lib_navi_there(own[i])) cand[n++] = own[i];
+	} else
+		for (int i = 0; i < t->nheld; ++i) cand[n++] = t->held[i];
 	/* (more held than BN5's team has room for: the layer's seed leaves some
 	 * out, a different team a board, till the player picks on arrival) */
 	uint32_t r = run.layer_seed ^ 0x7EA3u;
@@ -173,6 +194,16 @@ void lib_team_make(LibTeam *t, int act) {
 	}
 	for (int i = 0; i < n; ++i) join(t, cand[i], a);
 	if (emu_debug_on()) fprintf(stderr, "liberation team: %d Navis for act %d, %d held\n", t->n, a + 1, t->nheld);
+}
+
+bool lib_team_seat(int navi) { return join(&LB.b.team, navi, LB.b.act); }
+
+void lib_team_change(int k, int navi, int hp) {
+	LB.b.team.navi[k] = (uint8_t)navi;
+	LB.b.team.hp[k] = (int16_t)lib_navi_hp(navi, LB.b.act);
+	LB.mate[k].max = LB.b.team.hp[k];
+	LB.mate[k].hp = hp > 0 && hp < LB.mate[k].max ? hp : LB.mate[k].max;
+	LB.mate[k].melody = LB.mate[k].spoke = false;
 }
 
 void lib_team_pick(const uint8_t *navi, int n) {

@@ -38,6 +38,7 @@ static const char *const words[] = {
 	"Short",         /* SM_NET_SHORT */
 	"Endless",       /* SM_NET_ENDLESS */
 	"Deep Net",      /* SM_NET_DEEP */
+	"Liberation",    /* SM_NET_LIBERATION */
 };
 const char *summary_text(SummaryText w) {
 	_Static_assert(sizeof words / sizeof *words == SM_COUNT, "a word for each SummaryText");
@@ -135,7 +136,7 @@ const char *summary_threat(char *buf, size_t n, int threat) {
 }
 
 const char *summary_net_mode(char *buf, size_t n, int mode, int threat) {
-	const char *base = summary_text(mode == RUN_SHORT ? SM_NET_SHORT : SM_NET_ENDLESS);
+	const char *base = summary_text(mode == RUN_LIBERATION ? SM_NET_LIBERATION : mode == RUN_SHORT ? SM_NET_SHORT : SM_NET_ENDLESS);
 	if (threat > 0) snprintf(buf, n, "%s  Threat %d", base, threat);
 	else snprintf(buf, n, "%s", base);
 	return buf;

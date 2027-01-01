@@ -30,6 +30,7 @@
 #include "cinema.h"
 #include "debug.h"
 #include "devtools.h"
+#include "director_jobs.h"
 #include "director_state.h"
 #include "encounter.h"
 #include "flags.h"
@@ -177,6 +178,7 @@ bool lib_layer_made(void) {
 		if (made || !lib_team_shrink(&team)) break;
 	}
 	if (!made) return false;
+	lib_seat_rest();
 	LB.darkloid = run_darkloid(act, run.biome);
 	/* (the exit where the Darkloid stands: it shows as he goes) */
 	for (int i = 0; i < layer.nobj; ++i)
@@ -509,6 +511,7 @@ static void find_due(int script) {
 
 /* What an item panel held, given */
 static void take_item(int x, int y, char *held, size_t n) {
+	home_jobs_liberation(JOBS_ITEM_PANEL, NULL);
 	int it = LB.b.item[y][x], got = it & 15;
 	switch (got) {
 	case LIB_GOT_HEART: {
@@ -650,13 +653,14 @@ static void after_fight(void) {
 		LB.hp[u] = LB.hp_shown[u] = left > 0 ? left : LB.hp_max[u] / 4;
 		if (emu_debug_on()) fprintf(stderr, "liberation: unit %d left at %d HP on the board\n", u, LB.hp[u]);
 	}
+	if (one_turn) home_jobs_liberation(JOBS_ONE_TURN, NULL);
 	if (won) fight_won(one_turn);
 	else if (down) say_more(lib_mate_down_words(lib_mate_name(LB.in_play)));
 	else if (LB.in_play) say_more(lib_mate_says(LB.in_play, LIB_SAYS_FAILED, 0));
 	else say_more(lib_battle_words(LB.fight, false, false, 0, 0, false));
 	if (LB.b.unit[0].gone) {
 		LB.prize = LB.phase <= LB.b.par - 2 ? 0 : LB.phase <= LB.b.par ? 1 : 2;
-		flag_set(LAYER_EXIT_OPEN_FLAG);
+		lib_mission_told();
 		LB.step = LIB_STEP_CLEAR;
 		LB.banner_t = 0;
 		return;
@@ -845,7 +849,7 @@ static void steps_update(void) {
 	switch (LB.step) {
 	case LIB_STEP_WAIT: opening_update(); break;
 	case LIB_STEP_BANNER: banner_update(); break;
-	case LIB_STEP_MOVE: break;
+	case LIB_STEP_MOVE: if (quiet()) lib_seats_frame(); break;
 	case LIB_STEP_BATTLE:
 		if (LB.fight_seen && on_map() && !emu_battle_forcing()) after_fight();
 		break;

@@ -103,6 +103,7 @@ static struct {
 	uint32_t keeper_text;                 /* the gate keeper's */
 	uint32_t lab_text;                    /* the Battle Lab's keeper's */
 	uint32_t spar_text;                   /* the sparring HeelNavi's */
+	uint32_t base_text[LANHP_BASES];      /* the Liberation mode's keepers' */
 	uint32_t archive_text;                /* the chip archive's Mr.Prog's */
 	uint32_t gate_anim;                   /* the gate's animation byte, 0 none */
 	uint32_t guest_anim;                  /* the other MegaMan's */
@@ -209,6 +210,34 @@ static void lab(NpcList *npcs, bool open) {
 		if (part[i]) npcs->script[npcs->n++] = part[i];
 }
 
+/* The Liberation mode's keepers (lib_hub.h): at the lab's capsule the pull's,
+ * a Navi of the lab; in the ring the chip dealer and the program vendor,
+ * in the looks they have on a layer */
+#define BASE_TEXT 1024
+#define DEALER_SPRITE 62
+#define VENDOR_SPRITE 69
+static void bases(NpcList *npcs) {
+	static const uint8_t empty[BASE_TEXT] = { 4, 0, 5, 0, 0xE6, 0xE6 };   /* (two scripts: a shop's own is its second, ta_shop) */
+	static const struct { int sprite, x, y, face; } at[LANHP_BASES] = {
+		[LANHP_PULL] = { LAB_SPRITE, HP_LAB_X, HP_LAB_Y, LAB_FACE },
+		[LANHP_CHIPS] = { DEALER_SPRITE, HP_SHOP_X, HP_SHOP_Y, SPAR_FACE },
+		[LANHP_PROGRAMS] = { VENDOR_SPRITE, HP_VENDOR_X, HP_SHOP_Y, SPAR_FACE },
+	};
+	for (int k = 0; k < LANHP_BASES; ++k) {
+		H.base_text[k] = mapslot_alloc(empty, sizeof empty);
+		if (!H.base_text[k] || !npc_need_sprite(npcs, 6, at[k].sprite)) continue;
+		uint32_t who = npc_talker(6, at[k].sprite, at[k].x, at[k].y, HP_RISE, at[k].face, H.base_text[k], k == LANHP_PULL ? 0 : 1, -1, false);
+		if (who) npcs->script[npcs->n++] = who;
+	}
+	if (!H.base_text[LANHP_PULL] || !npc_need_sprite(npcs, 7, LAB_CAPSULE) || !npc_need_sprite(npcs, 7, LAB_MONITOR)) return;
+	uint32_t part[2] = {
+		npc_talker(7, LAB_CAPSULE, HP_TANK_X, HP_TANK_Y, HP_RISE, 0, H.base_text[LANHP_PULL], 0, -1, false),
+		npc_talker(7, LAB_MONITOR, HP_SCOPE_X, HP_SCOPE_Y, HP_RISE, 0, H.base_text[LANHP_PULL], 0, -1, false),
+	};
+	for (int i = 0; i < 2; ++i)
+		if (part[i]) npcs->script[npcs->n++] = part[i];
+}
+
 /* the sparring HeelNavi into `npcs`, his words' room cleared */
 static void spar(NpcList *npcs) {
 	static const uint8_t empty[SPAR_TEXT] = { 2, 0, 0xE6 };
@@ -305,6 +334,7 @@ static void fixtures(NpcList *npcs, const HpVisit *visit) {
 	fixture(npcs, 0x1F, -160, 180, 0);
 	if (visit->spar) den_guide(npcs);
 	if (!visit->cafe && !visit->meeting) fixture(npcs, 0x1F, 208, 112, 0);
+	if (visit->liberation) return;
 	if (!visit->lab) fixture(npcs, 0x1F, 16, -208, HP_RISE);
 	if (!visit->spar) fixture(npcs, 0x1F, 144, -208, HP_RISE);
 }
@@ -325,8 +355,11 @@ bool lanhp_install(const HpVisit *visit, int layer_group, int layer_number) {
 	if (visit->guest) guest(&npcs);
 	courier(&npcs);
 	gate(&npcs);
-	lab(&npcs, visit->lab);
-	spar(&npcs);
+	if (visit->liberation) bases(&npcs);
+	else {
+		lab(&npcs, visit->lab);
+		spar(&npcs);
+	}
 	archive(&npcs);
 	fixtures(&npcs, visit);
 	bool ok = mapslot_install(LANHP_GROUP, LANHP_NUMBER, &npcs, NULL, 0) &&
@@ -358,6 +391,12 @@ bool lanhp_lab_say(const uint8_t *archive, int n) {
 bool lanhp_spar_say(const uint8_t *archive, int n) {
 	if (!H.spar_text || n <= 0 || n > SPAR_TEXT) return false;
 	emu_write(H.spar_text, archive, (size_t)n);
+	return true;
+}
+
+bool lanhp_base_say(int keeper, const uint8_t *archive, int n) {
+	if (keeper < 0 || keeper >= LANHP_BASES || !H.base_text[keeper] || n <= 0 || n > BASE_TEXT) return false;
+	emu_write(H.base_text[keeper], archive, (size_t)n);
 	return true;
 }
 

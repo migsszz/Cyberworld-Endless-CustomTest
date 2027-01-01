@@ -30,7 +30,7 @@ static void highlight(int x, int y, int h) {
 	look_cursor(x + 14, y + h / 2 - 4);
 }
 
-static const char *mode(const SavedRun *s) { return s->run.mode == RUN_SHORT ? "Short" : "Endless"; }
+static const char *mode(const SavedRun *s) { return s->run.mode == RUN_LIBERATION ? "Liberate" : s->run.mode == RUN_SHORT ? "Short" : "Endless"; }
 
 static void layer(int x, int y, int depth) {
 	char text[32];

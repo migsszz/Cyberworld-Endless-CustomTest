@@ -12,6 +12,7 @@
 #include "devtools.h"
 #include "director_save.h"
 #include "director_state.h"
+#include "lib_mode.h"
 #include "liberation.h"
 #include "liberation_pick_state.h"
 #include "liberation_plan.h"
@@ -22,7 +23,8 @@
 LibPickMemory lib_pick_memory;
 LibPickState LP;
 
-bool lib_pick_needed(void) { return LB.b.team.nheld > LB.b.team.n - 1 && LB.b.team.n > 1; }
+/* (the Liberation mode's team is set in the PET: lib_team_screen.c) */
+bool lib_pick_needed(void) { return !run_liberation() && LB.b.team.nheld > LB.b.team.n - 1 && LB.b.team.n > 1; }
 
 int lib_pick_count(void) {
 	int n = 0;

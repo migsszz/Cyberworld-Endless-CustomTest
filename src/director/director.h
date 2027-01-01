@@ -171,6 +171,14 @@ uint32_t director_requests_after(uint32_t keys);
 void director_draw_requests(void);
 void director_draw_request_clear(void);
 void director_requests_describe(FILE *f);
+/* The Liberation mode's pull (lib_pull.h), held as the courier's board is;
+ * in the state's words with the mode's own: its mission, allies, team */
+bool director_pull_shown(void);
+void director_pull_keys(uint32_t keys);
+void director_pull_shut(void);
+uint32_t director_pull_after(uint32_t keys);
+void director_draw_pull(void);
+void director_pull_describe(FILE *f);
 /* The ROUTE panel (fork_panel.h; docs/game/ways-on.md): up while the run's
  * ways on are chosen at a pink pad, the game held under it; a frame of its
  * keys, its picture over the darkened field, put away as the scene is

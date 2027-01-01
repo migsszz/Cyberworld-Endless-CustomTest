@@ -23,6 +23,8 @@
 #include "home_words.h"
 #include "home_places.h"
 #include "lesson_words.h"
+#include "lib_hub.h"
+#include "lib_mode.h"
 #include "lanhp.h"
 #include "mapslot.h"
 #include "save.h"
@@ -138,6 +140,7 @@ static void home_hold(void) {
 /* MegaMan coming home: the act done, and how many ways are open; or a trip back */
 static const char *arrival_words(void) {
 	if (D.home_back) return home_back_words(run.clock);
+	if (run_liberation()) return lib_hub_arrival_words();
 	int open = 1;
 	bool sealed = false;
 	const RunWay *w = home_ways(&open, &sealed);
@@ -162,7 +165,7 @@ static void hp_greeting(void) {
 	} else if (!talk_start(D.home ? arrival_words() : home_hp_words(profile.hp_taught), FACE_MEGAMAN)) return;
 	if (D.home) D.intro_said = true;
 	else D.hp_said = true;
-	if (D.home && !D.home_back) home_words_said();
+	if (D.home && !D.home_back && !run_liberation()) home_words_said();
 	if (introduce) profile.heard |= HEARD_ARCHIVE;
 	if (teach) profile.hp_taught = 1;
 	if (introduce || teach) profile_save();
@@ -189,11 +192,12 @@ static void home_talk(void) {
  * steps on it, and the row taken is the way on or the trip back
  * (home_fork.c). No link square takes him anywhere. */
 bool home_hp_check(void) {
-	if (!home_in_hp() || home_forks()) return false;
+	if (!home_in_hp() || (home_forks() && !run_liberation())) return false;
 	int n = 1;
 	bool sealed = false;
 	const RunWay *w = home_ways(&n, &sealed);
 	if (lanhp_portal_ahead(bn6_player_x(), bn6_player_y(), emu_read8(BN6_PLAYER_FACING) & 7) != 0) return false;
+	if (run_liberation()) return talk_start(lib_hub_pad_words(), FACE_MEGAMAN);
 	return talk_start(home_port_words(w[0].biome, w[0].meets, false, false, w[0].route, fork_holds_in(run.depth, LAYER_NORMAL, w[0].biome)),
 		FACE_MEGAMAN);
 }
@@ -294,7 +298,8 @@ void home_update(void) {
 	home_jobs_bring();
 	home_courier_frame();
 	home_gate_frame();
-	home_lab_frame();
+	if (run_liberation()) lib_hub_frame();
+	else home_lab_frame();
 	home_spar_frame();
 	home_archive_frame();
 	home_order_watch();

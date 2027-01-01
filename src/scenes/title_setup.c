@@ -171,6 +171,9 @@ static bool powers_open(void) {
 	return false;
 }
 
+/* the nets a run may be (the Liberation mode from the first: lib_mode.h) */
+static bool net_offered(int net) { return net == RUN_ENDLESS ? meta_endless_open() : net == RUN_SHORT || net == RUN_LIBERATION; }
+
 bool title_setup_shown(void) { return S.shown; }
 
 bool title_setup_seed(uint32_t *seed) {
@@ -222,7 +225,7 @@ void title_setup_open(bool keeping) {
 	custom_hero_strong(S.c.character - 1);
 	meta_unlocks_unsaid();
 	meta_shelf_seen();
-	S.c.net = profile.last_net == RUN_ENDLESS && meta_endless_open() ? RUN_ENDLESS : RUN_SHORT;
+	S.c.net = net_offered(profile.last_net) ? profile.last_net : RUN_SHORT;
 	S.c.folder = meta_folder_open(profile.last_folder) ? profile.last_folder : FOLDER_STANDARD;
 	S.letter = false;
 	S.c.partner = partner_open(profile.last_partner) ? profile.last_partner : 0;
@@ -325,13 +328,23 @@ static void turn_character(int d) {
 	character_to((S.c.character + d + n) % n);
 }
 
+/* (Short, Endless once open, Liberation) */
+static void turn_net(int d) {
+	static const uint8_t order[RUN_MODES] = { RUN_SHORT, RUN_ENDLESS, RUN_LIBERATION };
+	int at = 0;
+	while (at < RUN_MODES - 1 && order[at] != S.c.net) ++at;
+	do at = (at + d + RUN_MODES) % RUN_MODES;
+	while (!net_offered(order[at]));
+	S.c.net = order[at];
+}
+
 /* Left or Right on a RUN row: the next open value that way */
 static void turn(int row, int d) {
 	int was = value_of(row);
 	if (row == ROW_NAVI) turn_character(d);
 	else if (row == ROW_FORM) turn_form(d);
 	else if (row == ROW_CROSS) turn_power(d);
-	else if (row == ROW_NET && meta_endless_open()) S.c.net = S.c.net == RUN_SHORT ? RUN_ENDLESS : RUN_SHORT;
+	else if (row == ROW_NET) turn_net(d);
 	/* (the whole shelf, a locked folder looked at but not taken: the run
 	 * keeps the last open one, issue #864) */
 	if (row == ROW_FOLDER) {
@@ -517,7 +530,7 @@ static const char *run_note(int row, char *buf, size_t n, char shut[][SHUT_MAX],
 	switch (row) {
 	case ROW_NAVI: return S.c.character ? setup_character_note(buf, n, custom_hero_strong(S.c.character - 1), custom_hero_held(S.c.character - 1)) : setup_word(SW_MEGAMAN_NOTE);
 	case ROW_NET:
-		return setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS_NOTE : meta_endless_open() ? SW_SHORT_NOTE : SW_SHORT_WIN_NOTE);
+		return setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION_NOTE : S.c.net == RUN_ENDLESS ? SW_ENDLESS_NOTE : meta_endless_open() ? SW_SHORT_NOTE : SW_SHORT_WIN_NOTE);
 	case ROW_FOLDER: {
 		/* (what the folder shown plays like; under it, while locked, the
 		 * kind of deed that opens it, and the deed once heard: issue #864) */
@@ -686,10 +699,10 @@ static void run_row_draw(int x0, int y, int row) {
 	snprintf(v, sizeof v, "%d", S.c.threat);
 	setup_seed_code(code, sizeof code, S.c.seed);
 	const char *start = S.c.power ? forms_power_name(S.c.form, S.c.power) : setup_word(SW_NONE);
-	const char *values[RUN_ROWS] = { S.c.character ? custom_hero_name(S.c.character - 1) : setup_word(SW_MEGAMAN), setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
+	const char *values[RUN_ROWS] = { S.c.character ? custom_hero_name(S.c.character - 1) : setup_word(SW_MEGAMAN), setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION : S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
 		formless() ? setup_word(SW_PROGRAMS) : meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
 	/* (the shelf turns through every folder, the open ones counted beside its name) */
-	bool turns[RUN_ROWS] = { true, meta_endless_open(), true, true, powers_open(), true, meta_threat_open() > 0, true };
+	bool turns[RUN_ROWS] = { true, true, true, true, powers_open(), true, meta_threat_open() > 0, true };
 	if (row == ROW_FOLDER) setup_folder_count(count, sizeof count, meta_folders_open(), meta_folders());
 	/* (NEW, a folder opened, gives way to a locked one's tag while the row shows one) */
 	bool won = row == ROW_FOLDER && achievement_won_with(S.look);

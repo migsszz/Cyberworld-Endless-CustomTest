@@ -15,6 +15,7 @@
 
 #include "gfx.h"
 #include "guardians.h"
+#include "lib_team_screen.h"
 #include "liberation_pick_state.h"
 #include "liberation_pick_text.h"
 #include "liberation_state.h"
@@ -106,21 +107,28 @@ static Sprite *face_of(int navi) {
 	return sprite_get_rom(x->data, x->layout->sprite_lists, SPR_MUGSHOT, sprite);
 }
 
+void lib_navi_face(int navi, int x, int y) {
+	fill_rect(x, y, 40, 48, LOOK_SLOT);
+	Sprite *mug = face_of(navi);
+	if (mug) sprite_draw_frame(mug, 0, 0, x + 20, y + 24, false, 0, 0);
+}
+
 /* The NAVIGATOR box's shape: his name for its label, his face on the left,
  * the white page with his HP and the element his battle form is weak to */
-static void navi_draw(int x0, int y0, int navi) {
-	char label[24], hp[16];
+static void navi_draw(int x0, int y0, int navi, int act, int left) {
+	char label[24], hp[28];
 	snprintf(label, sizeof label, "%s", lib_navi_name(navi));
 	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
 	int x = x0 + SIDE_X, y = y0 + NAVI_Y;
 	look_info(x, y, SIDE_W, LOOK_NAV_H, label);
 	SDL_Rect page = { x + 43, y + 8, SIDE_W - 45, 48 };
 	fill_rect(page.x, page.y, page.w, page.h, LOOK_PAGE);
-	fill_rect(x + 3, y + 8, 40, 48, LOOK_SLOT);
-	Sprite *mug = face_of(navi);
-	if (mug) sprite_draw_frame(mug, 0, 0, x + 3 + 20, y + 8 + 24, false, 0, 0);
+	lib_navi_face(navi, x + 3, y + 8);
 	const char *weak = lib_navi_weakness(navi);
-	const char *lines[3] = { lib_pick_hp(hp, sizeof hp, lib_navi_hp(navi, LB.b.act)), lib_pick_word(PW_WEAKNESS),
+	int max = lib_navi_hp(navi, act);
+	if (left > 0 && left < max) snprintf(hp, sizeof hp, "%d/%d", left, max);
+	else lib_pick_hp(hp, sizeof hp, max);
+	const char *lines[3] = { left < 0 ? "Deleted" : hp, lib_pick_word(PW_WEAKNESS),
 		weak && weak[0] ? weak : lib_pick_word(PW_NONE) };
 	for (int l = 0; l < 3; ++l)
 		look_text(page.x + 4, page.y + 1 + l * LOOK_NAV_LINE, lines[l], l == 1 ? LOOK_DIM : LOOK_INK, LOOK_INK_SHADE, TEXT_LEFT);
@@ -173,7 +181,10 @@ static void command_draw(int x0, int y0, int navi) {
 	fill_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 1, LOOK_PAGE);
 	/* (no command: KnightMan's StoneBody, always on; another's none) */
 	bool stone = command == LIB_DO_NONE && navi == MATE_KNIGHTMAN;
-	if (command == LIB_DO_NONE && !stone) return;
+	if (command == LIB_DO_NONE && !stone) {
+		look_text(r.x + 6, r.y, lib_pick_word(PW_NONE), LOOK_INK, LOOK_INK_SHADE, TEXT_LEFT);
+		return;
+	}
 	const char *tag = lib_pick_command_note(command);
 	int tw = look_caps_width(tag) + 8;
 	look_tag(x + SIDE_W - tw - 3, y + 1, tw, 7, tag, LOOK_BAND);
@@ -182,6 +193,12 @@ static void command_draw(int x0, int y0, int navi) {
 	int sw = GRID_W * PITCH + 5, sh = GRID_H * PITCH + 5;
 	SDL_Rect f = look_slot(r.x + (r.w - sw) / 2, r.y + r.h - sh - 2, sw, sh);
 	shape_draw(f.x + 1, f.y + 1, command);
+}
+
+void lib_navi_card(int x0, int y0, int navi, int act, int left) {
+	navi_draw(x0, y0, navi, act, left);
+	form_draw(x0, y0, navi);
+	command_draw(x0, y0, navi);
 }
 
 void lib_pick_draw(void) {
@@ -193,8 +210,6 @@ void lib_pick_draw(void) {
 	rows_draw(x0, y0);
 	go_draw(x0, y0);
 	int navi = shown_navi();
-	navi_draw(x0, y0, navi);
-	form_draw(x0, y0, navi);
-	command_draw(x0, y0, navi);
+	lib_navi_card(x0, y0, navi, LB.b.act, 0);
 	look_fade_in(x0, y0, CORE_W, CORE_H, LP.t);
 }

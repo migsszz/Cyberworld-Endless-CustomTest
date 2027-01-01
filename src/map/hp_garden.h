@@ -12,6 +12,7 @@ typedef struct {
 	bool lab, spar;
 	uint32_t residents; /* family bits on the BtlrCard at this visit */
 	bool cafe, meeting;
+	bool liberation;    /* a run of Liberation Missions: the lab's station its pull, the ring its two shops (lib_hub.h) */
 	bool guest;         /* the other MegaMan comes home with MegaMan, or has (docs/game/both-of-them.md) */
 } HpVisit;
 
@@ -27,6 +28,7 @@ enum {
 	HP_TANK_X = 52, HP_TANK_Y = -218,
 	HP_SCOPE_X = -8, HP_SCOPE_Y = -232,
 	HP_SPARRING_X = 144, HP_SPARRING_Y = -208,
+	HP_SHOP_X = 120, HP_VENDOR_X = 168, HP_SHOP_Y = -208,   /* the Liberation mode's, in the ring */
 	HP_CAFE_X = 256, HP_CAFE_Y = 96,
 	HP_CAFE_START = HP_CAFE_X - 16, HP_CAFE_STEP = HP_CAFE_START - 20, HP_CAFE_RETURN_Y = 80,
 	CAFE_HOST_X = 22, CAFE_HOST_Y = -54,

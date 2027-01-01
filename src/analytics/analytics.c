@@ -247,7 +247,7 @@ void analytics_event_send(Json *j) { payload_send(j, true, false); }
 
 /* ---- the events ---- */
 
-static const char *net_name(void) { return run.mode == RUN_SHORT ? "short" : "endless"; }
+static const char *net_name(void) { return run.mode == RUN_LIBERATION ? "liberation" : run.mode == RUN_SHORT ? "short" : "endless"; }
 
 /* What the player brought, as the setup's rows name it, and the extras
  * left out ("Glitch, DarkChips", "none": docs/game/meta/extras.md) */

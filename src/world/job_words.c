@@ -54,7 +54,7 @@ static const char *pay_name(const Job *j) {
 /* ---- what each says ---- */
 
 /* The client, the BBS, the courier and both screens use the same test. */
-static const struct { const char *title, *hook, *task; } posts[JOB_KINDS] = {
+static const struct { const char *title, *hook, *task; } posts[JOB_ALL] = {
 	[JOB_DRY] = { "No Recovery", "How far can you go,kid?", "No Recovery chips till the guardian falls" },
 	[JOB_RACE] = { "Beat My Time", "My best time? 31 seconds!", "Beat the guardian in 30 seconds or less" },
 	[JOB_RESERVE] = { "Plenty Left", "Think you can go another round?", "Finish the guardian above half HP" },
@@ -70,13 +70,18 @@ static const struct { const char *title, *hook, *task; } posts[JOB_KINDS] = {
 	[JOB_LOCK] = { "Box Them In", "We ran out of room to dodge!", "Win with 3 enemy panels or fewer left" },
 	[JOB_RALLY] = { "Second Wind", "We keep limping home,Lan!", "Win with more HP than you started with" },
 	[JOB_QUIET] = { "Hands Off", "I need an untouched sample.", "Win and leave all Mystery Data sealed on one layer" },
+	[JOB_PAR] = { "Under Par", "The record's the target,kid!", "Win the mission in the target phases or fewer" },
+	[JOB_TURN] = { "One-Turn Trio", "Our captain calls it the blitz!", "Win 3 liberation battles in one turn" },
+	[JOB_WHOLE] = { "All Home Safe", "A team comes back together,kid!", "Win the mission with no teammate deleted" },
+	[JOB_ITEMS] = { "Panel Samples", "Those item panels are fascinating!", "Free 3 item panels on the mission" },
+	[JOB_POINTS] = { "Spare Orders", "How little can a team get by on?", "Win the mission with 3 Order Points left" },
 	[JOB_LINK] = { "Link Test", "Two signals...or one big one?", "Use a Program Advance or 2 Navi chips this act" },
 };
 
 static const char *task(const Job *j) {
 	static char w[96];
 	if (j->kind == JOB_SURVEY) snprintf(w, sizeof w, "Open %u Mystery Data this act", j->need);
-	else if (j->kind < JOB_KINDS && posts[j->kind].task) return posts[j->kind].task;
+	else if (j->kind < JOB_ALL && posts[j->kind].task) return posts[j->kind].task;
 	else switch (j->kind) {
 	case JOB_BRING: snprintf(w, sizeof w, "Trade %s chip from the Pack", an_element(j->need)); break;
 	case JOB_VOW: return "No Mr.Prog patches till the guardian falls";
@@ -113,7 +118,7 @@ static const char *posting(const Job *j, bool where) {
 }
 
 static const char *offer_words(const Job *j) {
-	if (j->kind < JOB_KINDS && posts[j->kind].hook) return posting(j, false);
+	if (j->kind < JOB_ALL && posts[j->kind].hook) return posting(j, false);
 	static char w[256];
 	switch (j->kind) {
 	case JOB_BRING:
@@ -181,6 +186,7 @@ static const char *failed_words(const Job *j) {
 const char *job_done_words(const Job *j) {
 	if (j->state == JOB_FAILED && j->kind == JOB_SOLO) return "@M We used a Navi chip,Lan...|@M There goes our bet!";
 	if (j->state == JOB_FAILED && j->kind == JOB_DRY) return "@M Oops! That was a Recovery chip!|@M There goes our bet,Lan!";
+	if (j->state == JOB_FAILED && j->kind >= JOB_KINDS) return "@M We won the mission,Lan...|@M But not the way they asked!";
 	if (j->state == JOB_FAILED) return "@M We missed the dare,Lan...|@M But we got through!";
 	if (j->asker == JOB_BOARD && j->kind != JOB_VOW) return "@M We won the bet,Lan!";
 	switch (j->asker) {
@@ -214,7 +220,7 @@ const char *job_vow_words(void) { return "@M Remember our vow,Lan!|@M No Mr.Prog
 /* ---- on BN6's Request BBS (request_bbs.c) ---- */
 
 const char *job_bbs_title(const Job *j) {
-	if (j->kind < JOB_KINDS && posts[j->kind].title) return posts[j->kind].title;
+	if (j->kind < JOB_ALL && posts[j->kind].title) return posts[j->kind].title;
 	static char w[16];
 	switch (j->kind) {
 	case JOB_BRING: snprintf(w, sizeof w, "Need %s Chip", element_name(j->need)); break;
@@ -228,7 +234,7 @@ const char *job_bbs_title(const Job *j) {
 
 /* the post, in its poster's voice, and where they wait: they pay there */
 const char *job_bbs_post(const Job *j) {
-	if (j->kind < JOB_KINDS && posts[j->kind].hook) return posting(j, true);
+	if (j->kind < JOB_ALL && posts[j->kind].hook) return posting(j, true);
 	static char w[256];
 	switch (j->kind) {
 	case JOB_BRING:

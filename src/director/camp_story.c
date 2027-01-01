@@ -32,7 +32,7 @@ static struct { uint32_t seed; int depth; } visit;   /* the homecoming the last 
 
 /* --dev story=N, one scene as the run begins, the profile left as it is */
 static bool rehearsed(void) { return director_dev_story && director_dev_story != AS_FROM_TITLE; }
-static bool on(void) { return (emu_story || director_dev_story == AS_FROM_TITLE) && !save_slot_weekly() && !profile_run_seeded(); }
+static bool on(void) { return (emu_story || director_dev_story == AS_FROM_TITLE) && !save_slot_weekly() && !profile_run_seeded() && run.mode != RUN_LIBERATION; }
 static bool told(int scene) { return story_told(scene); }
 bool camp_story_on(void) { return on(); }
 bool camp_story_told(int scene) { return told(scene); }

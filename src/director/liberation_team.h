@@ -42,6 +42,15 @@ void lib_team_make(LibTeam *t, int act);
  * n - 1] in the board's places, their HP the stage's (the board's par the
  * planner's with them: lib_plan_par; their bodies lib_team_dress's) */
 void lib_team_pick(const uint8_t *navi, int n);
+/* Whether the player's ROMs have what Navi `navi` needs: his body and his
+ * battle's form */
+bool lib_navi_there(int navi);
+/* The Liberation mode's (liberation_seat.c): one more Navi on the board made, his
+ * body and HP, his panel the caller's; and the Navi of place `k` another,
+ * `hp` left him this mission (0 all of it), on the panel and with the
+ * turn of the one he relieves */
+bool lib_team_seat(int navi);
+void lib_team_change(int k, int navi, int hp);
 /* The team's bodies on the board's objects as the team stands (a pick's,
  * a CONTINUE's): their sprites copied in and the objects' scripts naming
  * them (`scripts`: LayerObjs' lib_body, each object's sprite byte), for

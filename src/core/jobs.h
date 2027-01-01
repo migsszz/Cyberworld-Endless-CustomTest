@@ -13,11 +13,14 @@
 enum { JOB_NONE, JOB_CLEAN, JOB_QUICK, JOB_EXPLORE, JOB_BRING, JOB_VOW,
 	JOB_DRY, JOB_RACE, JOB_RESERVE, JOB_STREAK, JOB_FLASH, JOB_RANK,
 	JOB_SURVEY, JOB_PAIR, JOB_PICK, JOB_FIELD,
-	JOB_SOLO, JOB_EDGE, JOB_LOCK, JOB_RALLY, JOB_QUIET, JOB_LINK, JOB_KINDS };
+	JOB_SOLO, JOB_EDGE, JOB_LOCK, JOB_RALLY, JOB_QUIET, JOB_LINK, JOB_KINDS,
+	/* (the Liberation mode's, kept by no record) */
+	JOB_PAR = JOB_KINDS, JOB_TURN, JOB_WHOLE, JOB_ITEMS, JOB_POINTS, JOB_ALL };
 #define JOB_RACE_FRAMES 1800
 #define JOB_FLASH_FRAMES 300
 #define JOB_QUICK_FRAMES 600   /* 10 seconds */
 #define JOB_EXPLORE_LEAST 3
+#define JOB_POINTS_LEFT 3      /* Order Points as a board is won */
 /* Who posts them: AsterLand's request board, the Academy's NetBattle club,
  * the man from the lab in town. */
 enum { JOB_BOARD, JOB_CLUB, JOB_LAB, JOB_ASKERS };
@@ -43,10 +46,11 @@ typedef struct {
 int jobs_act(int depth);
 int jobs_asker(int kind);
 const char *jobs_name(int kind);
+/* (in the Liberation mode, `liberation`, those a board can be asked) */
 /* The visit's offers for the act beginning on layer `depth`, one an asker,
  * from the run's seed (the same at a CONTINUE): kinds of their own, none
  * twice. */
-void jobs_offers(uint32_t seed, int depth, Job out[JOB_ASKERS]);
+void jobs_offers(uint32_t seed, int depth, bool liberation, Job out[JOB_ASKERS]);
 /* Convert only an HPMemory promise to its original act's cash rate.
  * Already quoted Zenny survives a later visit or a CONTINUE unchanged. */
 void jobs_at_hp_cap(Job *j);
@@ -61,6 +65,12 @@ bool jobs_vow_holds(const Job *j, int depth);
 /* A taken job's progress; each returns whether it just came done (or, for
  * a heal, broke its vow). A battle: won or not, the HP MegaMan lost in it
  * and how long it ran (frames); a guardian's own counts for none. */
+/* A Liberation Mission's: a battle won in one turn, an item panel freed,
+ * and the board won: its phases against the par, the Order Points left,
+ * the teammates deleted */
+bool jobs_one_turn(Job *j);
+bool jobs_item_panel(Job *j);
+bool jobs_mission(Job *j, int phases, int par, int points, int lost);
 bool jobs_battle(Job *j, bool won, int hp_lost, int frames, int rank, int ground);
 /* A layer left: its Mystery Data, and how many of them were opened. */
 bool jobs_layer_left(Job *j, int nmd, int opened);

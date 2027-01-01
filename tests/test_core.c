@@ -31,6 +31,7 @@
 #include "layer_objs.h"
 #include "layer_make_record.h"   /* LAYER_MAKE_RECORD and its hash, from the build (tests/layer_make_hash.txt) */
 #include "letters.h"
+#include "lib_mode.h"
 #include "navicust.h"
 #include "pacing.h"
 #include "pad_art.h"
@@ -9233,9 +9234,9 @@ static void test_jobs(void) {
 		for (int depth = 1; depth <= 19; depth += 3) {
 			Job a[JOB_ASKERS], b[JOB_ASKERS];
 			uint32_t before = rng_state();
-			jobs_offers(seed, depth, a);
+			jobs_offers(seed, depth, false, a);
 			CHECK(rng_state() == before, "jobs_offers keeps the game's random numbers as they were");
-			jobs_offers(seed, depth, b);
+			jobs_offers(seed, depth, false, b);
 			CHECK(!memcmp(a, b, sizeof a), "seed %u depth %d: the same offers twice", seed, depth);
 			for (int k = 0; k < JOB_ASKERS; ++k) {
 				CHECK(a[k].asker == k && jobs_asker(a[k].kind) == k, "seed %u: asker %d posts kind %d", seed, k, a[k].kind);
@@ -9284,6 +9285,69 @@ static void test_jobs(void) {
 	CHECK(j.act == jobs_act(1) && jobs_due(&j, 4) && j.state == JOB_DONE, "--dev at home: one from the act just played, done");
 }
 
+/* The Liberation mode (lib_mode.c, docs/game/liberation/mode.md): its
+ * missions' depths, the team and its bench, the pulls' odds and their sure
+ * ally, and the requests only a mission answers. */
+static void test_lib_mode(void) {
+	Run saved = run;
+	for (int m = 1; m <= 40; ++m) {
+		int d = lib_mission_depth(m);
+		CHECK((d - 1) % CYCLE_LAYERS % 3 == 1 && lib_depth_mission(d) == m, "mission %d at layer %d is its act's second", m, d);
+	}
+	run = (Run){ .seed = 5, .mode = RUN_LIBERATION };
+	for (int k = 0; k < LIB_ALLIES; ++k) CHECK(lib_ally_index(lib_ally_navi(k)) == k, "ally %d is himself", k);
+	for (int k = 0; k < 6; ++k) lib_recruit(lib_ally_navi(k));
+	uint8_t team[LIB_TEAM_MATES];
+	CHECK(lib_recruits() == 6 && lib_team_set(team) == LIB_TEAM_MATES && team[0] == lib_ally_navi(0), "the first four fill the team");
+	CHECK(!lib_in_team(lib_ally_navi(4)) && lib_recruited(lib_ally_navi(5)), "the others wait on the bench");
+	lib_team_put(0, lib_ally_navi(5));
+	CHECK(lib_team_set(team) == LIB_TEAM_MATES && team[0] == lib_ally_navi(5) && !lib_in_team(lib_ally_navi(0)), "the bench's takes his place");
+	lib_team_put(1, lib_ally_navi(5));
+	CHECK(lib_team_set(team) == LIB_TEAM_MATES && team[1] == lib_ally_navi(5) && team[0] == lib_ally_navi(1), "two of the team trade places");
+	lib_team_put(0, 0);
+	CHECK(lib_team_set(team) == LIB_TEAM_MATES - 1 && team[0] == lib_ally_navi(5), "no hole is left");
+	for (int pay = 0; pay < PULL_PAYS; ++pay)
+		for (int left = 0; left < 3; ++left) {
+			int odds[PULL_KINDS], n[PULL_KINDS] = { 0 };
+			lib_pull_odds(pay, left, odds);
+			run.lib_dry = 0;
+			run.lib_pulls = 1;
+			for (int roll = 0; roll < 100; ++roll) ++n[lib_pull_kind(pay, left, roll)];
+			for (int k = 0; k < PULL_KINDS; ++k) CHECK(n[k] == odds[k], "pay %d left %d kind %d: %d of 100 as shown, %d", pay, left, k, n[k], odds[k]);
+			CHECK(left || !n[PULL_ALLY], "no ally once all are here");
+		}
+	run.lib_pulls = run.lib_dry = 0;
+	CHECK(lib_pulls_free() == PULL_FREE && lib_pull_sure(1), "a run's first is free, and an ally");
+	lib_pulled(PULL_ALLY);
+	for (int k = 1; k < PULL_SURE; ++k) { CHECK(!lib_pull_sure(1), "not yet"); lib_pulled(PULL_CHIP); }
+	CHECK(lib_pull_sure(1) && lib_pull_kind(PULL_ZENNY, 1, 99) == PULL_ALLY && !lib_pulls_free(), "the fifth after one is an ally");
+	run = saved;
+}
+
+static void test_lib_jobs(void) {
+	unsigned offered = 0;
+	for (uint32_t seed = 1; seed <= 60; ++seed)
+		for (int m = 1; m <= 9; ++m) {
+			Job a[JOB_ASKERS];
+			jobs_offers(seed, lib_mission_depth(m), true, a);
+			for (int k = 0; k < JOB_ASKERS; ++k) {
+				offered |= 1u << a[k].kind;
+				CHECK(jobs_asker(a[k].kind) == k && a[k].need && a[k].pay, "seed %u mission %d asker %d: kind %d his own, paid", seed, m, k, a[k].kind);
+			}
+		}
+	CHECK(offered >> JOB_KINDS == (1u << (JOB_ALL - JOB_KINDS)) - 1, "all of the mode's own are asked");
+	Job j = { .kind = JOB_TURN, .state = JOB_TAKEN, .need = 3 };
+	CHECK(!jobs_one_turn(&j) && !jobs_item_panel(&j) && !jobs_one_turn(&j) && jobs_one_turn(&j) && j.state == JOB_DONE, "three one-turn battles");
+	static const struct { int kind, phases, points, lost, state; } won[] = {
+		{ JOB_PAR, 9, 0, 2, JOB_DONE }, { JOB_PAR, 10, 9, 0, JOB_FAILED }, { JOB_WHOLE, 20, 0, 0, JOB_DONE },
+		{ JOB_WHOLE, 1, 9, 1, JOB_FAILED }, { JOB_POINTS, 20, JOB_POINTS_LEFT, 1, JOB_DONE }, { JOB_POINTS, 1, JOB_POINTS_LEFT - 1, 0, JOB_FAILED },
+	};
+	for (size_t i = 0; i < sizeof won / sizeof *won; ++i) {
+		j = (Job){ .kind = (uint8_t)won[i].kind, .state = JOB_TAKEN, .need = 1 };
+		CHECK(jobs_mission(&j, won[i].phases, 9, won[i].points, won[i].lost) && j.state == won[i].state, "mission request case %zu", i);
+	}
+}
+
 static void test_new_jobs(void) {
 	for (unsigned seed = 1; seed <= 300; ++seed) {
 		for (int cycle = 0; cycle < 3; ++cycle) {
@@ -9291,7 +9355,7 @@ static void test_new_jobs(void) {
 			int chips = 0;
 			for (int position = 1; position <= CYCLE_LAYERS; position += 3) {
 				Job hand[JOB_ASKERS];
-				jobs_offers(seed, position + cycle * CYCLE_LAYERS, hand);
+				jobs_offers(seed, position + cycle * CYCLE_LAYERS, false, hand);
 				for (int i = 0; i < JOB_ASKERS; ++i) {
 					const Job *j = &hand[i];
 					CHECK(!(offered & (1u << j->kind)), "seed %u repeats a post", seed);
@@ -11184,6 +11248,8 @@ int main(int argc, char **argv) {
 	}
 	if (argc == 2 && !strcmp(argv[1], "--requests")) {
 		test_jobs();
+		test_lib_mode();
+		test_lib_jobs();
 		test_new_jobs();
 		failures += test_emblems(&test_weekly);
 		printf("%d failed\n", failures);
@@ -11227,6 +11293,8 @@ int main(int argc, char **argv) {
 	test_liberation_team();
 	test_liberation_floor();
 	test_liberation_heal();
+	test_lib_mode();
+	test_lib_jobs();
 	test_jobs();
 	test_new_jobs();
 	failures += test_emblems(&test_weekly);

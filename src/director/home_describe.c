@@ -25,6 +25,7 @@ void home_describe(FILE *f) {
 	static const char *const hours[] = { "morning", "afternoon", "evening", "night" };
 	home_jobs_describe(f);
 	director_requests_describe(f);
+	director_pull_describe(f);
 	home_den_describe(f);
 	home_friends_describe(f);
 	if (!D.town) return;

@@ -10,6 +10,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 
 | Path | Contents |
 | --- | --- |
+| `src/core/lib_mode.c`, `lib_mode.h` | [The Liberation mode](../game/liberation/mode.md): its missions' depths, the allies recruited, the team's places and the pull's cost, odds and seed, from the run alone. |
 | `src/core/achievements.c`, `achievements.h`, `achievement_view.h` | [Personal achievements](../game/meta/achievements.md), permanent IDs, record tests and progress for each page. The friends hand theirs over through `FriendEmblems`, with the file they are kept in. |
 | `src/core/achievement_list.c`, `achievement_list.h` | [The log's pages](../game/meta/achievements.md#the-pages) and each goal's name, words, target and grade. |
 | `src/core/duel_record.h` | [ProtoMan](../game/rival.md) finish IDs, stored clocks and the shared score read by the Navi Log. |

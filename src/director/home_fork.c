@@ -24,6 +24,8 @@
 #include "fork_panel_text.h"
 #include "guardians.h"
 #include "legend.h"
+#include "lib_hub.h"
+#include "lib_mode.h"
 #include "home_words.h"
 #include "lanhp.h"
 #include "net.h"
@@ -39,7 +41,7 @@ bool home_forks(void) {
 	int n = 1;
 	bool sealed = false;
 	home_ways(&n, &sealed);
-	return n > 1 || home_lit_back();
+	return run_liberation() || n > 1 || home_lit_back();
 }
 
 static void area_name(ForkWay *f, int biome) {
@@ -150,7 +152,9 @@ static bool fork_take(int row) {
 }
 
 void home_fork_make(int k) {
-	if (k < BACK_FIRST) {
+	if (run_liberation()) {
+		if (!lib_hub_board()) return;
+	} else if (k < BACK_FIRST) {
 		if (!home_take_way(k)) return;
 	} else {
 		if (!home_go_back(k)) return;
@@ -168,6 +172,8 @@ int home_fork_frame(bool on_pad, bool may_open) {
 	if (!on_pad) { asked = false; return HOME_FORK_IDLE; }
 	if (!asked && may_open) {
 		asked = true;
+		/* (the Liberation mode's pad goes straight to the next mission) */
+		if (run_liberation()) { leave_home(0); return HOME_FORK_TOOK; }
 		fork_open();
 	}
 	return HOME_FORK_HOLDS;

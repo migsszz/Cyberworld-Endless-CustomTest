@@ -13,6 +13,7 @@
 #include "director_state.h"
 #include "fork_panel_text.h"
 #include "guardians.h"
+#include "lib_mode.h"
 #include "liberation.h"
 #include "liberation_words.h"
 #include "loot.h"
@@ -271,7 +272,8 @@ static void card_top(char *act, size_t n, int biome) {
 	/* (the Undernet's layer and the Glitch layer stand in the act's second
 	 * layer's place since issue #922, no warp of their own on a floor:
 	 * their card is the act's, as "Through a dark warp" was no longer) */
-	if (run.side_kind == LAYER_SECRET) snprintf(act, n, "Beyond the sealed gate");
+	if (run_liberation()) snprintf(act, n, "Mission %d", lib_depth_mission(run.depth));
+	else if (run.side_kind == LAYER_SECRET) snprintf(act, n, "Beyond the sealed gate");
 	else if (run.side_kind == LAYER_BACK) snprintf(act, n, "A trip back");
 	else if (biome == BIOME_NEST && run_short_nest(run.depth) && run.depth > SHORT_LAYERS) snprintf(act, n, "Below the Nest");
 	else if (biome == BIOME_NEST && net_version() > 1) snprintf(act, n, "The bottom of Net V%d", net_version());
@@ -297,6 +299,7 @@ static bool card_ahead(char *ahead, size_t n, int biome) {
 	 * element alone gave SpoutMan away) */
 	bool signal = false;
 	ahead[0] = 0;
+	if (run_liberation()) return false;
 	if (run.side_kind == LAYER_NORMAL || (run.side_kind == LAYER_SECRET && layer.boss_layer)) {
 		int navi = run.side_kind == LAYER_NORMAL ? run_guardian(biome) : run.boss_order[biome];
 		bool heard = run.side_kind == LAYER_NORMAL && guardian_heard(), met = guardian_met(navi);

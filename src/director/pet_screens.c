@@ -11,6 +11,7 @@
 #include "jukebox.h"
 #include "keynote_mail.h"
 #include "library.h"
+#include "lib_team_screen.h"
 #include "looks_screen.h"
 #include "music_ds.h"
 #include "pet.h"
@@ -27,8 +28,8 @@ const char *pet_screens_update(bool visiting) {
 }
 
 bool pet_screens_holds(void) {
-	bool forms = pet_forms_holds(), looks = looks_screen_update();
-	return forms || looks;
+	bool forms = pet_forms_holds(), looks = looks_screen_update(), team = lib_team_screen_update();
+	return forms || looks || team;
 }
 
 bool pet_screens_second(void) { return pet_forms_shown(); }
@@ -36,11 +37,13 @@ bool pet_screens_second(void) { return pet_forms_shown(); }
 void pet_screens_draw(void) {
 	pet_forms_draw();
 	looks_screen_draw();
+	lib_team_screen_draw();
 }
 
 void pet_screens_leave(void) {
 	pet_forms_leave();
 	looks_screen_shut();
+	lib_team_screen_shut();
 }
 
 void pet_describe(FILE *f) {
@@ -66,4 +69,5 @@ void pet_describe(FILE *f) {
 	pet_options_describe(f);
 	pet_forms_describe(f);
 	looks_screen_describe(f);
+	lib_team_screen_describe(f);
 }

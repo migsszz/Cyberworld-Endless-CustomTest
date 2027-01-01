@@ -12,6 +12,7 @@
 #include "claims.h"
 #include "emu.h"
 #include "free_space.h"
+#include "lib_team_screen.h"
 #include "looks_screen.h"
 #include "pet_forms.h"
 #include "pet_options.h"
@@ -155,7 +156,9 @@ uint32_t pet_menu_keys(uint32_t keys) {
 		return keys & ~(uint32_t)(DPAD | KEY_A);
 	}
 	if (cur == PM_NAVI_LOG && (keys & KEY_A) && btn_pressed(BTN_A)) {
-		pet_navi_log_open(NULL);
+		/* (in the Liberation mode the row is the team's: pet_options.c) */
+		if (run_liberation()) lib_team_screen_open();
+		else pet_navi_log_open(NULL);
 		return keys & ~(uint32_t)(DPAD | KEY_A);
 	}
 	/* (A on Colours: ours too) */

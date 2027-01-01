@@ -44,6 +44,10 @@ bool lanhp_courier_say(const uint8_t *archive, int n);
  * text archive's bytes (his talk its script 0), written over his last;
  * false where they do not fit. */
 bool lanhp_keeper_say(const uint8_t *archive, int n);
+/* The Liberation mode's keepers in the lab's place and the ring's, each
+ * saying nothing until lanhp_base_say */
+enum { LANHP_PULL, LANHP_CHIPS, LANHP_PROGRAMS, LANHP_BASES };
+bool lanhp_base_say(int keeper, const uint8_t *archive, int n);
 /* The Battle Lab's keeper (docs/game/battle-lab.md, How it is earned): a
  * Navi of Dad's lab, there while LANHP_LAB_GONE_FLAG is clear, who
  * says nothing until lanhp_lab_say */

@@ -37,7 +37,7 @@ typedef struct {
 	bool secret_cleared;
 	/* what the player brought (docs/game/meta/): the net's length, the
 	 * starting folder, the threat rung, the helpers switched on */
-	uint8_t mode;            /* RUN_ENDLESS (0, as runs were), RUN_SHORT */
+	uint8_t mode;            /* RUN_ENDLESS (0, as runs were), RUN_SHORT, RUN_LIBERATION */
 	uint8_t folder;          /* FOLDER_* (folders.h) */
 	uint8_t threat;          /* 0-THREAT_MAX */
 	uint8_t helpers;         /* HELP_* bits */
@@ -86,12 +86,22 @@ typedef struct {
 	 * (custom_hero.h), 0 MegaMan. His looks and his charged attack
 	 * alone: what the net is made of never asks */
 	uint32_t character;
+	/* (new since the "CWEG" save, which reads them as 0) the Liberation
+	 * mode's (lib_mode.h): the allies recruited, a bit each; the team beside
+	 * MegaMan by place; the two as the board ahead was made for; the pulls
+	 * made, and those since the last ally; the missions won */
+	uint32_t lib_allies, lib_board;
+	uint8_t lib_team[4], lib_made[4];
+	uint16_t lib_pulls;
+	uint8_t lib_dry, lib_wins;
 } Run;
 
 #define CYCLE_LAYERS 19      /* 6 acts of 3 layers, then the Cybeast Nest */
 /* The short net: three acts, then the Nest on layer 10, whose fall wins
- * the run; the endless net repeats CYCLE_LAYERS, harder each time. */
-enum { RUN_ENDLESS, RUN_SHORT };
+ * the run; the endless net repeats CYCLE_LAYERS, harder each time. The
+ * Liberation mode (lib_mode.h): each act's Liberation Mission and nothing
+ * between them but Lan's HP. */
+enum { RUN_ENDLESS, RUN_SHORT, RUN_LIBERATION, RUN_MODES };
 #define SHORT_LAYERS 10
 #define THREAT_MAX 10
 /* The helpers (docs/game/meta/), a bit each in run.helpers: two more
@@ -407,6 +417,9 @@ static inline uint32_t run_layer_seed(int depth, int side) {
 }
 /* The run's own depth: on a trip back, the layer it comes home to. */
 static inline int run_reached(void) { return run.home_depth ? run.home_depth : run.depth; }
+/* ... whether how deep that is goes on record: not in the Liberation mode,
+ * whose missions stand layers apart */
+static inline bool run_counts_depth(void) { return run.mode != RUN_LIBERATION; }
 /* Whether depth is the short net's Nest, the run's last layer (on threat
  * 10 its last two: the first guardian leads down to a second). */
 static inline bool run_short_nest(int depth) { return run.mode == RUN_SHORT && depth >= SHORT_LAYERS; }

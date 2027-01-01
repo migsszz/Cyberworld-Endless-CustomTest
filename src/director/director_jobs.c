@@ -87,7 +87,7 @@ static void bring_matches(void) {
 void home_jobs_visit(void) {
 	home_job_clear(NULL);
 	Job offers[JOB_ASKERS];
-	jobs_offers(run.seed, run.depth, offers);
+	jobs_offers(run.seed, run.depth, run.mode == RUN_LIBERATION, offers);
 	bool due = jobs_due(&run.job, run.depth);
 	bring_need = due && run.job.kind == JOB_BRING ? run.job.need : 0;
 	bring_matches();
@@ -247,6 +247,15 @@ void home_jobs_guardian(int hp, int max_hp) {
 	achievement_guardian(hp, max_hp, battle_clock_time(), boss_form());
 	if (live() && run.side_kind == LAYER_NORMAL && jobs_guardian(&run.job, hp, max_hp, battle_clock_time()))
 		J.words = job_done_words(&run.job);
+}
+
+void home_jobs_liberation(int event, const JobMission *m) {
+	int got = run.job.got;
+	if (!live()) return;
+	bool done = event == JOBS_ONE_TURN ? jobs_one_turn(&run.job) : event == JOBS_ITEM_PANEL ? jobs_item_panel(&run.job) :
+		jobs_mission(&run.job, m->phases, m->par, m->points, m->lost);
+	if (done) J.words = job_done_words(&run.job);
+	else count_told(got);
 }
 
 void home_jobs_watch(void) {

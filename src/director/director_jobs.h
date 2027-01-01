@@ -34,6 +34,11 @@ void home_jobs_layer_left(void);
  * economy's counts (runlog.h): as it is left, or the run ends on it */
 void home_jobs_md_counted(void);
 /* Each frame on a layer: a Mr.Prog's patch, the guardian's fall. */
+/* On a Liberation Mission: a battle won in one turn, an item panel freed,
+ * the board won (`m`, NULL for the others) */
+enum { JOBS_ONE_TURN, JOBS_ITEM_PANEL, JOBS_MISSION };
+typedef struct { int phases, par, points, lost; } JobMission;
+void home_jobs_liberation(int event, const JobMission *m);
 void home_jobs_watch(void);
 /* MegaMan's word on the job, once a word can be said. */
 void home_jobs_words(void);

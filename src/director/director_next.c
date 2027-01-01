@@ -12,6 +12,8 @@
 #include "director_way.h"
 #include "emu.h"
 #include "gfx.h"
+#include "lib_hub.h"
+#include "lib_mode.h"
 #include "platform.h"
 
 /* Named in the black where making it takes long: a second on a New 3DS,
@@ -65,7 +67,8 @@ void next_by_pad(void) {
 	bool home = home_due(), back = run.side_kind == LAYER_BACK;
 	const char *beaten = D.act_guardian;
 	home_jobs_layer_left();
-	run.depth = back ? run.home_depth : run.depth + 1;
+	if (run_liberation()) run.depth = lib_hub_mission_won();
+	else run.depth = back ? run.home_depth : run.depth + 1;
 	run.home_depth = 0;
 	run.side_kind = LAYER_NORMAL;
 	note_folder_codes();

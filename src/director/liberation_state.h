@@ -119,6 +119,9 @@ typedef struct {
 	bool weak[LIB_UNITS];  /* a unit SneakAttack struck: its next battle the easier */
 	bool mate_down;        /* the battle under way: its Navi deleted in it */
 	bool picked;           /* the arrival's pick asked (not kept: a CONTINUE before the first phase asks again) */
+	int16_t bench_phase;       /* (the phase its moves had are of: liberation_seat.c) */
+	int16_t bench[LIB_HELD];   /* the Liberation mode's: what each ally (lib_mode.h's numbers) has left this mission, off the
+	                        * board since: 0 all of it, -1 deleted */
 	int fought;            /* (the state's words alone, liberation_describe.c; not kept) how the board's last battle
 	                        * ended: 0 none yet, 1 won, 2 won in its first turn, 3 time up, 4 lost */
 } LibState;
@@ -157,6 +160,14 @@ void lib_bonus_keys(uint32_t pressed);
 bool lib_pick_needed(void);
 void lib_pick_open(void);
 void lib_pick_step(uint32_t pressed);
+
+/* (liberation_seat.c, the Liberation mode's) The team's Navis the board was
+ * not made for, seated on it as it is made; and a change of team asked in
+ * the PET, made once MegaMan's phase is quiet */
+void lib_seat_rest(void);
+void lib_seats_frame(void);
+/* ... the board won: its way out open, and told to the run's request (director_jobs.h) */
+void lib_mission_told(void);
 
 /* (liberation_darkloid.c) The Darkloid in his own sprite and face where
  * he is BN5's (guardians.h's 30-33), before his unit's object is made; his

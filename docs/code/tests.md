@@ -104,6 +104,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T18:37:13Z }
 | `tests/scenarios/gregar_results.py` | Leave both [RESULT pages](../rom/game-state.md) open after Gregar and Gregar SP, check the flash clears and reach Guardian Data. Repeat in the Battle Lab through the return to the map. |
 | `tests/scenarios/battle_guardian_grand.py` | [Bass and Gregar](../game/bosses/super-bosses.md) from their entrance to the opening of the passage. |
 | `tests/scenarios/boss_bodies.py` | Both approaches to each [legend](../game/bosses/legends.md) and Gregar, from the arrival through the chat, battle and departure to the open barrier. |
+| `tests/scenarios/liberation_mode.py` | [The Liberation mode](../game/liberation/mode.md): three free pulls and a paid one, TEAM's trade in the base and on a board and its CONTINUE, both shops and the Request BBS. |
 | `tests/scenarios/liberation_view.py` | L on a [dark layer's board](../game/liberation/building/words-and-banners.md): the camera by the D-pad and home again, BN6's own word on L kept out, and nothing at all with BN6's ROM alone. |
 | `tests/scenarios/layer_stairs.py` | MegaMan walks up and down a Weather Comp stair, his sprite in front at both landings (#1128). |
 | `tests/lint/layers.txt`, `tests/lint/layer_violations.txt` | The code's layers ([The code's layers](layers.md)): the units of `src/` and what each may include, lowest first, a person's to edit; and the includes that rule does not allow as they stood when it came, which `tools/layers.py --update` writes and which only shrinks |

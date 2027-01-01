@@ -22,7 +22,19 @@ static const uint8_t kinds_of[JOB_ASKERS][HAND] = {
 	[JOB_LAB] = { JOB_EXPLORE, JOB_SURVEY, JOB_PAIR, JOB_PICK, JOB_LINK, JOB_FIELD, JOB_QUIET },
 };
 
+/* The Liberation mode's: what a board asks beside its Darkloid, each asker's
+ * three in turn from the run's seed (a shared kind keeps its asker above) */
+enum { LIB_HAND = 3 };
+static const uint8_t board_kinds[JOB_ASKERS][LIB_HAND] = {
+	[JOB_BOARD] = { JOB_BRING, JOB_PAR, JOB_WHOLE },
+	[JOB_CLUB] = { JOB_TURN, JOB_QUICK, JOB_LOCK },
+	[JOB_LAB] = { JOB_ITEMS, JOB_POINTS, JOB_LINK },
+};
+
 int jobs_asker(int kind) {
+	for (int k = 0; k < JOB_ASKERS; ++k)
+		for (int i = 0; i < LIB_HAND; ++i)
+			if (kind >= JOB_KINDS && board_kinds[k][i] == kind) return k;
 	for (int k = 0; k < JOB_ASKERS; ++k)
 		for (int i = 0; i < HAND; ++i)
 			if (kinds_of[k][i] == kind) return k;
@@ -30,10 +42,11 @@ int jobs_asker(int kind) {
 }
 
 const char *jobs_name(int kind) {
-	static const char *const names[JOB_KINDS] = { "none", "clean", "quick", "explore", "bring", "vow",
+	static const char *const names[JOB_ALL] = { "none", "clean", "quick", "explore", "bring", "vow",
 		"dry", "race", "reserve", "streak", "flash", "rank", "survey", "pair", "pick", "field",
-		"solo", "edge", "lock", "rally", "quiet", "link" };
-	return names[kind >= 0 && kind < JOB_KINDS ? kind : 0];
+		"solo", "edge", "lock", "rally", "quiet", "link",
+		"par", "turn", "whole", "items", "points" };
+	return names[kind >= 0 && kind < JOB_ALL ? kind : 0];
 }
 
 static uint8_t deal(uint32_t seed, int a, int k) {
@@ -57,7 +70,7 @@ static uint8_t deal(uint32_t seed, int a, int k) {
 
 /* Fixed BN6 prizes. Prefer a wildcard, then one of the folder's codes.
  * Store the actual code now so a later edit can't change the promise. */
-static const uint16_t prize[JOB_KINDS] = {
+static const uint16_t prize[JOB_ALL] = {
 	[JOB_DRY] = 180,     /* Barr200 */
 	[JOB_RACE] = 174,    /* FullCust */
 	[JOB_RESERVE] = 177, /* Invisibl */
@@ -68,6 +81,8 @@ static const uint16_t prize[JOB_KINDS] = {
 	[JOB_RALLY] = 161,   /* Recov300 */
 	[JOB_FIELD] = 187,   /* AntiDmg */
 	[JOB_LINK] = 193,    /* Navi+20 */
+	[JOB_PAR] = 174,     /* FullCust */
+	[JOB_WHOLE] = 180,   /* Barr200 */
 };
 
 static void chip_pay(Job *j, int id, char code) {
@@ -94,6 +109,17 @@ static void terms(Job *j, int a, int depth) {
 		j->need = (uint8_t)(j->kind == JOB_QUIET ? 1 : 2);
 		j->pay_kind = PAY_BUGFRAGS;
 		j->pay = (uint16_t)(5 + 2 * a);
+		break;
+	case JOB_TURN:
+		j->need = 3;
+		j->pay_kind = PAY_BUGFRAGS;
+		j->pay = 10;
+		break;
+	case JOB_ITEMS:
+	case JOB_POINTS:
+		j->need = (uint8_t)(j->kind == JOB_ITEMS ? 3 : 1);
+		j->pay_kind = PAY_ZENNY;
+		j->pay = (uint16_t)econ_payout(ECON_REQUEST, depth, 0);
 		break;
 	case JOB_SURVEY:
 	case JOB_PAIR:
@@ -131,7 +157,7 @@ static void terms(Job *j, int a, int depth) {
 	}
 }
 
-void jobs_offers(uint32_t seed, int depth, Job out[JOB_ASKERS]) {
+void jobs_offers(uint32_t seed, int depth, bool liberation, Job out[JOB_ASKERS]) {
 	uint32_t was = rng_state();
 	/* (home's requests pay in BN6's chips, whatever net the layer before
 	 * was: loot.h, loot_older_share) */
@@ -142,7 +168,7 @@ void jobs_offers(uint32_t seed, int depth, Job out[JOB_ASKERS]) {
 	for (int k = 0; k < JOB_ASKERS; ++k) {
 		Job *j = &out[k];
 		j->asker = (uint8_t)k;
-		j->kind = deal(seed, a, k);
+		j->kind = liberation ? board_kinds[k][(a + (seed >> (4 * k))) % LIB_HAND] : deal(seed, a, k);
 		/* Separate the price roll from the deal. */
 		if (j->kind == JOB_BRING) {
 			rng_seed(seed ^ 0x4A4F4253u ^ (uint32_t)depth * 0x9E3779B9u);
@@ -214,6 +240,17 @@ bool jobs_layer_left(Job *j, int nmd, int opened) {
 	return true;
 }
 
+bool jobs_one_turn(Job *j) { return j->state == JOB_TAKEN && j->kind == JOB_TURN && add(j, 1); }
+
+bool jobs_item_panel(Job *j) { return j->state == JOB_TAKEN && j->kind == JOB_ITEMS && add(j, 1); }
+
+bool jobs_mission(Job *j, int phases, int par, int points, int lost) {
+	if (j->state != JOB_TAKEN || (j->kind != JOB_PAR && j->kind != JOB_WHOLE && j->kind != JOB_POINTS)) return false;
+	bool met = j->kind == JOB_PAR ? phases <= par : j->kind == JOB_WHOLE ? !lost : points >= JOB_POINTS_LEFT;
+	j->state = met ? JOB_DONE : JOB_FAILED;
+	return true;
+}
+
 void jobs_recovery(Job *j) {
 	if (j->state == JOB_TAKEN && j->kind == JOB_DRY) j->state = JOB_FAILED;
 }
@@ -247,7 +284,7 @@ bool jobs_guardian(Job *j, int hp, int max_hp, int frames) {
 }
 
 void jobs_dev(Job *j, uint32_t seed, int depth, bool home, int kind, int state) {
-	if (kind <= JOB_NONE || kind >= JOB_KINDS) return;
+	if (kind <= JOB_NONE || kind >= JOB_ALL) return;
 	int at = home && depth > 3 ? depth - 3 : depth, asker = jobs_asker(kind);
 	*j = (Job){ .asker = (uint8_t)asker, .kind = (uint8_t)kind, .depth = (uint16_t)at, .act = (uint8_t)jobs_act(at) };
 	uint32_t was = rng_state();

@@ -13,6 +13,7 @@
 #include "jukebox.h"
 #include "forms_screen.h"
 #include "library.h"
+#include "lib_team_screen.h"
 #include "looks_screen.h"
 #include "online_describe.h"
 #include "options.h"
@@ -45,6 +46,8 @@ const char *screen_name(void) {
 	if (library_shown()) return "library";
 	if (forms_screen_shown()) return "forms";
 	if (looks_screen_shown()) return "looks";
+	if (lib_team_screen_shown()) return "team";
+	if (director_pull_shown()) return "pull";
 	return second_screen_word();
 }
 

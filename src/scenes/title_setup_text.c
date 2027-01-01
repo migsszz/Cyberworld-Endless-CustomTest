@@ -87,6 +87,8 @@ static const char *const words[] = {
 	"Charged",   /* SW_CHARGED */
 	"Buster shot",   /* SW_BUSTER */
 	"+ chips",   /* SW_AND_CHIPS */
+	"Liberation",   /* SW_LIBERATION */
+	"Liberation Missions alone. Shop,pull and set your team between them",   /* SW_LIBERATION_NOTE */
 };
 const char *setup_word(SetupWord w) {
 	_Static_assert(sizeof words / sizeof *words == SW_COUNT, "a word for each SetupWord");

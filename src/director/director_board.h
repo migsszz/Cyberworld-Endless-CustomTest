@@ -14,6 +14,8 @@ void off_board_save(void);
 void off_board_load(void);
 const char *program_off_board(int *variant);
 int board_programs(uint8_t *out, int max);
+/* One more copy of variant `v` with MegaMan, off the board (lib_pull.c); false where there is no such one */
+bool board_give_program(int v);
 /* Variant `v` beside the programs placed, by any laying out: as the PET has them; `program`'s compressed besides (0 none) */
 bool fits_beside_placed(int v);
 bool fits_beside_with(int v, int program);

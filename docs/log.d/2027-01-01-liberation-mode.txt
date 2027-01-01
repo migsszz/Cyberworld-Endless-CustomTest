@@ -1,0 +1,6 @@
+by: claude-code/claude
+
+at: 2027-01-01T12:00:00Z
+
+* **Creation**: game/liberation/mode.md (the Liberation mode: its base, the Navi Pull, its requests, the team and the bench).
+* **Update**: game/liberation/index.md, engine/saves.md ("CWEH", "CLB6"), rom/scripts-and-shops.md (TakeZenny), code/core.md (lib_mode.c), code/director.md (lib_hub.c, lib_pull.c, lib_team_screen.c, liberation_seat.c), code/tests.md (liberation_mode.py).

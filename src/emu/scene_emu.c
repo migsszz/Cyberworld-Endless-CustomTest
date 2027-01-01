@@ -137,6 +137,7 @@ static void leave(void) {
 	director_pick_shut();
 	director_fork_shut();
 	director_requests_shut();
+	director_pull_shut();
 	director_duel_shut();
 	director_spar_shut();
 	director_den_shut();
@@ -349,6 +350,7 @@ static bool stands_now(void) {
 static bool choice_screen(void) {
 	if (director_duel_shown()) { director_duel_keys(autopilot_on() ? KEY_B : keys_from_buttons()); return true; }
 	if (director_requests_shown()) { director_requests_keys(keys_from_buttons()); return true; }
+	if (director_pull_shown()) { director_pull_keys(keys_from_buttons()); return true; }
 	bool pick = director_pick_shown();
 	if (!pick && !director_fork_shown()) return false;
 	uint32_t keys = autopilot_on() ? autopilot_keys() : keys_from_buttons();
@@ -465,6 +467,7 @@ static void overlays_draw(void) {
 	TIMED("pick", director_draw_pick());
 	TIMED("fork", director_draw_fork());
 	TIMED("requests", director_draw_requests());
+	TIMED("pull", director_draw_pull());
 	TIMED("radio", director_draw_radio());
 	TIMED("lab", director_draw_lab());
 	TIMED("spar", director_draw_spar());

@@ -65,7 +65,8 @@ MANY = {
         ('expect', 'helpers=0'),
         ('expect', 'extrasoff=0'),
     ]),
-    # nothing earned yet: each row of RUN keeps its one value whichever way it is turned
+    # nothing earned yet: each row of RUN but Net (Short and Liberation from the start) keeps its one value whichever
+    # way it is turned, and Net never gives Endless
     'shut-before-it-is-earned': dict(START=SETUP, STEPS=[
         ('expect', 'title=setup'),
         ('expect', 'endless=shut'),
@@ -73,8 +74,10 @@ MANY = {
         ('expect', 'crosses=0'),
         ('expect', 'threatmax=0'),
         ('expect', 'helpersshown=4'),             # (BeastOut, the fifth, shows once earned)
+        ('repeat', 'press DOWN; wait 6', 'row=net', 8),
+        ('do', 'press RIGHT; wait 6'), ('expect', 'net=liberation'), ('do', 'press RIGHT; wait 6'), ('expect', 'net=short'),
         ('keep', WHAT),
-        *[step for name in ('net', 'folder', 'cross', 'threat') for step in (
+        *[step for name in ('folder', 'cross', 'threat') for step in (
             ('repeat', 'press DOWN; wait 6', f'row={name}', 8),
             ('do', 'press RIGHT; wait 6; press A; wait 6; press LEFT; wait 6'),
             ('same', WHAT),

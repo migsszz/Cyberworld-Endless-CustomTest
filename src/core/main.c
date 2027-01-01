@@ -16,6 +16,7 @@
 #include "director.h"
 #include "frame_loop.h"
 #include "gfx.h"
+#include "lib_mode.h"
 #include "meta.h"
 #include "platform.h"
 #include "rom.h"
@@ -224,6 +225,7 @@ static void start_run(const Options *o, bool home, int net, int folder, int thre
 	run_setup(net, folder, threat, helpers, cross);
 	if (o->run_depth > 0) run.depth = o->run_depth;
 	else if (home) run.depth = 4;
+	if (run_liberation()) run.depth = lib_mission_depth(o->run_depth > 0 ? lib_depth_mission(o->run_depth) : 1);
 	run.clock = (uint8_t)dev.clock;   /* (--dev clock=N, docs/world/home/) */
 	/* (--dev route: a special route found, at home on the act before's
 	 * board, on a layer on its own act's: docs/game/liberation/) */
@@ -237,6 +239,11 @@ static void start_run(const Options *o, bool home, int net, int folder, int thre
 	int p = (run.depth - 1) % CYCLE_LAYERS;
 	if (director_debug_biome >= 0 && director_debug_biome < BIOME_COUNT && p < 18) run.biome_order[p / 3] = (uint8_t)director_debug_biome;
 	if (o->guardian_navi > 0) run_debug_guardian(o->guardian_navi);
+}
+
+/* --setup's net */
+static int setup_net(const char *s) {
+	return !strncmp(s, "short", 5) ? RUN_SHORT : !strncmp(s, "liberation", 10) ? RUN_LIBERATION : RUN_ENDLESS;
 }
 
 /* The first scene, and the run it starts on: --scene's ("town" a new run
@@ -259,7 +266,7 @@ static void start_scene(const Options *o) {
 	const Scene *s = town || home || dive ? &scene_emu : scene_by_name(o->start_scene);
 	int net = town ? RUN_SHORT : RUN_ENDLESS, folder = 0, threat = 0, helpers = 0, cross = 0, off = 0;
 	if (o->setup_spec) {
-		net = !strncmp(o->setup_spec, "short", 5) ? RUN_SHORT : RUN_ENDLESS;
+		net = setup_net(o->setup_spec);
 		const char *c = strchr(o->setup_spec, ',');
 		if (c) sscanf(c + 1, "%d,%d,%d,%d,%d", &folder, &threat, &helpers, &cross, &off);
 	}

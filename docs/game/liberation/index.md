@@ -2,6 +2,7 @@
 
 * [Liberation Missions](overview.md) - BN5's Liberation Missions dissected and made afresh from a seed as a dark layer: MegaMan and the run's Soul Navis liberate dark panels toward a Darkloid; the dissection, generator, prototype, stages built and decisions.
 * [The decision](decision.md) - Why Liberation Missions became a dark layer from act 2 behind a route fork, not an act's climax or separate mode, and why BN5 Souls lend the team, reasoned with the game-design skill.
+* [The Liberation mode](mode.md) - A run of nothing but Liberation Missions, chosen as a run is set up: Lan's HP as its base with shops, requests and the Navi Pull, a team of five the player sets and a bench he swaps from at any time.
 * [The generator](generator.md) - The Liberation generator (`tools/liberation.py`): BN5-measured bands per act, six steps from floor to traps, the guarantees and command rule that reject boards, and the par from a planner (`liberation_plan.c`) scaled by BN5's ratio.
 * [The quality bar](quality-bar.md) - The Liberation quality bar's eight rules (`liberation_board.c`, `liberation_plan.c`): at most 55% dead phases, a bare board still a puzzle, one new rule per act, honest telegraphs, teammate niches, costed routes, graduated rewards, measured fun.
 * [Special routes](special-routes.md) - Special routes: a sealed region's route found on a dark board is kept for the run (`run.route_found`, `run_route_turns`) and opens a third way at the next fork, or the Nest's second guardian.

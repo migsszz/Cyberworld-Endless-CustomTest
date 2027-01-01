@@ -380,6 +380,7 @@ uint32_t director_keys(uint32_t keys) {
 	keys = director_lab_after(keys);
 	keys = director_spar_after(keys);
 	keys = director_requests_after(keys);
+	keys = director_pull_after(keys);
 	D.duel_hush &= keys;
 	keys &= ~D.duel_hush;
 	keys = director_den_after(keys);
