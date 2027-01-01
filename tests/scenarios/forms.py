@@ -158,7 +158,8 @@ MANY['ds-all-forms'] = dict(
            ('do', 'press UP; wait 6'), RIGHT, ('expect', 'form=SOUL BN5'), ('expect', 'startsoul=BassCross Gold'),
            RIGHT, ('expect', 'form=SOUL BN4'), ('expect', 'startsoul=BassCross Gold'),
            ('do', 'press DOWN; wait 6'), RIGHT, ('expect', 'startsoul=BassCross Silver'), RIGHT,
-           ('expect', 'startsoul=SolCross'), ('do', 'press UP; wait 6'), RIGHT, ('expect', 'form=CROSS'),
+           ('expect', 'startsoul=SolCross'), ('do', 'press UP; wait 6'), RIGHT, ('expect', 'form=programs'),
+           RIGHT, ('expect', 'form=CROSS'),
            ('expect', 'startsoul=SolCross'), ('expect', 'startcross=none')])
 MANY['ds-in-cross'] = dict(
     START=DS_SETUP.replace('folders,', '') + ',bass=2', NEEDS=('bn5', 'bn4'),

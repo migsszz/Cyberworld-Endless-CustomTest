@@ -98,6 +98,10 @@ of BN6's own field MegaMan stands there instead.
 - **In battle:** form 0's sprite number (`0xF5`) and overlays. His sprite
   has five palettes, as BN6 picks one of MegaMan's by itself (`0x0801002C`):
   the second paled, the fifth brightened for Full Synchro, the rest alike.
+  A swing keeps step with BN6's from its end: BN6 holds the last picture,
+  the arm raised, for half of it, where a mod may give all four the same
+  time. Pictures with a `Hilt` point have no arm drawn, as Hub OS puts it
+  on with the sword, and are left out.
 - **On the field:** the word of list 6's entry 0x37 (`BN6_LOOK_FIELD_WORD`).
   BN6's MegaMan has 73 animations there, looked at one by one against the
   mods' states: 0-7 standing and 8-15 walking (up, up right and on round),
@@ -115,6 +119,20 @@ of BN6's own field MegaMan stands there instead.
   `0x0801CB58`), so it stays 0 and a hook at `0x0801E6BA` turns the face of
   the mood (`0x0801E6F4`: 0 plain, 1 angry, 2 worn out, 3 Full Synchro, 4
   dark) into his own, numbered after the Crosses'.
+- **In a Cross:** each Cross's form has his sprite number and a palette of
+  his own past the first five (`CROSSMOD_TINTS_FROM`), `crossmod_tint`'s
+  for that Cross, and his emotion windows.
+- **On the PET's status page:** list 9's entries 0x1A and 0x1B
+  (`BN6_LOOK_STATUS_WORD`, `0x08032784`), which name MegaMan's battle
+  sprite a second time; that page draws it from there. The hacks head the
+  page MEGA MAN in tiles of BG1; `src/director/status_name.c` sets his name
+  there, in the map the game copies up each frame (`BN6_BG1_SCREEN`).
+- **In BN6's own lines:** a chat box reads its next letter at `0x0803FF2C`
+  (its twin at `0x08040044`), r4 the place; a text drawn whole, a chip's
+  description, at `0x08046162`, r0 the place. A hook on each turns
+  "MegaMan" to his name, kept at the end of his faces' room, and back to
+  the line after it. Shown on the status page's own line with MegaMan
+  written into it for the test.
 - **His charges:** in no form they are his NaviStats', not a loadout row's,
   set as a battle begins (`0x0800FEEC`) and again as they change
   (`0x0800FF5E`, the same instructions `0x72` on). Hooks at `0x0800FF20`,

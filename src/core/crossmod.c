@@ -140,13 +140,15 @@ static void frame_of(Crossmod *m, const char *l) {
 	++m->states[m->nstates - 1].n;
 }
 
-/* a point of the last picture's: his buster's, by any case of its name */
+/* a point of the last picture's, by any case of its name: his buster's, or a sword's hilt, with which the arm that holds it comes */
 static void point_of(Crossmod *m, const char *l) {
 	char label[16];
 	quoted(l, "label", label, sizeof label);
 	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
-	if (strcmp(label, "BUSTER") || !m->states[m->nstates - 1].n) return;
+	if (!m->states[m->nstates - 1].n) return;
 	CrossmodFrame *f = &m->frames[m->nframes - 1];
+	f->hilt |= !strcmp(label, "HILT");
+	if (strcmp(label, "BUSTER")) return;
 	f->bx = (int16_t)number(l, "x", 0);
 	f->by = (int16_t)number(l, "y", 0);
 	f->armed = true;
@@ -161,6 +163,19 @@ static void animation(Crossmod *m, const char *text) {
 			quoted(l, "state", s->name, sizeof s->name);
 		} else if ((!strncmp(l, "frame ", 6) || !strncmp(l, "blank ", 6)) && m->nstates && m->nframes < CROSSMOD_FRAMES) frame_of(m, l);
 		else if (!strncmp(l, "point ", 6) && m->nstates) point_of(m, l);
+	}
+}
+
+/* A swing's last pictures with a hilt to them have no arm drawn, which comes with the hilt in the mod's own game: his
+ * last with one held for as long */
+static void swings_armed(Crossmod *m) {
+	for (int i = 0; i < m->nstates; ++i) {
+		CrossmodState *s = &m->states[i];
+		if (!strstr(s->name, "SWING_")) continue;
+		while (s->n > 1 && m->frames[s->first + s->n - 1].hilt) {
+			CrossmodFrame *last = &m->frames[s->first + --s->n];
+			last[-1].time = (uint16_t)(last[-1].time + last->time);
+		}
 	}
 }
 
@@ -271,6 +286,7 @@ Crossmod *crossmod_read(const char *path) {
 		snprintf(name, sizeof name, "%s.animation", stem);
 		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
 		if (text) animation(m, text);
+		swings_armed(m);
 		free(text);
 		field(toml, "mugshot_texture_path", from, sizeof from);
 		field(toml, "mugshot_animation_path", name, sizeof name);

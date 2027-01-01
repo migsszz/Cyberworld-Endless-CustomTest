@@ -32,6 +32,7 @@ typedef struct {
 	Out out;
 	uint32_t tiles[CROSSMOD_FRAMES + 1], parts[CROSSMOD_FRAMES + 1];
 	int most;
+	int tints;             /* palettes past MegaMan's first, his own (CROSSMOD_TINTS) */
 } Making;
 void mk_colours(Making *k, const CrossmodState *s);
 /* Picture `f` (NULL none) in the sprite, once: where its tiles and its parts are */

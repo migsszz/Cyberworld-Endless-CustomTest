@@ -638,6 +638,11 @@ bool chips_preset_nine(uint16_t e) {
 	return false;
 }
 
+uint16_t chip_entry_filed(uint16_t e) {
+	const uint8_t *rec = e == CHIP_ENTRY_NONE ? NULL : chips_record((int)chip_entry_id(e));
+	return !rec || memchr(rec + BN6_CHIP_CODES, (int)chip_entry_code(e), 4) || rec[BN6_CHIP_CODES] > CHIP_CODE_STAR ? e : chip_entry(chip_entry_id(e), rec[BN6_CHIP_CODES]);
+}
+
 /* The lower letters of RV and SP fit the two halves of EX. The
  * battle font's marks start on row 3, the chat font's on row 1. */
 void chips_vp_mark(uint8_t *out, bool chat) {

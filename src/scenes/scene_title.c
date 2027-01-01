@@ -16,6 +16,7 @@
 #include "options.h"
 #include "backdrop.h"
 #include "capitals.h"
+#include "diver_name.h"
 #include "title_runs.h"
 #include "game.h"
 #include "gfx.h"
@@ -363,6 +364,7 @@ static void enter(void) {
 	platform_second_screen(second_title_draw, second_title_changed);
 	platform_second_screen_soon();
 	if (S.summary) title_summary_open(S.list.count > 0);
+	else diver_name_set(NULL);
 	if (S.summary || from != TITLE_PLAIN) show_area(run.biome);
 	else if (S.list.slots[S.list.latest].readable) show_area(S.list.slots[S.list.latest].run.biome);
 	else show_next();

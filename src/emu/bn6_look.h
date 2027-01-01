@@ -17,6 +17,8 @@
  * Cross (BN6_FORM_SPRITES gives a Cross 0; the Cross's colours are its own
  * palettes in this one block) */
 #define BN6_LOOK_BATTLE_WORD  0x08031CECu /* list 0's word for entry 0 */
+#define BN6_LOOK_STATUS_WORD  0x08032784u /* list 9's words for entries 0x1A and 0x1B, the same sprite: the PET's STATUS screen draws it from there */
+#define BN6_LOOK_STATUS_WORDS 2
 #define BN6_LOOK_BATTLE_SPRITE 0x081D8000u /* ... the sprite it names (raw) */
 #define BN6_LOOK_BATTLE_PALS  0x081DE160u /* ... its palette 0, then 42 more (43 in its block, BN6_LOOK_BATTLE_PAL_COUNT) */
 #define BN6_LOOK_BATTLE_PAL_COUNT 43

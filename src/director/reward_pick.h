@@ -38,6 +38,7 @@ enum { PICK_CHIP, PICK_PROGRAM, PICK_HP };
 #define REWARD_PICK_FLAG 0x147C
 #define REWARD_KIND_FLAG 0x1467   /* 0x1467-0x1469 */
 #define REWARD_KIND_BITS 3
+#define REWARD_AGAIN_FLAG 0x146F   /* ... before them, for a guardian's second draft (reward_pick_again) */
 
 typedef struct {
 	uint8_t what;       /* PICK_CHIP, PICK_PROGRAM, PICK_HP */
@@ -70,6 +71,9 @@ bool vault_locked(int kind);
  * screen's course, picture and keys go through director.h
  * (director_pick_*), which the game's scene calls */
 void reward_pick_offer(int kind, const PickOffer *o);
+/* A guardian's second draft, the screen PICK_DRAFT's: where who dives takes
+ * no form (run_formless) */
+void reward_pick_again(const PickOffer *o);
 /* The second set of grants made alongside PICK_GIFT. Empty in the week. */
 void reward_pick_reroll(const PickOffer *o);
 /* Open a dynamic pick immediately without touching the layer's archive

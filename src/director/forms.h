@@ -92,7 +92,9 @@ void forms_rival_pay(char *words, size_t n);
 const char *forms_reward_words(int navi, bool beast);
 /* ... Dad's after the Cybeast's fall in a Soul form: SoulT+1's turn */
 const char *forms_beast_words(void);
-/* ... and after the netbattle won, the power it gave (`p`) */
+/* ... and after the netbattle won, the power it gave (`p`), or a program
+ * where who dives takes none */
+const char *forms_program_words(const char *program);
 const char *forms_rival_words(int p);
 
 #endif

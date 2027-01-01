@@ -14,6 +14,9 @@ sources:
   - id: owner-characters
     resource: "conversation"
     title: "The owner's call of 1 January 2027: each mod a Cross or a character who replaces MegaMan, chosen when a run is set up, on a Mods page of their own"
+  - id: owner-programs
+    resource: "conversation"
+    title: "The owner's calls of 1 January 2027: Crosses, Souls and Beast Out, or NaviCust programs instead, a choice of every run whoever dives; a character in a Cross wears his own body recoloured; his name and looks in dialogue and menus"
   - id: hub-os
     resource: "https://github.com/Hub-OS/Hub-OS"
     title: "The player packages: package.toml, entry.lua, .animation files and their pictures"
@@ -66,15 +69,35 @@ him whatever the Mods page says since; with his file gone MegaMan dives on.
 | His own | MegaMan's |
 | --- | --- |
 | his battle pictures, paler and brighter where BN6 has MegaMan so | HP, chips, NaviCust, buster |
-| his walk, run and stand on the net, eight ways | his Crosses, Souls and Beast Out, in MegaMan's looks |
-| his portrait in a chat box, blinking and talking by his pictures | his voice, his lines and his name in them |
-| his emotion window for each mood he has one of, else his plain one | the PET's own pictures of him |
+| his walk, run and stand on the net, eight ways | his Souls and Beast Out, in MegaMan's looks |
+| his portrait in a chat box, blinking and talking by his pictures | his voice and his lines |
+| his emotion window for each mood he has one of, else his plain one | what each Cross does |
+| his body in a Cross, in that Cross's colour | |
+| his name in every line and menu, his body on the PET's status page | |
 | his charged attack, as his Cross has it (below) | no element, no weakness, no chip or Buster bonus |
 
 The charged attack is the one difference in play: a Cross's rules (its
 bonus, its weakness to Breaker) belong to the Cross. Zero's saber is
 stronger than MegaMan's shot and reaches two panels; what a character is
 worth is left to who picks him.
+
+**In a Cross** he keeps his body: the colour most of him is in is turned to
+the Cross's (`src/core/crossmod_tint.c`), his hair, skin and greys left.
+The mods have one body each, and MegaMan's in his place read as another
+Navi jumping in.
+
+**Forms or programs.** The setup's Form row has one more after the forms,
+**Programs**, for MegaMan and the characters alike: a run with no Cross,
+Soul or Beast Out. Whoever would give one gives NaviCust programs instead:
+a guardian a second draft of three beside his own, none of them twice, and
+ProtoMan's netbattle a program. The form is given up for room on the
+board, a cost either way, not a stronger run. Each keeps his own last
+choice; a character starts on Programs, MegaMan on his forms. It is a bit
+of `Run.helpers` (`RUN_PROGRAMS`), so a run begun before it has forms.
+
+**His name** stands for MegaMan's in our own lines, on the PET and its
+second screen (`src/core/diver_name.c`) and in BN6's own, there cut to
+MegaMan's seven letters at most, as the lines were set for them.
 
 The week's net and every online dive have MegaMan. A seed makes the same
 net whoever dives.

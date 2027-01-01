@@ -10,6 +10,7 @@
 
 #include "bytes.h"
 #include "crossmod.h"
+#include "diver_name.h"
 #include "png_read.h"
 
 #define W 64            /* the sheet: a block of each state's, 32 pixels wide */
@@ -157,6 +158,37 @@ static void check_arm(const char *dir, bool buster) {
 	CHECK(buster ? arm && arm->x == 40 && arm->w == 16 : !arm, "his buster's picture, the last held");
 	check_sprite(m, false);
 	crossmod_free(m);
+}
+
+/* a swing whose last pictures have a hilt, and so no arm: his last with one held for as long */
+static void check_swing(const char *dir) {
+	char text[900];
+	int n = snprintf(text, sizeof text, "animation state=\"CHARACTER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" duration=\"0.1\"\n\nanimation state=\"CHARACTER_SWING_HAND\"\n");
+	for (int i = 0; i < 4; ++i)
+		n += snprintf(text + n, sizeof text - (size_t)n, "frame x=\"%d\" y=\"0\" w=\"16\" h=\"32\" duration=\"2f\"\npoint label=\"%s\" x=\"1\" y=\"1\"\n", 4 * i, i < 2 ? "Head" : "Hilt");
+	text_write(dir, "fighter.animation", text);
+	Crossmod *m = crossmod_read(dir);
+	const CrossmodState *s = m ? crossmod_state(m, "SWING_HAND") : NULL;
+	CHECK(s && s->n == 2 && m->frames[s->first + 1].time == 6, "a swing ends with his arm: %d pictures", s ? s->n : -1);
+	crossmod_free(m);
+}
+
+/* a character's colours in a Cross's: the one most of him is in turned, skin, greys and his fewer colours left */
+static void check_tint(void) {
+	uint16_t pal[16] = { 0, 0x1F, 0x0F, 0x7C00, 0x4210, 0x03FF }, out[16];
+	const uint32_t pixels[16] = { 900, 400, 300, 20, 200, 100 };
+	crossmod_tint(pal, pixels, 0x20C020, out);
+	CHECK((out[1] >> 5 & 31) > (out[1] & 31) && (out[2] >> 5 & 31) > (out[2] & 31), "his red is the Cross's green: %x %x", out[1], out[2]);
+	CHECK(out[0] == pal[0] && out[4] == pal[4], "greys stay: %x", out[4]);
+}
+
+/* who dives, by name, in a line of ours */
+static void check_names(void) {
+	diver_name_set("Zero");
+	CHECK(!strcmp(diver_words("Go, MegaMan! MEGAMAN?"), "Go, Zero! ZERO?"), "named: %s", diver_words("Go, MegaMan! MEGAMAN?"));
+	CHECK(!strcmp(diver_words("DarkMegaMan"), "DarkMegaMan") && !strcmp(diver_name(), "Zero"), "another's name stays");
+	diver_name_set(NULL);
+	CHECK(!strcmp(diver_words("MegaMan"), "MegaMan") && !strcmp(diver_name(), "MegaMan"), "MegaMan again");
 }
 
 /* an emotion window of `w` pixels: its frame, face and right end as BN6 has them, a number in it painted over */
@@ -310,6 +342,9 @@ int test_crossmod(void) {
 	check_character(roms, dir, "SHOOT", CROSSMOD_BUSTER);
 	check_arm(dir, true);
 	check_arm(dir, false);
+	check_swing(dir);
+	check_tint();
+	check_names();
 	check_face(43, false);
 	check_face(47, true);
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);

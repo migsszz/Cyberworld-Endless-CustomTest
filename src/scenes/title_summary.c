@@ -408,7 +408,8 @@ static void records_middle_draw(int x0, int y0) {
 	}
 	/* (nothing unlocked: show what the player brought so RECORDS never opens on an empty void) */
 	char net[32], form[32];
-	summary_form(form, sizeof form, meta_form_name(run.form), run_cross_custom(run.cross) ? powers_cross_name(run.cross) : run.cross ? guardian(run.cross)->name : NULL);
+	if (run_formless()) snprintf(form, sizeof form, "%s", setup_word(SW_PROGRAMS));
+	else summary_form(form, sizeof form, meta_form_name(run.form), run_cross_custom(run.cross) ? powers_cross_name(run.cross) : run.cross ? guardian(run.cross)->name : NULL);
 	loadout_row(f, 0, summary_text(SM_FOLDER), meta_folder(run.folder)->name);
 	loadout_row(f, 1, summary_text(SM_FORM), form);
 	loadout_row(f, 2, summary_text(SM_NET), title_dive ? summary_text(SM_NET_DEEP) : summary_net_mode(net, sizeof net, run.mode, run.threat));

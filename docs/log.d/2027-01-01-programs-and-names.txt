@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T04:00:00Z
+
+* **Update**: game/meta/custom-crosses.md (Programs in place of forms for any run, a character's own body in a Cross, his name in lines and menus), game/meta/forms.md, rom/custom-crosses.md (the status page's sprite and heading, the chat box's letters, swings kept in step), engine/emulation/layer.md (flag 0x146F), code/core.md, code/director.md.

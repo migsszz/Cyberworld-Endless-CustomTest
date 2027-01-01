@@ -12,6 +12,7 @@
 #include "custom_cross.h"
 #include "emu.h"
 #include "rom.h"
+#include "text.h"
 
 typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong; } Hero;
 static Hero heroes[CHARACTER_CHOICES];
@@ -126,6 +127,16 @@ static void moods_of(const char *path, CrossmodHero *h) {
 	crossmod_free(m);
 }
 
+/* his name for BN6's own lines: without its MegaMan where it is too long for them, then as much as they hold */
+static void name_of(const char *name, CrossmodHero *h) {
+	char s[24];
+	size_t kin = sizeof "MegaMan" - 1, n = (size_t)snprintf(s, sizeof s, "%s", name);
+	if (n >= sizeof s) n = sizeof s - 1;
+	if (n > CROSSMOD_CALLED && n > kin && !strcmp(s + n - kin, "MegaMan")) n -= kin;
+	s[n > CROSSMOD_CALLED ? CROSSMOD_CALLED : n] = 0;
+	h->letters = ta_encode(s, h->name, sizeof h->name);
+}
+
 static bool wear(const char *path) {
 	Crossmod *m = crossmod_read(path);
 	uint32_t base = custom_cross_base(rom_u32(R.layout->sprite_lists));
@@ -134,6 +145,7 @@ static bool wear(const char *path) {
 	if (ok) {
 		CrossmodHero h = { .put = custom_cross_put(m, &battle), .field = field_of(path, &field), .mug = mug_of(path, &mug) };
 		moods_of(path, &h);
+		name_of(m->name, &h);
 		ok = crossmod_hero(&h);
 		if (ok) snprintf(worn, sizeof worn, "%s", m->name);
 		printf("character: %s %s (%d, %d and %d bytes)\n", m->name, ok ? "dives" : "NOT put in", (int)battle.size, (int)field.size, (int)mug.size);
@@ -158,6 +170,8 @@ void custom_hero_wear(uint32_t id) {
 	fprintf(stderr, "character: %s: MegaMan dives\n", s.path[0] ? "could not be drawn as BN6 draws MegaMan" : "his file is gone");
 	crossmod_hero_gone();
 }
+
+const char *custom_hero_worn(void) { return worn[0] ? worn : NULL; }
 
 void custom_hero_describe(FILE *f) {
 	if (worn[0]) fprintf(f, "diver %s\n", worn);

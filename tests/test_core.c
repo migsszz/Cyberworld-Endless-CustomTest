@@ -19,6 +19,7 @@
 #include "soulunite.h"
 #include "data.h"
 #include "game.h"
+#include "gamecall.h"
 #include "net.h"
 #include "net_arena.h"
 #include "net_crosstalk.h"
@@ -275,6 +276,7 @@ int roll_chip(int depth, int bonus_tier, char *code) { (void)depth; (void)bonus_
 char loot_fit_code(int id, char code, bool always) { (void)id; (void)always; return code; }
 void emu_write32(uint32_t addr, uint32_t v) { (void)addr; (void)v; }
 void emu_write8(uint32_t addr, uint8_t v) { (void)addr; (void)v; }   /* (scripts.c's chat marks: test_heal_again links it) */
+bool game_call(uint32_t fn, uint32_t r0, uint32_t r1) { (void)fn; (void)r0; (void)r1; return true; }   /* (formless.c's program given) */
 /* (the meta layer and a run's start words: no saves, chip pools or town) */
 void profile_save(void) {}
 int chip_pool_class(int rom_id) { (void)rom_id; return -1; }

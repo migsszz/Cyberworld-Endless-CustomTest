@@ -13,6 +13,7 @@
 
 #include "bn6.h"
 #include "chips.h"
+#include "diver_name.h"
 #include "minifont.h"
 #include "pixfont.h"
 #include "pet_type.h"
@@ -531,6 +532,7 @@ void look_rule(int x, int y, int w, SDL_Color ink) {
 }
 
 void look_caps(int x, int y, const char *s, SDL_Color c, SDL_Color shade) {
+	s = diver_words(s);
 	if (P.density && pet_type_caps(x, y, s, c, shade)) return;
 	if (shade.a) caps_pass(x + 1, y + 1, s, shade);
 	caps_pass(x, y, s, c);
@@ -556,6 +558,7 @@ static int heavy_letter(int ch, PixLetter *out) {
 }
 
 int look_title_width(const char *s) {
+	s = diver_words(s);
 	int w = 0;
 	PixLetter l;
 	for (int ch; (ch = text_next(&s)) != 0;) w += heavy_letter(ch, &l);
@@ -563,6 +566,7 @@ int look_title_width(const char *s) {
 }
 
 void look_title(int x, int y, const char *s, SDL_Color c) {
+	s = diver_words(s);
 	SDL_Rect px[256];
 	int n = 0;
 	PixLetter l;
@@ -615,6 +619,7 @@ static void build_runs(void) {
 static bool have_font(void) { return R.data != NULL; }
 
 int look_text_width(const char *s) {
+	s = diver_words(s);
 	if (!have_font()) return minifont_width(s, 1);
 	if (!runs_built) build_runs();
 	int w = 0;
@@ -650,6 +655,7 @@ static void wide_strokes(Strokes *t, const WideLetter *l, int x, int y) {
 
 /* `s` in the chat font from (x, y), each letter its own width on, or `cell` where it is given */
 static void chat_text(int x, int y, const char *s, SDL_Color c, SDL_Color shade, int cell, bool thin) {
+	s = diver_words(s);
 	if (!have_font()) { minifont_draw(x, y + 4, s, c, 1); return; }
 	if (!runs_built) build_runs();
 	if (P.density && pet_type_text(x, y, s, c, shade, (PetSpacing){ .widths = run_w, .cell = cell, .thin = thin })) return;
@@ -697,6 +703,7 @@ static size_t word_fit(const char *s, size_t n, int w) {
 /* the lines of `s` no wider than `at`'s width, up to its line `most`,
  * those from its line `skip` drawn where `draw`: how many */
 static int wrap(const char *s, const LookLines *at, bool draw) {
+	s = diver_words(s);
 	const int line = LOOK_LINE, w = at->w, skip = at->skip, most = at->most;
 	const bool wide = have_font() && text_wide(s), thin = wide && text_running(s);
 	char cur[96] = "";

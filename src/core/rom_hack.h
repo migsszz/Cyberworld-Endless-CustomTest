@@ -20,6 +20,7 @@ typedef struct {
 	const char *name;
 	int form, element;
 	const char *weak, *strong;
+	uint32_t tint;        /* the colour a character of the player's own takes in it (crossmod_tint), 0xRRGGBB, by our eye */
 } RomHackCross;
 
 /* A Navi of a hack in the place of the cartridge's of the same number
@@ -111,7 +112,7 @@ bool rom_hack_chip(int id);
  * the hack's own (`row` 0-4 of its list), its other version's where its file
  * is there, else the cartridge's (`row` 0-9, Falzar's after Gregar's) */
 typedef enum { LOOK_CARTRIDGE, LOOK_HACK, LOOK_TWIN } RomLookOf;
-typedef struct { RomLookOf of; int row; const char *name; } RomCrossLook;
+typedef struct { RomLookOf of; int row; const char *name; uint32_t tint; } RomCrossLook;
 RomCrossLook rom_cross_look(int cross);
 /* ... its name alone, NULL with no hack or none of either part of it */
 const char *rom_cross_name(int cross);

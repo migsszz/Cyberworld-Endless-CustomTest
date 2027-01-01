@@ -9,7 +9,9 @@
 #include "debug.h"
 #include "custom_hero.h"
 #include "devtools.h"
+#include "diver_name.h"
 #include "pet.h"
+#include "pet_options.h"
 #include "director.h"
 #include "emu.h"
 #include "fast_forward_game.h"
@@ -92,6 +94,8 @@ static void enter(void) {
 #endif
 	game_hooks_install();
 	custom_hero_wear(run.character);   /* (over every table those changed) */
+	diver_name_set(custom_hero_worn());
+	pet_options_diver(custom_hero_worn());
 	music_ds_install();
 	effects_ds_install();
 	emu_picture_install();

@@ -32,7 +32,7 @@ typedef enum {
 	SW_SEED, SW_RANDOM,   /* the SEED row and its value untyped (issue #915) */
 	SW_SEED_RANDOM_NOTE, SW_SEED_NOTE, SW_SEED_QUIET,   /* ... its notes, Random's and a typed seed's (what a race needs alike, that it counts for nothing) */
 	SW_SEED_EDIT_NOTE, SW_SEED_UNDO,   /* ... while its digits are typed */
-	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
+	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE, SW_PROGRAMS, SW_PROGRAMS_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
 	SW_COUNT
 } SetupWord;
 const char *setup_word(SetupWord w);

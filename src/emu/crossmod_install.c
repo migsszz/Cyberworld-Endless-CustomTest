@@ -29,7 +29,7 @@
 #define MOST         CROSSSELECT_CUSTOMS
 #define HERO         MOST      /* the run's character's place past theirs, on no form but MegaMan's */
 #define HERO_FACE    (FACE + FACE_TIRED + MOST)
-#define FACES        (HERO_FACE + CROSSMOD_MOODS_SHOWN)
+#define FACES        (HERO_FACE + FACE_TIRED + 1)
 _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define FACE_AT      FREE_END
 #define FACES_AT     (FACE_AT + MOST * FACE_SIZE)
@@ -48,6 +48,7 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define HERO_MUG_AT  (HERO_AT + CROSSMOD_HERO_FIELD)
 #define HERO_FACE_AT (HERO_MUG_AT + CROSSMOD_HERO_MUG)
 #define HERO_BATTLE_AT (HERO_FACE_AT + HERO_FACES_ROOM)
+#define HERO_NAME_AT (HERO_BATTLE_AT - 0x10u)   /* past his faces */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
 #define FORMS        (2 * BN6_FORM_CROSS_BEAST)
 
@@ -55,9 +56,11 @@ static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, nbase, ninstall;   /* (the first `nbase` for good, to `ninstall` the run's character's, the rest the places' they stand in) */
 static struct { bool in, sword, chips, armed; uint8_t charged, rate; int slash; uint8_t face; uint32_t sprite; } own[MOST + 1];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
+static bool tinted[BN6_FORM_CROSS_BEAST];   /* the Crosses the character wears in his own body */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
 static uint8_t moods[CROSSMOD_MOODS_SHOWN];   /* the character's face of each, 0 MegaMan's */
 static uint16_t listed;
+static uint32_t letters, named_back[HOOK_CORES];   /* his name's, 0 MegaMan's; where the line goes on that it is being read for */
 
 size_t crossmod_room(void) { return CROSSMOD_ROOM ? HERO_AT - room_at : 0; }
 
@@ -159,6 +162,19 @@ static HookAct own_slash(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
+/* His name read where a line of BN6's has MegaMan, then the line from there on (`user` the register it is read by) */
+static HookAct own_name(HookRegs *r, void *user) {
+	static const uint8_t megaman[CROSSMOD_CALLED] = { 0x17, 0x2A, 0x2C, 0x26, 0x17, 0x26, 0x33 };
+	uint32_t *at = &r->r[(uintptr_t)user], *back = &named_back[hook_slot()];
+	if (!letters) return HOOK_CONTINUE;
+	if (*at == HERO_NAME_AT + letters && *back) *at = *back;
+	for (uint32_t i = 0; i < CROSSMOD_CALLED; ++i)
+		if (hook_read8(*at + i) != megaman[i]) return HOOK_CONTINUE;
+	*back = *at + CROSSMOD_CALLED;
+	*at = HERO_NAME_AT;
+	return HOOK_CONTINUE;
+}
+
 /* (r5 he, r0 the record of the chip A is held on: a sword's or a Null one that stops no time charges for him) */
 static HookAct chip_charges(HookRegs *r, void *user) {
 	(void)user;
@@ -181,7 +197,8 @@ static HookAct shot_strength(HookRegs *r, void *user) {
 /* (r5 he, about to flash as he shoots: the arm is in his pictures, and no other's goes over it) */
 static HookAct own_arm(HookRegs *r, void *user) {
 	(void)user;
-	int k = whose_cross(form_of(r->r[5]));
+	uint32_t f = form_of(r->r[5]);
+	int k = f < BN6_FORM_CROSS_BEAST && tinted[f] && !on[f] ? HERO : whose_cross(f);
 	if (k < 0 || !own[k].armed) return HOOK_CONTINUE;
 	r->r[12] = BN6_ARM_FLASH_NONE | 1;
 	return HOOK_JUMP;
@@ -191,6 +208,7 @@ static HookAct own_arm(HookRegs *r, void *user) {
 static HookAct face_end(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t k = r->r[4] - FACE, mood = r->r[4] - HERO_FACE;
+	if (mood == FACE_TIRED) mood = 0;   /* (his in a Cross worn out) */
 	if (mood < CROSSMOD_MOODS_SHOWN && own[HERO].in) r->r[0] = HERO_FACE_AT + mood * FACE_SIZE + 0x100;
 	if (k >= FACE_TIRED) k -= FACE_TIRED;
 	if (k < MOST && own[k].in) r->r[0] = FACE_AT + k * FACE_SIZE + 0x100;
@@ -237,7 +255,9 @@ static bool hooks(void) {
 			emu_hook(BN6_PLAIN_CHIPS_NULL + twin, plain_chips, NULL);
 	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL) &&
 		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL) && emu_hook(BN6_ARM_FLASH, own_arm, NULL) &&
-		emu_hook(BN6_FACE_END_SENT, face_end, NULL) && emu_hook(BN6_FACE_BY_MOOD, mood_face, NULL);
+		emu_hook(BN6_FACE_END_SENT, face_end, NULL) && emu_hook(BN6_FACE_BY_MOOD, mood_face, NULL) &&
+		emu_hook(BN6_CHAT_LETTER, own_name, (void *)4) && emu_hook(BN6_CHAT_LETTER_TWIN, own_name, (void *)4) &&
+		emu_hook(BN6_NOTE_LETTER, own_name, (void *)0);
 }
 
 /* ---- the tables ---- */
@@ -506,7 +526,28 @@ static void hero_faces(const CrossmodHero *h) {
 		if (!h->faces[i]) continue;
 		emu_write(HERO_FACE_AT + i * FACE_SIZE, h->faces[i], FACE_SIZE);
 		face_is(HERO_FACE + i, HERO_FACE_AT + i * FACE_SIZE, h->pals[i]);
+		if (!i) face_is(HERO_FACE + FACE_TIRED, HERO_FACE_AT, h->pals[0]);
 		moods[i] = (uint8_t)(HERO_FACE + i);
+	}
+}
+
+/* The Crosses on him: his own body in each one's colour, in its palette past his others; what it does is the Cross's */
+static void hero_crosses(const CrossmodSprite *s) {
+	const size_t pals = crossmod_palettes(s);
+	uint16_t plain[16], worn[16];
+	uint32_t pixels[16] = { 0 };   /* (his pictures' tiles, two inks a byte, after his palettes) */
+	for (size_t b = pals + PAL_SIZE * (CROSSMOD_TINTS_FROM + CROSSMOD_TINTS); b < s->size; ++b) ++pixels[s->data[b] & 15], ++pixels[s->data[b] >> 4];
+	for (int i = 0; i < 16; ++i) plain[i] = get16(s->data + pals + 2 * (size_t)i);
+	for (int c = 1; c <= CROSSMOD_TINTS; ++c) {
+		if (!rom_cross_there(c)) continue;
+		uint32_t f = (uint32_t)rom_form_of_cross(c);
+		uint8_t pal[PAL_SIZE], at = (uint8_t)(CROSSMOD_TINTS_FROM + c - 1);
+		crossmod_tint(plain, pixels, rom_cross_look(c).tint, worn);
+		for (int i = 0; i < 16; ++i) put16(pal + 2 * i, worn[i]);
+		emu_write(HERO_BATTLE_AT + (uint32_t)pals + PAL_SIZE * at, pal, sizeof pal);
+		looks(f, SPRITE + HERO, moods[0] ? moods[0] : byte_of(BN6_FORM_MUGSHOTS, f));
+		byte_put(BN6_FORM_PALETTES, f, at);
+		tinted[f] = true;
 	}
 }
 
@@ -518,7 +559,9 @@ bool crossmod_hero(const CrossmodHero *h) {
 	ninstall = nbase;
 	on[0] = 0;
 	own[HERO].in = false;
+	letters = 0;
 	memset(moods, 0, sizeof moods);
+	memset(tinted, 0, sizeof tinted);
 	if (!h || h->put.sprite->size > CROSSMOD_HERO_BATTLE || !ready()) return false;
 	known(HERO, &h->put, HERO_BATTLE_AT);
 	faces_grow();
@@ -528,9 +571,16 @@ bool crossmod_hero(const CrossmodHero *h) {
 	as_form(BN6_FORM_OVERLAYS, 0, BN6_FORM_BEAST);
 	as_form(BN6_FORM_OVERLAYS_END, 0, BN6_FORM_BEAST);
 	hero_faces(h);
+	hero_crosses(h->put.sprite);
+	for (uint32_t w = 0; w < BN6_LOOK_STATUS_WORDS; ++w) change32(BN6_LOOK_STATUS_WORD + 4 * w, HERO_BATTLE_AT);
 	sprite_in(BN6_LOOK_FIELD_WORD, HERO_AT, h->field, CROSSMOD_HERO_FIELD);
 	sprite_in(BN6_LOOK_MUGSHOT_WORD, HERO_MUG_AT, h->mug, CROSSMOD_HERO_MUG);
 	ninstall = nchanges;
+	uint8_t name[0x10];   /* (a line's end after it, were the way back ever lost) */
+	memset(name, 0xE6, sizeof name);
+	memcpy(name, h->name, (size_t)h->letters);
+	emu_write(HERO_NAME_AT, name, sizeof name);
+	letters = (uint32_t)h->letters;
 	return true;
 }
 

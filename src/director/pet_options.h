@@ -17,6 +17,9 @@
 bool pet_options_install(void);
 /* Comm is Options: its A is the engine's (pet.c's hook on the menu's input) */
 bool pet_options_here(void);
+/* The row BN6 calls MegaMan named for who dives, `name` in small letters
+ * of ours, NULL BN6's own (a Japanese BN6 keeps its own) */
+void pet_options_diver(const char *name);
 /* The ninth row's label, Forms, made beside Options from the same letters:
  * its 9 x 2 tile entries (Save's, the word's columns ours), for the menu's
  * picture (pet_menu_frame.c); false while the labels are BN6's */

@@ -35,6 +35,7 @@
 #include "duel_words.h"
 #include "encounter.h"
 #include "events.h"
+#include "formless.h"
 #include "gamecall.h"
 #include "loot.h"
 #include "nets_words.h"
@@ -616,6 +617,7 @@ static void rival_update(void) {
 	if (D.duel_verdict_due && on_map() && !cinema_busy() && !talk_busy() && !emu_read8(BN6_CHATBOX) &&
 		talk_start(D.duel_verdict, FACE_CHAUD)) {
 		D.duel_verdict_due = false;
+		formless_give();
 		D.duel_card = DUEL_CARD_RESULT;
 		D.duel_age = 0;
 	}

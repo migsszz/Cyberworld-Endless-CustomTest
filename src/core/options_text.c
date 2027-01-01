@@ -221,12 +221,12 @@ static const char *const words[] = {
 	"Cross",   /* OW_ROLE_CROSS */
 	"Character",   /* OW_ROLE_CHARACTER */
 	"Bring it to a dive, or get it from a Navi you beat who has no Cross of his own",   /* OW_CROSS_ON_NOTE */
-	"Plays in MegaMan's place. Pick who dives as you set up a run",   /* OW_CHARACTER_NOTE */
-	"Not used. Make it a Cross for MegaMan, or a Character to play as",   /* OW_CROSS_OFF_NOTE */
+	"Dives as Lan's Navi. Pick who dives as you set up a run",   /* OW_CHARACTER_NOTE */
+	"Not used. Make it a Cross, or a Character to play as",   /* OW_CROSS_OFF_NOTE */
 	"Not used. It can be a Character: all five Crosses are taken",   /* OW_CROSS_FULL_NOTE */
 	"Its file is no longer there. Choose its folder again, or turn it off",   /* OW_CROSS_GONE_NOTE */
 	"This character could not be made into a Cross: it needs BN6-sized battle pictures",   /* OW_CROSS_FAILED_NOTE */
-	"This character could not stand in for MegaMan: it needs BN6-sized battle pictures",   /* OW_CHARACTER_FAILED_NOTE */
+	"This character cannot dive: it needs BN6-sized battle pictures",   /* OW_CHARACTER_FAILED_NOTE */
 	"A: choose the folder with your Hub OS characters",   /* OW_CROSS_PICK */
 	"Put Hub OS characters' .zips in a Crosses folder among the ROMs",   /* OW_CROSS_PUT */
 	"Choose the characters' folder",   /* OW_CROSS_OPEN */

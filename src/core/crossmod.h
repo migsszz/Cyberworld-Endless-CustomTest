@@ -25,7 +25,7 @@ typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLIN
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, how long it shows, in frames of the game, and where
  * in it his buster goes (`armed`), a picture of its own */
-typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed; int16_t bx, by; } CrossmodFrame;
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt; int16_t bx, by; } CrossmodFrame;
 #define CROSSMOD_STATES 96
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
@@ -75,6 +75,16 @@ void crossmod_moves(Crossmod *m, const char *lua);
 #define CROSSMOD_SLASH_FOR 12
 typedef struct { uint8_t *data; size_t size; int slash; int tiles; } CrossmodSprite;
 bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
+
+/* His sprite's palettes: MegaMan's first five (BN6_LOOK_PAL_*), then one
+ * for each of the ten Crosses, his own until crossmod_tint's is written
+ * over it: his colours `pal`, each on `pixels` of his,
+ * what he wears turned to `rgb` (0xRRGGBB) */
+#define CROSSMOD_TINTS_FROM 5
+#define CROSSMOD_TINTS 10
+void crossmod_tint(const uint16_t pal[16], const uint32_t pixels[16], uint32_t rgb, uint16_t out[16]);
+/* ... where the first is in the sprite's bytes */
+size_t crossmod_palettes(const CrossmodSprite *s);
 
 /* MegaMan on the net's field the same way, his own number of animations
  * (crossmod_field.c), from a mod's CROSSMOD_WALK; and his portrait in a

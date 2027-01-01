@@ -134,17 +134,35 @@ MANY = {
         START='--scene setup --dev quiet', FILES=PLAYS,
         STEPS=[('do', 'wait 40; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
                ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'),
+               # (Programs for his forms from the start, and no Power row; MegaMan's choice his own)
+               ('expect', 'form=programs'), ('do', 'press DOWN; wait 5; press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'row=form'), ('do', 'shot; press DOWN; wait 5'),
+               ('expect', 'row=threat'), ('do', 'press UP; wait 5; press RIGHT; wait 5'), ('expect', 'form=CROSS'),
+               ('do', 'press DOWN; wait 5; shot'), ('expect', 'row=cross'), ('do', 'press UP; wait 5; press LEFT; wait 5'), ('expect', 'form=programs'),
                ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'diver=Foxtrot')]),
     'custom-character-continue': dict(
-        START=BASE + 'hp=900,character=1,crosses=1024', FILES=PLAYS,
-        STEPS=[('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('expect', 'powers=AlphaCross'),
+        START=BASE + 'hp=900,character=1', FILES=PLAYS,
+        STEPS=[('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('expect', 'powers=none'),
                ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('until', 'screen=map', 600),
                ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
                ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('do', 'hold DOWN 20; shot'),
                ('do', 'wait 60; press START; wait 40; press UP; press UP; press A; wait 60; press L; wait 20; press UP; wait 12'),
                ('expect', 'line=title'), ('do', 'press A; wait 12; press LEFT; wait 6; press A; wait 60'), ('expect', 'title=menu'),
                ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200),
-               ('expect', 'diver=Foxtrot'), ('expect', 'powers=AlphaCross')]),
+               ('expect', 'diver=Foxtrot'), ('expect', 'powers=none')]),
+    # (a run on Programs: ToadMan, who gives MegaMan one, has a second draft of programs in his Guardian Data)
+    'custom-character-programs': dict(
+        START='CYBERWORLD_AUTOPILOT=1 --scene emu --seed 3 --run-depth 3 --dev onehit,quiet,hp=1000,character=1,formless=1', FILES=PLAYS,
+        STEPS=[('until', 'battle=guardian', 4200), ('until', 'pick=draft', 6000), ('expect', 'pickagain=no'), ('do', 'shot'),
+               ('expect', 'data=waiting|data=fresh|data=opening'), ('until', 'pickagain=yes', 2000), ('expect', 'pick=draft'), ('do', 'wait 20; shot'),
+               ('until', 'data=taken', 2000), ('expect', 'powers=none')]),
+    # (and ProtoMan's netbattle won, a program where MegaMan gets his power)
+    'custom-character-netbattle': dict(
+        START='CYBERWORLD_STATE_POS=1 --scene emu --seed 1 --run-depth 8 --dev onehit,god,hp=900,character=1,formless=1,duels=2 --talk duel:700', FILES=PLAYS,
+        STEPS=[('until', 'duel=waiting', 1200), ('until', 'chat=open', 1200), ('repeat', 'press A; wait 30', 'screen=duel', 30), ('do', 'press LEFT; wait 5; press A; wait 30'),
+               ('until', 'phase=custom', 1200), ('expect', 'rung=2'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('do', 'wait 320'),
+               ('repeat', 'mash B 40; press UP; mash B 40; press DOWN; mash B 40; press DOWN; mash B 40; press UP', 'phase=results', 30),
+               ('repeat', 'press A; wait 20', 'screen=map', 40), ('repeat', 'wait 10', 'duel=fought', 60), ('expect', 'verdict=beat'),
+               ('until', 'duelprogram>0', 600), *[('do', 'press A; wait 30; shot')] * 12, ('repeat', 'press A; wait 30', 'chat=closed', 20), ('expect', 'powers=none')]),
     # (his own charged attack, Hell's Rolling: 10 an Attack each blow)
     'custom-character-charge': dict(
         START=BASE + 'god,hp=900,character=1', FILES=PLAYS,

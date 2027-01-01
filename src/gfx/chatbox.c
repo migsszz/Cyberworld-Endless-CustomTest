@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "bn6.h"
+#include "diver_name.h"
 #include "gfx.h"
 #include "platform.h"
 #include "rom.h"
@@ -106,6 +107,7 @@ static void build(void) {
 }
 
 int chatbox_text_width(const char *s) {
+	s = diver_words(s);
 	if (!font) build();
 	int w = 0;
 	for (int ch; (ch = text_next(&s)) != 0;) w += ch < 128 ? widths[ch] : WIDE_LETTER_W;
@@ -122,6 +124,7 @@ static void wide_draw(int x, int y, const WideLetter *l) {
 }
 
 int chatbox_text(int x, int y, const char *s, int n) {
+	s = diver_words(s);
 	if (font && font_gen != lcd_canvas_gen()) {
 		SDL_DestroyTexture(font);
 		font = NULL;

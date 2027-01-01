@@ -292,6 +292,18 @@ int mk_base_frames(const uint8_t *base, size_t size, int anim, int upto, int *be
 	return 0;
 }
 
+/* A swing of his keeps step with MegaMan's: with as many of his pictures left as the base has to come after its `i`-th
+ * of `n` in animation `anim`, so that it ends on the last, his arm raised, whatever times the mod gives them (the
+ * hacks wind up with more of them) */
+static const CrossmodFrame *in_step(const Crossmod *m, const CrossmodState *s, Shown as, const CrossmodFrame *f, const uint8_t *base, int anim, int i, int n) {
+	if (!base || as.to <= as.from || !strstr(as.state, "SWING_")) return f;
+	const size_t at = 4 + (size_t)get32(base + 4 + 4 * anim);
+	int left = 0;
+	for (int k = i + 1; k < n; ++k) left += get32(base + at + PICTURE * (size_t)k) != get32(base + at + PICTURE * (size_t)(k - 1));
+	const CrossmodFrame *by_left = &m->frames[s->first + (left < s->n ? s->n - 1 - left : 0)];
+	return by_left > f ? by_left : f;
+}
+
 /* how many the base has, up to the first that is none */
 static int base_count(const uint8_t *base, size_t size) {
 	int listed = size > 8 ? (int)(get32(base + 4) / 4) : 0, n = 0, before;
@@ -346,10 +358,11 @@ static uint16_t shade(uint16_t c, int which) {
 uint32_t mk_ends(Making *k, uint32_t *step) {
 	/* (a picture's part has no steps of its own: BN6's bytes for one that stays) */
 	static const uint8_t steps[12] = { 4, 0, 0, 0, 0, 1, 0x80, 0xFF, 0xFF, 0xFF, 0, 0 };
-	uint8_t pal[4 + 32 * PALETTES] = { 0x20 };
-	for (int p = 0; p < PALETTES; ++p)
+	uint8_t pal[4 + 32 * (PALETTES + CROSSMOD_TINTS)] = { 0x20 };
+	const int all = PALETTES + k->tints;
+	for (int p = 0; p < all; ++p)
 		for (int i = 1; i <= INKS; ++i) put16(pal + 4 + 32 * p + 2 * i, p == PALE || p == SYNCHRO ? shade(k->cs.ink[i], p) : k->cs.ink[i]);
-	uint32_t at = (uint32_t)mk_put(&k->out, pal, sizeof pal);
+	uint32_t at = (uint32_t)mk_put(&k->out, pal, 4 + 32 * (size_t)all);
 	*step = (uint32_t)mk_put(&k->out, steps, sizeof steps);
 	return at;
 }
@@ -388,7 +401,7 @@ static bool make(Making *k, const uint8_t *base, size_t base_size, int have, con
 			if (own) record_plain(rec, slash_time > SLASH_TIME ? f->time * SLASH_TIME / slash_time : f->time, i == counts[a] - 1);
 			else if (base_has) (void)mk_base_frames(base, base_size, a, i, &before, rec);
 			else record_plain(rec, 8, true);
-			if (!own && s) f = mk_when(k->m, s, as.from, as.to, before, whole);
+			if (!own && s) f = in_step(k->m, s, as, mk_when(k->m, s, as.from, as.to, before, whole), base_has ? base : NULL, a, i, counts[a]);
 			if (!mk_picture(k, f, &tiles, &parts)) return false;
 			put32(rec, tiles - 4);
 			put32(rec + 4, pals - 4);
@@ -401,6 +414,12 @@ static bool make(Making *k, const uint8_t *base, size_t base_size, int have, con
 	return !k->out.full;
 }
 
+_Static_assert(PALETTES == CROSSMOD_TINTS_FROM, "the Crosses' palettes after MegaMan's first");
+size_t crossmod_palettes(const CrossmodSprite *s) {
+	size_t first = 4 + (size_t)get32(s->data + 4);
+	return 8 + (size_t)get32(s->data + first + 4);
+}
+
 bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out) {
 	const int have = base_count(base, base_size);
 	if (have <= CROSSMOD_SLASH_FOR) return false;
@@ -408,6 +427,7 @@ bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, s
 	Making *k = calloc(1, sizeof *k);
 	if (!k) return false;
 	k->m = m;
+	k->tints = CROSSMOD_TINTS;
 	k->out = (Out){ malloc(most), 0, most, false };
 	bool ok = k->out.b != NULL;
 	if (ok) {

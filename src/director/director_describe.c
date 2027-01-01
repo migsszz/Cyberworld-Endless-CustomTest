@@ -19,6 +19,7 @@
 #include "director_home.h"
 #include "director_layer.h"
 #include "director_state.h"
+#include "formless.h"
 #include "liberation.h"
 #include "meta.h"
 #include "guardians.h"
@@ -146,6 +147,7 @@ void director_describe(FILE *f) {
 	pet_describe(f);
 	home_describe(f);
 	custom_hero_describe(f);
+	formless_describe(f);
 	older_describe(f);   /* (the older nets' lines: older_describe.h) */
 	director_crew_describe(f);   /* (a dive's pull-back and its crew's last battle: director_crew.h) */
 	/* (what the run began with, as the JACK-IN SETUP says its choice) */

@@ -16,7 +16,9 @@ were settled with the game-design skill. Built behind a developer's flag
 while the Souls were moved, the forms are every new run's since 30
 November 2026, once all twenty-four stood in BN6's engine (`--dev form=N`
 still picks one for a test); a run saved before them finishes as the mix
-below.
+below. Since 1 January 2027 the row has one more, **Programs**: no form at
+all, and NaviCust programs where one would be given
+([Custom Crosses and characters](custom-crosses.md#in-megamans-place)).
 
 ## The design
 

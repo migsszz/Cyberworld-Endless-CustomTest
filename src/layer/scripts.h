@@ -129,6 +129,7 @@ typedef struct {
 	int shown_flag;          /* event flag cleared as it is checked, its crystal gone with it; 0 none */
 	int hp_memories;         /* HPMemory through the game's own item, +20 max HP each */
 	const ScriptsDraft *draft;   /* the NaviCust's draft, NULL for none */
+	const ScriptsDraft *more;    /* ... and one after it, in a form's place for who takes none (run_formless), NULL for none */
 	const char *head;        /* its first line, NULL for "MegaMan downloaded NAME's Guardian Data!" (a super boss's own) */
 } ScriptsReward;
 

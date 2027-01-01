@@ -34,6 +34,7 @@ typedef struct {
 	Anim cube;           /* the capsule's Security Cube on the PET */
 	int kind;            /* PICK_* */
 	PickOffer o;         /* what it offers */
+	bool again;          /* a guardian's second draft (reward_pick_again) */
 	int cursor;          /* a choice's row, or o.n for the skip's */
 	int roll;            /* ROLL_*, No or Yes while reviewing a reroll */
 	int t;               /* frames since it opened */

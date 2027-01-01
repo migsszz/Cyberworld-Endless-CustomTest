@@ -9,6 +9,7 @@
 
 #include "bn6_chips.h"
 #include "chips.h"
+#include "diver_name.h"
 #include "gfx_raw.h"
 #include "platform.h"
 #include "rom.h"
@@ -134,6 +135,7 @@ void gfx_text_init(void) {
 }
 
 void text_draw_cells(int x, int y, const char *s, SDL_Color c, SDL_Color shade) {
+	s = diver_words(s);
 	SDL_Rect r[2][256];
 	int n[2] = { 0, 0 };
 	for (int ch; R.data && (ch = text_next(&s)) != 0; x += 8) {
@@ -155,6 +157,7 @@ void text_draw_cells(int x, int y, const char *s, SDL_Color c, SDL_Color shade) 
 }
 
 int text_width(const char *s) {
+	s = diver_words(s);
 	int w = 0;
 	for (int cell; (cell = next_cell(&s)) >= 0;) w += font_w[cell];
 	return w;
@@ -275,6 +278,7 @@ static void raw_text(int x, int y, const char *s, SDL_Color c, int scale) {
 }
 
 void text_draw_scaled(int x, int y, const char *s, SDL_Color c, int align, int scale) {
+	s = diver_words(s);
 	if (align == TEXT_CENTER) x -= text_width(s) * scale / 2;
 	else if (align == TEXT_RIGHT) x -= text_width(s) * scale;
 	if (gfx_raw.px) { raw_text(x, y, s, c, scale); return; }

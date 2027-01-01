@@ -26,6 +26,8 @@ void custom_hero_dived(int k);
 /* Him in MegaMan's place on the game's core, or MegaMan again (0, or a
  * file that is gone): as a run's scene begins, after every install */
 void custom_hero_wear(uint32_t id);
+/* ... who was put in last, NULL where MegaMan dives */
+const char *custom_hero_worn(void);
 /* Who dives in the run, a line of the state where he is not MegaMan */
 void custom_hero_describe(FILE *f);
 /* Whether `file` was to dive and could not be drawn as BN6 draws MegaMan */

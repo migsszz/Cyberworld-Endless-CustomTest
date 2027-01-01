@@ -11,6 +11,7 @@
 #include "battle_data.h"
 #include "bn6.h"
 #include "chip_pool.h"
+#include "chips.h"
 #include "data.h"
 #include "looks.h"
 #include "looks_routes.h"
@@ -210,7 +211,7 @@ static const uint16_t breaker[30] = {
 };
 #undef C
 
-const uint16_t *meta_folder_chips(int folder) {
+static const uint16_t *folder_listed(int folder) {
 	switch (folder) {
 	case FOLDER_BLADE: return blade;
 	case FOLDER_STORM: return storm;
@@ -224,6 +225,16 @@ const uint16_t *meta_folder_chips(int folder) {
 	case FOLDER_BREAKER: return breaker;
 	default: return NULL;
 	}
+}
+
+/* (each chip in a code its record has, as BN6 files one it gives: a hack's
+ * may have others than BN6's the lists are written in, Black Ace's PanlGrab
+ * M alone, and BN6 reads an entry in a code its record lacks as damaged) */
+const uint16_t *meta_folder_chips(int folder) {
+	static uint16_t filed[30];
+	const uint16_t *listed = folder_listed(folder);
+	for (int i = 0; listed && i < 30; ++i) filed[i] = chip_entry_filed(listed[i]);
+	return listed ? filed : NULL;
 }
 
 const uint16_t *meta_start_chips(int folder, int form) {

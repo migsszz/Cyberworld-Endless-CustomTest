@@ -8,6 +8,7 @@
 #include "bn6.h"
 #include "crossselect.h"
 #include "flags.h"
+#include "formless.h"
 #include "guardians.h"
 #include "meta.h"
 #include "powers.h"
@@ -134,7 +135,7 @@ int forms_pay_how(int form, int navi, unsigned held, uint32_t seed, int *p) {
 	int n;
 	const Power *pw = powers_of(form, &n);
 	*p = 0;
-	if (!pw) return PAY_NONE;
+	if (!pw || run_formless()) return PAY_NONE;
 	int own = own_power(form, navi);
 	if (own && !(held >> (own - 1) & 1) && forms_ready(form, own)) { *p = own; return PAY_OWN; }
 	/* (the player's own Crosses, custom_cross.h: a Navi with none of his own to give gives one of them first; the week's net gives every diver the same) */
@@ -179,6 +180,7 @@ static void forms_give(int p) {
 }
 
 void forms_bring(void) {
+	if (run_formless()) return;
 	bool beast = run_beast_start() || run.depth > CYCLE_LAYERS;
 	if (run.form == RUN_FORM_CROSS) {
 		/* (the Cross brought, the run's from its start) */
@@ -202,6 +204,7 @@ static void soul_won(int p) {
 bool forms_after_boss(int navi) {
 	/* (the Cybeast's fall, BeastOut for the rest of the run in CROSS, and
 	 * in a Soul form a unison's turn more, BN5's SoulT+1) */
+	if (run_formless()) return false;   /* (his programs are in the Guardian Data: guardian_objs.c) */
 	if (navi == SUPER_CYBEAST) {
 		if (run_form_crosses()) flag_set(BN6_FLAG_BEAST_OUT);
 		else run.soul_turns = 1;
@@ -228,6 +231,7 @@ const char *forms_reward_cross(int navi) {
 
 void forms_rival_pay(char *words, size_t n) {
 	if (run.form == RUN_FORM_MIX) return;
+	if (run_formless()) { formless_rival_pay(words, n); return; }
 	int p = forms_pay(run.form, RIVAL_NAVI, forms_held(), run.layer_seed ^ 0x52495641u);
 	if (!p) return;
 	forms_give(p);

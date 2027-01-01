@@ -226,8 +226,8 @@ installed, [5. Jobs (the Request BBS)](../../world/home/jobs.md); `0x146C` that 
 more for this visit, which the director keeps every frame at home and
 which sends Lan's HP's courier and his mark off, piece 2; `0x1470` the
 Yes to a nap at Lan's bed ([Dream Land](../../game/dream-land.md), `NAP_FLAG` in `home_bed.c`), which the director clears
-before it asks and reads as the talk closes (`0x146F` is free
-again, and `0x1471` is held in a battle while a
+before it asks and reads as the talk closes (`0x146F`, `REWARD_AGAIN_FLAG`, asks for the second
+draft of a run that takes [no form](../../game/meta/custom-crosses.md#in-megamans-place), answered as the reward pick's others are; `0x1471` is held in a battle while a
 [custom Cross](../../rom/custom-crosses.md) is listed: with it they were Lan's
 HP's links', until its ways became one ROUTE screen); `0x1472` that the
 courier has been heard, which his words set and which sends his burst

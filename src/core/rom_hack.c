@@ -93,11 +93,11 @@ static const RomHackPose black_ace_poses[] = { { 18, 15 }, { 19, 6 }, { 20, 15 }
 static const RomHack hacks[] = {
 	{ "Mega Man Battle Network 6: SF Black Ace (hack of Cybeast Gregar, USA)", "230148e1d24b64a1806b3c0ea7653ae0799280ba",
 		"BR5E", 15699960, 3307570, "black-ace", "SF Black Ace", {
-			{ "Libra", 6, 0, "Breaker", NULL },
-			{ "Corvus", 9, 1, "Aqua", "Fire chips +30" },
-			{ "Cancer", 8, 2, "Elec", "Aqua chips +30" },
-			{ "Gemini", 10, 3, "Wood", NULL },
-			{ "Ophiuca", 7, 4, "Fire", NULL },
+			{ "Libra", 6, 0, "Breaker", NULL, 0xB07C38 },
+			{ "Corvus", 9, 1, "Aqua", "Fire chips +30", 0x585860 },
+			{ "Cancer", 8, 2, "Elec", "Aqua chips +30", 0xE04830 },
+			{ "Gemini", 10, 3, "Wood", NULL, 0xF0B010 },
+			{ "Ophiuca", 7, 4, "Fire", NULL, 0x3C8868 },
 		},
 		/* (the title's load list, 0x02FCD8, names its picture's; the looks' accent is the visor) */
 		0xDE660C, 0xDEA364, 0xDEA8B4,
@@ -107,11 +107,11 @@ static const RomHack hacks[] = {
 	/* (the same build of the hack with its other five forms in the list, its own Beast Out and title) */
 	{ "Mega Man Battle Network 6: SF Red Joker (hack of Cybeast Gregar, USA)", "cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc",
 		"BR5E", 15699960, 3304263, "red-joker", "SF Red Joker", {
-			{ "Cygnus", 4, 0, "Sword", "Null chips +10" },
-			{ "Taurus", 1, 1, "Aqua", "Fire chips +50" },
-			{ "Virgo", 5, 2, "Elec", NULL },
-			{ "Crown", 2, 3, "Wood", "Elec chips +20" },
-			{ "Wolf", 3, 4, "Fire", "Sword chips +30" },
+			{ "Cygnus", 4, 0, "Sword", "Null chips +10", 0x2888B8 },
+			{ "Taurus", 1, 1, "Aqua", "Fire chips +50", 0xC02038 },
+			{ "Virgo", 5, 2, "Elec", NULL, 0x88B0B0 },
+			{ "Crown", 2, 3, "Wood", "Elec chips +20", 0x4C9040 },
+			{ "Wolf", 3, 4, "Fire", "Sword chips +30", 0x405C78 },
 		},
 		0xDEA994, 0xDEE708, 0xDEEC48,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
@@ -212,13 +212,15 @@ static int row_of_form(const RomHack *hack, int form) {
 RomCrossLook rom_cross_look(int cross) {
 	const RomHack *hack = rom_hack_with(HACK_SPRITES);
 	int form = rom_form_of_cross(cross), row = row_of_form(hack, form);
-	if (row >= 0) return (RomCrossLook){ LOOK_HACK, row, hack->crosses[row].name };
+	if (row >= 0) return (RomCrossLook){ LOOK_HACK, row, hack->crosses[row].name, hack->crosses[row].tint };
 	hack = rom_hack_twin(hack);
 	row = rom_hack_twin_read_in() ? row_of_form(hack, form) : -1;
-	if (row >= 0) return (RomCrossLook){ LOOK_TWIN, row, hack->crosses[row].name };
+	if (row >= 0) return (RomCrossLook){ LOOK_TWIN, row, hack->crosses[row].name, hack->crosses[row].tint };
 	static const char *const names[CROSSES] = { "HeatCross", "ElecCross", "SlashCross", "EraseCross", "ChargeCross",
 		"SpoutCross", "TomahawkCross", "TenguCross", "GroundCross", "DustCross" };
-	return (RomCrossLook){ LOOK_CARTRIDGE, form - 1, form >= 1 && form <= CROSSES ? names[form - 1] : NULL };
+	static const uint32_t tints[CROSSES] = { 0xD87000, 0xE0D838, 0x50883C, 0x9050C8, 0xC03038, 0x2C98D8, 0x60B0B0, 0xB0A068, 0xF09028, 0x2C6858 };
+	if (form < 1 || form > CROSSES) return (RomCrossLook){ LOOK_CARTRIDGE, form - 1, NULL, 0 };
+	return (RomCrossLook){ LOOK_CARTRIDGE, form - 1, names[form - 1], tints[form - 1] };
 }
 
 const char *rom_cross_name(int cross) {

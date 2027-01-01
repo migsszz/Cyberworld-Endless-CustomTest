@@ -185,6 +185,22 @@ static int folders_from9(uint32_t data, bool all) {
 	return n;
 }
 
+/* (an entry in a code its chip's record lacks, which BN6 reads as damaged,
+ * in the record's first, where the pack counts it: a run on the Blade
+ * folder begun with Black Ace's codes before meta_folder_chips filed them;
+ * All * keeps every entry in * with the records) */
+static void folders_filed(uint32_t data) {
+	int n = 0;
+	for (uint32_t i = 0; i < BN6_FOLDERS * BN6_FOLDER_ENTRIES && !run_all_star(); ++i) {
+		uint16_t was = emu_read16(data + 2 * i), e = chip_entry_filed(was);
+		if (e == was || !pack_holds(e)) continue;
+		const uint8_t b[2] = { (uint8_t)e, (uint8_t)(e >> 8) };
+		emu_write(data + 2 * i, b, 2);
+		++n;
+	}
+	if (n) printf("folder: %d entries in a code their chip has not, in its first\n", n);
+}
+
 void own_folder_chips(void) {
 	uint32_t data = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_CHIPS), marks = emu_read32(BN6_TOOLKIT + BN6_TOOLKIT_CHIP_MARKS);
 	if (data < BN6_EWRAM || data >= BN6_EWRAM_END || marks < BN6_EWRAM || marks >= BN6_EWRAM_END) return;
@@ -192,6 +208,7 @@ void own_folder_chips(void) {
 	save_state_nine_done();
 	int widened = folders_from9(data, all);
 	if (widened && !all) printf("folder: %d of the Standard folder's entries widened, nine-bit as a boot state before ten-bit chip ids gave them\n", widened);
+	folders_filed(data);
 	for (int i = 0; i < BN6_FOLDER_ENTRIES; ++i) {
 		int id = (int)chip_entry_id(emu_read16(data + 2u * (uint32_t)i));
 		if (id > 0 && id < BN6_PACK_EXT_IDS) emu_write8(marks + (uint32_t)id, (uint8_t)(emu_read8(BN6_CHIP_KEYS + (uint32_t)id) ^ BN6_CHIP_KEY_XOR));

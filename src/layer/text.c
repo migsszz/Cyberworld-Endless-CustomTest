@@ -7,6 +7,7 @@
 
 #include "bn6_expression.h"
 #include "chips.h"
+#include "diver_name.h"
 #include "layer_objs.h"
 #include "mapslot.h"
 #include "rom_text.h"
@@ -31,6 +32,7 @@ static int letter(int ch, uint8_t *out, int max) {
 }
 
 int ta_encode(const char *s, uint8_t *out, int max) {
+	s = diver_words(s);
 	int n = 0;
 	for (int ch, k; (ch = text_next(&s)) != 0 && (k = letter(ch, out + n, max - n)) != 0;) n += k;
 	return n;
@@ -51,6 +53,7 @@ void ta_bytes(TextArchive *t, const uint8_t *b, int n) {
 }
 
 void ta_text(TextArchive *t, const char *s) {
+	s = diver_words(s);
 	uint8_t b[4];
 	for (int ch; (ch = text_next(&s)) != 0;) ta_bytes(t, b, letter(ch, b, sizeof b));
 }
@@ -138,6 +141,7 @@ static void line_word(Lines *l, const char *w, const char *end) {
  * are two pages of two, never three and one), turning where a sentence
  * ends if it can. */
 static void wrap(TextArchive *t, const char *s) {
+	s = diver_words(s);
 	static Lines l;
 	l.n = 0;
 	l.bytes = 0;

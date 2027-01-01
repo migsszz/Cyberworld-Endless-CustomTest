@@ -60,6 +60,9 @@ const uint8_t *chips_call(int id, int code, int hp, int max);
 /* Chip `id`'s record (0x2C bytes, BN6's layout) as the core's copy holds
  * it, NULL without BN6's ROM or past CHIPS_IDS */
 const uint8_t *chips_record(int id);
+/* Folder entry `e` in a code its chip's record has: its own, or the first
+ * (BN6's GiveChips files one so) */
+uint16_t chip_entry_filed(uint16_t e);
 /* ... its name ("WideSht1"; a placeholder's "BN5-9"), "" for none */
 void chips_name(int id, char *out, size_t n);
 /* ... its description, its lines joined by spaces */

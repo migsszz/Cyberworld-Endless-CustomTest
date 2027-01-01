@@ -54,6 +54,7 @@ const char *forms_reward_words(int navi, bool beast) {
 	/* (a Navi whose own Soul the run's form cannot take, a BN5 or BN4 Navi
 	 * in CROSS or in the other Soul form: his Soul felt, never taken; it
 	 * opens his game's form for a later dive, the setup's to show) */
+	if (run_formless()) return NULL;
 	if (forms_soul_felt(run.form, navi)) ADD("@M Lan... There's a Soul in his data.");
 	if (how == PAY_OWN && soul_form) k = soul_got(k, p);
 	/* (another game's Navi, or one whose own the run has: his data in the
@@ -79,6 +80,12 @@ const char *forms_beast_words(void) {
 
 /* (the rival beaten in his netbattle: what MegaMan took from the fight,
  * BN6's box for it) */
+const char *forms_program_words(const char *program) {
+	static char said[160];
+	snprintf(said, sizeof said, "@M Lan! I got a program from ProtoMan!|@N MegaMan got:\n%s!!|@M Let's install it!", program);
+	return said;
+}
+
 const char *forms_rival_words(int p) {
 	static char said[160];
 	snprintf(said, sizeof said, "@M Lan! I learned something from ProtoMan!|@N MegaMan got:\n%s!!", run.form == RUN_FORM_CROSS ? powers_cross_name(p) : forms_power_name(run.form, p));

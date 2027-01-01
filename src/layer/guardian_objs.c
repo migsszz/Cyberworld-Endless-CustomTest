@@ -8,6 +8,7 @@
 #include "data.h"
 #include "debug.h"
 #include "flags.h"
+#include "game.h"
 #include "guardians.h"
 #include "legend.h"
 #include "portrait.h"
@@ -137,11 +138,30 @@ static void stage_scripts(TextArchive *text, GuardianStage *g) {
 	g->depart = grand ? ta_sound(text, SOUND_DEPART) : -1;
 }
 
-/* The NaviCust's draft after a normal layer's guardian (docs/game/navicust.md):
- * an ExpMemry at the second and fourth acts' guardians, and three programs,
- * or none for BugFrags. */
-static void draft_make(ScriptsDraft *draft) {
-	draft->expmemry = !navicust_expmemry(run.depth) ? 0 : run.depth <= 6 ? 1 : 2;
+/* Whether `program` is one of draft `d`'s */
+static bool drafted(const ScriptsDraft *d, int program) {
+	for (int k = 0; d && k < d->n; ++k)
+		if (d->program[k] / 4 == program) return true;
+	return false;
+}
+
+/* A draft's three programs, none of them `first`'s, a draft's before it */
+static int draft_picks(NaviProgram pick[NAVICUST_DRAFT], const ScriptsDraft *first, int have, int w, int h) {
+	if (!first) return navicust_draft_fitting(run.depth, pick, run.programs, have, w, h);
+	int n = 0;
+	for (int tries = 0; n < NAVICUST_DRAFT && tries < 8; ++tries) {
+		NaviProgram p[NAVICUST_DRAFT];
+		int m = navicust_draft_fitting(run.depth, p, run.programs, have, w, h);
+		for (int k = 0; k < m && n < NAVICUST_DRAFT; ++k) {
+			bool there = drafted(first, p[k].program);
+			for (int i = 0; i < n; ++i) there |= pick[i].program == p[k].program;
+			if (!there) pick[n++] = p[k];
+		}
+	}
+	return n;
+}
+
+static void draft_deal(ScriptsDraft *draft, const ScriptsDraft *first) {
 	/* (programs that fit beside those on MegaMan's board as the layer
 	 * was made, on the board this Guardian Data leaves: its ExpMemry
 	 * comes first) */
@@ -149,7 +169,7 @@ static void draft_make(ScriptsDraft *draft) {
 	int have = 0, w, h;
 	while (have < (int)sizeof run.programs && run.programs[have]) ++have;
 	navicust_board((run.depth >= 6) + (run.depth >= 12), &w, &h);
-	int n = navicust_draft_fitting(run.depth, pick, run.programs, have, w, h);
+	int n = draft_picks(pick, first, have, w, h);
 	if (run.threat >= 8 && n > 2) n = 2;   /* (threat 8, docs/game/meta/) */
 	if (emu_debug_on()) {
 		fprintf(stderr, "draft: a %dx%d board beside", w, h);
@@ -176,6 +196,26 @@ static void draft_make(ScriptsDraft *draft) {
 	}
 }
 
+/* The NaviCust's draft after a normal layer's guardian (docs/game/navicust.md):
+ * an ExpMemry at the second and fourth acts' guardians, and three programs,
+ * or none for BugFrags. */
+static void draft_make(ScriptsDraft *draft) {
+	draft->expmemry = !navicust_expmemry(run.depth) ? 0 : run.depth <= 6 ? 1 : 2;
+	draft_deal(draft, NULL);
+}
+
+/* Who takes no form (run_formless) has a
+ * draft more wherever MegaMan's guardian pays a Cross, a Soul or BeastOut,
+ * a side layer's among them: other programs than `first`'s. The layer's
+ * own dice left as they were, so that its net is the same whoever dives */
+static void draft_instead(ScriptsDraft *draft, const ScriptsDraft *first, int navi) {
+	if (!run_formless() || (super_boss(navi) && (navi != SUPER_CYBEAST || run.depth > CYCLE_LAYERS))) return;
+	uint32_t was = rng_state();
+	rng_seed(run.layer_seed ^ 0x464F524Du);
+	draft_deal(draft, first);
+	rng_restore(was);
+}
+
 void guardian_scripts(TextArchive *text, const NetObj *o, int wx, int wy, int wz, GuardianStage *g) {
 	const Guardian *gd = guardian_faced(o->param);
 	g->navi = o->param;
@@ -195,12 +235,14 @@ void guardian_scripts(TextArchive *text, const NetObj *o, int wx, int wy, int wz
 	/* (the run's last guardian: none, nothing more to run with) */
 	bool last = run.side_kind == LAYER_NORMAL && run.mode == RUN_SHORT && run_short_last(run.depth);
 	if (run.side_kind == LAYER_NORMAL && !last) draft_make(&draft);
+	ScriptsDraft instead = { 0 };
+	if (!last) draft_instead(&instead, &draft, g->navi);
 	/* (a first battle with this Navi, in any run: its battle data comes
 	 * with the Guardian Data, and the next briefing reads it) */
 	ScriptsReward reward = { .name = gd->name, .cross = data_cross(g), .power = data_says(g), .chip = chip, .code = code, .chip_name = ci.name, .last = last,
 		.heal_at_home = guardian_leads_home(),
 		.taken_flag = LAYER_REWARD_TAKEN_FLAG, .shown_flag = LAYER_REWARD_FLAG, .hp_memories = run.threat >= 9 ? SCRIPTS_BOSS_HP_MEMORIES - 1 : SCRIPTS_BOSS_HP_MEMORIES,
-		.draft = &draft, .head = super_boss(g->navi) ? super_reward_head(g->navi) : run_legend_is(g->navi) ? legend_reward_head(g->navi) : NULL };
+		.draft = &draft, .more = &instead, .head = super_boss(g->navi) ? super_reward_head(g->navi) : run_legend_is(g->navi) ? legend_reward_head(g->navi) : NULL };
 	/* Build both versions from the same layer seed. The verdict selects
 	 * one using the layer's event flag, which survives a checkpoint. */
 	ChipInfo ds = { 0 };

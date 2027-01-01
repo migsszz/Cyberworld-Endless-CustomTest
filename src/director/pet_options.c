@@ -17,6 +17,7 @@
 #include "emu.h"
 #include "letters.h"
 #include "options.h"
+#include "pixfont.h"
 #include "rom.h"
 #include "rom_hack_parts.h"
 #include "navi_log.h"
@@ -40,6 +41,7 @@
 #define SUBCHIP 1
 #define CARDFOLDER_CUT 8
 #define MEGAMAN 3
+#define DIVER_TOP 4  /* a name's first row, where MegaMan's capitals have theirs */
 
 _Static_assert(VRAM_LABELS + BLOCK <= VRAM_BLANK, "the added tiles stop short of BN6's blank tile");
 _Static_assert(FREE_PET_OPTIONS + BLOCK <= FREE_PET_OPTIONS_END, "the labels' copy fits its region");
@@ -104,6 +106,7 @@ static const struct { const char *letter, *rows; } kana[] = {
 };
 
 static bool installed;
+static uint8_t labels[BN6_PET_LABELS][LH][LW];   /* BN6's labels' pixels */
 static int tiles;                                  /* BN6's labels' tiles, as its load list counts them */
 static uint16_t forms_map[2 * BN6_PET_LABEL_W];   /* Forms' tile entries, Save's with the word's columns */
 static uint8_t forms_tiles[FORMS_TILES][TILE];     /* ... the word's tiles they name */
@@ -137,7 +140,7 @@ static bool label_px(int entry, uint8_t px[LH][LW]) {
 static uint8_t ink(int entry) { return (uint8_t)(BN6_PET_LABEL_INK + (entry == BN6_PET_ENTRY_STATUS ? MEGAMAN : entry)); }
 
 /* Whether each label is cut into the letters read */
-static bool cut_as_read(uint8_t labels[][LH][LW]) {
+static bool cut_as_read(void) {
 	for (size_t i = 0; i < sizeof cuts / sizeof *cuts; ++i) {
 		int at[16][2];
 		LetterStrip s = { &labels[cuts[i].entry][0][0], LW, LH, ink(cuts[i].entry) };
@@ -146,7 +149,7 @@ static bool cut_as_read(uint8_t labels[][LH][LW]) {
 	return true;
 }
 
-static void blank_word(uint8_t labels[][LH][LW], int on, uint8_t word[LH][COLS * 8]) {
+static void blank_word(int on, uint8_t word[LH][COLS * 8]) {
 	for (int y = 0; y < LH; ++y)
 		for (int x = 0; x < COLS * 8; ++x) word[y][x] = labels[on][y][BN6_PET_LABEL_BLANK * 8 + x % 8];
 }
@@ -166,8 +169,8 @@ static int kana_put(LetterWord *w, int x, int ch, uint8_t to) {
 }
 
 /* set_word's for a Japanese BN6 */
-static bool set_kana(uint8_t labels[][LH][LW], const char *s, int on, uint8_t to, uint8_t word[LH][COLS * 8]) {
-	blank_word(labels, on, word);
+static bool set_kana(const char *s, int on, uint8_t to, uint8_t word[LH][COLS * 8]) {
+	blank_word(on, word);
 	LetterWord w = { &word[0][0], COLS * 8, LH };
 	int x = 0;
 	for (int ch; x >= 0 && (ch = text_next(&s)) != 0;) x = kana_put(&w, x, ch, to);
@@ -185,8 +188,8 @@ static Pick lettered(Pick p) { return rom_hack_with(HACK_UI) && p.entry == CHIPF
 
 /* A word of `n` picks on label `on`'s blank columns, its letters in
  * colour `to`; false where a letter does not fit */
-static bool set_word(uint8_t labels[][LH][LW], const Pick *p, size_t n, int on, uint8_t to, uint8_t word[LH][COLS * 8]) {
-	blank_word(labels, on, word);
+static bool set_word(const Pick *p, size_t n, int on, uint8_t to, uint8_t word[LH][COLS * 8]) {
+	blank_word(on, word);
 	LetterWord w = { &word[0][0], COLS * 8, LH };
 	int x = 0;
 	if (p == emblem_picks) {
@@ -219,17 +222,17 @@ static bool bytes_are(uint32_t at, uint8_t a, uint8_t b) { return R.data[rom_off
 /* the four words as this BN6's labels are lettered: Options, Forms, NaviLog and Colours, which may not fit */
 typedef struct { uint8_t options[LH][COLS * 8], forms[LH][COLS * 8], log[LH][COLS * 8], looks[LH][COLS * 8]; } Words;
 
-static bool set_words(uint8_t labels[][LH][LW], Words *w) {
+static bool set_words(Words *w) {
 	const int comm = BN6_PET_ENTRY_COMM;
 	if (rom_bn6_japanese()) {
-		looks_set = set_kana(labels, kana_looks, SAVE, FORMS_INK, w->looks);
-		return set_kana(labels, kana_options, comm, ink(comm), w->options) && set_kana(labels, kana_forms, SAVE, FORMS_INK, w->forms) &&
-			set_kana(labels, kana_log, SAVE, FORMS_INK, w->log);
+		looks_set = set_kana(kana_looks, SAVE, FORMS_INK, w->looks);
+		return set_kana(kana_options, comm, ink(comm), w->options) && set_kana(kana_forms, SAVE, FORMS_INK, w->forms) &&
+			set_kana(kana_log, SAVE, FORMS_INK, w->log);
 	}
-	if (!cut_as_read(labels) || !set_word(labels, picks, sizeof picks / sizeof *picks, comm, ink(comm), w->options) ||
-		!set_word(labels, forms_picks, sizeof forms_picks / sizeof *forms_picks, SAVE, FORMS_INK, w->forms) ||
-		!set_word(labels, emblem_picks, sizeof emblem_picks / sizeof *emblem_picks, SAVE, FORMS_INK, w->log)) return false;
-	looks_set = set_word(labels, looks_picks, sizeof looks_picks / sizeof *looks_picks, SAVE, FORMS_INK, w->looks);
+	if (!cut_as_read() || !set_word(picks, sizeof picks / sizeof *picks, comm, ink(comm), w->options) ||
+		!set_word(forms_picks, sizeof forms_picks / sizeof *forms_picks, SAVE, FORMS_INK, w->forms) ||
+		!set_word(emblem_picks, sizeof emblem_picks / sizeof *emblem_picks, SAVE, FORMS_INK, w->log)) return false;
+	looks_set = set_word(looks_picks, sizeof looks_picks / sizeof *looks_picks, SAVE, FORMS_INK, w->looks);
 	return true;
 }
 
@@ -268,13 +271,12 @@ bool pet_options_install(void) {
 	/* (the grey's store to Comm's colour, after its load of Comm's) */
 	if (!bytes_are(BN6_PET_GREY_COMM - 2, 0xA2, 0x69) || !bytes_are(BN6_PET_GREY_COMM, 0x11, 0x80)) return false;
 	tiles = (int)size / TILE;
-	static uint8_t labels[BN6_PET_LABELS][LH][LW];
 	for (int e = 0; e < BN6_PET_LABELS; ++e)
 		if (!label_px(e, labels[e])) return false;
 	uint16_t entry[2][COLS];
 	int own = comm_columns(entry), count = tiles + 2 * (COLS - own);
 	static Words words;
-	if (own < 0 || count > BN6_PET_LABEL_COUNT + ADDED || !set_words(labels, &words)) return false;
+	if (own < 0 || count > BN6_PET_LABEL_COUNT + ADDED || !set_words(&words)) return false;
 
 	/* the labels' tiles copied, Comm's own columns the word's, the rest of it in tiles after them */
 	static uint8_t block[BLOCK];
@@ -302,6 +304,83 @@ bool pet_options_install(void) {
 	claims_end();
 	installed = true;
 	return true;
+}
+
+/* ---- the row's name, who dives ---- */
+
+static uint16_t label_entry(int entry, int k) { return rom_u16(rom_off(entry_map(entry)) + 2u * (uint32_t)k); }
+
+/* The tiles a name may take: those of MegaMan's letters (his M's twice in his label) and of Status', which no row of ours
+ * shows. How many, each once */
+static int diver_tiles(uint16_t out[4 * BN6_PET_LABEL_W]) {
+	int n = 0;
+	for (int k = 0; k < 4 * BN6_PET_LABEL_W; ++k) {
+		const int own = k < 2 * BN6_PET_LABEL_W ? MEGAMAN : BN6_PET_ENTRY_STATUS;
+		uint16_t t = label_entry(own, k % (2 * BN6_PET_LABEL_W)) & 0x3FF;
+		bool taken = false;
+		for (int e = 0; e < BN6_PET_LABELS; ++e)
+			for (int i = 0; e != MEGAMAN && e != BN6_PET_ENTRY_STATUS && i < 2 * BN6_PET_LABEL_W; ++i) taken |= (label_entry(e, i) & 0x3FF) == t;
+		for (int i = 0; i < n; ++i) taken |= out[i] == t;
+		if (!taken) out[n++] = t;
+	}
+	return n;
+}
+
+/* `s`, its first `n` letters, in the second screen's (pixfont.h), struck twice as the labels' are where `heavy` and in
+ * their colours: the columns they take, -1 where they do not fit */
+static int diver_letters(LetterWord *w, const char *s, size_t n, bool heavy) {
+	int x = 0;
+	for (size_t i = 0; i < n && x >= 0; ++i) {
+		const PixLetter *l = pixfont_letter((unsigned char)s[i]);
+		int width = l->w + heavy;
+		uint8_t rows[PIXFONT_H] = { 0 };
+		if (width > 8) return -1;
+		for (int y = 0; y < PIXFONT_H; ++y) {
+			unsigned row = l->row[y] | (heavy ? (unsigned)l->row[y] << 1 : 0u);
+			for (int k = 0; k < width; ++k) rows[y] = (uint8_t)(rows[y] << 1 | (row >> k & 1));
+		}
+		x = letters_shape(w, x, DIVER_TOP, (LetterShape){ rows, width, PIXFONT_H }, ink(MEGAMAN), BN6_PET_LABEL_SHADE);
+	}
+	return x;
+}
+
+/* (a name too long for the row: lighter letters, then without its MegaMan, then as many of its letters as fit) */
+static void diver_word(uint8_t word[LH][LW], int columns, const char *name) {
+	size_t n = strlen(name), kin = sizeof "MegaMan" - 1;
+	LetterWord w = { &word[0][0], LW, LH };
+	for (int tries = 0; n; ++tries) {
+		for (int y = 0; y < LH; ++y)
+			for (int x = 0; x < LW; ++x) word[y][x] = labels[MEGAMAN][y][BN6_PET_LABEL_BLANK * 8 + x % 8];
+		int x = diver_letters(&w, name, n, !(tries & 1));
+		if (x >= 0 && x <= columns * 8 + 1) return;
+		if (tries & 1) n -= tries == 1 && n > kin && !strcmp(name + n - kin, "MegaMan") ? kin : 1;
+	}
+}
+
+#define DIVER_COLS 6   /* the label's columns his letters may take, its second on: as MegaMan's do */
+
+void pet_options_diver(const char *name) {
+	static bool his;
+	static uint8_t word[LH][LW];
+	uint16_t own[4 * BN6_PET_LABEL_W], map[2 * BN6_PET_LABEL_W];
+	if (!installed || rom_bn6_japanese() || (!name && !his) || (name && diver_tiles(own) < 2 * DIVER_COLS)) return;
+	his = name != NULL;
+	for (int k = 0; k < 2 * BN6_PET_LABEL_W; ++k) map[k] = label_entry(MEGAMAN, k);
+	if (name) diver_word(word, DIVER_COLS, name);
+	for (int i = name ? 0 : diver_tiles(own); i-- > 0;) {
+		uint32_t at = (uint32_t)(own[i] - BN6_PET_LABEL_FIRST) * TILE;
+		emu_write(FREE_PET_OPTIONS + at, R.data + rom_off(BN6_PET_LABEL_TILES) + at, TILE);
+	}
+	for (int i = 0; name && i < 2 * DIVER_COLS; ++i) {
+		const int c = i % DIVER_COLS, r = i / DIVER_COLS;
+		uint8_t tile[TILE];
+		for (int y = 0; y < 8; ++y)
+			for (int x = 0; x < 8; x += 2) tile[y * 4 + x / 2] = (uint8_t)(word[r * 8 + y][c * 8 + x] | word[r * 8 + y][c * 8 + x + 1] << 4);
+		emu_write(FREE_PET_OPTIONS + (uint32_t)(own[i] - BN6_PET_LABEL_FIRST) * TILE, tile, sizeof tile);
+		uint16_t *e = &map[r * BN6_PET_LABEL_W + c + 1];
+		*e = (uint16_t)((*e & ~0x3FF) | own[i]);
+	}
+	emu_write(entry_map(MEGAMAN), map, sizeof map);
 }
 
 bool pet_options_here(void) { return installed; }

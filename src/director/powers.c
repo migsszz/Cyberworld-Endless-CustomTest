@@ -172,6 +172,7 @@ const char *powers_reward_cross(int navi, int depth) {
 }
 
 const char *powers_den_text(int depth) {
+	if (run_formless()) return NULL;
 	/* (beat the beast, then its power: the first Net's Cybeast, in a run
 	 * that did not bring BeastOut; on the Nets after, the run has it) */
 	if (run.form != RUN_FORM_MIX && !run_form_crosses()) return depth <= CYCLE_LAYERS && !run_beast_start() ? forms_beast_words() : NULL;

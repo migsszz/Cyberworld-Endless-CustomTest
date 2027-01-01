@@ -79,7 +79,9 @@ static const char *const words[] = {
 	"Navi",   /* SW_NAVI */
 	"MegaMan",   /* SW_MEGAMAN */
 	"MegaMan dives, or one of your own characters",   /* SW_MEGAMAN_NOTE */
-	"HP, chips and Crosses are MegaMan's",   /* SW_CHARACTER_NOTE */
+	"Own charge, MegaMan's HP and chips",   /* SW_CHARACTER_NOTE */
+	"Programs",   /* SW_PROGRAMS */
+	"No Crosses, Souls or BeastOut. A NaviCust program in their place",   /* SW_PROGRAMS_NOTE */
 };
 const char *setup_word(SetupWord w) {
 	_Static_assert(sizeof words / sizeof *words == SW_COUNT, "a word for each SetupWord");

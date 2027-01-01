@@ -27,12 +27,13 @@
 
 PickState RP;
 
-static PickOffer offers[PICK_KINDS], reroll;
+static PickOffer offers[PICK_KINDS], reroll, again;
 static bool offered[PICK_KINDS];
 static int due = -1;   /* a choice's script to start, once the game takes it */
 static void (*pick_cb)(int idx);   /* dynamic pick callback (NULL for archive scripts) */
 
 void reward_pick_reroll(const PickOffer *o) { reroll = *o; }
+void reward_pick_again(const PickOffer *o) { again = *o; }
 
 void reward_pick_offer(int kind, const PickOffer *o) {
 	if (kind < 0 || kind >= PICK_KINDS || !o) return;
@@ -125,7 +126,7 @@ bool vault_locked(int kind) {
 	return (kind == PICK_ORDER || kind == PICK_OFFICIAL) && !flag_get(LAYER_CLEARED_FLAG);
 }
 
-static void open_kind(int kind) {
+static void open_kind(int kind, const PickOffer *o) {
 	memset(&RP, 0, sizeof RP);
 	RP.up = true;
 	RP.kind = kind;
@@ -140,7 +141,8 @@ static void open_kind(int kind) {
 		if (RP.locked) return;
 	}
 	if (kind == PICK_GIFT && reroll.n) RP.roll = D.gift_rerolled ? ROLL_USED : ROLL_READY;
-	RP.o = RP.roll == ROLL_USED ? reroll : offers[kind];
+	RP.o = RP.roll == ROLL_USED ? reroll : *o;
+	RP.again = o == &again;
 	count_held();
 }
 
@@ -148,7 +150,7 @@ void reward_pick_open_cb(int kind, const PickOffer *o, void (*on_pick)(int idx))
 	if (kind < 0 || kind >= PICK_KINDS || !o || o->n == 0) return;
 	reward_pick_offer(kind, o);
 	pick_cb = on_pick;
-	open_kind(kind);
+	open_kind(kind, &offers[kind]);
 }
 
 /* The pick its script asked for: its kind's bits and REWARD_PICK_FLAG as
@@ -160,17 +162,18 @@ void reward_pick_open_cb(int kind, const PickOffer *o, void (*on_pick)(int idx))
  * trader's trade whose key held 0x147C's opened the layer's vault, or
  * any pick its other bits named, over the save; the flags cleared on
  * masked bytes were set again as it unmasked them (issue #734). */
-static bool asked;
+static bool asked, asked_again;
 static int asked_kind;
 
 void director_pick_flag(int flag) {
 	if (flag >= REWARD_KIND_FLAG && flag < REWARD_KIND_FLAG + REWARD_KIND_BITS) asked_kind |= 1 << (flag - REWARD_KIND_FLAG);
+	else if (flag == REWARD_AGAIN_FLAG) asked_again = true;
 	else if (flag == REWARD_PICK_FLAG) asked = true;
 }
 
 void director_pick_watch(void) {
 	if (!D.active) {
-		asked = false;
+		asked = asked_again = false;
 		asked_kind = 0;
 		return;
 	}
@@ -179,13 +182,15 @@ void director_pick_watch(void) {
 	 * game as the screen left) */
 	if (RP.up || !asked || emu_read8(BN6_CHATBOX)) return;
 	int kind = asked_kind;
-	asked = false;
+	const PickOffer *o = asked_again && kind == PICK_DRAFT ? &again : &offers[kind % PICK_KINDS];
+	asked = asked_again = false;
 	asked_kind = 0;
 	/* (the pick's script has ended, the RAM its own: its flags go with it) */
 	for (int b = 0; b < REWARD_KIND_BITS; ++b) flag_clear(REWARD_KIND_FLAG + b);
 	flag_clear(REWARD_PICK_FLAG);
+	flag_clear(REWARD_AGAIN_FLAG);
 	if (kind == PICK_WORKSHOP) workshop_open();
-	else if (kind < PICK_KINDS && offered[kind] && offers[kind].n > 0) open_kind(kind);
+	else if (kind < PICK_KINDS && offered[kind] && o->n > 0) open_kind(kind, o);
 }
 
 static void choose(int script, int idx) {
@@ -220,7 +225,7 @@ static bool roll_gifts(uint32_t now) {
 		keep_gift_reroll();
 		int cursor = RP.cursor, t = RP.t;
 		uint32_t keys = RP.was;
-		open_kind(PICK_GIFT);
+		open_kind(PICK_GIFT, &offers[PICK_GIFT]);
 		RP.cursor = cursor < RP.o.n ? cursor : 0;
 		RP.t = RP.moved = t;
 		RP.was = keys;
@@ -315,7 +320,7 @@ void director_pick_shut(void) {
 	RP.up = false;
 	due = -1;
 	pick_cb = NULL;
-	asked = false;
+	asked = asked_again = false;
 	asked_kind = 0;
 }
 
@@ -356,7 +361,7 @@ void director_pick_describe(FILE *f) {
 		fprintf(f, "vaultlock %s\n", kinds[RP.kind]);
 		return;
 	}
-	fprintf(f, "pick %s\noffers", kinds[RP.kind]);
+	fprintf(f, "pick %s\npickagain %s\noffers", kinds[RP.kind], RP.again ? "yes" : "no");
 	for (int k = 0; k < RP.o.n; ++k) fprintf(f, " %s:%d", what[RP.o.c[k].what % 3], RP.o.c[k].id);
 	fprintf(f, "%s\nofferkinds", RP.o.frags > 0 ? " bugfrags" : "");
 	for (int k = 0; k < RP.o.n; ++k)

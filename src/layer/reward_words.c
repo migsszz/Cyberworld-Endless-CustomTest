@@ -31,8 +31,8 @@ static void pick_open(TextArchive *t, int kind, const PickOffer *o) {
 
 void ta_workshop(TextArchive *t) { pick_ask(t, PICK_WORKSHOP); }
 
-/* the draft's branches, and a Server's program: a program given, or BugFrags for none; each sets
- * `taken_flag` and ends, or goes on to the way on (`next`). What was got
+/* the draft's branches, and a Server's program: a program given, or BugFrags for none; each goes
+ * on to `next` (a second draft), or without one sets `taken_flag` and ends. What was got
  * is BN6's own box alone: the ask before the menu says to install it
  * ("Let's install it!" after the pick, or "We'll move one to make
  * room,Lan!", went with the main path's words cut, docs/game/core-loop.md;
@@ -41,30 +41,34 @@ static int draft_take(TextArchive *t, int program, int color, int taken_flag, in
 	int s = ta_script(t);
 	bool first = true;
 	ta_got_program(t, program, color, &first);
-	ta_flag_set(t, taken_flag);
+	if (next < 0) ta_flag_set(t, taken_flag);
 	ta_end_or(t, next);
 	return s;
 }
 
 /* The draft: MegaMan's line, then its screen (reward_pick.h): the
  * programs, a row each, and the BugFrags of none under them, each to its
- * branch (`take`, `skip`). Its script. A box each said what BN6's
+ * branch (`take`, `skip`); `again` the second of two. Its script. A box each said what BN6's
  * programs do: seventeen boxes from the data to the pick, which the owner
  * found far too many (6 October 2026); then a name a line in the chat
  * box, with its colour and the copies held, until the screen (the
  * owner's call, 10 November 2026: room for each program's shape and what
  * it does). */
-static int draft_open(TextArchive *t, const ScriptsDraft *draft, const int *take, int skip) {
+static int draft_open(TextArchive *t, const ScriptsDraft *draft, const int *take, int skip, bool again) {
 	int s = ta_script(t);
 	/* (the install said here, every draft: a returning playtester, told
 	 * once runs before, left one off the board for two acts; L names one
 	 * still off it after, briefing_words.c; which Spin turns it, and L and
 	 * R, are BN6's own, unsaid: the voice sweep, docs/voice/sweep/net.md) */
-	ta_page(t, FACE_MEGAMAN, "Program data! Let's\ninstall one!", false);
+	ta_page(t, FACE_MEGAMAN, again ? "There's more in here!\nPick another one,Lan!" : "Program data! Let's\ninstall one!", false);
 	PickOffer o = { .n = (uint8_t)draft->n, .skip = (int16_t)skip, .frags = (int16_t)draft->skip_frags };
 	for (int k = 0; k < draft->n && k < PICK_MOST; ++k)
 		o.c[k] = (PickChoice){ .what = PICK_PROGRAM, .id = (uint16_t)(draft->program[k] / 4), .code = draft->color[k], .script = (int16_t)take[k] };
-	pick_open(t, PICK_DRAFT, &o);
+	if (again) {
+		reward_pick_again(&o);
+		ta_flag_set(t, REWARD_AGAIN_FLAG);
+		pick_ask(t, PICK_DRAFT);
+	} else pick_open(t, PICK_DRAFT, &o);
 	return s;
 }
 
@@ -76,7 +80,7 @@ static int draft_skip(TextArchive *t, int frags, int taken_flag, int next) {
 	snprintf(line, sizeof line, "Traveling light!\nThe data broke into\n%d BugFrags!", frags);
 	/* (the box opened again: the pick's screen closed it) */
 	ta_page(t, FACE_MEGAMAN, line, true);
-	ta_flag_set(t, taken_flag);
+	if (next < 0) ta_flag_set(t, taken_flag);
 	ta_end_or(t, next);
 	return s;
 }
@@ -170,14 +174,22 @@ static int dark_reward(TextArchive *t, const ScriptsReward *r, bool first, int m
 	return i;
 }
 
+/* A draft and its branches, each going on to `next` (or, last, leaving the
+ * reward taken): its script, -1 where there is none */
+static int draft_menu(TextArchive *t, const ScriptsDraft *draft, int taken_flag, int next, bool again) {
+	int take[3] = { 0 }, n = draft ? draft->n : 0;
+	for (int k = 0; k < n; ++k) take[k] = draft_take(t, draft->program[k], draft->color[k], taken_flag, next);
+	return n ? draft_open(t, draft, take, draft_skip(t, draft->skip_frags, taken_flag, next), again) : -1;
+}
+
 int ta_guardian_reward(TextArchive *t, const ScriptsReward *r) {
 	/* (the way on, then the draft's branches first: the choices jump to
 	 * them) */
 	int next = -1;
-	int take[3] = { 0 }, n = r->draft ? r->draft->n : 0, menu = -1;
-	for (int k = 0; k < n; ++k)
-		take[k] = draft_take(t, r->draft->program[k], r->draft->color[k], r->taken_flag, next);
-	if (n) menu = draft_open(t, r->draft, take, draft_skip(t, r->draft->skip_frags, r->taken_flag, next));
+	bool two = r->draft && r->draft->n && r->more && r->more->n;
+	int menu = draft_menu(t, r->more, r->taken_flag, next, two);
+	int first_menu = draft_menu(t, r->draft, r->taken_flag, menu, false);
+	if (first_menu >= 0) menu = first_menu;
 	/* (the head and the power said first in either: the items as they
 	 * stand at BN6's cap of HPMemory, LAYER_HP_CAPPED_FLAG, its own script) */
 	bool first = !r->head && !r->power;
