@@ -19,6 +19,7 @@
 #include "rom.h"
 
 #define BUS     0x08000000u
+#define SHIELD_UP 20         /* his shield flies as high as he holds it, in pixels */
 #define EYES    40           /* where a portrait's eyes are down it, in hundredths: the row's face starts there (and at its right, the way he looks) */
 
 static bool tried;                    /* (the core has started: what was on then, and what of it plays) */
@@ -117,6 +118,20 @@ CrossmodPut custom_cross_put(const Crossmod *m, const CrossmodSprite *sprite) {
 	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .reach = crossmod_reach(m), .sprite = sprite };
 }
 
+void custom_cross_effects(const Crossmod *m, CrossEffects *of, CrossmodPut *put) {
+	/* (BN6's wave plays its second animation; its glow none, then charging, then full) */
+	static const char *const thrown[] = { NULL, "BOOMERANG" }, *const sparks[] = { NULL, "CHARGING", "CHARGED" };
+	memset(of, 0, sizeof *of);
+	if (crossmod_shields(m) && crossmod_effect(m, thrown, 2, SHIELD_UP, CROSSMOD_EFFECTS, &of->thrown)) put->thrown = &of->thrown;
+	if (m->charge && crossmod_effect(m->charge, sparks, 3, 0, CROSSMOD_EFFECTS, &of->sparks)) put->sparks = &of->sparks;
+}
+
+void custom_cross_effects_free(CrossEffects *of) {
+	free(of->sparks.data);
+	free(of->thrown.data);
+	memset(of, 0, sizeof *of);
+}
+
 static bool put(int k, const Crossmod *m) {
 	static uint8_t arts[CROSS_CHOICES][2 * CROSSSELECT_ROW_BYTES], all_pals[CROSS_CHOICES][2 * 0x20];
 	uint8_t *art = arts[k], *pals = all_pals[k];
@@ -130,6 +145,8 @@ static bool put(int k, const Crossmod *m) {
 	}
 	bool faced = crossmod_face(m, face, face_pal), rowed = row_make(m, art, pals);
 	CrossmodPut p = custom_cross_put(m, &sprite);
+	CrossEffects effects;
+	custom_cross_effects(m, &effects, &p);
 	p.face = faced ? face : NULL;
 	p.face_pal = face_pal;
 	p.row = rowed ? art : NULL;
@@ -137,6 +154,7 @@ static bool put(int k, const Crossmod *m) {
 	bool ok = crossmod_install(k, &p);
 	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);
 	free(sprite.data);
+	custom_cross_effects_free(&effects);
 	return ok;
 }
 

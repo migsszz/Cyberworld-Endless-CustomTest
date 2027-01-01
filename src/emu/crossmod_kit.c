@@ -1,0 +1,363 @@
+/* crossmod_kit.h. His combo and his shield are one attack family of ours: a
+ * routine of five instructions, whose two hooks say each frame which of
+ * BN6's routines it is to call, one after the other. All that lasts from a
+ * frame to the next is in the attack's own variables and in the objects,
+ * so that a state has it. */
+#include "crossmod_kit.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "bn6.h"
+#include "bn6_attacks.h"
+#include "bn6_crossmod.h"
+#include "bn6_families.h"
+#include "bn6_forms.h"
+#include "bn6_link.h"
+#include "bn6_navis.h"
+#include "bn6_panels.h"
+#include "bytes.h"
+#include "crossselect.h"
+#include "emu.h"
+#include "rom.h"
+#include "xattack_grow.h"
+
+#define BUS        0x08000000u
+#define WHO        (CROSSSELECT_CUSTOMS + 1)
+#define NEXT       (KIT_BEGIN + 2)
+
+/* The attack's variables (r7): +3 which, +1 the step he is at, +0x10 its frames */
+enum { KIT_IS_COMBO = 1, KIT_IS_SHIELD };
+enum { RAISED = 1, HELD, THROWN, LOWERED };
+#define SLASHES    4
+#define SLASH_HIT  9          /* the charged slash, as BN6 has SlashCross's: its blade out, */
+#define SLASH_FOR  32         /* ... and he stands again */
+#define GUARD_LEAST 20        /* the shield up: as long as BN6's own, */
+#define GUARD_MOST 60         /* ... and while a button of it is held */
+#define GUARD_LOCK 0x28       /* ... frames till the next, BN6's own; */
+#define THROW_LOCK 0x50       /* ... and after one thrown */
+#define THROW_FROM 4          /* (the B that raised it is not the one that throws it) */
+#define THROW_RATE 5          /* its damage an Attack */
+#define MARK       0xA5u      /* a wave's third parameter where it is his shield, its second whose, its fourth the column it comes back to */
+#define BACK       0x80u      /* ... and that it does */
+#define PANEL_W    40
+#define UNSEEN     0x5Bu      /* a sword's hit's second parameter: BN6's own slash not drawn, his pictures have it; */
+#define UNFLASHED  0x5Au      /* ... and no flash left */
+#define BREAKS_OFF (BN6_KEY_B | BN6_KEY_PAD)   /* pressed anew, his combo ends there: he walks or shoots */
+
+static CrossmodKit kits[WHO];
+static bool in[WHO], placed;
+static uint32_t code_at;
+static int (*rules_of)(uint32_t), (*looks_of)(uint32_t);
+
+typedef struct { uint32_t fn, r[5], r6; } Call;
+static struct { Call call[8]; int n, at; } queue[HOOK_CORES];   /* (within a frame alone) */
+
+void kit_known(int k, const CrossmodKit *kit) {
+	in[k] = kit != NULL;
+	if (kit) kits[k] = *kit;
+}
+
+static const CrossmodMove *move(int k, int m) { return k >= 0 && in[k] && kits[k].moves[m].anim >= 0 ? &kits[k].moves[m] : NULL; }
+
+bool kit_shields(int k) { return placed && move(k, CROSSMOD_MOVE_SHIELD) && kits[k].thrown; }
+bool kit_combo(int k) { return placed && move(k, CROSSMOD_MOVE_SABER) && kits[k].slash >= 0; }
+
+static void call(uint32_t fn, uint32_t r0) {
+	const int s = hook_slot();
+	if (queue[s].n < 8) queue[s].call[queue[s].n++] = (Call){ .fn = fn, .r = { r0 } };
+}
+static Call *called(void) { return &queue[hook_slot()].call[queue[hook_slot()].n - 1]; }
+
+/* +1 or -1, the way he faces */
+static int facing(uint32_t he) { return (hook_read8(he + BN6_T1_ALLIANCE) ^ hook_read8(he + BN6_T1_FLIP)) & 1 ? -1 : 1; }
+
+static uint32_t attack_of(uint32_t he) {
+	uint32_t a = hook_read8(BN6_BATTLE_NAVI + (hook_read8(he + BN6_T1_ALLIANCE) & 1u) * BN6_BATTLE_NAVI_SIZE + 1) + 1u;
+	return a > 5 ? 5 : a;
+}
+
+static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
+	hook_write8(r7 + 1, (uint8_t)step);
+	hook_write16(r7 + 0x10, 0);
+	call(BN6_ANIM_SET, anim);
+}
+
+/* ---- the combo ---- */
+
+/* what the slash does as it lands: a column before him, two panels ahead twice, then BN6's wide one */
+static void strikes(uint32_t he, int slash) {
+	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 5, 0 }, { 2, 5, 0 }, { 2, 6, 0 }, { 0x10, 20, 60 } };
+	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
+	call(BN6_SWORD_HIT, (uint32_t)(hook_read8(he + BN6_T1_PANEL_X) + facing(he)) & 0xFF);
+	Call *c = called();
+	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
+	c->r[2] = BN6_SWORD_ELEMENT;
+	c->r[4] = hits[slash].kind | (slash < SLASHES - 1 ? UNFLASHED : UNSEEN) << 8;
+	c->r6 = hits[slash].plus + hits[slash].rate * attack_of(he);
+}
+
+static void combo(int k, uint32_t he, uint32_t r7) {
+	int step = hook_read8(r7 + 1);
+	uint32_t t = hook_read16(r7 + 0x10);
+	if (!step) {
+		call(BN6_ATTACK_STANDS, 0);
+		call(BN6_ATTACK_LOCKED, 0);
+		call(BN6_FLAG_SET, BN6_FLAG_ACTING);
+	}
+	const CrossmodMove *m = step && step < SLASHES ? move(k, CROSSMOD_MOVE_SABER + step - 1) : NULL;
+	const uint32_t whole = m ? m->next : step ? SLASH_FOR : 0;
+	const bool off = step && hook_read16(hook_read32(he + BN6_T1_AI_DATA) + BN6_AI_PRESSED) & BREAKS_OFF;
+	if (off || (t >= whole && step == SLASHES)) { call(BN6_EXIT_ATTACK, 0); return; }
+	if (t >= whole) {
+		m = ++step < SLASHES ? move(k, CROSSMOD_MOVE_SABER + step - 1) : NULL;
+		stands(r7, (uint32_t)step, (uint32_t)(m ? m->anim : kits[k].slash));
+		t = 0;
+	}
+	if (t == (m ? m->hit : SLASH_HIT)) strikes(he, step - 1);
+	hook_write16(r7 + 0x10, (uint16_t)(t + 1));
+}
+
+/* ---- the shield ---- */
+
+/* (his shield leaves him: BN6's ground wave, its parameters ours) */
+static void throws(int k, uint32_t he) {
+	const int dir = facing(he), x = hook_read8(he + BN6_T1_PANEL_X);
+	call(BN6_SOUND, 0xCE);
+	call(BN6_WAVE_SPAWN, (uint32_t)(x + dir));
+	Call *c = called();
+	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
+	c->r[4] = BN6_WAVE_KIND_FAST | (uint32_t)k << 8 | MARK << 16 | (uint32_t)x << 24;
+	c->r6 = THROW_RATE * attack_of(he);
+}
+
+static void shield(int k, uint32_t he, uint32_t r7) {
+	const uint32_t ai = hook_read32(he + BN6_T1_AI_DATA), coll = hook_read32(he + BN6_T1_COLLISION);
+	const uint32_t held = hook_read16(ai + BN6_AI_HELD), pressed = hook_read16(ai + BN6_AI_PRESSED), back = facing(he) > 0 ? BN6_KEY_LEFT : BN6_KEY_RIGHT;
+	uint32_t step = hook_read8(r7 + 1), t = hook_read16(r7 + 0x10), up = hook_read16(r7 + 0x12);
+	const CrossmodMove *raised = &kits[k].moves[CROSSMOD_MOVE_SHIELD], *lowered = &kits[k].moves[CROSSMOD_MOVE_SHIELD_LOWERED], *thrown = &kits[k].moves[CROSSMOD_MOVE_SHIELD_THROWN];
+	if (!step) {
+		call(BN6_FLAG_SET, BN6_FLAG_GUARD);
+		call(BN6_FLAG_SET, BN6_FLAG_ACTING);
+		stands(r7, step = RAISED, (uint32_t)raised->anim);
+		hook_write8(r7 + 5, GUARD_LOCK);
+		t = up = 0;
+	} else if (step <= HELD || (step == LOWERED && t < lowered->hit)) {
+		const uint32_t struck = hook_read8(coll + 3) >> (hook_read8(he + BN6_T1_FLIP) & 7) & 1 ? hook_read32(coll + BN6_COLL_HITS_WORD) : 0;
+		if (struck & BN6_STRUCK_BROKEN) {
+			call(BN6_FLAG_CLEAR, BN6_FLAG_GUARD);
+			call(BN6_EXIT_ATTACK, 0);
+			return;
+		}
+		if (struck) call(BN6_SOUND, 0xC5);
+		if (step <= HELD && up >= THROW_FROM && pressed & BN6_KEY_B) {
+			call(BN6_FLAG_CLEAR, BN6_FLAG_GUARD);
+			hook_write8(r7 + 5, THROW_LOCK);
+			stands(r7, step = THROWN, (uint32_t)thrown->anim);
+			t = 0;
+		} else if (step <= HELD && (up >= GUARD_MOST || (up >= GUARD_LEAST && !(held & (BN6_KEY_B | back))))) {
+			stands(r7, step = LOWERED, (uint32_t)lowered->anim);
+			t = 0;
+		} else if (step == RAISED && t >= raised->time) {
+			stands(r7, step = HELD, (uint32_t)kits[k].moves[CROSSMOD_MOVE_SHIELD_HELD].anim);
+			t = 0;
+		}
+	}
+	if (step == THROWN && t == thrown->hit) throws(k, he);
+	if (step == LOWERED && t == lowered->hit) call(BN6_FLAG_CLEAR, BN6_FLAG_GUARD);
+	if ((step == THROWN && t >= thrown->time) || (step == LOWERED && t >= lowered->time)) { call(BN6_EXIT_ATTACK, 0); return; }
+	hook_write16(r7 + 0x10, (uint16_t)(t + 1));
+	hook_write16(r7 + 0x12, (uint16_t)(up + 1));
+}
+
+/* (the family's first hook: r5 he, r7 his attack) */
+static HookAct begun(HookRegs *r, void *user) {
+	(void)user;
+	const int s = hook_slot(), k = rules_of(r->r[5]);
+	queue[s].n = queue[s].at = 0;
+	const uint8_t which = hook_read8(r->r[7] + 3);
+	if (which == KIT_IS_COMBO && kit_combo(k)) combo(k, r->r[5], r->r[7]);
+	else if (which == KIT_IS_SHIELD && kit_shields(k)) shield(k, r->r[5], r->r[7]);
+	else call(BN6_EXIT_ATTACK, 0);
+	return HOOK_CONTINUE;
+}
+
+/* (... and its second, come back to after each) */
+static HookAct next_call(HookRegs *r, void *user) {
+	(void)user;
+	const int s = hook_slot();
+	if (queue[s].at >= queue[s].n) return HOOK_CONTINUE;
+	const Call *c = &queue[s].call[queue[s].at++];
+	memcpy(r->r, c->r, sizeof c->r);
+	r->r[6] = c->r6;
+	r->lr = (code_at + NEXT) | 1;
+	r->r[12] = c->fn | 1;
+	return HOOK_JUMP;
+}
+
+/* what an attack of ours starts from */
+static void set_up(uint32_t r7, uint8_t which) {
+	hook_write16(r7 + 2, (uint16_t)(which << 8));
+	hook_write32(r7 + 4, 0);
+	hook_write32(r7 + 8, 0);
+	hook_write32(r7 + 0xC, 0);
+}
+
+void kit_combo_set(HookRegs *r) {
+	if (!placed || !kit_combo(rules_of(r->r[5])) || hook_read8(r->r[7] + 3) != BN6_SWORD_TWICE) return;
+	set_up(r->r[7], KIT_IS_COMBO);
+	r->r[0] = KIT_FAMILY;
+}
+
+/* (r6 his AI data, the power attack on B and Left about to be set up: BN6's Shield, which is his own) */
+static HookAct left_power(HookRegs *r, void *user) {
+	(void)user;
+	if (hook_read8(r->r[6] + BN6_AI_POWER_C) != BN6_POWER_SHIELD || !kit_shields(rules_of(r->r[5]))) return HOOK_CONTINUE;
+	set_up(r->r[7], KIT_IS_SHIELD);
+	hook_write8(r->r[7] + 5, GUARD_LOCK);
+	r->r[0] = KIT_FAMILY;
+	r->r[12] = BN6_LEFT_POWER_SET | 1;
+	return HOOK_JUMP;
+}
+
+/* (r5 a sword's hit, r3 what it leaves: a slash before the last no flash, which the next would pass through; none of them seen) */
+static HookAct sword_leaves(HookRegs *r, void *user) {
+	(void)user;
+	const uint8_t how = hook_read8(r->r[5] + BN6_T1_PARAM + 1);
+	if (how != UNFLASHED && how != UNSEEN) return HOOK_CONTINUE;
+	hook_write8(r->r[5], hook_read8(r->r[5]) & (uint8_t)~BN6_OBJECT_SHOWN);
+	if (how == UNSEEN) return HOOK_CONTINUE;
+	r->r[3] = BN6_LEAVES_FLINCH;
+	r->r[12] = BN6_SWORD_LEAVES_NEXT | 1;
+	return HOOK_JUMP;
+}
+
+/* (... and it stays unseen where BN6 has one that struck blink) */
+static HookAct sword_blinks(HookRegs *r, void *user) {
+	(void)user;
+	const uint8_t how = hook_read8(r->r[5] + BN6_T1_PARAM + 1);
+	if (how != UNFLASHED && how != UNSEEN) return HOOK_CONTINUE;
+	r->r[12] = BN6_SWORD_BLINKED | 1;
+	return HOOK_JUMP;
+}
+
+/* ---- his gun ---- */
+
+/* (`user` its move; the animation of a shot just set) */
+static HookAct gun_held(HookRegs *r, void *user) {
+	const CrossmodMove *m = move(looks_of(r->r[5]), (int)(uintptr_t)user);
+	if (m) hook_write8(r->r[5] + BN6_T1_ANIM, (uint8_t)m->anim);
+	return HOOK_CONTINUE;
+}
+
+/* (... and the flash at MegaMan's buster's mouth, which his pictures have at his gun's) */
+static HookAct gun_flash(HookRegs *r, void *user) {
+	const bool charged = user != NULL;
+	if (!move(looks_of(r->r[5]), charged ? CROSSMOD_MOVE_GUN_CHARGED : CROSSMOD_MOVE_GUN)) return HOOK_CONTINUE;
+	r->r[12] = (charged ? BN6_SHOT_FLASHED_CHARGED : BN6_SHOT_FLASHED) | 1;
+	return HOOK_JUMP;
+}
+
+/* ---- his sparks ---- */
+
+/* (r5 the glow round one who charges, r2 its sprite's number: a B charge's his own) */
+static HookAct sparks(HookRegs *r, void *user) {
+	(void)user;
+	const uint32_t he = hook_read32(r->r[5] + BN6_ARM_EFFECT_OF), ai = hook_read32(he + BN6_T1_AI_DATA);
+	if (r->r[2] != BN6_GLOW_SPRITE && r->r[2] != BN6_GLOW_SPRITE_CHIP) return HOOK_CONTINUE;
+	if (hook_read8(ai) != 2 || hook_read8(ai + 1)) return HOOK_CONTINUE;
+	const int k = looks_of(he);
+	if (k >= 0 && in[k] && kits[k].sparks) r->r[2] = KIT_SPARKS + (uint32_t)k;
+	return HOOK_CONTINUE;
+}
+
+/* ---- his shield in the air ---- */
+
+static bool is_thrown(uint32_t o) { return hook_read8(o + BN6_T1_TYPE) == BN6_T3_WAVE && hook_read8(o + BN6_T1_PARAM + 2) == MARK; }
+
+uint32_t kit_sprite_of(const HookRegs *r) {
+	const uint32_t k = r->r[3] / 4 - KIT_SPARKS;
+	if (r->r[2] == 4 * BN6_SPRITES_GLOW) return k < WHO && in[k] ? kits[k].sparks : 0;
+	if (r->r[2] != 4 * BN6_SPRITES_ATTACKS || r->r[3] != 4 * BN6_WAVE_SPRITE) return 0;
+	const uint32_t o = hook_read32(r->sp + 4), whose = hook_read8(o + BN6_T1_PARAM + 1);   /* (as wave_sprite_of) */
+	return is_thrown(o) && whose < WHO && in[whose] ? kits[whose].thrown : 0;
+}
+
+/* the way it flies */
+static int flies(uint32_t o) { return hook_read8(o + BN6_T1_PARAM + 3) & BACK ? -facing(o) : facing(o); }
+static bool last_column(uint32_t o) { return !(hook_read8(o + BN6_T1_PARAM + 3) & BACK) && hook_read8(o + BN6_T1_PANEL_X) == (facing(o) > 0 ? BN6_FIELD_COLUMNS_LAST : 1); }
+static void moves_by(uint32_t o, int sixteenths) { hook_write32(o + BN6_WAVE_X, hook_read32(o + BN6_WAVE_X) + (uint32_t)sixteenths); }
+
+/* (r5 a wave, r0 its panel's flags: his flies over a hole) */
+static HookAct flies_over(HookRegs *r, void *user) {
+	(void)user;
+	if (is_thrown(r->r[5])) r->r[0] |= r->r[3];
+	return HOOK_CONTINUE;
+}
+
+/* (r5 a wave come up on a panel, about to rumble: his comes in from the panel's edge, in silence) */
+static HookAct comes_in(HookRegs *r, void *user) {
+	(void)user;
+	if (!is_thrown(r->r[5])) return HOOK_CONTINUE;
+	moves_by(r->r[5], -flies(r->r[5]) * PANEL_W / 2 * 65536);
+	r->r[12] = BN6_WAVE_RUMBLED | 1;
+	return HOOK_JUMP;
+}
+
+/* (each frame of one: his slides on, and to and fro on the last column) */
+static HookAct slides(HookRegs *r, void *user) {
+	(void)user;
+	const uint32_t o = r->r[5];
+	if (!is_thrown(o)) return HOOK_CONTINUE;
+	const bool turns = last_column(o) && hook_read16(o + BN6_WAVE_LEFT) <= BN6_WAVE_FAST / 2;
+	moves_by(o, (turns ? -1 : 1) * flies(o) * PANEL_W * 65536 / BN6_WAVE_FAST);
+	return HOOK_CONTINUE;
+}
+
+/* (r5 a wave about to send the next, r0 its column: his back from the last one, and gone where he threw it from) */
+static HookAct flies_on(HookRegs *r, void *user) {
+	(void)user;
+	const uint32_t o = r->r[5];
+	if (!is_thrown(o)) return HOOK_CONTINUE;
+	const uint8_t trip = hook_read8(o + BN6_T1_PARAM + 3);
+	const bool turns = last_column(o);
+	const int at = hook_read8(o + BN6_T1_PANEL_X);
+	hook_write16(o + BN6_WAVE_LINGERS, 1);
+	if (turns) hook_write8(o + BN6_T1_PARAM + 3, trip | BACK);
+	const int to = at + flies(o);
+	r->r[0] = (uint32_t)to;
+	if (!(trip & BACK) && !turns) return HOOK_CONTINUE;
+	if (to != (trip & 0x7F)) return HOOK_CONTINUE;
+	r->r[12] = BN6_WAVE_SENT | 1;
+	return HOOK_JUMP;
+}
+
+/* ---- put in ---- */
+
+bool kit_install(uint32_t at, int (*rules)(uint32_t object), int (*looks)(uint32_t object)) {
+	static const struct { uint32_t at; uint16_t code; } words[] = BN6_KIT_CODE;
+	static const uint16_t code[] = {
+		0xB5D0,           /* push {r4,r6,r7,lr} */
+		0x46C0, 0x46C0,   /* nop; nop: begun, next_call */
+		0xBDD0,           /* pop {r4,r6,r7,pc} */
+	};
+	uint8_t out[KIT_SIZE] = { 0 };
+	for (size_t i = 0; i < sizeof words / sizeof *words; ++i)
+		if (rom_u16(words[i].at - BUS) != words[i].code) {
+			fprintf(stderr, "crossmod: BN6's code at %08X is not as expected: no moves of his own\n", (unsigned)words[i].at);
+			return false;
+		}
+	rules_of = rules;
+	looks_of = looks;
+	code_at = at;
+	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
+	emu_write(at, out, sizeof out);
+	placed = xattack_grow() && xattack_set(KIT_FAMILY, at | 1) && emu_hook(at + KIT_BEGIN, begun, NULL) && emu_hook(at + NEXT, next_call, NULL) &&
+		emu_hook(BN6_LEFT_POWER, left_power, NULL) && emu_hook(BN6_SWORD_LEAVES, sword_leaves, NULL) && emu_hook(BN6_SWORD_BLINKS, sword_blinks, NULL) &&
+		emu_hook(BN6_SHOT_HELD, gun_held, (void *)CROSSMOD_MOVE_GUN) && emu_hook(BN6_SHOT_HELD_CHARGED, gun_held, (void *)CROSSMOD_MOVE_GUN_CHARGED) &&
+		emu_hook(BN6_SHOT_FLASHES, gun_flash, NULL) && emu_hook(BN6_SHOT_FLASHES_CHARGED, gun_flash, (void *)1) &&
+		emu_hook(BN6_GLOW_PICKED, sparks, NULL) && emu_hook(BN6_WAVE_STANDS, flies_over, NULL) && emu_hook(BN6_WAVE_STOOD, flies_over, NULL) &&
+		emu_hook(BN6_WAVE_RUMBLES, comes_in, NULL) && emu_hook(BN6_WAVE_COUNTS, slides, NULL) && emu_hook(BN6_WAVE_SENDS, flies_on, NULL);
+	if (!placed) fprintf(stderr, "crossmod: a hook of his own moves found no place\n");
+	return placed;
+}

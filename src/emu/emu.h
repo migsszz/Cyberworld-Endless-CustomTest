@@ -16,7 +16,7 @@
 #ifdef CW_GPSP
 #define CROSSMOD_ROOM 0u
 #else
-#define CROSSMOD_ROOM 0xC0000u
+#define CROSSMOD_ROOM 0x100000u
 #endif
 #define EMU_ROM_SIZE (FREE_END + CROSSMOD_ROOM - 0x08000000u)  /* the in-memory ROM: the game, then free space (free_space.h) */
 

@@ -297,13 +297,12 @@ CrossmodReach crossmod_reach(const Crossmod *m) {
 	return r;
 }
 
-/* The pictures of `o`, worn over his: its sheet under his own, and over each picture of a state of his the one its state of
- * that name shows by then */
-static bool wear(Crossmod *m, const Crossmod *o) {
+/* The pictures of `o` after his, its sheet under his own: the first's number, -1 with no room */
+static int joined(Crossmod *m, const Crossmod *o) {
 	const int w = m->w > o->w ? m->w : o->w, first = m->nframes;
-	if (!o->sheet || first + o->nframes > CROSSMOD_FRAMES || m->h + o->h > INT16_MAX) return false;
+	if (!o->sheet || first + o->nframes > CROSSMOD_FRAMES || m->h + o->h > INT16_MAX) return -1;
 	uint8_t *sheet = calloc((size_t)w * (size_t)(m->h + o->h), 4);
-	if (!sheet) return false;
+	if (!sheet) return -1;
 	for (int y = 0; y < m->h; ++y) memcpy(sheet + 4 * (size_t)y * (size_t)w, m->sheet + 4 * (size_t)y * (size_t)m->w, 4 * (size_t)m->w);
 	for (int y = 0; y < o->h; ++y) memcpy(sheet + 4 * (size_t)(m->h + y) * (size_t)w, o->sheet + 4 * (size_t)y * (size_t)o->w, 4 * (size_t)o->w);
 	for (int i = 0; i < o->nframes; ++i) {
@@ -311,6 +310,17 @@ static bool wear(Crossmod *m, const Crossmod *o) {
 		m->frames[first + i].y = (int16_t)(o->frames[i].y + m->h);
 	}
 	m->nframes += o->nframes;
+	free(m->sheet);
+	m->sheet = sheet;
+	m->w = w;
+	m->h += o->h;
+	return first;
+}
+
+/* ... worn over his: over each picture of a state of his the one its state of that name shows by then */
+static bool wear(Crossmod *m, const Crossmod *o) {
+	const int first = joined(m, o);
+	if (first < 0) return false;
 	for (int i = 0; i < m->nstates; ++i) {
 		const CrossmodState *s = &m->states[i], *t = NULL;
 		for (int j = 0; j < o->nstates && !t; ++j)
@@ -320,10 +330,6 @@ static bool wear(Crossmod *m, const Crossmod *o) {
 			m->frames[s->first + k].worn = (uint16_t)(first + t->first + j + 1);
 		}
 	}
-	free(m->sheet);
-	m->sheet = sheet;
-	m->w = w;
-	m->h += o->h;
 	return true;
 }
 
@@ -360,6 +366,36 @@ static void dressed(Crossmod *m, const char *path, const char *lua) {
 		free(text);
 		if (worn) return;
 	}
+}
+
+/* a sheet of the mod's past his own and its states, NULL none */
+static Crossmod *sheet_of(const char *path, const char *stem) {
+	char png[80], anim[80], *text = NULL;
+	Crossmod *o = calloc(1, sizeof *o);
+	size_t n = 0;
+	snprintf(png, sizeof png, "%s.png", stem);
+	snprintf(anim, sizeof anim, "%s.animation", stem);
+	if (o) o->sheet = picture(path, png, &o->w, &o->h);
+	if (o && o->sheet) text = (char *)file_read(path, anim, TEXT_MOST, &n);
+	if (text) animation(o, text);
+	free(text);
+	if (o && !o->nframes) { crossmod_free(o); o = NULL; }
+	return o;
+}
+
+/* What a mod has beside his own pictures: his shield's among his states, and the sparks of his charge */
+static void more_of(Crossmod *m, const char *path) {
+	Crossmod *ex = sheet_of(path, "EX_Skills");
+	const int states = m->nstates, first = ex && states + ex->nstates <= CROSSMOD_STATES ? joined(m, ex) : -1;
+	for (int i = 0; first >= 0 && i < ex->nstates; ++i) {
+		m->states[m->nstates] = ex->states[i];
+		m->states[m->nstates++].first = (uint16_t)(first + ex->states[i].first);
+	}
+	crossmod_free(ex);
+	m->charge = sheet_of(path, "charge");
+	if (m->charge && crossmod_state(m->charge, "CHARGING") && crossmod_state(m->charge, "CHARGED")) return;
+	crossmod_free(m->charge);
+	m->charge = NULL;
 }
 
 /* the sheet's shades given the palette's colours, where the mod has one */
@@ -450,6 +486,7 @@ Crossmod *crossmod_read(const char *path) {
 		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
 		if (m->nframes) dressed(m, path, lua);
 		swings_armed(m);
+		if (m->nframes) more_of(m, path);
 		field(toml, "mugshot_texture_path", from, sizeof from);
 		field(toml, "mugshot_animation_path", name, sizeof name);
 		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h, NULL);
@@ -505,6 +542,7 @@ bool crossmod_traits(const char *path, CrossmodTraits *t) {
 
 void crossmod_free(Crossmod *m) {
 	if (!m) return;
+	crossmod_free(m->charge);
 	free(m->sheet);
 	free(m->mug);
 	free(m->emotions);

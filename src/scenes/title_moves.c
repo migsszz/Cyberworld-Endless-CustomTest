@@ -29,6 +29,9 @@ static const Move charged[] = {
 };
 static const Move held_rolling = { BTN_A, "Hell's Rolling", "HOLD NULL CHIP", 20, 3, 3 };
 static const Move held_burst = { BTN_A, "Cannon burst", "HOLD NULL CHIP", 90, 10, 1 };
+/* (his own, crossmod_kit.c's: the three slashes and the charged one, and his shield thrown) */
+static const Move held_combo = { BTN_A, "Saber combo", "HOLD SWORD, x4", 96, 36, 1 };
+static const Move held_shield = { BTN_B, "Shield", "+ BACK, B: THROW", 5, 5, 1 };
 static const Move held_sword = { BTN_A, "Double slash", "HOLD SWORD CHIP", 65, 15, 2 };
 
 static int moves_of(Move out[MOST], const Crossmod *m) {
@@ -38,6 +41,8 @@ static int moves_of(Move out[MOST], const Crossmod *m) {
 	if (m && m->charged == CROSSMOD_SHOT && m->rate) out[n].power = out[n].each = m->rate;
 	++n;
 	if (m && m->chips == CROSSMOD_HELD_ROLLING) out[n++] = held_rolling;
+	if (m && m->chips == CROSSMOD_HELD_COMBO) out[n++] = held_combo;
+	if (m && m->chips != CROSSMOD_HELD_CHIPS && crossmod_shields(m)) out[n++] = held_shield;
 	if (m && m->chips == CROSSMOD_HELD_CHIPS) {
 		out[n++] = held_burst;
 		out[n++] = held_sword;

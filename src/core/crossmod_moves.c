@@ -106,7 +106,7 @@ static uint8_t rate_in(const char *text) {
 	return (uint8_t)(rate < 0 ? 0 : rate > CROSSMOD_RATE_MOST ? CROSSMOD_RATE_MOST : rate);
 }
 
-/* (a sword's is its slash, whatever its script names) */
+/* (a sword's is its slash, whatever its script names: his gun's shot where that is drawn, and the slash his combo's last) */
 static void charged_by(Crossmod *m, char *lua) {
 	char *end, was, *f = m->kind == CROSSMOD_SWORD ? NULL : body(lua, "charged_attack_func", &end, &was);
 	if (!f) return;
@@ -123,7 +123,9 @@ static void charged_by(Crossmod *m, char *lua) {
 
 void crossmod_moves(Crossmod *m, const char *lua) {
 	char *text = lua ? bare(lua) : NULL, *end, was;
-	m->charged = m->kind == CROSSMOD_SWORD ? CROSSMOD_SLASH : CROSSMOD_SHOT;
+	const bool combo = crossmod_combo(m);
+	m->charged = m->kind != CROSSMOD_SWORD || (combo && crossmod_move(m, CROSSMOD_MOVE_GUN_CHARGED)) ? CROSSMOD_SHOT : CROSSMOD_SLASH;
+	m->chips = combo ? CROSSMOD_HELD_COMBO : CROSSMOD_HELD_NONE;
 	if (!text) return;
 	charged_by(m, text);
 	char *f = body(text, "charged_card_func", &end, &was);

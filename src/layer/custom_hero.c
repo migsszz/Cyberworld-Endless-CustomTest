@@ -161,11 +161,14 @@ static bool wear(const char *path, bool battle) {
 	bool ok = m && base && crossmod_sprite(m, R.data + base, ROM_SIZE - base, CROSSMOD_HERO_BATTLE, &body);
 	if (ok) {
 		CrossmodHero h = { .put = custom_cross_put(m, &body), .battle = battle };
+		CrossEffects effects;
+		custom_cross_effects(m, &effects, &h.put);
 		if (!battle && custom_hero_field(path, CROSSMOD_HERO_FIELD, &field)) h.field = &field;
 		if (!battle && custom_hero_mug(path, &mug)) h.mug = &mug;
 		moods_of(path, &h);
 		name_of(m->name, &h);
 		ok = crossmod_hero(&h);
+		custom_cross_effects_free(&effects);
 		if (ok && !battle) snprintf(worn, sizeof worn, "%s", m->name);
 		printf("character: %s %s (%d, %d and %d bytes)\n", m->name, !ok ? "NOT put in" : battle ? "fights" : "dives", (int)body.size, (int)field.size, (int)mug.size);
 	}

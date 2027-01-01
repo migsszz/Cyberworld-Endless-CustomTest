@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2027-01-02T00:00:00Z
+* **Update**: game/meta/custom-crosses.md (Zero's gun, shield and saber combo), rom/custom-crosses.md (how they are put in), code/emu.md (crossmod_kit.c).

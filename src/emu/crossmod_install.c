@@ -12,6 +12,7 @@
 #include "bytes.h"
 #include "claims.h"
 #include "crossmod_attacks.h"
+#include "crossmod_kit.h"
 #include "crossselect.h"
 #include "emu.h"
 #include "free_space.h"
@@ -42,18 +43,20 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define BUBBLE_SIZE  0x40u
 #define ROLL_AT      (BUBBLE_AT + BUBBLE_SIZE)           /* crossmod_attacks.h's */
 #define WAVE_AT      (ROLL_AT + ROLL_SIZE)
-#define ARMS_AT      ((WAVE_AT + WAVE_SIZE + 15u) & ~15u)   /* where each one's arm is, as BN6 keeps them */
+#define KIT_AT       (WAVE_AT + WAVE_SIZE)               /* crossmod_kit.h's */
+#define ARMS_AT      ((KIT_AT + KIT_SIZE + 15u) & ~15u)   /* where each one's arm is, as BN6 keeps them */
 #define WAVE_SPRITE_AT ((ARMS_AT + (MOST + 1) * BN6_ARM_RECORD + 15u) & ~15u)
 #define SPRITE_AT    ((WAVE_SPRITE_AT + WAVE_SPRITE_SIZE + 15u) & ~15u)
 #define SPRITE       0xF0u     /* the first's number among BN6's MegaMen (list 0), past them all */
 #define SLASHES      3u        /* SlashCross's form, a sword's where BN6 asks by it */
-/* His, at the room's end, each where it always is: a checkpoint's state names his field's sprite */
-#define HERO_AT      (FREE_END + CROSSMOD_ROOM - HERO_ROOM)
-#define HERO_ROOM    (CROSSMOD_HERO_FIELD + CROSSMOD_HERO_MUG + HERO_FACES_ROOM + CROSSMOD_HERO_BATTLE)
+/* His, past theirs, each where it always is: a checkpoint's state names his field's sprite */
+#define HERO_AT      (FREE_END + 0x86000u)
 #define HERO_FACES_ROOM 0x1000u
 #define HERO_MUG_AT  (HERO_AT + CROSSMOD_HERO_FIELD)
 #define HERO_FACE_AT (HERO_MUG_AT + CROSSMOD_HERO_MUG)
 #define HERO_BATTLE_AT (HERO_FACE_AT + HERO_FACES_ROOM)
+#define HERO_EFFECTS_AT (HERO_BATTLE_AT + CROSSMOD_HERO_BATTLE)
+_Static_assert(!CROSSMOD_ROOM || HERO_EFFECTS_AT + CROSSMOD_EFFECTS <= FREE_END + CROSSMOD_ROOM, "the character's sprites past the room");
 #define HERO_NAME_AT (HERO_BATTLE_AT - 0x10u)   /* past his faces */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
 #define ICON_SINKS   6        /* a chip's icon is this much lower in the top row, and past it */
@@ -62,7 +65,7 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 
 static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, nbase, ninstall;   /* (the first `nbase` for good, to `ninstall` the run's character's, the rest the places' they stand in) */
-static struct { bool in, sword, armed; uint8_t charged, chips, rate; int slash; uint8_t face; CrossmodReach reach; uint32_t sprite; } own[MOST + 1];
+static struct { bool in, sword, armed, combo; uint8_t charged, chips, rate; int slash; uint8_t face; CrossmodReach reach; uint32_t sprite; } own[MOST + 1];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
 static bool tinted[BN6_FORM_CROSS_BEAST];   /* the Crosses the character wears in his own body */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
@@ -70,7 +73,7 @@ static uint8_t moods[CROSSMOD_MOODS_SHOWN];   /* the character's face of each, 0
 static uint16_t listed;
 static uint32_t letters, named_back[HOOK_CORES];   /* his name's, 0 MegaMan's; where the line goes on that it is being read for */
 
-size_t crossmod_room(void) { return CROSSMOD_ROOM ? HERO_AT - room_at : 0; }
+size_t crossmod_room(void) { return CROSSMOD_ROOM && HERO_AT > room_at ? HERO_AT - room_at : 0; }
 
 /* ---- what changes in the ROM's own bytes ---- */
 
@@ -117,6 +120,7 @@ static uint32_t form_of(uint32_t object) {
 static HookAct sprite_of(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t k = r->r[3] / 4 - SPRITE, wave = wave_sprite_of(r);
+	if (!wave) wave = kit_sprite_of(r);
 	if (wave) {
 		r->r[0] = wave;
 		r->r[12] = BN6_SPRITE_WORD_NEXT | 1;
@@ -199,7 +203,7 @@ static HookAct chip_charges(HookRegs *r, void *user) {
 	int k = whose_cross(form_of(r->r[5]));
 	if (k < 0 || !own[k].chips) return HOOK_CONTINUE;
 	uint8_t element = hook_read8(r->r[0] + 6);
-	bool yes = ((element == BN6_ELEMENT_SWORD && own[k].chips == BN6_POWER_UNUSED) || element == BN6_ELEMENT_NULL) && (hook_read8(r->r[0] + 9) & 3) == 2;
+	bool yes = ((element == BN6_ELEMENT_SWORD && own[k].chips == BN6_POWER_UNUSED) || (element == BN6_ELEMENT_NULL && !own[k].combo)) && (hook_read8(r->r[0] + 9) & 3) == 2;
 	r->r[12] = (yes ? BN6_CHARGE_YES : BN6_CHARGE_NO) | 1;
 	return HOOK_JUMP;
 }
@@ -273,6 +277,20 @@ static HookAct plain_chips(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
+/* (... and B and Left's, r0: his shield where no program gives him another) */
+static HookAct plain_left(HookRegs *r, void *user) {
+	(void)user;
+	if (on[0] && r->r[0] == 0xFF && kit_shields(HERO)) r->r[0] = BN6_POWER_SHIELD;
+	return HOOK_CONTINUE;
+}
+
+/* (r7 a held chip's attack as it is set up, r0 its family) */
+static HookAct chips_set(HookRegs *r, void *user) {
+	(void)user;
+	kit_combo_set(r);
+	return HOOK_CONTINUE;
+}
+
 /* (r0 MegaMan's face by his mood, r1 his form, in none: his own of it where he has one) */
 static HookAct mood_face(HookRegs *r, void *user) {
 	(void)user;
@@ -297,7 +315,7 @@ static bool hooks(void) {
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
 	for (uint32_t twin = 0; ok && twin <= BN6_PLAIN_TWIN; twin += BN6_PLAIN_TWIN)
 		ok = emu_hook(BN6_PLAIN_CHARGED + twin, plain_charged, NULL) && emu_hook(BN6_PLAIN_CHIPS + twin, plain_chips, NULL) &&
-			emu_hook(BN6_PLAIN_CHIPS_NULL + twin, plain_chips, NULL);
+			emu_hook(BN6_PLAIN_CHIPS_NULL + twin, plain_chips, NULL) && emu_hook(BN6_PLAIN_LEFT + twin, plain_left, NULL);
 	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL) &&
 		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL) && emu_hook(BN6_ARM_FLASH, own_arm, NULL) &&
 		emu_hook(BN6_FACE_END_SENT, face_end, NULL) && emu_hook(BN6_FACE_BY_MOOD, mood_face, NULL) &&
@@ -339,7 +357,7 @@ static void chips_code(void) {
 		0x2C05, 0xD103,           /* 3A cmp r4,#5; bne 46 */
 		0x2180, 0x2200 | BN6_SWORD_TWICE, 0x231E, 0x2000 | BN6_FAMILY_SWORD,     /* 3E ... a sword's */
 		0x70B9, 0x70FA, 0x817B,   /* 46 strb r1,[r7,#2]; strb r2,[r7,#3]; strh r3,[r7,#0xa] */
-		0xBD10,                   /* 4C pop {r4,pc} */
+		0xBD10,                   /* 4C pop {r4,pc}: chips_set */
 		0x4718,                   /* 4E bx r3 */
 	};
 	static const uint32_t calls[] = { BN6_CHIP_USE, BN6_CHIP_RECORD_OF, BN6_POWER_BY_ATTACK };
@@ -352,6 +370,7 @@ static void chips_code(void) {
 		thumb_bl_write(out, bls[i], CHIPS_AT, CHIPS_AT + 0x4E);
 	}
 	emu_write(CHIPS_AT, out, sizeof out);
+	if (!emu_hook(CHIPS_AT + 0x4C, chips_set, NULL)) fprintf(stderr, "crossmod: a held sword's hook found no place\n");
 	power_put(BN6_POWER_UNUSED, CHIPS_AT, BN6_CROSSMOD_CHIPS_HELD, 0);
 }
 
@@ -450,6 +469,7 @@ static void rules(uint32_t f, uint32_t as, int k, bool moves) {
 	for (uint32_t i = 0; i < sizeof loadout; ++i) loadout[i] = emu_read8(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * as + i);
 	if (moves && own[k].charged) loadout[BN6_LOADOUT_CHARGED] = own[k].charged;
 	if (moves && own[k].chips) loadout[BN6_LOADOUT_CHIPS] = loadout[BN6_LOADOUT_CHIPS_NULL] = own[k].chips;
+	if (moves && kit_shields(k)) loadout[BN6_LOADOUT_LEFT] = BN6_POWER_SHIELD;
 	change(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * f, loadout, sizeof loadout);
 	byte_put(BN6_FORM_ELEMENTS, f, 0);
 	byte_put(BN6_FORM_WEAKNESSES, f, BN6_WEAK_BREAKER);
@@ -514,6 +534,35 @@ static void arms_put(int k, CrossmodReach reach) {
 	emu_write(ARMS_AT + (uint32_t)k * BN6_ARM_RECORD, rec, sizeof rec);
 }
 
+static int fights_as(uint32_t object) { return whose_cross(form_of(object)); }
+static int drawn_as(uint32_t object) { return body_of(form_of(object)); }
+
+/* his own moves, his sparks and his shield in the air from `at` on (up to `most` bytes): where they end */
+static uint32_t kit_put(int k, const CrossmodPut *put, uint32_t at, uint32_t most) {
+	static int there;   /* (0 not tried, 1 in, -1 cannot be) */
+	const CrossmodSprite *of[2] = { put->thrown, put->sparks };
+	CrossmodKit kit = { .slash = put->sprite->slash };
+	uint32_t *to[2] = { &kit.thrown, &kit.sparks };
+	const uint32_t end = at + most;
+	bool any = of[0] || of[1];
+	memcpy(kit.moves, put->sprite->moves, sizeof kit.moves);
+	for (int i = 0; i < CROSSMOD_MOVES; ++i) any |= kit.moves[i].anim > 0;
+	if (any && !there) {
+		claims_begin(CROSSMOD_CLAIMS);
+		there = kit_install(KIT_AT, fights_as, drawn_as) ? 1 : -1;
+		claims_end();
+	}
+	if (!any || there < 0) { kit_known(k, NULL); return at; }
+	for (int i = 0; i < 2; ++i) {
+		if (!of[i] || of[i]->size > end - at) continue;
+		emu_write(at, of[i]->data, of[i]->size);
+		*to[i] = at;
+		at = (at + (uint32_t)of[i]->size + 15u) & ~15u;
+	}
+	kit_known(k, &kit);
+	return at;
+}
+
 /* what the hooks and the tables are to know of the k-th, his sprite at `at`; his charges' own code with him */
 static void known(int k, const CrossmodPut *put, uint32_t at) {
 	emu_write(at, put->sprite->data, put->sprite->size);
@@ -521,7 +570,8 @@ static void known(int k, const CrossmodPut *put, uint32_t at) {
 	own[k].sword = put->kind == CROSSMOD_SWORD;
 	own[k].charged = power_of(put->charged);
 	own[k].rate = put->rate;
-	own[k].chips = put->chips == CROSSMOD_HELD_CHIPS ? BN6_POWER_UNUSED : put->chips == CROSSMOD_HELD_ROLLING ? BN6_POWER_UNUSED3 : 0;
+	own[k].combo = put->chips == CROSSMOD_HELD_COMBO && kit_combo(k);
+	own[k].chips = put->chips == CROSSMOD_HELD_CHIPS || own[k].combo ? BN6_POWER_UNUSED : put->chips == CROSSMOD_HELD_ROLLING ? BN6_POWER_UNUSED3 : 0;
 	own[k].armed = put->armed;
 	own[k].slash = own[k].sword ? put->sprite->slash : -1;
 	own[k].sprite = at;
@@ -545,9 +595,11 @@ static bool ready(void) {
 
 bool crossmod_install(int k, const CrossmodPut *put) {
 	if (k < 0 || k >= MOST || own[k].in || put->sprite->size > crossmod_room() || !ready()) return false;
+	const uint32_t past = (room_at + (uint32_t)put->sprite->size + 15u) & ~15u, left = HERO_AT > past ? HERO_AT - past : 0;
+	const uint32_t end = kit_put(k, put, past, left);
 	known(k, put, room_at);
 	own[k].face = put->face ? (uint8_t)(FACE + (uint32_t)k) : byte_of(BN6_FORM_MUGSHOTS, 0);
-	room_at = (room_at + (uint32_t)put->sprite->size + 15u) & ~15u;
+	room_at = end;
 	if (put->face) face_put((uint32_t)k, put);
 	nbase = ninstall = nchanges;
 	crossselect_custom(k, put->row, put->row_pal);
@@ -654,6 +706,7 @@ static void hero_out(void) {
 	ninstall = nbase;
 	on[0] = 0;
 	own[HERO].in = false;
+	kit_known(HERO, NULL);
 	letters = 0;
 	soullook_body(0, NULL);
 	memset(moods, 0, sizeof moods);
@@ -664,6 +717,7 @@ bool crossmod_hero(const CrossmodHero *h) {
 	const uint32_t field = emu_read32(BN6_LOOK_FIELD_WORD), mug = emu_read32(BN6_LOOK_MUGSHOT_WORD);
 	hero_out();
 	if (!h || h->put.sprite->size > CROSSMOD_HERO_BATTLE || !ready()) return false;
+	kit_put(HERO, &h->put, HERO_EFFECTS_AT, CROSSMOD_EFFECTS);
 	known(HERO, &h->put, HERO_BATTLE_AT);
 	faces_grow();
 	nbase = nchanges;
@@ -693,7 +747,7 @@ bool crossmod_hero(const CrossmodHero *h) {
 uint32_t crossmod_body_at(void) { return HERO_BATTLE_AT; }
 
 bool crossmod_body(const CrossmodBody *b, uint32_t form) {
-	static const CrossmodPut plain = { .kind = CROSSMOD_BUSTER };
+	static const CrossmodPut plain = { .kind = CROSSMOD_BUSTER };   /* (no move past MegaMan's) */
 	const uint32_t field = emu_read32(BN6_LOOK_FIELD_WORD), mug = emu_read32(BN6_LOOK_MUGSHOT_WORD);
 	_Static_assert(sizeof b->arms == BN6_ARM_RECORD, "a body's arm points as BN6 keeps them");
 	hero_out();

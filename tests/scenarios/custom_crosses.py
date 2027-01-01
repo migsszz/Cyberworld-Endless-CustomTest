@@ -21,6 +21,10 @@ NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
 GIVEN = '50 HP, 2x damage, SuperArmor, No DarkChips, Custom+2, Mega+2, Giga-1'
 DIVERS = ('Foxtrot', 'Golf')
 ALONE = ('Hotel', 'India', 'Juliet')
+# (one with moves of his own drawn: a gun, a saber's three slashes, a shield in a sheet past his own, sparks as he charges)
+OWNED = ('Kilo',)
+OWN_STATES = ('BUSTER', 'CBUSTER', 'Z-SABER_1', 'Z-SABER_2', 'Z-SABER_3')
+SHIELDS = ('SHIELD_START', 'SHIELD_LOOP', 'SHIELD_END', 'SHIELD_THROW', 'BOOMERANG')
 # (what each says of its charges: crossmod_moves.c reads the words)
 SCRIPTS = {
     'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
@@ -80,6 +84,13 @@ def character(k, name):
             'emotions.png': png(44, 32, lambda x, y: body),
             'emotions.animation': b'animation state="DEFAULT"\nframe w="44" h="16"\n\nanimation state="SYNCHRO"\nframe y="16" w="44" h="16"\n',
         })
+    if name in OWNED:
+        def states(names, pictures):
+            return '\n'.join(f'animation state="{s}"\n' + f'frame x="{48 * (i % 2)}" y="0" w="48" h="48" originx="24" originy="44" duration="3f"\n' * pictures
+                             for i, s in enumerate(names)).encode()
+        files['battle.animation'] += states([f'PLAYER_{s}' for s in OWN_STATES], 8)
+        files.update({'EX_Skills.png': png(96, 48, dot), 'EX_Skills.animation': states(SHIELDS, 6),
+                      'charge.png': png(96, 48, dot), 'charge.animation': states(('CHARGING', 'CHARGED'), 2)})
     for file, data in files.items():
         path = os.path.join(folder, file)
         if os.path.exists(path) and open(path, 'rb').read() == data:
@@ -89,11 +100,12 @@ def character(k, name):
         os.replace(path + f'.{os.getpid()}', path)
 
 
-for number, called in enumerate(NAMES + DIVERS + ALONE + tuple(f'Zulu{n:02}' for n in range(23))):
+for number, called in enumerate(NAMES + DIVERS + ALONE + OWNED + tuple(f'Zulu{n:02}' for n in range(23))):
     character(number, called)
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
+KILO = {'crosses.txt': f'folder {FOLDER}\nplay Kilo\n'}
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
 GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
@@ -219,6 +231,22 @@ MANY = {
                ('repeat', 'mash B 40; press UP; mash B 40; press DOWN; mash B 40; press DOWN; mash B 40; press UP', 'phase=results', 30),
                ('repeat', 'press A; wait 20', 'screen=map', 40), ('repeat', 'wait 10', 'duel=fought', 60), ('expect', 'verdict=beat'),
                ('until', 'duelprogram>0', 600), *[('do', 'press A; wait 30; shot')] * 12, ('repeat', 'press A; wait 30', 'chat=closed', 20), ('expect', 'powers=none')]),
+    # (his gun's charged shot, 10 an Attack; his shield raised on B and Left, B again and it goes through the foe there and back,
+    # 5 an Attack each; a Sword held, his three slashes and the charged one: 5, 5, 6 and 80; the same broken off
+    # by a step)
+    'custom-character-own-moves': dict(
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=34'),
+               ('do', 'hold B 3; hold B+LEFT 10; shot; hold LEFT 6; hold B+LEFT 3; hold LEFT 20; shot; wait 90; shot'), ('expect', 'enemyhp=24'),
+               ('do', 'hold B 150; shot; wait 60'), ('expect', 'enemyhp=14')]),
+    'custom-character-own-broken-off': dict(
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'), ('do', 'hold A 70; wait 20; press DOWN; wait 120; shot'),
+               ('expect', 'enemyhp>100'), ('expect', 'enemyhp<130')]),
     # (his own charged attack, Hell's Rolling: 10 an Attack each blow)
     'custom-character-charge': dict(
         START=BASE + 'god,hp=900,character=1', FILES=PLAYS,

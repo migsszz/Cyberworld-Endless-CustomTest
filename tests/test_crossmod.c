@@ -309,6 +309,48 @@ static void check_png(const uint8_t *png, size_t n) {
 }
 
 /* its charged attack by the words of its script */
+/* one with a saber's three slashes, a shield in a sheet past his own and sparks: each move an animation past MegaMan's, timed as the mod has it */
+static void check_kit(const char *dir, const uint8_t *png, size_t n) {
+	static const char *const his[] = { "BUSTER", "CBUSTER", "Z-SABER_1", "Z-SABER_2", "Z-SABER_3" }, *const more[] = { "SHIELD_START", "SHIELD_LOOP", "SHIELD_END", "SHIELD_THROW", "BOOMERANG" };
+	static uint8_t base[BASE_AT + 40 * BASE_ANIMS];
+	char text[8000];
+	size_t len = (size_t)snprintf(text, sizeof text, "animation state=\"PLAYER_IDLE\"\nframe duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\n");
+	for (int s = 0; s < 5; ++s) {
+		len += (size_t)snprintf(text + len, sizeof text - len, "animation state=\"PLAYER_%s\"\n", his[s]);
+		for (int i = 0; i < 8; ++i) len += (size_t)snprintf(text + len, sizeof text - len, "frame duration=\"3f\" x=\"%d\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\n", i % 2 * 32);
+	}
+	text_write(dir, "fighter.animation", text);
+	len = 0;
+	for (int s = 0; s < 5; ++s) {
+		len += (size_t)snprintf(text + len, sizeof text - len, "animation state=\"%s\"\n", more[s]);
+		for (int i = 0; i < 6; ++i) len += (size_t)snprintf(text + len, sizeof text - len, "frame duration=\"2f\" x=\"%d\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\n", i % 2 * 32);
+	}
+	Crossmod *m = crossmod_read(dir);
+	CHECK(m && crossmod_combo(m) && !crossmod_shields(m) && m->chips == CROSSMOD_HELD_COMBO && m->charged == CROSSMOD_SHOT, "a saber's slashes for a held sword, his gun's shot for B, and no shield without its sheet");
+	crossmod_free(m);
+	file_write(dir, "EX_Skills.png", png, n);
+	text_write(dir, "EX_Skills.animation", text);
+	m = crossmod_read(dir);
+	CHECK(m && crossmod_shields(m), "his shield in the sheet past his own");
+	base_make(base, sizeof base);
+	CrossmodSprite s = { 0 };
+	CHECK(m && crossmod_sprite(m, base, sizeof base, 0x20000, &s), "his sprite with them made");
+	if (s.data) {
+		const CrossmodMove *saber = &s.moves[CROSSMOD_MOVE_SABER];
+		for (int i = 0; i < CROSSMOD_MOVES; ++i) CHECK(s.moves[i].anim >= 64 && s.moves[i].anim < s.data[3], "move %d an animation past MegaMan's", i);
+		CHECK(saber[0].time == 24 && saber[0].hit == 3 && saber[1].hit == 0 && saber[2].hit == 6 && saber[0].next == 15, "its times: %d, %d, %d", saber[0].time, saber[0].hit, saber[0].next);
+		/* (the same picture in two states is in the sprite once) */
+		CHECK(get32(s.data + 4 + get32(s.data + 4 + 4 * (size_t)saber[0].anim)) == get32(s.data + 4 + get32(s.data + 4 + 4 * (size_t)saber[1].anim)), "a picture drawn twice made once");
+		free(s.data);
+	}
+	static const char *const thrown[] = { NULL, "BOOMERANG" }, *const none[] = { "NOT_THERE" };
+	s = (CrossmodSprite){ 0 };
+	CHECK(m && crossmod_effect(m, thrown, 2, 8, 0x4000, &s) && s.data[3] == 2, "his shield in the air made");
+	free(s.data);
+	CHECK(m && !crossmod_effect(m, none, 1, 0, 0x4000, &s) && !crossmod_effect(m, thrown, 2, 8, 200, &s), "refused without its state, and past its room");
+	crossmod_free(m);
+}
+
 static void check_moves(void) {
 	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; CrossmodHeld chips; int rate; } of[] = {
 		{ CROSSMOD_BUSTER, NULL, CROSSMOD_SHOT, false },
@@ -488,8 +530,9 @@ int test_crossmod(void) {
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	check_field(dir, png, n);
 	check_portrait(dir, png, n);
+	check_kit(dir, png, n);
 	check_onb(roms, dir, png, n);
-	static const char *const files[] = { "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
+	static const char *const files[] = { "EX_Skills.png", "EX_Skills.animation", "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
 		char path[300];
 		snprintf(path, sizeof path, "%s/%s", dir, files[i]);

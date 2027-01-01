@@ -180,7 +180,7 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 
 | Its script | In the Cross |
 | --- | --- |
-| a saber or sword (Zero's charged saber: 60 and 20 an Attack, two panels deep) | SlashCross's slash, the same numbers and panels, in its own pictures |
+| a saber or sword (60 and 20 an Attack, two panels deep) | SlashCross's slash, the same numbers and panels, in its own pictures. Zero's is the end of [his combo](#zeros-own-moves) |
 | the Triple Buster card (Bass, gold, the form he starts in), or a file of its own called that (BassSV) | Shooting Buster, 5 an Attack a shot |
 | the Hell's Rolling card | Hell's Rolling, 10 an Attack |
 | its own Hell's Rolling for a held chip (Battle Network 4.5's Bass) | A held 60 frames on a Null chip that stops no time: Hell's Rolling, 17 and 3 an Attack each blow. BN6's wheel strikes some three times in passing and the mod's once, at 50 and 10 |
@@ -212,10 +212,32 @@ who steps back into it, as BN6's do.
 A cape his script puts on him for good, a second sheet kept in step with
 his (Bass's), is drawn over his pictures.
 
-A character with a saber has one charge, its saber: Zero's plain charged
-shot gives way to it, as BN6 has one button for both. Bass keeps the form
+Bass keeps the form
 he starts in, so his silver one's attack is not there, nor BassSV's six
 forms, nor DiVE's for a held Wind chip, which is another mod's.
+
+## Zero's own moves
+
+A mod that draws a gun, three saber slashes and a shield (the Hub OS's Zero
+and both of OpenNetBattle's) fights with them, as a Cross and in MegaMan's
+place alike. The player's calls of 1 January 2027 for the buttons; the
+numbers are the mod's own.
+
+| Button | Move |
+| --- | --- |
+| B | his gun in place of the arm cannon, with its own flash: BN6's buster in all else |
+| B held | his gun's charged shot, MegaMan's 10 an Attack, in his own sparks as it charges |
+| B and back | his shield up, 20 frames at least and 60 at most while a button of it is held; what would be blocked by BN6's Shield is. B again throws it down the row and back, over holes, 5 an Attack each way |
+| A held 50 frames on a Sword chip | his three slashes, 5, 5 and 6 an Attack, then the charged one, 60 and 20 an Attack: 96 at Attack 1, 240 at 5. The chip is spent, its own power not counted |
+
+The combo ends where the player says: a way or B pressed anew breaks it off
+at once, and he walks, shoots or raises his shield. That leaves the big last blow on
+the table, and standing through all four (72 frames) is its price.
+The first three flinch and do not flash, so that each lands on a foe that
+stays. BN6's own slash is not drawn over his.
+
+A NaviCust program that gives B and back something else goes before his
+shield; BN6's own Shield becomes his. In a Cross of his it is always there.
 
 **Not carried over:** its Lua, so no attack BN6 has none like, HP, chip
 limits, form changes or sounds. It needs pictures drawn to BN6's size; one

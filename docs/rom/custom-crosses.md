@@ -42,7 +42,7 @@ own number (11 to 15). The run says which are held, not BN6's flags.
 the GBA's objects and writes BN6's sprite format, one palette, with the
 animations of the ROM's MegaMan in their order. A state the character has
 not falls back on a near one. All sprites, faces and their pointer tables
-lie past the cartridge's end, in `CROSSMOD_ROOM` (768 KB) after the free
+lie past the cartridge's end, in `CROSSMOD_ROOM` (1 MB) after the free
 space the engine has; a build without that room has none.
 
 The mods cut the shooting arm out of the body: a picture has a point named
@@ -104,6 +104,30 @@ A script's own
 damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
 power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
 bonus is not in a charged shot's damage, nor in Bass's.
+
+## His own moves
+
+A mod with a gun, a saber's three slashes or a shield of its own drawn
+([Zero's own moves](../game/meta/custom-crosses.md#zeros-own-moves)) has each
+as an animation past MegaMan's (`CrossmodMove`), a second sheet
+(`EX_Skills`) read in after his own. `src/emu/crossmod_kit.c` puts them in:
+
+- The combo and the shield are attack family `KIT_FAMILY` (0xCF, a free one
+  of the table the Souls grew): five instructions of Thumb with two hooks,
+  which each frame call BN6's own routines one after the other. All that
+  lasts is in the attack's variables (r7) and the objects, so a state has it.
+- Each slash is BN6's sword hit (`0x080D9A92`): kind 1, 2, 2 and SlashCross's
+  0x10. Its second parameter, which BN6 reads nowhere, marks it ours: at
+  `0x080D99A6` it is not drawn and, but for the last, leaves a flinch and no
+  flash, which the next would pass through; `0x080D9A0A` would show it again
+  as it blinks.
+- The shield is power attack 0x3B's place (BN6's Shield, `0x0801216E`): guard
+  is bit 0 of his collision's flags, as there. Thrown, it is BN6's ground
+  wave (`0x080C8554`) with parameters of ours: its sprite his, over holes
+  (`0x080C83E8`, `0x080C84A0`), turned round at the last column (`0x080C8508`).
+- His gun: the animation at `0x080EC7A2` and `0x080ED1A6`, BN6's flash at the
+  buster's mouth left out at `0x080EC826` and `0x080ED1D0`. His sparks: the
+  glow's sprite at `0x080E2274`.
 
 ## Where his hands and head are
 

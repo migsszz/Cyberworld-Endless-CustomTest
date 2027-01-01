@@ -83,6 +83,65 @@
 #define BN6_PANEL_STEP_DONE   0x0801A1FAu /* ... its way out */
 #define BN6_WAVE_CODE { { BN6_WAVE_PANEL, 0x78E2 }, { BN6_WAVE_STRUCK, 0x4200 }, { BN6_PANEL_STEP_TYPE, 0x7880 }, { BN6_PANEL_STEP_DONE, 0xBD80 }, \
 	{ BN6_POWER_ROLLING, 0xB500 }, { 0x080C8554u, 0xB500 }, { 0x080EE98Cu, 0xB500 } }
+/* A custom Cross's own moves (crossmod_kit.c). Of BN6's routines, r5 he: */
+#define KIT_FAMILY            0xCF        /* ... the combo's and the shield's attack family, the last of the Souls' range (xattack_grow.h), none of theirs */
+#define KIT_BEGIN             2           /* ... its first hook, past its push */
+#define KIT_SPARKS            0xF0u       /* the first's number among BN6's glows, past them all */
+#define BN6_ANIM_SET          0x0800F2B6u /* his animation r0, from its start */
+#define BN6_ATTACK_STANDS     0x08011450u /* ... what the swords' family calls as one begins, */
+#define BN6_ATTACK_LOCKED     0x0800FDB6u /* ... and after it (BN6_COUNTER_WINDOW) */
+#define BN6_SOUND             0x080005CCu /* (BN6_PLAY_SOUND) */
+#define BN6_FLAG_SET          0x0801A152u /* r0 ORed into his BN6_COLL_FLAGS, */
+#define BN6_FLAG_CLEAR        0x0801A15Cu /* ... and out of them: */
+#define BN6_FLAG_GUARD        0x00000001u /* ... as BN6's Shield has him while it is up (0x080EE4BE), */
+#define BN6_FLAG_ACTING       0x00400000u /* ... and as every attack does to its end */
+#define BN6_SWORD_HIT         0x080D9A92u /* a sword's hit, the third kind's 0x96: r0 and r1 the panel before him, r2 its element, r4 its parameters (its
+                                           * kind, a row of 16 at 0x080D97BC: 1 the column there, 2 that panel and the one behind, 0x10 SlashCross's), r6 its damage */
+#define BN6_SWORD_ELEMENT     0x80
+#define BN6_SWORD_LEAVES      0x080D99A6u /* ldrb r3,[r7,#2] as it is set up (r5 it): what it leaves, on to */
+#define BN6_SWORD_LEAVES_NEXT 0x080D99A8u
+#define BN6_OBJECT_SHOWN      0x02u       /* ... and in its first byte whether it is drawn */
+#define BN6_SWORD_BLINKS      0x080D9A0Au /* ldrb r0,[r5] as a hit that struck is shown again every other frame, on to */
+#define BN6_SWORD_BLINKED     0x080D9A78u
+#define BN6_LEAVES_FLINCH     1           /* ... a flinch alone (2 a flash, 3 both, a row's own) */
+#define BN6_WAVE_SPAWN        0x080C8554u /* the wave: r0 and r1 its panel, r2 its element, r4 its parameters, r6 its damage */
+#define BN6_WAVE_KIND_FAST    0x0F        /* ... a row with no panel's change, as BN6_WAVE_KIND, */
+#define BN6_WAVE_FAST         6           /* ... and as many frames a panel */
+#define BN6_WAVE_X            0x34        /* where it is drawn across, in sixteen bits of a pixel */
+#define BN6_WAVE_LEFT         0x20        /* u16 its frames to the next, */
+#define BN6_WAVE_LINGERS      0x22        /* ... and after it */
+#define BN6_WAVE_STANDS       0x080C83E8u /* tst r0,r3 as it comes up: r0 its panel's flags, r3 a hole's none, */
+#define BN6_WAVE_STOOD        0x080C84A0u /* ... and each frame */
+#define BN6_WAVE_RUMBLES      0x080C846Eu /* movs r0,#0xa6, its sound, to */
+#define BN6_WAVE_RUMBLED      0x080C8474u
+#define BN6_WAVE_COUNTS       0x080C84DCu /* ldrb r0,[r5,#0xa] each frame till it sends the next */
+#define BN6_WAVE_SENDS        0x080C8508u /* movs r3,#0 as it does, r0 and r1 the next's panel, to */
+#define BN6_WAVE_SENT         0x080C8512u
+#define BN6_LEFT_POWER        0x08011798u /* ldrb r0,[r6,#8]: B and Left's power attack (BN6_AI_POWER_C) about to be set up, r7 its attack's variables, */
+#define BN6_LEFT_POWER_SET    0x080117A2u /* ... its way out, r0 the family */
+#define BN6_POWER_SHIELD      0x3B        /* ... BN6's own Shield (0x0801216E) */
+#define BN6_PLAIN_LEFT        0x0800FF2Eu /* strb r0,[r4,#8]: the same of plain MegaMan's, from his NaviStats, 0xFF none (BN6_PLAIN_TWIN) */
+#define BN6_LOADOUT_LEFT      4           /* ... and a form's */
+#define BN6_SHOT_HELD         0x080EC7A2u /* movs r0,#1 in the buster's family (0x11), his arm just out, */
+#define BN6_SHOT_HELD_CHARGED 0x080ED1A6u /* ... and movs r0,#4 in the charged shot's (0x16) */
+#define BN6_SHOT_FLASHES      0x080EC826u /* push {r7}: the flash at the buster's mouth, */
+#define BN6_SHOT_FLASHED      0x080EC832u
+#define BN6_SHOT_FLASHES_CHARGED 0x080ED1D0u
+#define BN6_SHOT_FLASHED_CHARGED 0x080ED1E2u
+#define BN6_SPRITES_GLOW      5           /* the sprite list of the glow round one who charges (the fourth kind's 8): */
+#define BN6_GLOW_SPRITE       8           /* ... a B charge's, its animations by BN6_AI_CHARGE, */
+#define BN6_GLOW_SPRITE_CHIP  0x15        /* ... and a held chip's */
+#define BN6_GLOW_PICKED       0x080E2274u /* ldr r3,[r5,#0x6c]: r2 which, before it is loaded where it is not yet (BN6_GLOW_PICK_NEXT) */
+#define BN6_STRUCK_BROKEN     2u          /* in BN6_COLL_HITS_WORD: what struck him broke his guard */
+#define BN6_KEY_B             0x02u       /* (the pad's) */
+#define BN6_KEY_LEFT          0x20u
+#define BN6_KEY_RIGHT         0x10u
+#define BN6_KEY_PAD           0xF0u       /* ... any way of it */
+#define BN6_FIELD_COLUMNS_LAST 6
+#define BN6_KIT_CODE { { BN6_ANIM_SET, 0xB500 }, { BN6_ATTACK_STANDS, 0xB500 }, { BN6_ATTACK_LOCKED, 0xB500 }, { BN6_FLAG_SET, 0x6D69 }, { BN6_FLAG_CLEAR, 0x6D69 }, \
+	{ BN6_SWORD_HIT, 0xB500 }, { BN6_SWORD_LEAVES, 0x78BB }, { BN6_SWORD_BLINKS, 0x7828 }, { BN6_WAVE_SPAWN, 0xB500 }, { BN6_WAVE_STANDS, 0x4218 }, { BN6_WAVE_STOOD, 0x4218 }, \
+	{ BN6_WAVE_RUMBLES, 0x20A6 }, { BN6_WAVE_COUNTS, 0x7AA8 }, { BN6_WAVE_SENDS, 0x2300 }, { BN6_LEFT_POWER, 0x7A30 }, { BN6_LEFT_POWER_SET, 0xBDC0 }, \
+	{ BN6_SHOT_HELD, 0x2001 }, { BN6_SHOT_HELD_CHARGED, 0x2004 }, { BN6_SHOT_FLASHES, 0xB480 }, { BN6_SHOT_FLASHES_CHARGED, 0xB480 }, { BN6_GLOW_PICKED, 0x6EEB } }
 #define BN6_WEAK_BREAKER      0x10        /* BN6_FORM_WEAKNESSES: SlashCross's */
 
 /* Where BN6 knows one of the ten by its number outside its tables, and by
@@ -96,7 +155,7 @@
 	{ 0x080F0A90u, BN6_CROSSMOD_SWORD }, { 0x080F0C10u, BN6_CROSSMOD_SWORD } }
 #define BN6_CROSSMOD_CODE { { BN6_CHAT_LETTER, 0x7821 }, { BN6_CHAT_LETTER_TWIN, 0x7821 }, { BN6_NOTE_LETTER, 0x7801 }, { BN6_SPRITE_WORD, 0x58E0 }, { BN6_ARM_ROW_READ, 0x5C51 }, { BN6_ARM_ROW_DONE, 0x46F7 }, { BN6_ARM_EFFECT_SET, 0x2004 }, { BN6_CHIP_ICON_PUT, 0x22FF }, { BN6_CHIP_BONUS_BY_FORM, 0x212C }, { BN6_CROSS_SUMMON_AT, 0x7CA8 }, \
 	{ BN6_SWING_BEGUN, 0x2001 }, { BN6_ARM_FLASH, 0x212C }, { BN6_FACE_END_SENT, 0x4962 }, { BN6_FACE_BY_MOOD, 0x1C19 }, { BN6_CHARGE_TEST_ELEMENT, 0x1C07 }, { BN6_PLAIN_CHARGED, 0x2139 }, { BN6_PLAIN_CHIPS, 0x7160 }, { BN6_PLAIN_CHIPS_NULL, 0x7460 },\
-	{ BN6_PLAIN_CHARGED + BN6_PLAIN_TWIN, 0x2139 }, { BN6_PLAIN_CHIPS + BN6_PLAIN_TWIN, 0x7160 }, { BN6_PLAIN_CHIPS_NULL + BN6_PLAIN_TWIN, 0x7460 }, \
+	{ BN6_PLAIN_LEFT, 0x7220 }, { BN6_PLAIN_LEFT + BN6_PLAIN_TWIN, 0x7220 }, { BN6_PLAIN_CHARGED + BN6_PLAIN_TWIN, 0x2139 }, { BN6_PLAIN_CHIPS + BN6_PLAIN_TWIN, 0x7160 }, { BN6_PLAIN_CHIPS_NULL + BN6_PLAIN_TWIN, 0x7460 }, \
 	{ BN6_NAVI_STAT, 0xB540 }, { BN6_SHOT_STRENGTH, 0x214F }, { BN6_CHIP_USE, 0xB5D0 }, { BN6_CHIP_RECORD_OF, 0x4902 }, { BN6_POWER_BY_ATTACK, 0xB500 }, { BN6_CROSSMOD_BUTTON, 0x2F0A }, { 0x0801289Au, 0x2806 }, { 0x08012920u, 0x2807 }, { 0x08012B12u, 0x2807 }, { 0x08012B66u, 0x2806 }, \
 	{ 0x08012C6Cu, 0x2804 }, { 0x08012C86u, 0x2802 }, { 0x08014B5Cu, 0x2809 }, { 0x0801ACD6u, 0x2807 }, { 0x080F1978u, 0x2805 }, \
 	{ 0x0802A4D4u, 0x2905 }, { 0x080F0A90u, 0x1C01 }, { 0x080F0C10u, 0x1C01 } }

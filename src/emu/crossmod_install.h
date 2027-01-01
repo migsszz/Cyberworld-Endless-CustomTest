@@ -27,6 +27,7 @@ typedef struct {
 	bool armed;                 /* his pictures have an arm of his own to shoot with */
 	CrossmodReach reach;        /* where his head, arm and blade are */
 	const CrossmodSprite *sprite;
+	const CrossmodSprite *sparks, *thrown;   /* his charge's and his shield's (crossmod_effect), NULL none */
 	const uint8_t *face;        /* the emotion window, crossmod_face's, and its palette, 0x20 (NULL: MegaMan's) */
 	const uint8_t *face_pal;
 	const uint8_t *row, *row_pal;   /* CROSSSELECT's row, as crossselect_custom takes it (kept by the caller) */
@@ -60,9 +61,10 @@ bool crossmod_hero(const CrossmodHero *h);
 /* A run's whose file is gone, MegaMan in his place: BN6's field sprite where his was, which a checkpoint still names */
 void crossmod_hero_gone(void);
 /* The most his sprites may take: in battle, on the field, in a chat box */
-#define CROSSMOD_HERO_BATTLE 0x20000u
+#define CROSSMOD_HERO_BATTLE 0x30000u
 #define CROSSMOD_HERO_FIELD  0x18000u
 #define CROSSMOD_HERO_MUG    0x1000u
+#define CROSSMOD_EFFECTS     0xC000u   /* ... and the two together */
 /* A form's moves in the cartridge's place of a hack's: its loadout (BN6_FORM_LOADOUTS), element and weakness, and no passive */
 typedef struct { uint8_t loadout[6], element, weakness; } CrossmodMoves;
 /* For one battle a Navi in his own body (navi_body.h), the run's character out of it: BN6's Cross form `form` or, 0, a Soul, whose

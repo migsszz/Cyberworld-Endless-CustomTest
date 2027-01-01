@@ -23,8 +23,9 @@ typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
  * BN6's ground wave with poison in it */
 typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER, CROSSMOD_WAVE } CrossmodCharged;
 /* ... and what a chip held charges: a Null one a cannon's burst and a
- * sword's two swings, or a Null one Hell's Rolling */
-typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING } CrossmodHeld;
+ * sword's two swings, a Null one Hell's Rolling, or a sword's his own
+ * saber's slashes (CROSSMOD_MOVE_SABER) and the charged one after them */
+typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING, CROSSMOD_HELD_COMBO } CrossmodHeld;
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, how long it shows, in frames of the game, and where
@@ -34,11 +35,11 @@ typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING } 
  * sword's hilt, and `arm` the same of a picture that is his arm there
  * (crossmod_onb.h's), 0 his buster's */
 typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt, blade; int16_t bx, by, ex, ey, hx, hy; uint16_t worn, arm; } CrossmodFrame;
-#define CROSSMOD_STATES 96
-#define CROSSMOD_FRAMES 400
+#define CROSSMOD_STATES 112
+#define CROSSMOD_FRAMES 480
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
 
-typedef struct {
+typedef struct Crossmod {
 	char name[CROSSMOD_NAME + 1];
 	CrossmodKind kind;
 	CrossmodCharged charged;
@@ -53,6 +54,7 @@ typedef struct {
 	int nstates;
 	CrossmodFrame frames[CROSSMOD_FRAMES];
 	int nframes;
+	struct Crossmod *charge;   /* what shows round him as he charges (states "CHARGING" and "CHARGED"), NULL none */
 } Crossmod;
 
 /* Whether the .zip or folder at `path` is such a character, by its package */
@@ -90,8 +92,26 @@ void crossmod_moves(Crossmod *m, const char *lua);
  * (`slash` its number, -1 none), played for CROSSMOD_SLASH_FOR. False
  * without memory, or where it passes `most` bytes. */
 #define CROSSMOD_SLASH_FOR 12
-typedef struct { uint8_t *data; size_t size; int slash; int tiles; } CrossmodSprite;
+/* ... and the moves he has of his own past MegaMan's, each his sprite's
+ * where the mod draws it whole: his gun for the buster and its charged
+ * shot, his saber's three slashes, his shield raised, held, lowered and
+ * thrown. `anim` -1 none; in frames how long it is, when it strikes (or
+ * lets go, or is down) and from when the next may follow */
+enum { CROSSMOD_MOVE_GUN, CROSSMOD_MOVE_GUN_CHARGED, CROSSMOD_MOVE_SABER, CROSSMOD_MOVE_SHIELD = CROSSMOD_MOVE_SABER + 3,
+	CROSSMOD_MOVE_SHIELD_HELD, CROSSMOD_MOVE_SHIELD_LOWERED, CROSSMOD_MOVE_SHIELD_THROWN, CROSSMOD_MOVES };
+typedef struct { int16_t anim; uint8_t time, hit, next; } CrossmodMove;
+typedef struct { uint8_t *data; size_t size; int slash; int tiles; CrossmodMove moves[CROSSMOD_MOVES]; } CrossmodSprite;
+/* Whether he has all of his shield's, and the shield thrown; and all his saber's slashes */
+bool crossmod_shields(const Crossmod *m);
+bool crossmod_combo(const Crossmod *m);
+/* ... the state of a move of his, NULL where the mod has none such whole */
+const CrossmodState *crossmod_move(const Crossmod *m, int move);
 bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
+
+/* A sprite of BN6's of what is not him: an animation a name of `states`
+ * (NULL a clear one), each picture as long as the mod has it, `up` pixels
+ * higher: his shield in the air, and the sparks of `m->charge` */
+bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up, size_t most, CrossmodSprite *out);
 
 /* His sprite's palettes: MegaMan's first five (BN6_LOOK_PAL_*), then one
  * for each of the ten Crosses, his own until crossmod_tint's is written
