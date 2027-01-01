@@ -178,11 +178,14 @@ static HookAct powers(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
+bool arena_team_navi_records(struct HookCore *core) {
+	return hook_keep_slots(kept, sizeof *kept) && hook_on(core, BN6_SPAWN_COMMON, spawning, NULL) && hook_on(core, BN6_SPAWN_MADE, made, NULL) &&
+		hook_on(core, BN6_NAVI_STATS_ADDR, stats, NULL) && hook_on(core, BN6_HAND_ADDR, hand_of, NULL);
+}
+
 bool arena_team_navi_hooks(struct HookCore *core, unsigned side, int slot) {
 	if (side == 1) second_slot = slot;
-	if (!hook_keep_slots(kept, sizeof *kept)) return false;
-	return hook_on(core, BN6_SPAWN_COMMON, spawning, NULL) && hook_on(core, BN6_SPAWN_MADE, made, NULL) &&
-		hook_on(core, BN6_NAVI_STATS_ADDR, stats, NULL) && hook_on(core, BN6_HAND_ADDR, hand_of, NULL) &&
+	return arena_team_navi_records(core) &&
 		hook_on(core, BN6_KEY_COPY_BODY, powers, NULL) && hook_on(core, BN6_HAND_POWER_END, powers, NULL) &&
 		hook_on(core, BN6_SIDE_PLAYER_GET, power_player, NULL);
 }

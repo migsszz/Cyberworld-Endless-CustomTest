@@ -57,6 +57,8 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define HERO_BATTLE_AT (HERO_FACE_AT + HERO_FACES_ROOM)
 #define HERO_EFFECTS_AT (HERO_BATTLE_AT + CROSSMOD_HERO_BATTLE)
 _Static_assert(!CROSSMOD_ROOM || HERO_EFFECTS_AT + CROSSMOD_EFFECTS <= FREE_END + CROSSMOD_ROOM, "the character's sprites past the room");
+#define MATE_AT      (HERO_EFFECTS_AT + CROSSMOD_EFFECTS)
+_Static_assert(!CROSSMOD_ROOM || MATE_AT + CROSSMOD_MATE_ROOM <= FREE_END + CROSSMOD_ROOM, "a buddy's sprite past the room");
 #define HERO_NAME_AT (HERO_BATTLE_AT - 0x10u)   /* past his faces */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
 #define ICON_SINKS   6        /* a chip's icon is this much lower in the top row, and past it */
@@ -107,6 +109,8 @@ void crossmod_strip(uint8_t *rom, size_t size) {
 
 /* ---- the hooks ---- */
 
+static bool (*is_mate)(uint32_t object);
+
 /* the one whose form `f` is, -1 none; and whose Cross's alone */
 static int whose(uint32_t f) { return f < FORMS ? on[f] - 1 : -1; }
 static int whose_cross(uint32_t f) { return f < BN6_FORM_CROSS_BEAST ? whose(f) : -1; }
@@ -120,6 +124,7 @@ static uint32_t form_of(uint32_t object) {
 static HookAct sprite_of(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t k = r->r[3] / 4 - SPRITE, wave = wave_sprite_of(r);
+	if (!r->r[2] && is_mate && is_mate(hook_read32(r->sp + 4))) wave = MATE_AT;
 	if (!wave) wave = kit_sprite_of(r);
 	if (wave) {
 		r->r[0] = wave;
@@ -745,6 +750,15 @@ bool crossmod_hero(const CrossmodHero *h) {
 }
 
 uint32_t crossmod_body_at(void) { return HERO_BATTLE_AT; }
+uint32_t crossmod_mate_at(void) { return MATE_AT; }
+
+bool crossmod_mate(const CrossmodSprite *s, bool (*is_him)(uint32_t object)) {
+	is_mate = NULL;
+	if (!s || s->size > CROSSMOD_MATE_ROOM || !ready()) return false;
+	emu_write(MATE_AT, s->data, s->size);
+	is_mate = is_him;
+	return true;
+}
 
 bool crossmod_body(const CrossmodBody *b, uint32_t form) {
 	static const CrossmodPut plain = { .kind = CROSSMOD_BUSTER };   /* (no move past MegaMan's) */

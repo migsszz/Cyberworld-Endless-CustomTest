@@ -34,6 +34,10 @@ typedef struct {
 	int swap_at;                    /* the spike's: the lead's slot and partner 1's traded for good at this iteration (partylead=N) */
 	bool spread;                    /* the enemies' aim passed over the party in turn (party_field_aim) */
 	bool own;                       /* each partner his own NaviStats, hand and Custom screen (arena_team_navi.h, arena_team_custom.h) */
+	/* a buddy of the run's own (buddy_field.h): his own NaviStats alone, his keys asked for at each iteration, and told as he is in */
+	uint16_t (*brain)(uint32_t object, uint32_t tick);
+	void (*joined)(void);
+	bool (*wanted)(void);           /* ... and whether the battle beginning is his too */
 	/* set before each frame */
 	uint16_t keys[PARTY_MOST];      /* each partner's keys (keys[0] the pad's, unused here) */
 	/* the battle's, which a rollback puts back with the core */

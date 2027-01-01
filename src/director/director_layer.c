@@ -21,6 +21,7 @@
 #include "director_folder.h"
 #include "director_home.h"
 #include "director_state.h"
+#include "stage_buddy.h"
 #include "emu.h"
 #include "encounter.h"
 #include "full_navi.h"
@@ -414,6 +415,7 @@ static bool build_layer(void) {
 	D.start_face = layer.arrive_face;
 	patrol_begin();
 	area_game_begin();
+	stage_buddy_begin();
 	D.free_x = D.start_x;
 	D.free_y = D.start_y;
 	D.wedged = 0;

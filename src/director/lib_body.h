@@ -6,8 +6,13 @@
 
 #include <stdbool.h>
 
+#include "crossmod_install.h"
+
 /* He in MegaMan's place for the battle about to begin, till custom_hero_wear; false where his sprite cannot be, MegaMan in his form as it is */
 bool lib_body_wear(int navi);
+
+/* ... or read to stand beside him (crossmod_mate); the caller's till navi_body_free */
+bool lib_body_mate(int navi, CrossmodBody *b);
 
 /* BN6's form he fights in (a hack's are its Navis' own, whatever its list's order), 0 for BN5's twelve, whose powers are their Souls' */
 int lib_body_form(int navi);

@@ -17,6 +17,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-29T17:06:04Z }
 | `src/director/full_navi.c`, `full_navi.h` | A run on [Full](../game/meta/custom-crosses.md#full-his-mods-programs): the character's HP, DarkChips and each battle's bugs. |
 | `src/director/pet_navi.c`, `pet_navi.h` | MOVESET and PROGRAMS over the PET's STATUS screen, by L and R ([In MegaMan's place](../game/meta/custom-crosses.md#in-megamans-place)). |
 | `src/director/liberation_guests.c`, `liberation_guests.h` | The allies who join a mission met in a run ([the overview](../game/liberation/overview.md#summary)). |
+| `src/director/stage_buddy.c`, `stage_buddy.h`, `stage_buddy_words.c` | The Navi who joins MegaMan on a layer: who and when, and what he says ([buddies](../game/buddies.md#summary)). |
 | `src/director/liberation_minis.c`, `liberation_minis.h` | [A board's minibosses](../game/liberation/overview.md#summary): how many, and who they are. |
 | `src/director/battle_hurt.c`, `battle_hurt.h` | [What a blow in battle takes](../rom/battle.md): the one hook on BN6's subtraction, for the player's own scale, a Liberation teammate's guard and the watch over a duel. |
 | `src/director/shortcut_run.c`, `shortcut_run.h` | [The shortcuts](../game/shortcuts.md) in a run: [the way to a page of BN6's PET](../game/shortcuts.md#the-way-to-a-page) and back pressed for the player in the dark, Options over whatever runs, and Battle tilt. |

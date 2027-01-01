@@ -241,6 +241,9 @@ HookCore *hook_core(struct mCore *core) {
 	return c ? c : attach(core);
 }
 
+HookCore *hook_main(void) { return first; }
+int hook_main_slot(void) { return first ? (int)(first - cores) : -1; }
+
 static void put_original(HookCore *c, const Hook *h) {
 	if (c == first) tape_write(h->addr, h->original, h->arm ? 4 : 2);
 	if (h->arm) c->core->rawWrite32(c->core, h->addr, -1, h->original);

@@ -72,6 +72,9 @@ void hook_attach(struct mCore *core);
  * first call (NULL where every entry is taken): the guest's, for the
  * differential's hooks on BN5's code. */
 HookCore *hook_core(struct mCore *core);
+/* BN6's own (hook_attach's), and its slot; NULL and -1 before it is made */
+HookCore *hook_main(void);
+int hook_main_slot(void);
 /* The core's table gone and its board's handler back, before the core is
  * let go (a test's cores). */
 void hook_detach(struct mCore *core);

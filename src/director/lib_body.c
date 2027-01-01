@@ -34,8 +34,8 @@ int lib_body_form(int navi) {
 	return rom_hack_with(HACK_CROSSES) ? hack_form[c] : c;
 }
 
-/* Him read into `b`, and BN6's form his powers are, 0 a Soul */
-static bool read_of(int navi, CrossmodBody *b, uint32_t *form) {
+/* Him read into `b`, his sprite to go to `at`, and BN6's form his powers are, 0 a Soul */
+static bool read_of(int navi, uint32_t at, CrossmodBody *b, uint32_t *form) {
 	int c = lib_mate_cross(navi);
 	*form = 0;
 	if (c) {
@@ -45,14 +45,14 @@ static bool read_of(int navi, CrossmodBody *b, uint32_t *form) {
 		if (!hack && navi == MATE_CHARGEMAN) look.past[5] = look.past[6] = look.past[7] = 0x10;
 		*form = (uint32_t)lib_body_form(navi);
 		static const CrossmodMoves elec = { { 0xFF, 0x0D, 0x00, 0x0B, 0xFF, 0x0D }, 3, 0 }, charge = { { 0xFF, 0x29, 0x00, 0x27, 0xFF, 0xFF }, 1, 0 };
-		bool read = look.sprite > 0 && navi_body_read(false, &look, b);
+		bool read = look.sprite > 0 && navi_body_read_to(false, &look, at, b);
 		if (rom_hack_with(HACK_CROSSES)) b->moves = navi == MATE_ELECMAN ? &elec : navi == MATE_CHARGEMAN ? &charge : NULL;
 		return read;
 	}
 	if (navi < MATE_PROTOMAN || navi > MATE_TOADMAN) return false;
 	NaviLook look = { navi, navi, { 0 } };
 	memcpy(look.past, past5[navi], sizeof look.past);
-	return navi_body_read(true, &look, b);
+	return navi_body_read_to(true, &look, at, b);
 }
 
 static bool worn;   /* (the battle's MegaMan is his teammate in his own body) */
@@ -60,10 +60,15 @@ static bool worn;   /* (the battle's MegaMan is his teammate in his own body) */
 bool lib_body_wear(int navi) {
 	CrossmodBody b = { 0 };
 	uint32_t form;
-	bool ok = read_of(navi, &b, &form) && custom_hero_body(&b, form);
+	bool ok = read_of(navi, crossmod_body_at(), &b, &form) && custom_hero_body(&b, form);
 	if (emu_debug_on()) fprintf(stderr, "liberation: %s %s (%d bytes)\n", lib_navi_name(navi), ok ? "fights in his own body" : "has no body to fight in", (int)b.sprite.size);
 	navi_body_free(&b);
 	return ok;
+}
+
+bool lib_body_mate(int navi, CrossmodBody *b) {
+	uint32_t form;
+	return read_of(navi, crossmod_mate_at(), b, &form);
 }
 
 bool lib_body_there(int navi) {

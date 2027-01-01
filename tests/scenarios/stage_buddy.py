@@ -1,0 +1,77 @@
+"""A Navi who joins MegaMan on a layer (docs/game/buddies.md): he stands
+beside MegaMan in the layer's battles with HP of his own, MegaMan's own
+untouched by it; fallen, the battle goes on without him and he is back in
+the next; he is in the guardian's battle too, and the battle won is the
+run's as any."""
+
+import battle_duel as duel
+
+ARRIVE = [
+    ('do', 'wait 150; mash A 300; wait 20'),
+    ('repeat', 'mash A 60; wait 30', 'chat=closed'),
+    ('until', 'screen=map', 600),
+]
+
+
+def start(extra, depth=2):
+    return f'--scene emu --run-depth {depth} --seed 3 --dev quiet,{extra}'
+
+
+def fight(foes):
+    return [
+        ('do', f'foes {foes}'),
+        ('until', 'phase=custom', 1200),
+        ('do', 'wait 60; press START; wait 6; press A'),
+    ]
+
+
+MANY = {
+    # (ProtoMan's own shots: nobody else presses a button)
+    'fights-by-himself': dict(NEEDS=('bn5',), START=start('buddy=1'), STEPS=ARRIVE + fight('25@52') + [
+        ('until', 'buddy~01 hp 300', 300),
+        ('until', 'enemyhp<130', 1500),
+    ]),
+    # (a Catack that rolls over his row: he falls, MegaMan fights on, and the next battle has him again)
+    'falls-and-is-back': dict(NEEDS=('bn5',), START=start('buddy=12,hp=900', 3), STEPS=ARRIVE + fight('28@51') + [
+        ('until', 'buddy~0C hp 0', 3000),
+        ('do', 'wait 120'),
+        ('expect', 'screen=battle'),
+        ('expect', 'phase=fight'),
+        ('do', 'wipe'),
+        ('until', 'phase=results', 900),
+        ('repeat', 'press A; wait 20', 'screen=map', 60),
+    ] + fight('01@51') + [
+        ('until', 'buddy~0C hp 300', 300),
+    ]),
+    # (MegaMan deleted is the run's end, whoever still stands beside him)
+    'megaman-deleted': dict(START=start('buddy=33,hp=10', 3), STEPS=ARRIVE + fight('01@52') + [
+        ('until', 'buddy~21 hp', 300),
+        ('until', 'doing=gameover|scene=title', 3000),
+        ('repeat', 'press A; wait 60', 'scene=title', 30),
+        ('expect', 'ended=deleted'),
+    ]),
+    # (HeatMan is BN6's own: no other ROM)
+    'bn6-alone': dict(START=start('buddy=33'), STEPS=ARRIVE + fight('25@52') + [
+        ('until', 'buddy~21 hp', 300),
+        ('until', 'enemyhp<130', 1500),
+    ]),
+    # (a guardian met as any, the two of them before him, and beaten as any)
+    'guardian': dict(START='CYBERWORLD_AUTOPILOT=1 --scene emu --seed 3 --run-depth 3 --guardian 1 --dev onehit,quiet,buddy=35', STEPS=[
+        ('until', 'battle=guardian', 6000),
+        ('until', 'buddy~23 hp', 900),
+        ('until', 'guardian=HeatMan beaten', 4000),
+        ('until', 'data=fresh|data=waiting', 1500),
+    ]),
+    # (foes on both sides of them: he finds a panel, and they fight)
+    'surrounded': dict(START=start('buddy=33,hp=1000,god'), STEPS=ARRIVE + fight('01@52 01@12 sides@33 mm@32') + [
+        ('until', 'buddy~21 hp', 300),
+        ('do', 'shot; wait 300; shot'),
+        ('do', 'wipe'),
+        ('until', 'phase=results', 900),
+    ]),
+    # (a duel is MegaMan's alone: battle_duel.py's own way in)
+    'duel-alone': dict(START='--scene emu --seed 1 --run-depth 2 --dev onehit,quiet,buddy=33,duels=0 --talk duel:700', STEPS=duel.TAKE + duel.OK + [
+        ('expect', 'battle=duel'),
+        ('expect', 'buddy=none'),
+    ]),
+}

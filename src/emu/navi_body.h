@@ -18,6 +18,8 @@ typedef struct {
 } NaviLook;
 /* Him from BN5's ROM (`bn5`) or BN6's; false where it is not read or is not as expected. His bytes are his own till navi_body_free. */
 bool navi_body_read(bool bn5, const NaviLook *look, CrossmodBody *out);
+/* ... his sprite to go to `at` in the cartridge, not where crossmod_body has it */
+bool navi_body_read_to(bool bn5, const NaviLook *look, uint32_t at, CrossmodBody *out);
 void navi_body_free(CrossmodBody *b);
 
 #endif

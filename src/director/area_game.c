@@ -20,6 +20,7 @@
 #include "map_bodies.h"
 #include "net.h"
 #include "spirits.h"
+#include "stage_buddy.h"
 #include "train.h"
 
 #define GRACE 120   /* frames nothing of a game's is on MegaMan as he comes onto the map, from a battle or a CONTINUE, wherever he stands */
@@ -77,6 +78,7 @@ void area_game_update(void) {
 	if (layer.game.kind == GAME_FIRESTORM) area_storm_update();
 	if (layer.game.kind == GAME_BLACKOUT) area_blackout_update();
 	if (layer.game.kind == GAME_SPIRITS) area_spirits_update();
+	stage_buddy_update();
 }
 
 void area_game_battle_over(void) {

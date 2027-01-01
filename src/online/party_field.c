@@ -64,17 +64,20 @@ static void say_list(const PartyField *f, const uint8_t *list, int len, int adde
 
 static HookAct spawn(HookRegs *r, void *user) {
 	PartyField *f = user;
-	int n = f->n;
+	int n = f->wanted && !f->wanted() ? 1 : f->n;
 	uint32_t at = r->r[0];
+	if (f->brain) f->standing = 0;   /* (the last battle's buddy, in none he sits out) */
 	/* (a battle of the run's own: MegaMan first, no MegaMan on side 1, so never a NetBattle's; a field of one, the dev's
 	 * solo on the party's core, tools/party_guardian.py, its list as it was) */
-	if (n < 1 || hook_read8(at) != BN6_ENTITY_MEGAMAN || hook_read8(at + BN6_ENTITY_SIZE) == (BN6_ENTITY_MEGAMAN | 1)) return HOOK_CONTINUE;
+	if (n < 1 || (f->brain && n < 2) || hook_read8(at) != BN6_ENTITY_MEGAMAN || hook_read8(at + BN6_ENTITY_SIZE) == (BN6_ENTITY_MEGAMAN | 1)) return HOOK_CONTINUE;
 	uint8_t old[LIST_MOST * BN6_ENTITY_SIZE];
 	int count = 0;
 	while (count < (int)LIST_MOST && hook_read8(at + (uint32_t)count * BN6_ENTITY_SIZE) != BN6_ENTITY_END) {
 		for (unsigned b = 0; b < BN6_ENTITY_SIZE; ++b) old[count * BN6_ENTITY_SIZE + (int)b] = hook_read8(at + (uint32_t)count * BN6_ENTITY_SIZE + b);
 		++count;
 	}
+	/* (a field too full for one more keeps every one of its own) */
+	if (f->brain && count + 2 > (int)LIST_MOST) return HOOK_CONTINUE;
 	/* (the grown list: the player, the partners on free panels, then the rest as it was, as many as RAM_TEAM holds) */
 	uint8_t list[LIST_MOST * BN6_ENTITY_SIZE];
 	int len = 0, added = 0;
@@ -107,6 +110,7 @@ static HookAct spawn(HookRegs *r, void *user) {
 		arena_team_navi_begin();
 		arena_team_custom_begin();
 	}
+	if (f->joined) f->joined();
 	return HOOK_CONTINUE;
 }
 
@@ -191,6 +195,12 @@ static void dev_end(const PartyField *f, uint32_t tick) {
 
 static void trade(unsigned k);
 
+/* MegaMan deleted: his buddy is out with him, so that BN6 ends the battle as lost */
+static void both_out(const PartyField *f) {
+	uint32_t lead = actor(0, 0), he = actor(0, 1);
+	if (f->standing > 1 && he && (!lead || !hook_read16(lead + BN6_T1_HP)) && hook_read16(he + BN6_T1_HP)) hook_write16(he + BN6_T1_HP, 0);
+}
+
 static HookAct keys(HookRegs *r, void *user) {
 	PartyField *f = user;
 	if (r->r[0] != 0 || f->standing < 1) return HOOK_CONTINUE;
@@ -205,7 +215,7 @@ static HookAct keys(HookRegs *r, void *user) {
 		uint32_t obj = actor(0, k);
 		uint32_t ai = obj ? hook_read32(obj + BN6_T1_AI_DATA) : 0;
 		if (!ai) continue;
-		uint16_t key = (uint16_t)((f->still ? 0 : f->scripted ? scripted(k, tick) : f->keys[k] & (f->own ? OWN_KEYS : PARTNER_KEYS)) | BN6_KEYS_VALID);
+		uint16_t key = f->brain ? f->brain(obj, tick) | BN6_KEYS_VALID : (uint16_t)((f->still ? 0 : f->scripted ? scripted(k, tick) : f->keys[k] & (f->own ? OWN_KEYS : PARTNER_KEYS)) | BN6_KEYS_VALID);
 		uint16_t held = hook_read16(ai + BN6_AI_HELD);
 		hook_write16(ai + BN6_AI_LAST, held);
 		hook_write16(ai + BN6_AI_HELD, key);
@@ -213,6 +223,7 @@ static HookAct keys(HookRegs *r, void *user) {
 		hook_write16(ai + BN6_AI_UP, (uint16_t)(~key & held));
 	}
 	if (tick == 1) first_iteration(f);
+	else if (f->brain) both_out(f);
 	/* (the viruses' bench: the lead's slot and partner 1's traded for good at this iteration, issue #777) */
 	if (f->swap_at > 0 && tick == (uint32_t)f->swap_at && f->standing > 1) trade(1);
 	if (f->own) hands_watch(f, tick);

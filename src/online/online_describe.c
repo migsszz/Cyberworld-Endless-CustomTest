@@ -18,6 +18,7 @@
 #include "online_trade.h"
 #include "online_transport.h"
 #include "online_visit.h"
+#include "buddy_field.h"
 #include "party_play.h"
 #include "square_arena.h"
 #include "square_pet.h"
@@ -111,6 +112,7 @@ void online_describe(FILE *f) {
 	online_trade_describe(f, online_visit_away());
 	dive_link_describe(f);
 	party_play_describe(f);
+	buddy_field_describe(f);
 	if (!online_visit_away()) return;
 	OnlineSnapshot s;
 	online_transport_snapshot(&s);

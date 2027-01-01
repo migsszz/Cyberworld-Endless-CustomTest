@@ -79,9 +79,9 @@ static bool copied(const uint8_t *s, uint32_t n, const uint8_t past[ANIMS - SHAR
 
 /* BN6's, his pictures where the cartridge has them (a hack's own can be larger than the room for one): the frames' places count
  * back to them, round the 32 bits BN6 adds them in */
-static bool pointed(uint32_t sprite, const uint8_t past[ANIMS - SHARED], CrossmodSprite *out) {
+static bool pointed(uint32_t sprite, uint32_t at, const uint8_t past[ANIMS - SHARED], CrossmodSprite *out) {
 	if (!rom_is_ptr(sprite)) return false;   /* (compressed: not as he is) */
-	out->data = frames_of(R.data + (sprite - BUS), ROM_SIZE - (sprite - BUS), sprite - crossmod_body_at(), past, 0, &out->size);
+	out->data = frames_of(R.data + (sprite - BUS), ROM_SIZE - (sprite - BUS), sprite - at, past, 0, &out->size);
 	return out->data;
 }
 
@@ -121,13 +121,15 @@ static int windows6(int n, CrossmodBody *out) {
 
 /* ---- */
 
-bool navi_body_read(bool bn5, const NaviLook *look, CrossmodBody *out) {
+bool navi_body_read(bool bn5, const NaviLook *look, CrossmodBody *out) { return navi_body_read_to(bn5, look, crossmod_body_at(), out); }
+
+bool navi_body_read_to(bool bn5, const NaviLook *look, uint32_t at, CrossmodBody *out) {
 	memset(out, 0, sizeof *out);
 	const uint8_t *rom = bn5 ? XR[XROM_BN5_DS_US].data : R.data;
 	if (!rom || !R.data) return false;
 	uint32_t lists = bn5 ? XR[XROM_BN5_DS_US].layout->sprite_lists : R.layout->sprite_lists, n = 0;
 	uint8_t *s = bn5 ? xnavi_sprite_bytes(rom, lists, BN6_SPRITES_NAVIS, look->sprite, &n) : NULL;
-	bool ok = bn5 ? s && copied(s, n, look->past, &out->sprite) : pointed(get32(R.data + (get32(R.data + lists + 4 * BN6_SPRITES_NAVIS) - BUS) + 4 * (uint32_t)look->sprite), look->past, &out->sprite);
+	bool ok = bn5 ? s && copied(s, n, look->past, &out->sprite) : pointed(get32(R.data + (get32(R.data + lists + 4 * BN6_SPRITES_NAVIS) - BUS) + 4 * (uint32_t)look->sprite), at, look->past, &out->sprite);
 	free(s);
 	if (!ok) return false;
 	out->sprite.slash = -1;

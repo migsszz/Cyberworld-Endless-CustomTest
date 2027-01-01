@@ -29,6 +29,9 @@ struct mCore;
  * partners, side 0's slots 1-3; docs/online/shared-dive.md). A partner p
  * below is the Arena's on side p, or the party's p + 1 on side 0 */
 bool arena_team_navi_hooks(struct HookCore *core, unsigned side, int slot);
+/* ... a partner's record and hand alone, no chip's power worked out for
+ * him: a buddy's, who uses none (buddy_field.h) */
+bool arena_team_navi_records(struct HookCore *core);
 /* from the spawn's hook, as the field is spawned: the rooms taken, the
  * records made from their sides', the core's marks cleared */
 void arena_team_navi_begin(void);

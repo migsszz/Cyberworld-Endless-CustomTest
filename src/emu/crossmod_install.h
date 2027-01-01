@@ -79,6 +79,11 @@ typedef struct {
 bool crossmod_body(const CrossmodBody *b, uint32_t form);
 /* ... where its sprite goes, for one that draws from elsewhere in the cartridge */
 uint32_t crossmod_body_at(void);
+/* A buddy's battle sprite (buddy_field.h): a room of its own past the character's, and where BN6 takes MegaMan's for `object` from
+ * it (false: too large, or not ready; NULL none) */
+#define CROSSMOD_MATE_ROOM 0x24000u
+uint32_t crossmod_mate_at(void);
+bool crossmod_mate(const CrossmodSprite *s, bool (*is_him)(uint32_t object));
 /* The Crosses CROSSSELECT is to list (bit i Cross i, CROSSSELECT_CUSTOM
  * on theirs): each of them given a place, the ones they had given back */
 void crossmod_listed(uint16_t five);
