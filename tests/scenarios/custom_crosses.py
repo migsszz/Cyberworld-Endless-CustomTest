@@ -255,6 +255,24 @@ MANY = {
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@43'), ('until', 'phase=custom', 1200),
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
                ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'press UP; wait 15; hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=260')]),
+    'custom-character-own-counters': dict(   # (a Mettaur struck as it swings: Full Synchro, as by a sword chip)
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 01@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('do', 'wait 280; hold A 70; wait 20; shot'), ('until', 'phase=results', 600),
+               ('repeat', 'press A; wait 40', 'doing=map', 20), ('expect', 'emblems~[In sync]')]),
+    'custom-character-own-too-soon': dict(   # (... and a little sooner)
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 01@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('do', 'wait 260; hold A 70; wait 20; shot'), ('until', 'phase=results', 600),
+               ('repeat', 'press A; wait 40', 'doing=map', 20), ('expect', 'emblems!~[In sync]')]),
+    'custom-character-own-last-counters': dict(   # (the last slash alone, as in own-lifesword, on a Catack about to roll)
+        START=BASE + 'god,hp=900,character=1', FILES=KILO,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@53'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('repeat', 'wait 10', 'custom>0', 60), ('do', 'wait 7; hold A 70; wait 90; wipe'), ('until', 'phase=results', 600),
+               ('repeat', 'press A; wait 40', 'doing=map', 20), ('expect', 'emblems~[In sync]')]),
     'custom-character-own-shield': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),

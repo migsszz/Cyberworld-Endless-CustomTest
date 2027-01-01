@@ -234,7 +234,8 @@ The combo ends where the player says: a way or B pressed anew breaks it off
 at once, and he walks, shoots or raises his shield. That leaves the big last blow on
 the table, and standing through all four (72 frames) is its price.
 The first three reach what a WideSword and a LongSword do together (three rows
-before him and the second panel of his own), the last what a LifeSword does (two columns, three rows). The first three flinch and do not flash, so a Navi in his row is held for
+before him and the second panel of his own), the last what a LifeSword does (two columns, three rows). Each of the four
+counters an enemy about to attack, as a sword chip does; the thrown shield does not. The first three flinch and do not flash, so a Navi in his row is held for
 the next: his attack is broken off for 23 frames and no gap is longer. What BN6's
 swords do not stop (a virus, SuperArmor) moves and attacks on. BN6's own slash is not drawn over his.
 

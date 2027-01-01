@@ -48,6 +48,7 @@ enum { RAISED = 1, HELD, THROWN, LOWERED };
 #define PANEL_W    40
 #define UNSEEN     0x5Bu      /* a sword's hit's second parameter: BN6's own slash not drawn, his pictures have it; */
 #define UNFLASHED  0x5Au      /* ... and no flash left */
+#define COUNTERS   0x1Eu      /* what each slash counters by: a hit with none never does; BN6's Sword's, WideSword's and LongSword's (+0xA of a chip's record) */
 #define LASTS      4          /* its frames where it landed */
 #define BREAKS_OFF (BN6_KEY_B | BN6_KEY_PAD)   /* pressed anew, his combo ends there: he walks or shoots */
 
@@ -105,7 +106,7 @@ static void strikes(uint32_t he, int slash) {
 	c->r[1] = hook_read8(he + BN6_T1_PANEL_X + 1);
 	c->r[2] = BN6_SWORD_ELEMENT;
 	c->r[4] = hits[slash].kind | (slash < SLASHES - 1 ? UNFLASHED : UNSEEN) << 8;
-	c->r6 = hits[slash].plus + hits[slash].rate * attack_of(he);
+	c->r6 = (hits[slash].plus + hits[slash].rate * attack_of(he)) | COUNTERS << 16;
 }
 
 static void combo(int k, uint32_t he, uint32_t r7) {

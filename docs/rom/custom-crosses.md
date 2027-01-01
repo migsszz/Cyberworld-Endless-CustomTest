@@ -119,7 +119,9 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
 - Each slash is BN6's sword hit (`0x080D9A92`): kind 0 three times and SlashCross's
   0x10, which would fly on down the row. Its region is turned at `0x080D99B2` to 20 of the
   lists at `0x08019B78` (WideSword's and LongSword's together), the last's to 17
-  (LifeSword's), and it stays where it landed (`0x080D9A2A`). Its second parameter, which BN6 reads nowhere, marks it ours: at
+  (LifeSword's), and it stays where it landed (`0x080D9A2A`). The upper half
+  of its damage word (r6, kept at its +0x2E) is 0x1E, a Sword chip's +0xA: the
+  hit pass (`0x081D785A`) makes a counter only of a hit whose is not 0. Its second parameter, which BN6 reads nowhere, marks it ours: at
   `0x080D99A6` it is not drawn and, but for the last, leaves a flinch and no
   flash, which the next would pass through; `0x080D9A0A` would show it again
   as it blinks.
