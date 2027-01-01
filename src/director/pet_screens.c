@@ -17,6 +17,7 @@
 #include "pet.h"
 #include "pet_forms.h"
 #include "pet_menu.h"
+#include "pet_navi.h"
 #include "pet_options.h"
 #include "shortcut_run.h"
 #include "run_music.h"
@@ -29,7 +30,7 @@ const char *pet_screens_update(bool visiting) {
 
 bool pet_screens_holds(void) {
 	bool forms = pet_forms_holds(), looks = looks_screen_update(), team = lib_team_screen_update();
-	return forms || looks || team;
+	return pet_navi_holds() || forms || looks || team;
 }
 
 bool pet_screens_second(void) { return pet_forms_shown(); }
@@ -38,12 +39,14 @@ void pet_screens_draw(void) {
 	pet_forms_draw();
 	looks_screen_draw();
 	lib_team_screen_draw();
+	pet_navi_draw();
 }
 
 void pet_screens_leave(void) {
 	pet_forms_leave();
 	looks_screen_shut();
 	lib_team_screen_shut();
+	pet_navi_shut();
 }
 
 void pet_describe(FILE *f) {
@@ -70,4 +73,5 @@ void pet_describe(FILE *f) {
 	pet_forms_describe(f);
 	looks_screen_describe(f);
 	lib_team_screen_describe(f);
+	pet_navi_describe(f);
 }

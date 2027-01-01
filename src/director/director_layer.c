@@ -23,6 +23,7 @@
 #include "director_state.h"
 #include "emu.h"
 #include "encounter.h"
+#include "full_navi.h"
 #include "game.h"
 #include "gamecall.h"
 #include "guardians.h"
@@ -508,6 +509,7 @@ bool director_start_run(void) {
 	codes_bring();
 	dev_folder();
 	dev_programs();
+	full_navi_begin();
 	star_folder_pack();
 	partner_equip();
 	note_folder_codes();
@@ -549,6 +551,7 @@ bool director_start_layer(void) {
 	codes_bring();
 	dev_folder();
 	dev_programs();
+	full_navi_begin();
 	star_folder_pack();
 	partner_equip();
 	note_folder_codes();

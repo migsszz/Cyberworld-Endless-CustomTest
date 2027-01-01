@@ -40,6 +40,7 @@ typedef struct {
 	                       as --net-biome names them, kept as -1 - N; docs/game/glitch-layer.md, Checking an area's look) */
 	int glitch_looks; /* ... how many */
 	bool glitch_hold; /* glitchhold: a Glitch layer's first look held on its floor, no other glitch over it (captures) */
+	bool guests;    /* ... with the run's random allies, which a `dark` board leaves out to stay the same one (liberation_guests.h) */
 	bool missed;    /* a dark layer's special route left unfound on the act before's board (at home): the ROUTE panel's faded row (docs/game/ways-on.md, The teases) */
 	bool route;     /* a special route found on the act before's dark layer (at home; on a layer, this act's): the next fork's third way (docs/game/liberation/) */
 	bool veteran;   /* a profile that has met seven guardians, found two Spins and beaten the rival (captures: the PET's mail) */

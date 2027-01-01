@@ -1,4 +1,4 @@
-/* NAVI SELECT's second page, by L or R (title_navi.h): what the one under
+/* NAVI SELECT's second page, by L (title_navi.h): what the one under
  * the cursor does in a battle, a row a move: its button, its name, how it is
  * used and how hard it hits. */
 #ifndef CW_TITLE_MOVES_H

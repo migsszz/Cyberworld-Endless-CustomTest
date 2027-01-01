@@ -315,7 +315,7 @@ static void start_scene(const Options *o) {
 		start_run(o, home, net, folder, threat, helpers, cross);
 		run_setup_extras(off);
 		run_take_season();
-		run.helpers |= (uint8_t)(run_debug_programs * RUN_PROGRAMS);
+		run.helpers |= (uint8_t)(run_debug_programs > 1 ? RUN_PROGRAMS | RUN_FULL : run_debug_programs * RUN_PROGRAMS);
 		if (run_debug_character) run.character = custom_hero_id(run_debug_character - 1);
 	}
 	/* (later NEW GAMEs take the next seeds, so a session replays) */

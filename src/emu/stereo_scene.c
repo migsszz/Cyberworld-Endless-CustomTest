@@ -19,6 +19,7 @@
 #include "lcd_frame.h"
 #include "library.h"
 #include "lib_team_screen.h"
+#include "pet_navi.h"
 #include "looks_screen.h"
 #include "options.h"
 #include "platform.h"
@@ -406,7 +407,7 @@ static bool screen_over(void) {
 	return dx || dy || director_pick_shown() || director_fork_visible() || director_requests_shown() || director_duel_shown() || director_map_over() ||
 		director_den_shown() || director_spar_shown() || director_lab_shown() || director_lab_loading() || director_scene_shown() ||
 		cinema_busy() || jukebox_shown() || library_shown() ||
-		forms_screen_shown() || looks_screen_shown() || lib_team_screen_shown() || director_pull_shown() || options_shown() || (devtools_open_query && devtools_open_query()) || P.quit_prompt;
+		forms_screen_shown() || looks_screen_shown() || lib_team_screen_shown() || pet_navi_shown() || director_pull_shown() || options_shown() || (devtools_open_query && devtools_open_query()) || P.quit_prompt;
 }
 
 /* A shot includes the screens drawn over the core picture. */

@@ -71,14 +71,20 @@ Character. The one chosen
 is the run's, kept by his file's name (`run.character`), so CONTINUE has
 him whatever the Mods page says since; with his file gone MegaMan dives on.
 
-**His moves.** L or R on NAVI SELECT, or a tap on his body, turns to
+**His moves.** L on NAVI SELECT, or a tap on his body, turns to
 MOVESET (`src/scenes/title_moves.c`): a row a move with its button, how it is
 used, its damage at the Attack a run begins with (1) and what each Attack more
 adds. The d-pad goes on through the Navis there, so two are compared without
-leaving it, and L, R or B goes back. It lists what sets one apart: the buster,
+leaving it, and L or B goes back. It lists what sets one apart: the buster,
 the charged attack and what a held chip becomes. The numbers are at no bonus,
 against a foe with no weakness. Chips, and the Crosses the run's Form gives,
 are the same for all and not on it.
+
+**His programs.** R turns to PROGRAMS (`src/scenes/title_built.c`): what his
+mod has built in, a row each with what it is, for [Full](#full-his-mods-programs)
+below; one with none says so. The PET's STATUS screen has both pages in a run,
+L and R again (`src/director/pet_navi.c`), on whoever dives, and PROGRAMS
+there says whether the run has them on.
 
 | His own | MegaMan's |
 | --- | --- |
@@ -115,6 +121,38 @@ MegaMan's seven letters at most, as the lines were set for them.
 
 The week's net and every online dive have MegaMan. A seed makes the same
 net whoever dives.
+
+## Full: his mod's programs
+
+A character whose mod has something built in gets one more choice on the
+Form row, **Full** (the player's call of 1 January 2027): Programs, and
+with it what the mod itself gives him, its limits and handicaps whole.
+The row's note lists them before the run is begun, or says where they are
+listed when they are too many for it. It is a second bit of
+`Run.helpers` (`RUN_FULL`), and the run finds them again in his file, so
+with the file gone MegaMan dives on without them.
+
+| His mod has | In a run on Full |
+| --- | --- |
+| a `health` in its package (1000 is the Hub OS's own) | that share of MegaMan's 100 HP as the run begins; HPMemory adds to it as ever |
+| `mega_boost`, `giga_boost` | the folder's MegaChips and GigaChips, past BN6's 5 and 1 |
+| `dark_boost` | as many DarkChips from the start, by the seed; -3, the Hub's whole limit, takes them out of the run |
+| SuperArmor, FloatShoes, AirShoes, UnderShirt, 1stBarrier, Shield given as he is made | the same of BN6's, with no room on the board taken |
+| a Custom screen larger or smaller | the same, one to eight chips |
+| a rule that doubles each hit | each hit takes twice its HP |
+| a rule that doubles an element's, or an element of his own | that element's hits twice: an aqua body's weakness is Elec |
+| no harm from poison panels | poison panels take nothing |
+| bugs by chance each battle (AquaBug) | two of 1stBarr, NumbrOpn and a full buster, and one of the HP, Custom HP and buster bugs, new for each battle by the layer's seed; STATUS shows the buster |
+| DarkChips that heal | 10% of his HP after a battle with one, and no max HP taken |
+
+Only what the script does as he is made counts (`src/core/crossmod_traits.c`
+reads its words, `player_init`'s own lines, and runs none of it): what a
+form or an attack sets up in a function of its own is not built in. A mod's
+forms, and a bug BN6 has no like of (a walk that goes its own way, four
+seconds untouchable), are left out. A handicap comes with each gift, so Full
+is another way to play him, and it opens nothing. A Liberation ally in play
+has them as he has the board's programs, but not what is done to a hit. In the engine:
+[the ROM's side](../../rom/custom-crosses.md#full).
 
 ## What a Cross becomes
 

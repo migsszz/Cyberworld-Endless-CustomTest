@@ -10,6 +10,7 @@
 
 #include "bytes.h"
 #include "crossmod.h"
+#include "crossmod_traits.h"
 #include "diver_name.h"
 #include "png_read.h"
 
@@ -257,6 +258,29 @@ static void check_face(int w, bool number) {
 	CHECK(!crossmod_face(&m, tiles, pal), "none from a picture too narrow");
 }
 
+/* what a mod has built in, said: by its package's limits and player_init's own lines */
+static void check_built(const char *toml, const char *lua, const char *want) {
+	CrossmodTraits t;
+	char say[320];
+	crossmod_traits_of(toml, lua, &t);
+	CHECK(crossmod_traits_any(&t) == (want[0] != 0) && !strcmp(crossmod_traits_say(say, sizeof say, &t), want), "built in \"%s\", not \"%s\"", say, want);
+}
+
+static void check_traits(void) {
+	check_built(NULL, NULL, "");
+	check_built("name = \"A\"\nhealth = 1000\n", "function player_init(player)\nend\n", "");
+	check_built("health = 500\nmega_boost = 3\ngiga_boost = -1\ndark_boost = -3\n", NULL, "50 HP, No DarkChips, Mega+3, Giga-1");
+	check_built("dark_boost = 2\n", NULL, "DarkChips+2");
+	check_built(NULL, "function player_init(player)\n\tplayer:boost_augment(\"x.Programs.SuperArmor\", 1)\n\tif x then y() end\n\tplayer:boost_augment(\"x.Programs.UnderShirt\", 1)\nend\n",
+		"SuperArmor, UnderShirt");
+	/* (a form's own, a comment's and another function's are not his) */
+	check_built(NULL, "function player_init(player)\n\tform.on_activate_func = function()\n\t\tplayer:boost_augment(\"x.SuperArmor\", 1)\n\tend\n"
+		"\t-- player:boost_augment(\"x.Shield\", 1)\nend\nfunction other(player)\n\tplayer:boost_augment(\"x.AirShoes\", 1)\nend\n", "");
+	check_built(NULL, "function player_init(player)\n\tlocal a = AuxProp.new()\n\t\t:require_hit_element(Element.Fire)\n\t\t:increase_hit_damage(\"DAMAGE\")\n"
+		"\tplayer:add_aux_prop(a)\nend\n", "Fire x2");
+	check_built(NULL, "function player_init(player)\n\tplayer:set_element(Element.Aqua)\nend\n", "Elec x2");
+}
+
 static void check_png(const uint8_t *png, size_t n) {
 	int w = 0, h = 0;
 	uint8_t *px = png_read(png, n, &w, &h);
@@ -395,6 +419,7 @@ int test_crossmod(void) {
 	check_cape(dir, png, n);
 	check_tint();
 	check_names();
+	check_traits();
 	check_face(43, false);
 	check_face(47, true);
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);

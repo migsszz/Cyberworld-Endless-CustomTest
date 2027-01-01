@@ -30,6 +30,7 @@
 #include "lib_body.h"
 #include "lib_mode.h"
 #include "liberation_battle.h"
+#include "liberation_guests.h"
 #include "liberation_state.h"
 #include "liberation_team_words.h"
 #include "netmap.h"
@@ -189,6 +190,7 @@ void lib_team_make(LibTeam *t, int act) {
 	/* (the run's Crosses join on BN6's ROM alone too, the owner's decision
 	 * 9: their bodies BN6's own, their HP cross_hp's; Souls with BN5's) */
 	int a = clamp_act(act), cand[LIB_HELD], n = 0;
+	const int room = lib_guest_room(room_of[a] - 1);
 	t->nheld = lib_team_held(t->held);
 	if (run_liberation()) {
 		/* (the player's own, in their places: the first of them as many as
@@ -203,13 +205,19 @@ void lib_team_make(LibTeam *t, int act) {
 	/* (more held than BN5's team has room for: the layer's seed leaves some
 	 * out, a different team a board, till the player picks on arrival) */
 	uint32_t r = run.layer_seed ^ 0x7EA3u;
-	while (n > room_of[a] - 1) {
+	while (n > room) {
 		r = r * 1103515245u + 12345u;
 		int drop = (int)(r >> 16) % n;
 		memmove(cand + drop, cand + drop + 1, sizeof *cand * (size_t)(n - drop - 1));
 		--n;
 	}
 	for (int i = 0; i < n; ++i) join(t, cand[i], a);
+	/* (the places left: who joins for this board, his command given its
+	 * spot as a held one's is) */
+	uint8_t guest[LIB_HELD];
+	const int guests = lib_guests(t, guest);
+	for (int i = 0; i < guests && t->n <= room && t->nheld < LIB_HELD; ++i)
+		if (join(t, guest[i], a)) t->held[t->nheld++] = guest[i];
 	if (emu_debug_on()) fprintf(stderr, "liberation team: %d Navis for act %d, %d held\n", t->n, a + 1, t->nheld);
 }
 

@@ -9,6 +9,8 @@
 #include "emu.h"
 #include "events.h"
 #include "hook.h"
+#include "lib_body.h"
+#include "navi_traits.h"
 
 static volatile int percent[2] = { 100, 100 };   /* by the object's side: MegaMan's (BN6_T1_ALLIANCE 0), the enemies' */
 static uint32_t left[2];                         /* ... the hundredths of a point their last blow left (the hook's) */
@@ -50,6 +52,7 @@ static HookAct hurt(HookRegs *r, void *user) {
 	Blow b = { .object = r->r[5], .hp = hook_read16(r->r[5] + BN6_T1_HP), .dealt = r->r[0], .taken = r->r[0] };
 	if (!b.hp) return HOOK_CONTINUE;
 	scale(&b);
+	if (navi_traits() && !lib_body_worn() && b.object == megaman_object()) b.taken = navi_traits_hurt(b.object, b.taken, b.hp, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
 	if (guard) guard(&b);
 	if (watched) watch(r, &b);
 	r->r[0] = b.taken;
@@ -58,7 +61,7 @@ static HookAct hurt(HookRegs *r, void *user) {
 
 /* the hook on where a part wants it, off where none does */
 static void settle(void) {
-	bool wanted = percent[0] != 100 || percent[1] != 100 || guard || watched;
+	bool wanted = percent[0] != 100 || percent[1] != 100 || guard || watched || navi_traits();
 	if (wanted == hooked) return;
 	if (wanted) hooked = emu_hook(BN6_SUBTRACT_HP, hurt, NULL);
 	else {
@@ -68,6 +71,8 @@ static void settle(void) {
 }
 
 void battle_hurt_install(void) { battle_spare_install(); }
+
+void battle_hurt_settle(void) { settle(); }
 
 void battle_hurt_scale(int taken, int dealt) {
 	if (percent[0] == taken && percent[1] == dealt) return;

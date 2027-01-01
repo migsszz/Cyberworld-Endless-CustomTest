@@ -26,6 +26,7 @@
 #include "pet_panel.h"
 #include "platform.h"
 #include "rom.h"
+#include "title_built.h"
 #include "title_moves.h"
 #include "title_setup_text.h"
 
@@ -57,7 +58,7 @@
 #define COL_MUG_X (WIN_X + (COL_W - MUG_W) / 2)
 #define COL_SLOT_Y (WIN_Y + MUG_H + 7)
 #define FEET_UP 9         /* his feet from the slot's foot, a shadow under them inside it */
-#define TAG_H 15          /* MOVESET's button and word in the slot's corner, */
+#define TAG_H 22          /* MOVESET and BUILT-IN with their buttons in the slot's corner, */
 #define MEGA_H 38         /* ... MegaMan over his feet under it (crossmod_reach's), */
 #define ASIDE 24          /* ... and the way out from under it */
 #define REST 10           /* frames the cursor rests on one before his battle pictures are read */
@@ -66,7 +67,8 @@
 typedef struct { uint32_t px[MUG_W * MUG_H]; bool read, has; } Face;
 
 static struct {
-	bool shown, moves;       /* (his moves' page in the grid's place) */
+	bool shown, alone;       /* (the PET's: one Navi, no grid to go back to) */
+	int page;                /* his moves or what he has built in in the grid's place, 0 the grid */
 	int at, top, n, t, rest;
 	Face *face;              /* each one's portrait, MegaMan's place empty */
 	Crossmod *body;          /* who is under the cursor, once read */
@@ -86,9 +88,9 @@ static int rows(void) { return (S.n + ACROSS - 1) / ACROSS; }
 static SDL_Rect cell_of(int k) { return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
 static bool in_sight(int k) { return k >= 0 && k < S.n && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
 
-static SDL_Rect mug_of(void) { return S.moves ? (SDL_Rect){ COL_MUG_X, WIN_Y + 2, MUG_W, MUG_H } : (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H }; }
+static SDL_Rect mug_of(void) { return S.page ? (SDL_Rect){ COL_MUG_X, WIN_Y + 2, MUG_W, MUG_H } : (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H }; }
 static SDL_Rect slot_of(void) {
-	return S.moves ? (SDL_Rect){ WIN_X, COL_SLOT_Y, COL_W, WIN_Y + WIN_H - COL_SLOT_Y } : (SDL_Rect){ SIDE_X, SLOT_Y, SIDE_W, SLOT_H };
+	return S.page ? (SDL_Rect){ WIN_X, COL_SLOT_Y, COL_W, WIN_Y + WIN_H - COL_SLOT_Y } : (SDL_Rect){ SIDE_X, SLOT_Y, SIDE_W, SLOT_H };
 }
 
 /* ---- their pictures ---- */
@@ -101,13 +103,13 @@ static void copy(const Face *f, int fx, int fy, SDL_Rect to) {
 static void compose(void) {
 	const SDL_Rect slot = slot_of(), mug = mug_of();
 	memset(S.px, 0, sizeof S.px);
-	for (int k = 1; !S.moves && k < S.n; ++k)
+	for (int k = 1; !S.page && k < S.n; ++k)
 		if (in_sight(k)) copy(&S.face[k], CROP_X, CROP_Y, cell_of(k));
 	if (S.at) copy(&S.face[S.at], 0, 0, mug);
 	if (S.body && S.state) {
 		const CrossmodShow in = { S.px + (slot.y + 1) * CORE_W + slot.x + 1, slot.w - 2, slot.h - 2, CORE_W };
 		/* (a tall one stands beside the slot's tag) */
-		const int aside = !S.moves && crossmod_reach(S.body).head > SLOT_H - FEET_UP - TAG_H - MEGA_H ? ASIDE : 0;
+		const int aside = !S.page && crossmod_reach(S.body).head > SLOT_H - FEET_UP - TAG_H - MEGA_H ? ASIDE : 0;
 		crossmod_show(S.body, &S.body->frames[S.state->first + S.frame], in.w / 2 - aside, in.h - FEET_UP, &in);
 	}
 	++S.drawn;
@@ -203,9 +205,9 @@ static void by_rows(int d) {
 	to(k < S.n ? k : S.n - 1);
 }
 
-/* his moves' page and back */
-static void turn(void) {
-	S.moves = !S.moves;
+/* his page `page`, and back from it */
+static void turn(int page) {
+	S.page = S.page == page ? 0 : page;
 	compose();
 	audio_sfx(SFX_CURSOR);
 }
@@ -216,8 +218,8 @@ static bool tapped(void) {
 	if (!platform_tap(&x, &y)) return false;
 	SDL_Point p = { x - P.core_x, y - P.core_y };
 	const SDL_Rect slot = slot_of();
-	if (SDL_PointInRect(&p, &slot)) turn();
-	for (int k = S.top * ACROSS; !S.moves && in_sight(k); ++k) {
+	if (SDL_PointInRect(&p, &slot)) turn(S.page ? S.page : NAVI_MOVES);
+	for (int k = S.top * ACROSS; !S.page && in_sight(k); ++k) {
 		SDL_Rect r = cell_of(k);
 		if (!SDL_PointInRect(&p, &r)) continue;
 		if (k == S.at) return true;
@@ -233,7 +235,8 @@ void title_navi_open(int chosen) {
 	S.face = calloc((size_t)S.n, sizeof *S.face);
 	if (!S.face) return;
 	S.shown = true;
-	S.moves = false;
+	S.page = 0;
+	S.alone = false;
 	S.at = chosen >= 0 && chosen < S.n ? chosen : 0;
 	S.t = 0;
 	S.top = 0;
@@ -254,29 +257,56 @@ void title_navi_close(void) {
 	platform_picture_taps(false);
 }
 
+/* (a file a frame: the cursor is never held up) */
+static void pictures_step(void) {
+	const bool face = faces_step();
+	if ((!face && body_step()) || face) compose();
+}
+
+void title_navi_open_page(int who, int page) {
+	title_navi_open(who);
+	S.alone = S.shown;
+	S.page = page;
+	compose();
+}
+
+/* (L and R turn to the other page, the button that opened it or B closes it) */
+static bool alone_done(void) {
+	const int to = btn_pressed(BTN_L) ? NAVI_MOVES : btn_pressed(BTN_R) ? NAVI_BUILT : 0;
+	int x, y;
+	if (btn_pressed(BTN_A | BTN_B | BTN_START) || (to && to == S.page) || platform_tap(&x, &y)) return true;
+	if (to) turn(to);
+	pictures_step();
+	return false;
+}
+
 int title_navi_update(void) {
 	++S.t;
+	/* (its first frame's keys are the ones that opened it) */
+	if (S.alone) return S.t > 1 && alone_done() ? NAVI_BACK : NAVI_CHOOSING;
 	bool tap = tapped();
 	if (tap || btn_pressed(BTN_A | BTN_START)) { audio_sfx(SFX_SELECT); return S.at; }
-	if (S.moves && btn_pressed(BTN_B)) { turn(); return NAVI_CHOOSING; }
+	if (S.page && btn_pressed(BTN_B)) { turn(S.page); return NAVI_CHOOSING; }
 	if (btn_pressed(BTN_B)) { audio_sfx(SFX_CANCEL); return NAVI_BACK; }
 	if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
 	else if (btn_repeat(BTN_RIGHT)) to((S.at + 1) % S.n);
 	/* (no grid on his moves' page: up and down the one before and after) */
-	else if (btn_repeat(BTN_UP)) S.moves ? to((S.at + S.n - 1) % S.n) : by_rows(-1);
-	else if (btn_repeat(BTN_DOWN)) S.moves ? to((S.at + 1) % S.n) : by_rows(1);
-	else if (btn_pressed(BTN_L | BTN_R)) turn();
-	/* (a file a frame: the cursor is never held up) */
-	bool face = faces_step();
-	if ((!face && body_step()) || face) compose();
+	else if (btn_repeat(BTN_UP)) S.page ? to((S.at + S.n - 1) % S.n) : by_rows(-1);
+	else if (btn_repeat(BTN_DOWN)) S.page ? to((S.at + 1) % S.n) : by_rows(1);
+	else if (btn_pressed(BTN_L | BTN_R)) turn(btn_pressed(BTN_L) ? NAVI_MOVES : NAVI_BUILT);
+	pictures_step();
 	return NAVI_CHOOSING;
 }
+
+/* what the one under the cursor has built in, NULL nothing or not yet read */
+static const CrossmodTraits *built(void) { return S.at && S.looked ? custom_hero_traits(S.at - 1) : NULL; }
 
 void title_navi_describe(FILE *f) {
 	if (!S.shown) return;
 	fprintf(f, "naviselect %s\nnaviplace %d/%d\n", name_of(S.at), S.at + 1, S.n);
-	if (!S.moves) fprintf(f, "navimoves none\n");
+	if (S.page != NAVI_MOVES) fprintf(f, "navimoves none\n");
 	else if (!S.at || S.body) title_moves_describe(f, S.body);
+	if (S.page == NAVI_BUILT) title_built_describe(f, built());
 }
 
 /* ---- drawn ---- */
@@ -361,33 +391,35 @@ static void side_draw(int x0, int y0) {
 	if (!S.at) mega_body(slot);
 }
 
-/* his moves' page: his portrait and his body down the left, the list beside them */
+/* his pages: his portrait and his body down the left, the list beside them */
 static void moves_draw(int x0, int y0) {
 	const SDL_Rect mug = mug_of(), slot = slot_of(), face = { x0 + mug.x, y0 + mug.y, mug.w, mug.h };
 	look_box(face.x - 2, face.y - 2, face.w + 4, face.h + 4, LOOK_SLOT);
 	if (!S.at) mega_face(face.x, face.y, face);
 	SDL_Rect in = look_slot(x0 + slot.x, y0 + slot.y, slot.w, slot.h);
 	if (!S.at) mega_body(in);
-	if (!S.at || S.body) title_moves_draw(x0 + MOVES_X, y0 + WIN_Y, S.body);
+	if (S.page == NAVI_BUILT && (!S.at || S.looked)) title_built_draw(x0 + MOVES_X, y0 + WIN_Y, built(), S.alone);
+	else if (!S.at || S.body) title_moves_draw(x0 + MOVES_X, y0 + WIN_Y, S.body);
 	else look_window(x0 + MOVES_X, y0 + WIN_Y, TITLE_MOVES_W, TITLE_MOVES_H, 0, false);
 }
 
 void title_navi_draw(int x0, int y0) {
 	char note[24];
-	pet_panel_draw(x0, y0, setup_word(S.moves ? SW_MOVES : SW_NAVIS));
-	if (S.moves) name_caps(note, sizeof note);
+	pet_panel_draw(x0, y0, setup_word(S.page == NAVI_BUILT ? SW_BUILT : S.page ? SW_MOVES : SW_NAVIS));
+	if (S.page) name_caps(note, sizeof note);
 	else snprintf(note, sizeof note, "%d/%d", S.at + 1, S.n);
 	look_band_note(x0, y0, CORE_W, note, LOOK_PAGE);
-	if (S.moves) moves_draw(x0, y0);
+	if (S.page) moves_draw(x0, y0);
 	else {
 		grid_draw(x0, y0);
 		side_draw(x0, y0);
 	}
 	pictures_draw(x0, y0);
-	if (!S.moves) {
+	if (!S.page) {
 		SDL_Rect c = cell_of(S.at);
 		look_corners(x0 + c.x - 2, y0 + c.y - 2, c.w + 4, c.h + 4);
 		control_tag(x0 + SIDE_X + SIDE_W - 3, y0 + SLOT_Y + 3, BTN_L, setup_word(SW_MOVES));
+		control_tag(x0 + SIDE_X + SIDE_W - 3, y0 + SLOT_Y + 14, BTN_R, setup_word(SW_BUILT));
 	}
 	look_fade_in(x0, y0, CORE_W, CORE_H, S.t);
 }

@@ -22,6 +22,8 @@ typedef struct {
 /* The hooks a watch that spares MegaMan ends his battle with, once (idle
  * until then) */
 void battle_hurt_install(void);
+/* ... and its hook on or off once MegaMan's traits are others (navi_traits.h) */
+void battle_hurt_settle(void);
 
 /* All set between frames. The share of a blow MegaMan takes and the one his
  * enemies take, in percent: 100 and 100 BN6's. What a blow leaves of a point

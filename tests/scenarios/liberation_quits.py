@@ -17,7 +17,7 @@ MANY = {}
 BOARD = '--scene emu --seed 5 --run-depth 5 --dev dark'
 # The game quit as a player quits it, then CONTINUE from the title
 QUIT = [
-    ('restart', '--scene title'),
+    ('restart', '--scene title --dev dark'),
     ('repeat', 'press START; wait 40', 'title=menu'),
     ('expect', 'cursor=continue'),
     ('repeat', 'press A; wait 40', 'scene=emu'),

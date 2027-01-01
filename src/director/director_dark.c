@@ -19,6 +19,7 @@
 #include "director_state.h"
 #include "emu.h"
 #include "encounter.h"
+#include "full_navi.h"
 #include "gamecall.h"
 #include "rom.h"
 #include "soulunite.h"
@@ -168,6 +169,7 @@ static bool dark_base_told;
 void dark_after_battle(void) {
 	if (D.in_battle) return;
 	unsigned ran = darkbn6_ran_take(), base = darkbn6_base_take();
+	if (ran && full_navi_dark()) { achievement_earn(AC_DARK); return; }
 	if (ran) { dark_price((ran & DARK_RAN_BN6) != 0); return; }
 	if (!base || dark_base_told) return;
 	int d = 0;
@@ -177,6 +179,19 @@ void dark_after_battle(void) {
 	chip_info(darkbn6_base(DARK_BN6_FIRST + d), &bc);
 	dark_base_words(D.dark_words, sizeof D.dark_words, dc.name, bc.name);
 	dark_base_told = true;
+}
+
+void dark_bring(int n, uint32_t seed) {
+	if (!run_extra(EXTRA_DARKCHIPS)) return;
+	int kinds[DARK_TOTAL], k = 0;
+	for (int i = 0; i < DARK_TOTAL; ++i) if (dark_kind_plays(i) && !dark_count(i)) kinds[k++] = i;
+	for (uint32_t r = seed; n > 0 && k > 0; --n) {
+		r = r * 1103515245u + 12345u;
+		int at = (int)(r >> 16) % k;
+		dark_give(kinds[at]);
+		kinds[at] = kinds[--k];
+		D.dark_pack_due = true;
+	}
 }
 
 /* The chips of the run's DarkChips (docs/game/meta/darkchips.md): one a flame

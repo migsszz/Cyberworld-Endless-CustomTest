@@ -90,6 +90,8 @@
                                              first clear one, an object let go clears its own, the battle's setup clears them all with the
                                              pool (bn6f eActiveT4BattleObjectsBitfield, the kind's record at 0x08003310) */
 /* A partner's whole MegaMan (docs/online/arena/two-a-side/navicust.md; His Cross) */
+#define BN6_NAVICUST_COMPILED 0x0813E262u /* in 0x0813E238, which the next calls: the board's programs and bugs over MegaMan's own stats */
+#define BN6_NAVICUST_COMPILED_OP 0x1C20u  /* ... its instruction, adds r0, r4, #0 */
 #define BN6_NAVICUST_RELOAD   0x0813E18Cu /* the PET's MegaMan's stats made again from the NaviCust's board (bn6f
                                              reloadCurNaviStatBoosts_813c3ac, Falzar 0x0813C3AC): his NaviStats (BN6_NAVI_STATS) put back to
                                              his own, each program's routine run over them (0x0813E464), the bugs, his HP by the map; no
@@ -97,6 +99,8 @@
 #define BN6_NS_CUSTOM         0x0A        /* u8 a NaviStats' Custom level: the chips a Custom screen deals (5, Custom1 6; 0x0802A408 reads
                                              the side's into BN6_HAND_SIZE_SET) */
 #define BN6_NS_FLOAT_SHOE     0x1B        /* u8 a NaviStats' abilities the NaviCust's programs set (bn6f's NaviStats): FloatShoe, */
+#define BN6_NS_BARRIER        0x06        /* ... 1stBarr, */
+#define BN6_NS_LEFT           0x07        /* ... what B and Left does, 0xFF nothing (Shield 0x3B, Reflect 0x8B, AntiDmg 0x3D: 0x0813E698 on), */
 #define BN6_NS_AIR_SHOE       0x1C        /* ... AirShoe, */
 #define BN6_NS_UNDER_SHIRT    0x1D        /* ... UnderShirt, */
 #define BN6_NS_SUPER_ARMOR    0x23        /* ... SuperArmor (1 each where its program runs) */

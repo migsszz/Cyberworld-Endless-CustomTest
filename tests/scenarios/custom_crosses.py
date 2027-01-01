@@ -13,11 +13,14 @@ import os
 import struct
 import zlib
 
+from extras_dark import ARRIVE, BURN, HELD, PICK, battle
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FOLDER = os.path.join(ROOT, '.build', 'custom-crosses')
 NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
+GIVEN = '50 HP, 2x damage, SuperArmor, No DarkChips, Custom+2, Mega+2, Giga-1'
 DIVERS = ('Foxtrot', 'Golf')
-ALONE = ('Hotel', 'India')
+ALONE = ('Hotel', 'India', 'Juliet')
 # (what each says of its charges: crossmod_moves.c reads the words)
 SCRIPTS = {
     'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
@@ -29,6 +32,14 @@ SCRIPTS = {
              b'if c.element == Element.None then return helz(player) end end\n',
     'Bravo': b'require("x/cannon.lua") require("x/sword.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return cannon() elseif c.element == Element.Sword then return sword() end end\n',
+}
+# (and what Golf has built in, in his package and as he is made: crossmod_traits.c)
+LIMITS = {'Golf': b'health = 500\nmega_boost = 2\ngiga_boost = -1\ndark_boost = -3\n'}
+MADE = {
+    'Juliet': b'function player_init(player)\n  local eats = AuxProp.new()\n    :require_card_class(CardClass.Dark)\n'
+              b'    :with_callback(function() player:set_health(player:health() + 100) end)\n  player:add_aux_prop(eats)\nend\n',
+    'Golf': b'function player_init(player)\n  player:boost_augment("x.Programs.SuperArmor", 1)\n  player:boost_augment("x.Programs.Hand+", 2)\n'
+            b'  local hurt = AuxProp.new()\n    :require_hit_damage("DAMAGE", Compare.GT, 0)\n    :increase_hit_damage("DAMAGE")\n  player:add_aux_prop(hurt)\nend\n',
 }
 STATES = ('IDLE', 'HIT', 'MOVE', 'SHOOT', 'SWING_HAND', 'THROW')
 
@@ -50,8 +61,8 @@ def character(k, name):
         x %= 48
         return body if 10 <= x < 38 and 25 <= y < 46 else b'\xf0\xd0\x30\xff' if 14 <= x < 34 and 6 <= y < 25 else bytes(4)
     files = {
-        'package.toml': f'[package]\ncategory = "player"\nname = "{name}"\n'.encode(),
-        'entry.lua': b'player:load_animation("battle.animation")\n' + SCRIPTS.get(name, b''),
+        'package.toml': f'[package]\ncategory = "player"\nname = "{name}"\n'.encode() + LIMITS.get(name, b''),
+        'entry.lua': b'player:load_animation("battle.animation")\n' + SCRIPTS.get(name, b'') + MADE.get(name, b''),
         'battle.animation': ''.join(f'animation state="PLAYER_{s}"\nframe x="{48 * i}" y="0" w="48" h="48" originx="24" originy="44" duration="4f"\n\n'
                                     for i, s in enumerate(STATES)).encode(),
         'battle.png': png(48 * len(STATES), 48, dot),
@@ -86,6 +97,7 @@ PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' fo
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
 GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
+DARK = {'crosses.txt': f'folder {FOLDER}\nplay Juliet\n'}
 BASE = '--scene emu --seed 3 --run-depth 3 --dev quiet,form=1,'
 OWN = ','.join(n + 'Cross' for n in NAMES)
 GREGAR = 'HeatCross,ElecCross,SlashCross,EraseCross,ChargeCross'
@@ -155,6 +167,28 @@ MANY = {
                ('expect', 'row=threat'), ('do', 'press UP; wait 5; press RIGHT; wait 5'), ('expect', 'form=CROSS'),
                ('do', 'press DOWN; wait 5; shot'), ('expect', 'row=cross'), ('do', 'press UP; wait 5; press LEFT; wait 5'), ('expect', 'form=programs'),
                ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'diver=Foxtrot')]),
+    # (Golf on Full: R what his mod gives him, Form past Programs, his stats in the run, and STATUS's L and R on them)
+    'custom-character-full': dict(
+        START='--scene setup --dev quiet', FILES=PLAYS,
+        STEPS=[('do', 'wait 40; press R; wait 20'), ('expect', 'navibuilt=none'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+               ('expect', f'navibuilt={GIVEN}'), ('do', 'press B; wait 5; press A; wait 10; press UP; wait 5; press UP; wait 5; press UP; wait 5'), ('expect', 'row=form'), ('expect', 'form=programs'),
+               ('do', 'press RIGHT; wait 10; shot'), ('expect', 'form=full'), ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'hp=50/50')]),
+    'custom-character-full-status': dict(
+        START=BASE + 'character=2,formless=2', FILES=PLAYS,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('expect', f'traits={GIVEN}'), ('expect', 'navistats~custom 7 mega 7 giga 0 armor 1 '),
+               ('do', 'press START; wait 40; press DOWN; wait 6; press DOWN; wait 6; press DOWN; wait 6; press A; wait 60'),
+               ('expect', 'screen=status'), ('do', 'press L; wait 30; shot'), ('expect', 'screen=navi-page'), ('expect', 'navimoves~Buster 1x1+1, '), ('do', 'press R; wait 20; shot'),
+               ('expect', f'navibuilt={GIVEN}'), ('do', 'press B; wait 20'), ('expect', 'screen=status'), ('do', 'press B; wait 60'), ('expect', 'screen=pet')]),
+    # (a Mettaur's wave, 10, takes 20 of him)
+    'custom-character-full-hit': dict(
+        START=BASE + 'character=2,formless=2', FILES=PLAYS,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 01@52'), ('until', 'phase=custom', 1200),
+               ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('until', 'hp!=50/50', 1200), ('expect', 'hp=30/50')]),
+    # (whose DarkChips heal: none of the price, no word of one)
+    'custom-character-full-dark': dict(
+        START=HELD.replace('--dev ', '--dev character=1,formless=2,') + ' --talk bugfrag:600', FILES=DARK,
+        STEPS=[*ARRIVE, ('expect', 'traits=DarkChips heal'), ('until', 'bugfrags=1', 900), *battle(PICK, BURN), ('expect', 'bugfrags=0'), ('expect', 'basehp=100'), ('expect', 'hp~/100'),
+               ('expect', 'darktaught=none')]),
     # (as many as a folder brings: the list scrolled, round its ends, and B out of it to the title)
     'custom-character-many': dict(
         START='--scene setup --dev quiet', FILES=CROWD,

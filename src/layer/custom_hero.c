@@ -14,7 +14,7 @@
 #include "rom.h"
 #include "text.h"
 
-typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong, *held; } Hero;
+typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong, *held; CrossmodTraits traits; } Hero;
 static Hero *heroes;   /* (room for CHARACTER_CHOICES, where a build has them at all) */
 static int nheroes;
 static bool looked;
@@ -79,9 +79,12 @@ const char *custom_hero_strong(int k) {
 		heroes[k].strong = !m ? "" : m->charged == CROSSMOD_SLASH ? "Saber slash" : m->charged == CROSSMOD_SHOT ? "Buster shot" : custom_cross_strong(m);
 		heroes[k].held = !m || !m->chips ? "" : m->chips == CROSSMOD_HELD_ROLLING ? "Hold A, no-element attack chips: Hell's Rolling" : "Hold A, no-element or Sword attack chips";
 		crossmod_free(m);
+		crossmod_traits(heroes[k].path, &heroes[k].traits);
 	}
 	return heroes[k].strong;
 }
+
+const CrossmodTraits *custom_hero_traits(int k) { return custom_hero_strong(k)[0] && crossmod_traits_any(&heroes[k].traits) ? &heroes[k].traits : NULL; }
 
 const char *custom_hero_held(int k) { return custom_hero_strong(k)[0] ? heroes[k].held : ""; }
 

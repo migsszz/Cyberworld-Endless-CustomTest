@@ -14,6 +14,7 @@
 #include "forms_screen.h"
 #include "library.h"
 #include "lib_team_screen.h"
+#include "pet_navi.h"
 #include "looks_screen.h"
 #include "online_describe.h"
 #include "options.h"
@@ -47,6 +48,7 @@ const char *screen_name(void) {
 	if (forms_screen_shown()) return "forms";
 	if (looks_screen_shown()) return "looks";
 	if (lib_team_screen_shown()) return "team";
+	if (pet_navi_shown()) return "navi-page";
 	if (director_pull_shown()) return "pull";
 	return second_screen_word();
 }

@@ -34,6 +34,8 @@ enum { TAB_RUN, TAB_HELP, TAB_EXTRAS, TABS };
  * last, a seed of the player's own: issue #915) */
 /* (profile.last_form's bits past the form: MegaMan's last run on Programs, a character's not) */
 #define LAST_PROGRAMS 0x80
+#define LAST_FULL 0x20     /* (his Programs Full, run_full) */
+#define FULL (RUN_FORMS + 1)   /* past Programs on the FORM row */
 #define LAST_OWN_FORMS 0x40
 enum { ROW_NAVI, ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THREAT, ROW_SEED, RUN_ROWS };
 #define SEED_DIGITS 8   /* a seed as eight hex digits: run.seed's 32 bits, each seed one way */
@@ -62,12 +64,14 @@ enum { ROW_NAVI, ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THRE
 #define GO_H 13
 #define GO_Y (WIN_Y + WIN_H - LOOK_FRAME - GO_H - 1)
 #define NOTE_LINES 3
+#define FULL_SAID 64  /* letters of Full's list three lines hold */
 #define SHUT_MAX 48   /* a line of what is still shut, and how */
 #define SHUT_LINES 4
 
 /* the choices on the pages */
 typedef struct {
 	bool programs[2];                          /* NaviCust programs for forms (run_formless): MegaMan's runs, a character's */
+	bool full;                                 /* ... a character's with what his mod has built in (run_full) */
 	int character;                             /* who dives: 0 MegaMan, k + 1 custom_hero.h's k-th */
 	int net, folder, threat, helpers;   /* run_setup's */
 	int form, power;                           /* one starting choice for the form */
@@ -103,6 +107,9 @@ static int row_new(int row) {
 /* whether the run takes programs for its forms: MegaMan's choice and a
  * character's, each kept */
 static bool formless(void) { return S.c.programs[S.c.character != 0]; }
+/* ... and the character all his mod has built in: where it has anything */
+static const CrossmodTraits *traits(void) { return S.c.character ? custom_hero_traits(S.c.character - 1) : NULL; }
+static bool full(void) { return formless() && S.c.full && traits(); }
 
 /* a page's rows: the run's (on Programs, run_formless, no Power and no
  * BeastOut); the helpers shown; the extras shown, by
@@ -189,7 +196,7 @@ static void remember(void) {
 	profile.partner_code = (uint8_t)S.c.code;
 	profile.last_folder = (uint8_t)S.c.folder;
 	profile.last_cross = (uint8_t)cross_chosen();
-	profile.last_form = (uint8_t)(S.c.form | (S.c.programs[0] ? LAST_PROGRAMS : 0) | (S.c.programs[1] ? 0 : LAST_OWN_FORMS));
+	profile.last_form = (uint8_t)(S.c.form | (S.c.programs[0] ? LAST_PROGRAMS : 0) | (S.c.programs[1] ? 0 : LAST_OWN_FORMS) | (S.c.full ? LAST_FULL : 0));
 	profile.last_soul = (uint8_t)soul_chosen();
 	profile.last_threat = (uint8_t)S.c.threat;
 	profile.last_helpers = (uint8_t)S.c.helpers;
@@ -202,9 +209,10 @@ static void remember(void) {
  * net was never written, so the setup a first win opened started on the
  * endless net, the profile's 0; meta_run_begun saves the profile next) */
 void title_setup_apply(void) {
-	run_setup(S.c.net, S.c.folder, S.c.threat, formless() ? (S.c.helpers & ~HELP_BEAST) | RUN_PROGRAMS : S.c.helpers, start_cross());
+	const CrossmodTraits *all = full() ? traits() : NULL;
+	run_setup(S.c.net, S.c.folder, S.c.threat, formless() ? (S.c.helpers & ~HELP_BEAST) | RUN_PROGRAMS | (all ? RUN_FULL : 0) : S.c.helpers, start_cross());
 	run_setup_form(form_taken(), start_unite());
-	run_setup_extras(S.c.extras_off);
+	run_setup_extras(S.c.extras_off | (all && (all->has & TRAIT_NO_DARK) ? 1 << EXTRA_DARKCHIPS : 0));
 	run_take_season();
 	run.character = custom_hero_id(S.c.character - 1);
 	remember();
@@ -232,10 +240,11 @@ void title_setup_open(bool keeping) {
 	show_partner();
 	S.c.code = profile.partner_code < 26 ? profile.partner_code : 0;
 	S.c.threat = profile.last_threat <= meta_threat_open() ? profile.last_threat : meta_threat_open();
-	int last = profile.last_form & ~(LAST_PROGRAMS | LAST_OWN_FORMS);
+	int last = profile.last_form & ~(LAST_PROGRAMS | LAST_OWN_FORMS | LAST_FULL);
 	S.c.form = form_offered(last) ? last : RUN_FORM_CROSS;
 	S.c.programs[0] = (profile.last_form & LAST_PROGRAMS) != 0;
 	S.c.programs[1] = !(profile.last_form & LAST_OWN_FORMS);
+	S.c.full = (profile.last_form & LAST_FULL) != 0;
 	S.c.power = S.c.form != RUN_FORM_CROSS || bn5_cross(profile.last_soul) ? profile.last_soul : run_cross_custom(profile.last_cross) ? profile.last_cross - RUN_CROSS_CUSTOM + FORMS_CUSTOM : profile.last_cross;
 	if (!power_offered(S.c.power)) S.c.power = 0;
 	S.c.helpers = profile.last_helpers & ((1 << meta_helpers_shown()) - 1);
@@ -270,7 +279,7 @@ void title_setup_open(bool keeping) {
 
 static int value_of(int row) {
 	if (row == ROW_NAVI) return S.c.character;
-	if (row == ROW_FORM) return formless() ? RUN_FORMS : S.c.form;
+	if (row == ROW_FORM) return full() ? FULL : formless() ? RUN_FORMS : S.c.form;
 	if (row == ROW_CROSS) return S.c.power;
 	if (row == ROW_SEED) return S.c.seeded;
 	return row == ROW_NET ? S.c.net : row == ROW_FOLDER ? S.look : S.c.threat;
@@ -285,15 +294,16 @@ static void help_kept(bool foot) {
 
 static bool help_foot(void) { return S.at[TAB_HELP] >= rows_count(TAB_HELP); }
 
-/* (the forms, then Programs, past the last of them) */
+/* (the forms, then Programs, past the last of them, then Full for who has something built in) */
 static void turn_form(int d) {
 	bool foot = help_foot();
-	int at = formless() ? RUN_FORMS : S.c.form;
-	for (int k = 1; k < RUN_FORMS; ++k) {
-		int f = RUN_FORM_CROSS + ((at - RUN_FORM_CROSS + d * k) % RUN_FORMS + RUN_FORMS) % RUN_FORMS;
-		if (f != RUN_FORMS && !form_offered(f)) continue;
-		S.c.programs[S.c.character != 0] = f == RUN_FORMS;
-		if (f != RUN_FORMS && f != S.c.form) {
+	const int at = value_of(ROW_FORM), all = FULL - RUN_FORM_CROSS + 1;
+	for (int k = 1; k < all; ++k) {
+		int f = RUN_FORM_CROSS + ((at - RUN_FORM_CROSS + d * k) % all + all) % all;
+		if (f == FULL ? !traits() : f != RUN_FORMS && !form_offered(f)) continue;
+		S.c.programs[S.c.character != 0] = f >= RUN_FORMS;
+		if (S.c.character) S.c.full = f == FULL;
+		if (f < RUN_FORMS && f != S.c.form) {
 			S.c.form = f;
 			if (!bn5_cross(S.c.power)) S.c.power = 0;
 		}
@@ -502,7 +512,9 @@ static const char *cross_note(char *buf, size_t n, char shut[][SHUT_MAX], int *n
 
 /* the FORM row's note: what the form is, its record under it, and how
  * more open while one is shut */
-static const char *form_note(char shut[][SHUT_MAX], int *nshut) {
+static const char *form_note(char *buf, size_t n, char shut[][SHUT_MAX], int *nshut) {
+	/* (the list itself where the box holds it) */
+	if (full()) return strlen(crossmod_traits_say(buf, n, traits())) <= FULL_SAID ? buf : setup_word(SW_FULL_NOTE);
 	if (formless()) return setup_word(SW_PROGRAMS_NOTE);
 	static const SetupWord notes[RUN_FORMS] = { SW_FORM_CROSS_NOTE, SW_FORM_CROSS_NOTE, SW_FORM_BN5_NOTE, SW_FORM_BN4_NOTE };
 	setup_form_best(shut[(*nshut)++], SHUT_MAX, meta_form_best(S.c.form));
@@ -542,7 +554,7 @@ static const char *run_note(int row, char *buf, size_t n, char shut[][SHUT_MAX],
 		return state == SHELF_OPEN || !f->style ? folder_about(S.look) : f->style;
 	}
 	case ROW_PARTNER: return setup_partner_note(buf, n, S.c.partner, S.letter);
-	case ROW_FORM: return form_note(shut, nshut);
+	case ROW_FORM: return form_note(buf, n, shut, nshut);
 	case ROW_CROSS: return power_note(buf, n, shut, nshut);
 	case ROW_SEED:
 		/* (what a race needs alike, and that the run counts for nothing:
@@ -582,7 +594,7 @@ static const char *row_note(char *buf, size_t n, char shut[][SHUT_MAX], int *nsh
  * chat font's ink and what is shut under it, dim, each where it fits
  * whole: BN6's box says its piece in three lines at most (docs/engine/ui.md). */
 static void note_draw(int x0, int y0) {
-	char buf[128], shut[SHUT_LINES][SHUT_MAX];
+	char buf[320], shut[SHUT_LINES][SHUT_MAX];
 	int nshut = 0;
 	const char *note = row_note(buf, sizeof buf, shut, &nshut);
 	SDL_Rect r = look_info(x0 + WIN_X, y0 + NOTE_Y, WIN_W, NOTE_H, setup_word(SW_INFORMATION));
@@ -700,7 +712,7 @@ static void run_row_draw(int x0, int y, int row) {
 	setup_seed_code(code, sizeof code, S.c.seed);
 	const char *start = S.c.power ? forms_power_name(S.c.form, S.c.power) : setup_word(SW_NONE);
 	const char *values[RUN_ROWS] = { S.c.character ? custom_hero_name(S.c.character - 1) : setup_word(SW_MEGAMAN), setup_word(S.c.net == RUN_LIBERATION ? SW_LIBERATION : S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
-		formless() ? setup_word(SW_PROGRAMS) : meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
+		full() ? setup_word(SW_FULL) : formless() ? setup_word(SW_PROGRAMS) : meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
 	/* (the shelf turns through every folder, the open ones counted beside its name) */
 	bool turns[RUN_ROWS] = { true, true, true, true, powers_open(), true, meta_threat_open() > 0, true };
 	if (row == ROW_FOLDER) setup_folder_count(count, sizeof count, meta_folders_open(), meta_folders());
@@ -763,7 +775,7 @@ void title_setup_describe(FILE *f) {
 	fprintf(f, "seed %s\n", S.c.seeded ? setup_seed_code(code, sizeof code, S.c.seed) : "random");
 	if (S.edit) fprintf(f, "seedtyping %d\n", S.digit);
 	fprintf(f, "character %s\n", S.c.character ? custom_hero_name(S.c.character - 1) : "MegaMan");
-	fprintf(f, "form %s\nstartsoul %s\n", formless() ? "programs" : meta_form_name(S.c.form), start_unite() ? forms_power_name(S.c.form, start_unite()) : "none");
+	fprintf(f, "form %s\nstartsoul %s\n", full() ? "full" : formless() ? "programs" : meta_form_name(S.c.form), start_unite() ? forms_power_name(S.c.form, start_unite()) : "none");
 	/* (the shelf: the folder the row shows and its state, each folder's, issue #864) */
 	fprintf(f, "folderlook %s\nfolderstate %s\nshelf", meta_folder(S.look)->name, states[meta_folder_state(S.look)]);
 	for (int k = 1; k < FOLDER_COUNT; ++k)

@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 #include "crossmod.h"
+#include "crossmod_traits.h"
 #include "crossmod_install.h"
 
 /* Their files looked for again: the setup, as it opens */
@@ -27,6 +28,8 @@ const char *custom_hero_name(int k);
 const char *custom_hero_strong(int k);
 /* ... and which chips charge as A is held, and into what ("" none do) */
 const char *custom_hero_held(int k);
+/* ... and what his mod has built in, NULL where there is nothing (a run on Full) */
+const CrossmodTraits *custom_hero_traits(int k);
 /* The one the last run had, -1 MegaMan; and the next setup to start on the k-th */
 int custom_hero_last(void);
 void custom_hero_dived(int k);

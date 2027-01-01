@@ -116,6 +116,7 @@ enum { RUN_ENDLESS, RUN_SHORT, RUN_LIBERATION, RUN_MODES };
 enum { HELP_HEAD_START = 1, HELP_HEALS = 2, HELP_GENTLE = 4, HELP_ALL_STAR = 8, HELP_BEAST = 16 };
 #define HELP_ASSIST 32   /* (none of the setup's: Options' Accessibility changed how the run played, assist.h; the summary names it) */
 #define RUN_PROGRAMS 64  /* (nor is this: no forms, run_formless) */
+#define RUN_FULL 128     /* (nor this: the character with all his mod has built in, run_full) */
 #define HELPERS 5
 #define HELPER_BEAST 4   /* (its index: the last, shown once open) */
 
@@ -157,6 +158,9 @@ static inline bool run_form_bn4_souls(void) { return run.form == RUN_FORM_SOUL_B
  * dives): no Cross, Soul or BeastOut is brought or given, and who would
  * have given one has a NaviCust program instead */
 static inline bool run_formless(void) { return (run.helpers & RUN_PROGRAMS) != 0; }
+/* Whether the run's character has his mod's own traits (the setup's Form
+ * on Full, which is Programs with them: crossmod_traits.h) */
+static inline bool run_full(void) { return (run.helpers & RUN_FULL) != 0; }
 /* Whether a Cross is one of the player's own */
 static inline bool run_cross_custom(int navi) { return navi >= RUN_CROSS_CUSTOM && navi <= RUN_CROSS_ALL; }
 /* Whether Cross `navi` (1-15) is marked for CROSSSELECT (run.cross_active;

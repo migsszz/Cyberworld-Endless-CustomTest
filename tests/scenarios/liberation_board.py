@@ -48,7 +48,7 @@ LEFT = ('repeat', 'press A; wait 20', 'board=done|layer=9', 60)
 # What a CONTINUE must bring back of a board
 KEPT = 'layer area boardphase par orderpoints darkpanels freed items bonuspanels darkholes guardians unit1 unit2 darkloidhp hp zenny'
 CONTINUED = [
-    ('restart', '--scene title'),
+    ('restart', '--scene title --dev dark'),
     ('repeat', 'press START; wait 40', 'title=menu'),
     ('expect', 'cursor=continue'),
     ('repeat', 'press A; wait 40', 'scene=emu'),
@@ -152,6 +152,13 @@ scene('switched-off', """Liberation switched off in the run's setup (EXTRAS; --s
       the Undernet's row in its place.""", CHOSEN + ' --setup endless,0,0,0,0,1', [
     ('do', 'wait 150; mash A 400; wait 30; by exit; wait 2'), ('until', 'ways=up', 300), ('expect', 'waykinds=line undernet'),
 ])
+scene('allies-join', """A mission met in a run, its threat 4: two allies nobody holds join for it, and R passes play to them.""",
+      '--scene emu --seed 3 --run-depth 5 --dev dark,guests,god --setup endless,0,4,0,0,0', BRIEFED + [
+          ('expect', 'inplay=MegaMan'), ('do', 'shot; press R; wait 30'), ('expect', 'inplay!=MegaMan'), ('do', 'press R; wait 30'), ('expect', 'inplay!=MegaMan')])
+scene('allies-join/continue', """... and a CONTINUE finds the same two beside him.""",
+      '--scene emu --seed 3 --run-depth 5 --dev dark,guests --setup endless,0,4,0,0,0', BRIEFED + [
+          ('do', 'press R; wait 30'), ('keep', 'mate1 mate2 par darkpanels guardians'), ('restart', '--scene title --dev dark,guests'), ('repeat', 'press START; wait 40', 'title=menu'),
+          ('expect', 'cursor=continue'), ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'board=move', 2400), ('same', 'mate1 mate2 par darkpanels guardians')])
 scene('switched-off/dev-dark', """Liberation switched off in the run's setup: --dev dark makes no dark layer either.""",
       DARK + ' --setup endless,0,0,0,0,1', [('expect', 'layer=5'), ('expect', 'board=none')])
 
@@ -365,7 +372,7 @@ c.command('dark').take().win(1)
 # (RESULT paged a press at a time, to his words of the one-turn win and no further)
 c.add(('repeat', 'press A; wait 8', 'talk=director', 300),
       ('expect', 'board=talk'), ('expect', 'lastfight=oneturn'), ('expect', 'freed>1'), ('keep', 'layer area freed darkpanels zenny'),
-      ('restart', '--scene title'),
+      ('restart', '--scene title --dev dark'),
       ('repeat', 'press START; wait 40', 'title=menu'),
       ('expect', 'cursor=continue'),
       ('repeat', 'press A; wait 40', 'scene=emu'),

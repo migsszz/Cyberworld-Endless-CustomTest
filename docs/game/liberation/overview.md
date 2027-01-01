@@ -59,6 +59,15 @@ way at the next fork (Special routes).
   body (BN5's for a Soul's Navi, BN6's for a Cross's); a teammate's battle
   is his own, seen as himself ([mode.md](mode.md#their-own-bodies)), in his Soul or Cross from the first turn with his HP, and
   deleted there he leaves the board, not the run.
+- **Allies who join:** in a run that is not the Liberation mode, Navis the
+  run does not hold fill the places left, for that mission alone, whoever
+  the layer's seed picks of BN6's five and, with BN5's ROM, BN5's twelve
+  (`src/director/liberation_guests.c`). The places are BN5's for the stage
+  (one beside MegaMan at act 2, two at act 3, three at act 4, four on), one
+  more past the net's first cycle and one more each four rungs of the
+  threat, four at most. A held Navi comes before any of them. The board and
+  its target are the planner's for the team that came, so more hands are a
+  wider choice, not a free win.
 - **The prototype** (`tools/liberation.py`; `tools/liberation_bn5.py` for
   BN5's own boards) makes 144 missions over acts 2-6 and measures them
   against BN5's nine: the boards keep to BN5's bands of shape and dark,

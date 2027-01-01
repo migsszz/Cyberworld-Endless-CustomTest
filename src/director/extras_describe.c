@@ -12,6 +12,7 @@
 #include "director_state.h"
 #include "patrol.h"
 #include "director_way.h"
+#include "full_navi.h"
 #include "glitch.h"
 #include "net.h"
 #include "link_relay.h"
@@ -42,4 +43,5 @@ void extras_describe(FILE *f) {
 	relay_describe(f);
 	battler_describe(f);
 	dark_describe(f);
+	full_navi_describe(f);
 }

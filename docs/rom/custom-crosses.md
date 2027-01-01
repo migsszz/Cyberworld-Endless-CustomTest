@@ -192,6 +192,32 @@ of BN6's own field MegaMan stands there instead.
 The other players' copies of MegaMan on the net are made from the
 cartridge's sprite (`look_sprite.c`), never from his.
 
+## Full
+
+What a mod has built in ([Full](../game/meta/custom-crosses.md#full-his-mods-programs))
+goes over the stats BN6 makes, not into the board:
+
+- **Made:** `BN6_NAVICUST_RELOAD` puts MegaMan's NaviStats back to his own and
+  runs each program (`0x0813E464` the table) and bug over them. A hook at
+  `BN6_NAVICUST_COMPILED` (`0x0813E262`, `BN6_NAVICUST_COMPILED_OP` its
+  instruction), after both, adds the character's
+  (`src/emu/navi_traits.c`), so NaviCust's RUN and a map's load keep them.
+- **The fields** each program's routine writes (from `0x0813E5EC` on, r1 the
+  field, r2 the value): SuperArmor +0x23, the Custom level +0x0A, MegaLevel
+  +0x0B, GigaLevel +0x0C, 1stBarr +0x06 (`BN6_NS_BARRIER`), B and Left
+  +0x07 (`BN6_NS_LEFT`: 0xFF nothing, Shield 0x3B, Reflect 0x8B, AntiDmg
+  0x3D), FloatShoe +0x1B, AirShoe +0x1C, UnderShirt +0x1D, NumbrOpn +0x61,
+  the buster's three +0x01 to +0x03 (4 each at the most). The barrier is
+  put on him as his object is set up (`0x080138D2` reads +0x06).
+- **On a hit:** object_subtractHP (`src/director/battle_hurt.c`) has the
+  damage doubled, or an element's part of it again from the collision's
+  damages by element (`BN6_COLL_ELEM_DAMAGES`). BN6's UnderShirt looked
+  at the single hit, so the same is done for the double one. A loss by no
+  hit with the poison panel's count up takes nothing where his mod says so.
+
+A Mettaur's wave was seen to take 20 of Hub's 50, the next ones to leave
+him 1, his Custom screen to deal eight.
+
 ## The hooks
 
 `src/emu/bn6_crossmod.h` names each address and the bytes it expects; with

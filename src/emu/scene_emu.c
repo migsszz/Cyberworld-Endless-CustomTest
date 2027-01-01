@@ -15,6 +15,7 @@
 #include "pet_options.h"
 #include "director.h"
 #include "emu.h"
+#include "full_navi.h"
 #include "fast_forward_game.h"
 #include "game.h"
 #include "game_hooks.h"
@@ -96,6 +97,7 @@ static void enter(void) {
 	game_hooks_install();
 	custom_mate_forget();
 	custom_hero_wear(run.character);   /* (over every table those changed) */
+	full_navi_wear();
 	diver_name_set(custom_hero_worn());
 	pet_options_diver(custom_hero_worn());
 	music_ds_install();

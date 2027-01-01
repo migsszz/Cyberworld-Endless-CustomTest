@@ -96,7 +96,7 @@ c.command('next', 'ring').take().win(1).paged()
 c.command('darkloid').take().add(('until', 'turn=1', 1500), ('repeat', 'press A; wait 10', 'handpicks=1'))
 c.win(1, first=[('expect', 'nextchip=695'), ('repeat', 'press A; wait 30', 'hand=0')])
 c.add(RESULT, ('expect', 'darkloid=ShadeMan deleted'), ('expect', 'darkwin=yes'), ('until', 'board=clear|board=talk|board=prize', 600),
-      ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
+      ('restart', '--scene title --dev dark'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
       ('repeat', 'press A; wait 40', 'scene=emu'), ('repeat', 'press A; wait 20', 'board=done', 80),
       ('expect', 'prize=under'), ('expect', 'packbn5~507'), ('expect', 'packbn5!~506'), ('expect', 'basehp=80'), ('expect', 'boardexit=open'))
 scene('cleared/with-dark-power', """ShadeMan deleted in a battle a dark power ran in, two phases under par: his DS chip in place of his SP, given once

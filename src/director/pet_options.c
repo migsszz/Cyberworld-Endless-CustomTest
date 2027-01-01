@@ -70,8 +70,8 @@ static const Pick emblem_picks[] = {
 	{ MEGAMAN, 3, false }, { SAVE, 2, false }, { CHIPFOLDER, 2, false },  /* avi */
 	{ BN6_PET_ENTRY_LIBRARY, 0, false }, { BN6_PET_ENTRY_COMM, 1, false }, { MEGAMAN, 2, false },  /* Log */
 };
-/* (the Liberation mode's row in Navi Log's place, its T drawn: lib_team_screen.h) */
-static const Pick team_picks[] = { { CHIPFOLDER, 8, false }, { MEGAMAN, 3, false }, { BN6_PET_ENTRY_COMM, 2, false } };   /* eam */
+/* (the Liberation mode's row in Navi Log's place, its T drawn: lib_team_screen.h; none of ChipFolder's, which a hack has as CardFolder) */
+static const Pick team_picks[] = { { MEGAMAN, 1, false }, { MEGAMAN, 3, false }, { BN6_PET_ENTRY_COMM, 2, false } };   /* eam */
 static const Pick looks_picks[] = {
 	{ CHIPFOLDER, 0, false },            /* C */
 	{ BN6_PET_ENTRY_COMM, 1, false },    /* o */

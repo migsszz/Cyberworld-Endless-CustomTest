@@ -14,6 +14,7 @@
 #include "library.h"
 #include "online_visit.h"
 #include "pet_menu.h"
+#include "pet_navi.h"
 #include "pet_options.h"
 #include "pet_screens.h"
 #include "pet_text.h"
@@ -191,7 +192,7 @@ void pet_draw(void) {
 unsigned pet_frame_how(void) { return shortcut_run_moving() || (!online_visit_away() && pet_menu_unshown()) ? EMU_FRAME_UNSHOWN : 0; }
 
 uint32_t pet_keys(uint32_t keys) {
-	keys = pet_options_keys(keys);
+	keys = pet_navi_keys(pet_options_keys(keys));
 	/* (the PET's menu: ours over BN6's, but in the Net Square, where the menu is BN6's own) */
 	if (!online_visit_away()) keys = pet_menu_keys(keys);
 	/* (A on the Jukebox: it opens over the KeyItem screen, the game held under it, scene_emu.c) */

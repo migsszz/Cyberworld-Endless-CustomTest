@@ -36,6 +36,7 @@
 #include "encounter.h"
 #include "events.h"
 #include "formless.h"
+#include "full_navi.h"
 #include "gamecall.h"
 #include "loot.h"
 #include "nets_words.h"
@@ -496,6 +497,7 @@ static void after_battle(void) {
 	/* back from a battle: count the deleted viruses (a navi counts below) */
 	D.in_battle = false;
 	D.floor_fight = false;
+	full_navi_fought((unsigned)D.battles);
 	area_game_battle_over();
 	D.placed_told = false;
 	D.battle_record = 0;

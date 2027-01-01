@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "crossmod_traits.h"
 #include "png_read.h"
 #include "rom_file.h"
 
@@ -435,6 +436,16 @@ Crossmod *crossmod_part(const char *path, CrossmodPart part) {
 	free(text);
 	free(toml);
 	return m;
+}
+
+bool crossmod_traits(const char *path, CrossmodTraits *t) {
+	char *toml = package(path);
+	size_t n = 0;
+	char *lua = toml ? (char *)file_read(path, "entry.lua", TEXT_MOST, &n) : NULL;
+	crossmod_traits_of(toml, lua, t);
+	free(lua);
+	free(toml);
+	return toml != NULL;
 }
 
 void crossmod_free(Crossmod *m) {

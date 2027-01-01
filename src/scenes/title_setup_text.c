@@ -82,8 +82,11 @@ static const char *const words[] = {
 	"Own charge, MegaMan's HP and chips",   /* SW_CHARACTER_NOTE */
 	"Programs",   /* SW_PROGRAMS */
 	"No Crosses, Souls or BeastOut. A NaviCust program in their place",   /* SW_PROGRAMS_NOTE */
+	"Full",   /* SW_FULL */
+	"His mod's own programs,|limits and HP. PROGRAMS|on NAVI SELECT lists them",   /* SW_FULL_NOTE */
 	"NAVI SELECT",   /* SW_NAVIS */
 	"MOVESET",   /* SW_MOVES */
+	"PROGRAMS",   /* SW_BUILT */
 	"Charged",   /* SW_CHARGED */
 	"Buster shot",   /* SW_BUSTER */
 	"+ chips",   /* SW_AND_CHIPS */

@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T12:00:00Z
+
+* **Update**: game/meta/custom-crosses.md (Full, a character with his mod's programs, limits and handicaps; PROGRAMS by R on NAVI SELECT; both pages on the PET's STATUS), rom/custom-crosses.md (where BN6's stats are made and each program's field), game/liberation/overview.md and decisions.md (allies who join a mission met in a run), devtools/dev-menu.md (`guests`, `formless=2`)

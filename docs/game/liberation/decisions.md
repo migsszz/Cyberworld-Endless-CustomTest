@@ -85,3 +85,10 @@ decisions, reasoned with the game-design skill
     MegaMan alone keeps 61 of their 80 boards, the tests' half as before;
     with BN5's teams 7 of 32, rejected for barriers with no place and dead
     phases. Their own lane tunes them with teams.
+
+The player's call of 1 January 2027:
+
+15. **Allies join a mission met in a run,** at random, more of them by how
+    deep the run is and its threat ([Allies who join](overview.md#summary)).
+    It changes decision 12: past the first cycle and from threat 4 a team
+    has places beyond BN5's of the stage, held Navis first in them.
