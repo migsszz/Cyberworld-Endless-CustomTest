@@ -81,6 +81,11 @@ typedef struct {
 	 * dark layer chosen at its first layer's exit pad (docs/game/ways-on.md):
 	 * 1 from that choice until the dark layer, the act's second, is left */
 	uint8_t dark_taken;   /* (RUN_DARK_TAKEN, RUN_ROUTE_MISSED) */
+	/* (new since the "CWEF" save, which reads it as 0) who dives: one of the
+	 * player's own characters in MegaMan's place, by his file's name
+	 * (custom_hero.h), 0 MegaMan. Looks and his charged attack alone: what
+	 * the net is made of never asks */
+	uint32_t character;
 } Run;
 
 #define CYCLE_LAYERS 19      /* 6 acts of 3 layers, then the Cybeast Nest */
@@ -227,6 +232,8 @@ void run_setup_extras(int off);
 /* ... and its season, today's (season_today, season.h), none where its
  * Seasonal extra is off: after run_setup_extras, as the run begins */
 void run_take_season(void);
+/* (dev: --dev character=N, the N-th of the player's characters that are on dives) */
+extern int run_debug_character;
 /* ... and its form (RUN_FORM_*, CROSS where none is given) and the
  * power it brought for UNITE (run.soul_start, 0 none) */
 void run_setup_form(int form, int soul);

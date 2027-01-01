@@ -249,7 +249,9 @@ CONTINUE the same picture for picture as the nine-bit build's, and
 without the converter not, from the battle on. A ten-bit run's `.cwsave`
 reads as made by a newer version in a build before it.
 
-`RUN_MAGIC` is "CWEF" since the act's dark layer became a choice at its
+`RUN_MAGIC` is "CWEG" since a [character of the player's own](../game/meta/custom-crosses.md#in-megamans-place)
+can dive (`run.character`, past the old end, 128 bytes now): "CWEF" and
+"CWEE" runs are read as they were, MegaMan diving. It was "CWEF" since the act's dark layer became a choice at its
 first layer's exit pad (issue #922, `run.dark_taken`, in the byte the
 struct's end left spare, its size unchanged): a "CWEE" run is read as
 today's, the dark layer taken where it stood behind the way the seed

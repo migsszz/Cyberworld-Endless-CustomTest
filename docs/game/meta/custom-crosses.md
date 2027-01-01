@@ -1,8 +1,8 @@
 ---
 type: Design
-title: "Custom Crosses"
-description: "The player's own Crosses, made as the game starts from Hub OS player characters of theirs: up to five on at once from Options' Add-ons page, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
-tags: [game, meta, crosses, add-ons]
+title: "Custom Crosses and characters"
+description: "The player's own Hub OS characters, each set on Options' Mods page to be a Cross or a character who dives in MegaMan's place: the Crosses, up to five at once, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
+tags: [game, meta, crosses, characters, mods]
 generated: { by: claude-code/claude, at: 2026-12-31T21:00:00Z }
 sources:
   - id: owner
@@ -11,28 +11,34 @@ sources:
   - id: owner-charges
     resource: "conversation"
     title: "The owner's call of 31 December 2026: the custom Crosses use their mods' own charged attacks"
+  - id: owner-characters
+    resource: "conversation"
+    title: "The owner's call of 1 January 2027: each mod a Cross or a character who replaces MegaMan, chosen when a run is set up, on a Mods page of their own"
   - id: hub-os
     resource: "https://github.com/Hub-OS/Hub-OS"
     title: "The player packages: package.toml, entry.lua, .animation files and their pictures"
 ---
 
-# Custom Crosses
+# Custom Crosses and characters
 
 A player character made for Hub OS (a .zip, or its folder) becomes a Cross
-of MegaMan's. Nothing of one ships with the game: its files are the
+of MegaMan's, or [dives in his place](#in-megamans-place). Nothing of one ships with the game: its files are the
 player's, read as the core starts, on Gregar's cartridge and
 [its hacks](../../rom/rom-hacks.md) alike.
 
 ## Where they come from
 
-Options' Add-ons page has a **Custom Crosses** line, the folder (A chooses
-it, a phone copies what it finds in among the ROMs), and under it each
-character found, on or off. Characters in a `Crosses` folder among the
+Options' **Mods** page, on the title's Game page under Add-ons, has a
+**Mod folder** line (A chooses it, a phone copies what it finds in among
+the ROMs), and under it each character found: **Off**, **Cross** or
+**Character**, one of the three. Characters in a `Crosses` folder among the
 ROMs, or dropped on the ROMs screen, are found without choosing. A folder
-just chosen turns its characters on. Up to **five** are on at once, the
-rows CROSSSELECT has. A change plays from the next start.
+just chosen makes its characters Crosses. Up to **five** are Crosses at
+once, the rows CROSSSELECT has, counted over the page; past that a turn of
+the line passes Cross over. A change of the Crosses plays from the next
+start, a character from the next run.
 
-The folder and the five are lines in `crosses.txt` beside `settings.ini`.
+The folder, the five, the characters and who dived last are lines in `crosses.txt` beside `settings.ini`.
 Each keeps its place there while it is on, as a run holds a Cross by its
 place: turn one off and another on, and a run that held the first holds
 the second. With its file gone, the run no longer lists it.
@@ -49,7 +55,31 @@ the second. With its file gone, the run no longer lists it.
   a Cross gives his own, as ever. The week's net gives none, as every
   diver has the same one.
 
-## What a character becomes
+## In MegaMan's place
+
+With any mod set to Character the setup's RUN page opens with a **Navi**
+row: MegaMan, or each of them by name, his charged attack in the note. The
+row starts on who dived last, and is not there without one. The one chosen
+is the run's, kept by his file's name (`run.character`), so CONTINUE has
+him whatever the Mods page says since; with his file gone MegaMan dives on.
+
+| His own | MegaMan's |
+| --- | --- |
+| his battle pictures, paler and brighter where BN6 has MegaMan so | HP, chips, NaviCust, buster |
+| his walk, run and stand on the net, eight ways | his Crosses, Souls and Beast Out, in MegaMan's looks |
+| his portrait in a chat box, blinking and talking by his pictures | his voice, his lines and his name in them |
+| his emotion window for each mood he has one of, else his plain one | the PET's own pictures of him |
+| his charged attack, as his Cross has it (below) | no element, no weakness, no chip or Buster bonus |
+
+The charged attack is the one difference in play: a Cross's rules (its
+bonus, its weakness to Breaker) belong to the Cross. Zero's saber is
+stronger than MegaMan's shot and reaches two panels; what a character is
+worth is left to who picks him.
+
+The week's net and every online dive have MegaMan. A seed makes the same
+net whoever dives.
+
+## What a Cross becomes
 
 | Its battle pictures | The Cross |
 | --- | --- |
@@ -92,5 +122,6 @@ too large is refused, and its line says so.
 **Where not:** online, where every machine plays the ROM's own; and in the
 builds with no room past the cartridge (gpSP's, the PSP's among them).
 
-How it is done: [Custom Crosses in BN6's engine](../../rom/custom-crosses.md).
-`tests/scenarios/custom_crosses.py` plays five made-up ones.
+How it is done: [Custom Crosses and characters in BN6's engine](../../rom/custom-crosses.md).
+`tests/scenarios/custom_crosses.py` plays five made-up Crosses and two
+made-up characters.

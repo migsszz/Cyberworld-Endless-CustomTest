@@ -1,0 +1,166 @@
+/* custom_hero.h */
+#include "custom_hero.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bn6_look.h"
+#include "cross_choice.h"
+#include "crossmod.h"
+#include "crossmod_install.h"
+#include "custom_cross.h"
+#include "emu.h"
+#include "rom.h"
+
+typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong; } Hero;
+static Hero heroes[CHARACTER_CHOICES];
+static int nheroes;
+static bool looked;
+static char failed[256];   /* (the file of the last who could not) */
+static char worn[CROSSMOD_NAME + 1];
+
+static const char *file_of(const char *path) {
+	const char *s = strrchr(path, '/');
+	return s ? s + 1 : path;
+}
+
+/* a file's number: its name's, FNV's 32 bits, never 0 */
+static uint32_t id_of(const char *path) {
+	uint32_t h = 2166136261u;
+	for (const char *s = file_of(path); *s; ++s) h = (h ^ (uint8_t)*s) * 16777619u;
+	return h ? h : 1;
+}
+
+static bool take(const char *path, void *user) {
+	(void)user;
+	if (cross_choice_role(file_of(path)) != CROSS_ROLE_CHARACTER || custom_hero_at(id_of(path)) >= 0 || strlen(path) >= sizeof heroes[0].path) return false;
+	Hero *h = &heroes[nheroes++];
+	snprintf(h->path, sizeof h->path, "%s", path);
+	crossmod_name_of(path, h->name, sizeof h->name);
+	h->strong = NULL;
+	return nheroes == CHARACTER_CHOICES;
+}
+
+static int by_name(const void *a, const void *b) { return strcmp(((const Hero *)a)->name, ((const Hero *)b)->name); }
+
+void custom_hero_look(void) {
+	looked = true;
+	nheroes = 0;
+	if (!custom_cross_here()) return;
+	custom_cross_each(take, NULL);
+	qsort(heroes, (size_t)nheroes, sizeof *heroes, by_name);
+}
+
+int custom_hero_count(void) {
+	if (!looked) custom_hero_look();
+	return nheroes;
+}
+
+uint32_t custom_hero_id(int k) { return k >= 0 && k < custom_hero_count() ? id_of(heroes[k].path) : 0; }
+
+int custom_hero_at(uint32_t id) {
+	for (int k = 0; id && k < nheroes; ++k)
+		if (id_of(heroes[k].path) == id) return k;
+	return -1;
+}
+
+const char *custom_hero_name(int k) { return k >= 0 && k < nheroes ? heroes[k].name : ""; }
+
+const char *custom_hero_strong(int k) {
+	if (k < 0 || k >= nheroes) return "";
+	if (!heroes[k].strong) {
+		Crossmod *m = crossmod_read(heroes[k].path);
+		/* (what he has in his Cross beside his charge, MegaMan's place has not) */
+		heroes[k].strong = !m ? "" : m->charged == CROSSMOD_SLASH ? "Saber slash" : m->charged == CROSSMOD_SHOT && !m->chips ? "MegaMan's shot" : custom_cross_strong(m);
+		crossmod_free(m);
+	}
+	return heroes[k].strong;
+}
+
+int custom_hero_last(void) {
+	const char *last = cross_choice()->last;
+	return last[0] ? custom_hero_at(id_of(last)) : -1;
+}
+
+void custom_hero_dived(int k) { cross_choice_dived(k >= 0 && k < nheroes ? file_of(heroes[k].path) : ""); }
+
+/* ---- on the core ---- */
+
+typedef struct { uint32_t id; char path[1400]; } Sought;
+
+static bool seek(const char *path, void *user) {
+	Sought *s = user;
+	if (id_of(path) != s->id) return false;
+	snprintf(s->path, sizeof s->path, "%s", path);
+	return true;
+}
+
+/* one of his sprites made and dropped again: NULL where the mod has none, or it is past its room */
+static const CrossmodSprite *field_of(const char *path, CrossmodSprite *out) {
+	Crossmod *m = crossmod_part(path, CROSSMOD_WALK);
+	uint32_t base = custom_cross_base(BN6_LOOK_FIELD_WORD);
+	bool ok = m && base && crossmod_field(m, R.data + base, ROM_SIZE - base, CROSSMOD_HERO_FIELD, out);
+	crossmod_free(m);
+	return ok ? out : NULL;
+}
+
+static const CrossmodSprite *mug_of(const char *path, CrossmodSprite *out) {
+	Crossmod *m = crossmod_part(path, CROSSMOD_TALK);
+	bool ok = m && crossmod_mug(m, CROSSMOD_HERO_MUG, out);
+	crossmod_free(m);
+	return ok ? out : NULL;
+}
+
+/* his emotion window by mood, as he is where the mod has none of it */
+static void moods_of(const char *path, CrossmodHero *h) {
+	static const char *const states[CROSSMOD_MOODS_SHOWN] = { "DEFAULT", "ANGER", "ANXIOUS", "SYNCHRO", "EVIL" };
+	static uint8_t tiles[CROSSMOD_MOODS_SHOWN][CROSSMOD_FACE_BYTES], pals[CROSSMOD_MOODS_SHOWN][0x20];
+	Crossmod *m = crossmod_part(path, CROSSMOD_MOODS);
+	for (int i = 0; m && i < CROSSMOD_MOODS_SHOWN; ++i) {
+		int at = crossmod_mood(m, states[i], tiles[i], pals[i]) ? i : h->faces[0] ? 0 : -1;
+		if (at < 0) continue;
+		h->faces[i] = tiles[at];
+		h->pals[i] = pals[at];
+	}
+	crossmod_free(m);
+}
+
+static bool wear(const char *path) {
+	Crossmod *m = crossmod_read(path);
+	uint32_t base = custom_cross_base(rom_u32(R.layout->sprite_lists));
+	CrossmodSprite battle = { 0 }, field = { 0 }, mug = { 0 };
+	bool ok = m && base && crossmod_sprite(m, R.data + base, ROM_SIZE - base, CROSSMOD_HERO_BATTLE, &battle);
+	if (ok) {
+		CrossmodHero h = { .put = custom_cross_put(m, &battle), .field = field_of(path, &field), .mug = mug_of(path, &mug) };
+		moods_of(path, &h);
+		ok = crossmod_hero(&h);
+		if (ok) snprintf(worn, sizeof worn, "%s", m->name);
+		printf("character: %s %s (%d, %d and %d bytes)\n", m->name, ok ? "dives" : "NOT put in", (int)battle.size, (int)field.size, (int)mug.size);
+	}
+	free(battle.data);
+	free(field.data);
+	free(mug.data);
+	crossmod_free(m);
+	return ok;
+}
+
+void custom_hero_wear(uint32_t id) {
+	static uint32_t now;
+	static Sought s;
+	if (id == now || !custom_cross_here()) return;
+	now = id;
+	worn[0] = 0;
+	s = (Sought){ .id = id };
+	if (!id) { crossmod_hero(NULL); return; }
+	if (custom_cross_each(seek, &s) && wear(s.path)) return;
+	snprintf(failed, sizeof failed, "%.255s", file_of(s.path));
+	fprintf(stderr, "character: %s: MegaMan dives\n", s.path[0] ? "could not be drawn as BN6 draws MegaMan" : "his file is gone");
+	crossmod_hero_gone();
+}
+
+void custom_hero_describe(FILE *f) {
+	if (worn[0]) fprintf(f, "diver %s\n", worn);
+}
+
+bool custom_hero_failed(const char *file) { return failed[0] && !strcmp(failed, file); }

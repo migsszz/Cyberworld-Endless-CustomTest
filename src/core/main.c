@@ -11,6 +11,7 @@
 #include "compat.h"
 #include "capture.h"
 #include "desktop.h"
+#include "custom_hero.h"
 #include "devtools.h"
 #include "director.h"
 #include "frame_loop.h"
@@ -307,6 +308,7 @@ static void start_scene(const Options *o) {
 		start_run(o, home, net, folder, threat, helpers, cross);
 		run_setup_extras(off);
 		run_take_season();
+		if (run_debug_character) run.character = custom_hero_id(run_debug_character - 1);
 	}
 	/* (later NEW GAMEs take the next seeds, so a session replays) */
 	title_seed = !o->seed ? 0 : !s || s == &scene_title ? o->seed : o->seed + 1;

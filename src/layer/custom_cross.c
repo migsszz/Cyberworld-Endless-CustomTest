@@ -59,7 +59,7 @@ static Crossmod *read_in(const char *file) {
 }
 
 /* what sets it apart, in the words of the others' */
-static const char *strong_of(const Crossmod *m) {
+const char *custom_cross_strong(const Crossmod *m) {
 	if (m->charged == CROSSMOD_SHOOTING) return "Shooting Buster";
 	if (m->charged == CROSSMOD_ROLLING) return "Hell's Rolling";
 	if (m->charged == CROSSMOD_BUBBLER) return "Bubbler";
@@ -71,7 +71,7 @@ static const char *strong_of(const Crossmod *m) {
 static void said(int k, const Crossmod *m) {
 	static char names[CROSS_CHOICES][CROSSMOD_NAME + 6];
 	if (m) snprintf(names[k], sizeof names[k], "%sCross", m->name);
-	powers_cross_custom(k, m ? names[k] : NULL, "Breaker", m ? strong_of(m) : "");
+	powers_cross_custom(k, m ? names[k] : NULL, "Breaker", m ? custom_cross_strong(m) : "");
 }
 
 void custom_cross_ready(void) {
@@ -101,10 +101,19 @@ static bool row_make(const Crossmod *m, uint8_t *art, uint8_t *pals) {
 	return cross_row_custom(px, colours, called, art, pals);
 }
 
-/* whether he shoots with an arm of his own, drawn in the picture or put over it */
+/* (whether he shoots with an arm of his own, drawn in the picture or put over it) */
 static bool armed(const Crossmod *m) {
 	const CrossmodState *s = crossmod_state(m, "SHOOT");
 	return s && (!m->frames[s->first].armed || crossmod_arm(m, &m->frames[s->first]));
+}
+
+uint32_t custom_cross_base(uint32_t word) {
+	uint32_t at = word - BUS < ROM_SIZE ? rom_u32(word - BUS) - BUS : ROM_SIZE;
+	return at < ROM_SIZE ? at : 0;
+}
+
+CrossmodPut custom_cross_put(const Crossmod *m, const CrossmodSprite *sprite) {
+	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .sprite = sprite };
 }
 
 static bool put(int k, const Crossmod *m) {
@@ -113,21 +122,26 @@ static bool put(int k, const Crossmod *m) {
 	uint8_t face[CROSSMOD_FACE_BYTES], face_pal[0x20];
 	CrossmodSprite sprite;
 	/* (MegaMan's own, the first of his list: a hack's where its Sprites play) */
-	uint32_t list = rom_u32(R.layout->sprite_lists), base = list - BUS < ROM_SIZE ? rom_u32(list - BUS) - BUS : ROM_SIZE;
-	if (base >= ROM_SIZE || !crossmod_sprite(m, R.data + base, ROM_SIZE - base, crossmod_room(), &sprite)) {
+	uint32_t base = custom_cross_base(rom_u32(R.layout->sprite_lists));
+	if (!base || !crossmod_sprite(m, R.data + base, ROM_SIZE - base, crossmod_room(), &sprite)) {
 		fprintf(stderr, "custom cross: %s could not be drawn as BN6 draws MegaMan\n", m->name);
 		return false;
 	}
 	bool faced = crossmod_face(m, face, face_pal), rowed = row_make(m, art, pals);
-	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
-		.row = rowed ? art : NULL, .row_pal = pals });
+	CrossmodPut p = custom_cross_put(m, &sprite);
+	p.face = faced ? face : NULL;
+	p.face_pal = face_pal;
+	p.row = rowed ? art : NULL;
+	p.row_pal = pals;
+	bool ok = crossmod_install(k, &p);
 	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);
 	free(sprite.data);
 	return ok;
 }
 
 void custom_cross_install(void) {
-	if (!custom_cross_here()) return;
+	/* (once, as the core lives through every run of a sitting) */
+	if (!custom_cross_here() || tried) return;
 	tried = true;
 	for (int k = 0; k < CROSS_CHOICES; ++k) {
 		snprintf(asked[k], sizeof asked[k], "%s", cross_choice()->file[k]);

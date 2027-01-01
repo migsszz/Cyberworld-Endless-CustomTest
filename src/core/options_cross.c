@@ -1,8 +1,9 @@
-/* The custom Crosses' lines of Options' Add-ons page (options_state.h): the
- * folder of the player's own characters (crossmod.h), and each found there
- * or among the ROMs, a Cross or not. They go into the ROM's copy as the
- * core starts, so a change after that plays from the next start on, and
- * the box says so (docs/game/meta/custom-crosses.md). */
+/* Options' Mods page (options_state.h), opened from the title's Game page
+ * under Add-ons: the folder of the player's own characters (crossmod.h), and
+ * each found there or among the ROMs, off, one of MegaMan's Crosses or a
+ * character to play as (cross_choice.h). The Crosses go into the ROM's copy
+ * as the core starts, so a change after that plays from the next start on,
+ * and the box says so; a character is a run's own, chosen in its setup (docs/game/meta/custom-crosses.md). */
 #include "options_state.h"
 
 #include <stdio.h>
@@ -13,6 +14,7 @@
 #include "cross_choice.h"
 #include "crossmod.h"
 #include "custom_cross.h"
+#include "custom_hero.h"
 #include "game.h"
 #include "options_text.h"
 
@@ -50,8 +52,8 @@ void options_cross_look(void) {
 	custom_cross_each(take, NULL);
 	qsort(there, (size_t)nthere, sizeof *there, by_name);
 	/* (those that are on and gone, to be turned off) */
-	for (int k = 0; k < CROSS_CHOICES; ++k) {
-		const char *file = cross_choice()->file[k];
+	for (int k = 0; k < CROSS_CHOICES + CHARACTER_CHOICES; ++k) {
+		const char *file = k < CROSS_CHOICES ? cross_choice()->file[k] : cross_choice()->character[k - CROSS_CHOICES];
 		if (!file[0] || listed(file) || nthere == CROSSES_SHOWN) continue;
 		Character *c = &there[nthere++];
 		*c = (Character){ .gone = true };
@@ -62,7 +64,20 @@ void options_cross_look(void) {
 }
 
 static const Character *of(int kind) { return &there[kind - LINE_CROSS_WHO]; }
-static bool is_on(int kind) { return cross_choice_at(of(kind)->file) >= 0; }
+static CrossRole role(int kind) { return cross_choice_role(of(kind)->file); }
+
+/* the Crosses' places taken, of their five */
+static int taken(void) {
+	int n = 0;
+	for (int k = 0; k < CROSS_CHOICES; ++k) n += cross_choice()->file[k][0] != 0;
+	return n;
+}
+
+const char *options_cross_title(void) {
+	static char s[24];
+	snprintf(s, sizeof s, "%s %d/%d", options_word(OW_CROSSES), taken(), CROSS_CHOICES);
+	return s;
+}
 
 int options_cross_lines(int *kinds) {
 	int n = 0;
@@ -77,18 +92,23 @@ const char *options_cross_value(int kind) {
 		snprintf(s, sizeof s, "%d %s", nthere - ngone, options_word(OW_PATCHES_FOUND));
 		return s;
 	}
-	return options_word(of(kind)->gone ? OW_PATCHES_MISSING : is_on(kind) ? OW_ON : OW_OFF);
+	static const OptionsWord roles[CROSS_ROLES] = { OW_OFF, OW_ROLE_CROSS, OW_ROLE_CHARACTER };
+	return options_word(of(kind)->gone ? OW_PATCHES_MISSING : roles[role(kind)]);
 }
 
 bool options_cross_turn(int kind, int dir) {
-	(void)dir;
-	if (kind == LINE_CROSS_FILES || !cross_choice_turn(of(kind)->file, !is_on(kind))) return false;
+	if (kind == LINE_CROSS_FILES) return false;
+	const int was = (int)role(kind), step = dir < 0 ? CROSS_ROLES - 1 : 1;
+	int next = of(kind)->gone ? CROSS_ROLE_OFF : (was + step) % CROSS_ROLES;
+	/* (one whose places are all taken passed over) */
+	while (next != was && !cross_choice_make(of(kind)->file, (CrossRole)next)) next = (next + step) % CROSS_ROLES;
+	if (next == was) return false;
 	custom_cross_ready();
 	if (of(kind)->gone) options_cross_look();
 	return true;
 }
 
-const char *options_cross_label(int kind) { return kind != LINE_CROSS_FILES && custom_cross_waits(of(kind)->file) ? options_word(OW_NEXT_START) : NULL; }
+const char *options_cross_label(int kind) { return kind != LINE_CROSS_FILES && role(kind) != CROSS_ROLE_CHARACTER && custom_cross_waits(of(kind)->file) ? options_word(OW_NEXT_START) : NULL; }
 
 /* ---- the folder ---- */
 
@@ -110,11 +130,11 @@ bool options_cross_choosing(void) {
 	/* (a phone's were copied in among the ROMs: no folder of its own) */
 	if (dir[0]) cross_choice_folder(dir);
 	options_cross_look();
-	/* (those the folder brought are on at once, as many as there is room for) */
+	/* (those the folder brought are Crosses at once, as many as there is room for) */
 	for (int i = 0; i < nthere; ++i) {
 		bool new = !there[i].gone;
 		for (int k = 0; k < had; ++k) new &= strcmp(before[k], there[i].file) != 0;
-		if (new) cross_choice_turn(there[i].file, true);
+		if (new && cross_choice_role(there[i].file) == CROSS_ROLE_OFF) cross_choice_make(there[i].file, CROSS_ROLE_CROSS);
 	}
 	custom_cross_ready();
 	if (nthere == ngone) end = PATCHES_LOST;
@@ -123,25 +143,17 @@ bool options_cross_choosing(void) {
 	return true;   /* (the dialog's confirming key on this frame is not the page's) */
 }
 
-static bool full(void) {
-	for (int k = 0; k < CROSS_CHOICES; ++k)
-		if (!cross_choice()->file[k][0]) return false;
-	return true;
-}
-
 const char *options_cross_note(int kind) {
 	if (kind == LINE_CROSS_FILES) return options_word(choosing ? OW_CROSS_OPEN : said ? (OptionsWord)said : launcher_cross_can() ? OW_CROSS_PICK : OW_CROSS_PUT);
 	if (of(kind)->gone) return options_word(OW_CROSS_GONE_NOTE);
+	if (role(kind) == CROSS_ROLE_CHARACTER) return options_word(custom_hero_failed(of(kind)->file) ? OW_CHARACTER_FAILED_NOTE : OW_CHARACTER_NOTE);
 	if (custom_cross_failed(of(kind)->file)) return options_word(OW_CROSS_FAILED_NOTE);
-	return options_word(is_on(kind) ? OW_CROSS_ON_NOTE : full() ? OW_CROSS_FULL_NOTE : OW_CROSS_OFF_NOTE);
+	return options_word(role(kind) == CROSS_ROLE_CROSS ? OW_CROSS_ON_NOTE : taken() == CROSS_CHOICES ? OW_CROSS_FULL_NOTE : OW_CROSS_OFF_NOTE);
 }
 
 const char *options_cross_name(int kind) {
-	static char s[CROSSMOD_NAME + 8];
 	if (kind == LINE_CROSS_FILES) return options_word(OW_CROSS_FILES);
-	if (of(kind)->gone) return of(kind)->name;
-	snprintf(s, sizeof s, "%sCross", of(kind)->name);
-	return s;
+	return of(kind)->name;
 }
 
-const char *options_cross_word(int kind) { return kind == LINE_CROSS_FILES ? "crossfiles" : "customcross"; }
+const char *options_cross_word(int kind) { return kind == LINE_CROSS_FILES ? "modfolder" : "mod"; }

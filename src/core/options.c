@@ -31,10 +31,27 @@ OptionsState O;
  * the next, as Apple's HIG asks: docs/engine/settings-screens.md) */
 static int kept_page, kept_at[PAGE_ALL];
 
+/* the Game page's last lines, how many */
+static int title_lines(int *kinds) {
+	int n = 0;
+	/* (in a run: the way to the title; on the title: Saves, ROMs, Add-ons and Mods) */
+	if (emu_title_offered()) kinds[n++] = LINE_TITLE;
+	else {
+		kinds[n++] = LINE_SAVES;
+#ifndef __3DS__
+		if (launcher_here()) kinds[n++] = LINE_ROMS;
+#endif
+		if (options_addons_here()) kinds[n++] = LINE_ADDONS;
+		if (options_cross_here()) kinds[n++] = LINE_MODS;
+	}
+	return n;
+}
+
 int options_lines(int kinds[LINES_MAX]) {
 	int n = 0;
 	if (O.page == PAGE_ACCESS) return options_assist_lines(kinds);
 	if (O.page == PAGE_ADDONS) return options_addons_lines(kinds);
+	if (O.page == PAGE_MODS) return options_cross_lines(kinds);
 	if (O.page == PAGE_AUDIO) {
 		kinds[n++] = LINE_MUSIC;
 		kinds[n++] = LINE_EFFECTS;
@@ -70,15 +87,7 @@ int options_lines(int kinds[LINES_MAX]) {
 		if (analytics_ask_here()) kinds[n++] = LINE_STATS;
 		if (update_here()) kinds[n++] = LINE_UPDATES;
 		if (discord_here()) kinds[n++] = LINE_DISCORD;
-		/* (in a run: the way to the title; on the title: Saves, ROMs and Add-ons) */
-		if (emu_title_offered()) kinds[n++] = LINE_TITLE;
-		else {
-			kinds[n++] = LINE_SAVES;
-#ifndef __3DS__
-			if (launcher_here()) kinds[n++] = LINE_ROMS;
-#endif
-			if (options_addons_here()) kinds[n++] = LINE_ADDONS;
-		}
+		n += title_lines(kinds + n);
 	}
 	/* (no Done: B leaves, as everywhere in BN6) */
 	return n;
@@ -95,6 +104,7 @@ int options_line_kind(void) {
  * set: START puts back the lines whose value Options turns) */
 bool options_page_resets(void) {
 	if (O.page == PAGE_ADDONS) return options_addons_resets();
+	if (O.page == PAGE_MODS) return false;
 	int kinds[LINES_MAX], n = options_lines(kinds);
 	for (int i = 0; i < n; ++i)
 		if (options_line_turns(kinds[i]) && kinds[i] != LINE_FULLSCREEN) return true;
@@ -153,7 +163,7 @@ bool options_shown(void) { return upper_shown() || own_shown(); }
 
 /* The screen shown, in a word, for a headless run's state (screen_name.c): NULL where none */
 const char *options_screen(void) {
-	static const char *const pages[PAGE_ALL] = { "options-display", "options-audio", "options-access", "options-game", "options-addons" };
+	static const char *const pages[PAGE_ALL] = { "options-display", "options-audio", "options-access", "options-game", "options-addons", "options-mods" };
 	if (upper_shown()) return upper->screen;
 	if (news_box_shown()) return "update-box";
 	if (controls_shown()) return "controls";
@@ -314,7 +324,7 @@ static bool turn_game(int kind, int dir) {
 	}
 }
 
-/* A line of the Accessibility or the Add-ons page, whose files hold its
+/* A line of the Accessibility, the Add-ons or the Mods page, whose files hold its
  * value, which cannot always be turned */
 static void own_turn(int kind, int dir) {
 	bool turned = true;
@@ -403,7 +413,7 @@ static void show_page(int p, Sfx sound) {
 
 /* B: away (no hub above the pages); the cursor's page and lines kept */
 static void leave(void) {
-	if (O.page == PAGE_ADDONS) { show_page(PAGE_GAME, SFX_CANCEL); return; }
+	if (O.page >= PAGE_COUNT) { show_page(PAGE_GAME, SFX_CANCEL); return; }
 	audio_sfx(SFX_CANCEL);
 	kept_page = O.page;
 	memcpy(kept_at, O.at, sizeof kept_at);
@@ -437,6 +447,7 @@ static void choose(void) {
 	case LINE_SAVES: if (saves_open()) leave_into(); break;
 	case LINE_ROMS: if (launcher_open()) leave_into(); break;
 	case LINE_ADDONS: options_addons_look(); show_page(PAGE_ADDONS, SFX_SELECT); break;
+	case LINE_MODS: options_cross_look(); show_page(PAGE_MODS, SFX_SELECT); break;
 	case LINE_CROSS_FILES: audio_sfx(options_cross_choose() ? SFX_SELECT : SFX_CANCEL); break;
 	case LINE_PATCHES: audio_sfx(options_addons_choose() ? SFX_SELECT : SFX_CANCEL); break;
 	case LINE_CONTROLS: controls_open(); audio_sfx(SFX_SELECT); break;

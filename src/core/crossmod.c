@@ -14,6 +14,7 @@
 #define TEXT_MOST (1u << 20)
 #define FILE_MOST (8u << 20)
 #define FPS 60
+#define EDGE 2               /* pixels a picture may run past its sheet */
 
 /* the file `name` of the mod, a NUL past its end */
 static uint8_t *file_read(const char *path, const char *name, size_t most, size_t *n) {
@@ -130,6 +131,9 @@ static void frame_of(Crossmod *m, const char *l) {
 	f.h = (int16_t)number(l, "h", 0);
 	f.ox = (int16_t)number(l, "originx", 0);
 	f.oy = (int16_t)number(l, "originy", 0);
+	/* (one that runs a row past its sheet is cut there, as its own game draws it) */
+	if (f.x >= 0 && f.x < m->w && f.w > m->w - f.x && f.w <= m->w - f.x + EDGE) f.w = (int16_t)(m->w - f.x);
+	if (f.y >= 0 && f.y < m->h && f.h > m->h - f.y && f.h <= m->h - f.y + EDGE) f.h = (int16_t)(m->h - f.y);
 	bool in = f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 && f.x + f.w <= m->w && f.y + f.h <= m->h;
 	if (!in) f.w = f.h = 0;   /* (a blank picture) */
 	m->frames[m->nframes++] = f;
@@ -281,6 +285,28 @@ Crossmod *crossmod_read(const char *path) {
 		free(lua);
 		if (!m->sheet || !crossmod_state(m, "IDLE")) { crossmod_free(m); m = NULL; }
 	}
+	free(toml);
+	return m;
+}
+
+Crossmod *crossmod_part(const char *path, CrossmodPart part) {
+	static const struct { const char *png, *anim, *png_else, *anim_else; } parts[] = {
+		[CROSSMOD_WALK] = { "overworld_texture_path", "overworld_animation_path", "overworld.png", "overworld.animation" },
+		[CROSSMOD_TALK] = { "mugshot_texture_path", "mugshot_animation_path", "mug.png", "mug.animation" },
+		[CROSSMOD_MOODS] = { "emotions_texture_path", "emotions_animation_path", "emotions.png", "emotions.animation" },
+	};
+	char *toml = package(path), png[80], anim[80], *text = NULL;
+	Crossmod *m = toml ? calloc(1, sizeof *m) : NULL;
+	size_t n = 0;
+	if (m) {
+		field(toml, parts[part].png, png, sizeof png);
+		field(toml, parts[part].anim, anim, sizeof anim);
+		m->sheet = picture(path, png[0] ? png : parts[part].png_else, &m->w, &m->h);
+		if (m->sheet) text = (char *)file_read(path, anim[0] ? anim : parts[part].anim_else, TEXT_MOST, &n);
+		if (text) animation(m, text);
+		if (!m->nframes) { crossmod_free(m); m = NULL; }
+	}
+	free(text);
 	free(toml);
 	return m;
 }

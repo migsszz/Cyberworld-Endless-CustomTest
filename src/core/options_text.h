@@ -66,6 +66,7 @@ typedef enum {
 	OW_ASK_SHORTCUTS,   /* ... START's question, for the tab shown */
 	OW_ACCESS, OW_ACCESSIBILITY, OW_ASK_ACCESS,   /* the Accessibility page (options_assist_text.h): its tab, its band, START's question */
 	OW_ADDONS, OW_ADDONS_NOTE,   /* the title's Add-ons line under ROMs, a page of its own (options_addons.c) */
+	OW_MODS, OW_MODS_NOTE,   /* ... and the Mods line under it, the player's own characters (options_cross.c) */
 	OW_ADDON, OW_SPRITES, OW_SOUNDS, OW_UI, OW_ENEMIES, OW_ADDON_CHIPS, OW_CROSSES,   /* ... its lines, with OW_MUSIC before OW_UI */
 	OW_ADDON_ON_NOTE, OW_ADDON_OFF_NOTE, OW_SPRITES_ON_NOTE, OW_SPRITES_OFF_NOTE, OW_SOUNDS_ON_NOTE, OW_SOUNDS_OFF_NOTE,   /* ... each on, then off, in the lines' order */
 	OW_SONGS_ON_NOTE, OW_SONGS_OFF_NOTE, OW_UI_ON_NOTE, OW_UI_OFF_NOTE, OW_ENEMIES_ON_NOTE, OW_ENEMIES_OFF_NOTE,
@@ -76,8 +77,8 @@ typedef enum {
 	OW_PATCHES_OPEN, OW_PATCHES_SAME, OW_PATCHES_LOST,   /* ... its chooser open, nothing new in the folder, one not kept */
 	OW_SPRITES_ALL_NOTE, OW_SPRITES_NONE_NOTE,   /* ... Sprites on, or off, with Enemies, Chips and Crosses the same */
 	OW_NEXT_START, OW_ASK_ADDONS,   /* ... its box's label on a line that plays from the next start on, START's question */
-	OW_CROSS_TITLE, OW_CROSS_FILES,   /* ... and the custom Crosses' (options_cross.c): the page's title without a hack, their folder */
-	OW_CROSS_ON_NOTE, OW_CROSS_OFF_NOTE, OW_CROSS_FULL_NOTE, OW_CROSS_GONE_NOTE, OW_CROSS_FAILED_NOTE,
+	OW_CROSS_FILES, OW_ROLE_CROSS, OW_ROLE_CHARACTER,   /* ... and the Mods page's: their folder, what one can be besides Off */
+	OW_CROSS_ON_NOTE, OW_CHARACTER_NOTE, OW_CROSS_OFF_NOTE, OW_CROSS_FULL_NOTE, OW_CROSS_GONE_NOTE, OW_CROSS_FAILED_NOTE, OW_CHARACTER_FAILED_NOTE,
 	OW_CROSS_PICK, OW_CROSS_PUT, OW_CROSS_OPEN, OW_CROSS_ADDED, OW_CROSS_LOST,   /* ... that folder: what A does (or where to put them), its chooser open, and what it came to */
 	OW_COUNT
 } OptionsWord;

@@ -520,7 +520,7 @@ act's map, for a fork two ways wide and one layer deep.
   `run.side_kind`), this layer left for good; its exit leads to the
   guardian's.
 - **`Run`** took the byte its end left spare (`dark_taken`), its size
-  unchanged; `RUN_MAGIC` is "CWEF", and a "CWEE" run is read by the rule
+  unchanged; `RUN_MAGIC` became "CWEF", and a "CWEE" run is read by the rule
   it was made by, a dark layer behind the way the seed darkened
   (`save.c`, `read_run`; [portable saves](../engine/saves.md)).
 - **The rolls**: the Undernet's 12% roll a layer and the Graveyard's 40%

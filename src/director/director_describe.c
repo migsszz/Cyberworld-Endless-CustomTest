@@ -10,6 +10,7 @@
 #include "bn6_fields.h"
 #include "boss.h"
 #include "cinema.h"
+#include "custom_hero.h"
 #include "director.h"
 #include "director_crew.h"
 #include "director_describe_pos.h"
@@ -144,6 +145,7 @@ void director_describe(FILE *f) {
 	/* (the PET's and home's own lines, each feature's: docs/devtools/scenarios.md) */
 	pet_describe(f);
 	home_describe(f);
+	custom_hero_describe(f);
 	older_describe(f);   /* (the older nets' lines: older_describe.h) */
 	director_crew_describe(f);   /* (a dive's pull-back and its crew's last battle: director_crew.h) */
 	/* (what the run began with, as the JACK-IN SETUP says its choice) */

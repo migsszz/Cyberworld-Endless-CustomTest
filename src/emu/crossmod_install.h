@@ -36,6 +36,26 @@ size_t crossmod_room(void);
  * false where the ROM's code is not as expected or a hook found no place
  * (nothing of it then plays) */
 bool crossmod_install(int k, const CrossmodPut *put);
+/* One in MegaMan's place for the run, his plain self: his battle sprite and
+ * arm, his charges (BN6's MegaMan's otherwise: no element, weakness nor
+ * bonus), his emotion windows by mood, his sprite on the field and his
+ * portrait, each NULL where he has none and MegaMan's stays. A Cross,
+ * a Soul and Beast Out are MegaMan's as ever. NULL: MegaMan again. Any
+ * number of times, the last before given back first; false, MegaMan in
+ * his place, where crossmod_install would be. */
+#define CROSSMOD_MOODS_SHOWN 5   /* BN6's faces 0-4: as he is, angry, worn out, Full Synchro, dark */
+typedef struct {
+	CrossmodPut put;             /* (its row and its one face unread) */
+	const uint8_t *faces[CROSSMOD_MOODS_SHOWN], *pals[CROSSMOD_MOODS_SHOWN];
+	const CrossmodSprite *field, *mug;
+} CrossmodHero;
+bool crossmod_hero(const CrossmodHero *h);
+/* A run's whose file is gone, MegaMan in his place: BN6's field sprite where his was, which a checkpoint still names */
+void crossmod_hero_gone(void);
+/* The most his sprites may take: in battle, on the field, in a chat box */
+#define CROSSMOD_HERO_BATTLE 0x20000u
+#define CROSSMOD_HERO_FIELD  0x18000u
+#define CROSSMOD_HERO_MUG    0x1000u
 /* The Crosses CROSSSELECT is to list (bit i Cross i, CROSSSELECT_CUSTOM
  * on theirs): each of them given a place, the ones they had given back */
 void crossmod_listed(uint16_t five);

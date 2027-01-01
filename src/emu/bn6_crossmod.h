@@ -15,6 +15,7 @@
 #define BN6_CROSS_SUMMON_NEXT 0x08014BBCu /* ... past the summon */
 #define BN6_SWING_BEGUN       0x080EF7B4u /* movs r0,#1 in the swords' family (0x41: 0x080EF746), the swing's animation just set; r7 the attack (+3 its kind) */
 #define BN6_FACE_END_SENT     0x0801CBDEu /* ldr r1,=0x06017680 as the emotion window's right end is sent, r0 it (0x0872B850, 0x80 bytes, one for every face), r4 the face */
+#define BN6_FACE_BY_MOOD      0x0801E6BAu /* adds r1,r3,#0 where no form is on (0x0801E6A8): r0 MegaMan's face by his mood (0x0801E6F4, 0-4), r1 the form, 0 */
 #define BN6_ARM_FLASH         0x080EC8D8u /* movs r1,#0x2c: MegaMan's arm flash, before his form is read (BN6_ARM_FLASH_FORM): a Cross's has its arm in it, */
 #define BN6_ARM_FLASH_NONE    0x080EC916u /* ... and plain MegaMan's too: its way out with none (r7 his AI data, its +0x68 the object) */
 #define BN6_CHIP_RECORDS_REF  0x08021AB0u /* the chips' records, named by the routine that finds one (0x08021AA4) */
@@ -25,6 +26,12 @@
 #define BN6_CROSSMOD_BUTTON   0x08027F18u /* ... cmp r7,#0xa as it sets up (BN6_DUST_ELEMENTS, r7 the form), */
 #define BN6_CROSSMOD_NO_BUTTON 0x08027F38u /* ... on where the form is another */
 #define BN6_LOADOUT_CHARGED   3           /* BN6_FORM_LOADOUTS: the charged shot's power attack, */
+/* In no form they are his NaviStats' instead (0x0800FEEC as a battle begins, and its twin 0x0800FF5E as they change,
+ * BN6_PLAIN_TWIN on): */
+#define BN6_PLAIN_CHARGED     0x0800FF20u /* movs r1,#0x39, his charged shot's power attack just kept at r4's (his AI data) +7 */
+#define BN6_PLAIN_CHIPS       0x0800FF26u /* strb r0,[r4,#5]: a held chip's */
+#define BN6_PLAIN_CHIPS_NULL  0x0800FF32u /* strb r0,[r4,#0x11]: ... a Null one's */
+#define BN6_PLAIN_TWIN        0x72u
 #define BN6_POWER_SLASH       0x12        /* ... SlashCross's wide slash (0x08011CD6: 60 and 20 more an Attack) */
 #define BN6_LOADOUT_CHIPS     1           /* ... a held chip's, */
 #define BN6_LOADOUT_CHIPS_NULL 5          /* ... and a Null one's (0x0800FB8C; 0x08013374) */
@@ -54,7 +61,8 @@
 	{ 0x08012C86u, 0 }, { 0x08014B5Cu, 0 }, { 0x0801ACD6u, 0 }, { 0x080F1978u, 0 }, { 0x0802A4D4u, 1 }, \
 	{ 0x080F0A90u, BN6_CROSSMOD_SWORD }, { 0x080F0C10u, BN6_CROSSMOD_SWORD } }
 #define BN6_CROSSMOD_CODE { { BN6_SPRITE_WORD, 0x58E0 }, { BN6_ARM_ROW_READ, 0x5C51 }, { BN6_CHIP_BONUS_BY_FORM, 0x212C }, { BN6_CROSS_SUMMON_AT, 0x7CA8 }, \
-	{ BN6_SWING_BEGUN, 0x2001 }, { BN6_ARM_FLASH, 0x212C }, { BN6_FACE_END_SENT, 0x4962 }, { BN6_CHARGE_TEST_ELEMENT, 0x1C07 }, \
+	{ BN6_SWING_BEGUN, 0x2001 }, { BN6_ARM_FLASH, 0x212C }, { BN6_FACE_END_SENT, 0x4962 }, { BN6_FACE_BY_MOOD, 0x1C19 }, { BN6_CHARGE_TEST_ELEMENT, 0x1C07 }, { BN6_PLAIN_CHARGED, 0x2139 }, { BN6_PLAIN_CHIPS, 0x7160 }, { BN6_PLAIN_CHIPS_NULL, 0x7460 },\
+	{ BN6_PLAIN_CHARGED + BN6_PLAIN_TWIN, 0x2139 }, { BN6_PLAIN_CHIPS + BN6_PLAIN_TWIN, 0x7160 }, { BN6_PLAIN_CHIPS_NULL + BN6_PLAIN_TWIN, 0x7460 }, \
 	{ BN6_NAVI_STAT, 0xB540 }, { BN6_SHOT_STRENGTH, 0x214F }, { BN6_CHIP_USE, 0xB5D0 }, { BN6_CHIP_RECORD_OF, 0x4902 }, { BN6_POWER_BY_ATTACK, 0xB500 }, { BN6_CROSSMOD_BUTTON, 0x2F0A }, { 0x0801289Au, 0x2806 }, { 0x08012920u, 0x2807 }, { 0x08012B12u, 0x2807 }, { 0x08012B66u, 0x2806 }, \
 	{ 0x08012C6Cu, 0x2804 }, { 0x08012C86u, 0x2802 }, { 0x08014B5Cu, 0x2809 }, { 0x0801ACD6u, 0x2807 }, { 0x080F1978u, 0x2805 }, \
 	{ 0x0802A4D4u, 0x2905 }, { 0x080F0A90u, 0x1C01 }, { 0x080F0C10u, 0x1C01 } }

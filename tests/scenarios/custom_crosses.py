@@ -4,7 +4,10 @@ take none of theirs. A Navi with no Cross of his own (BN5's ToadMan) gives
 one of them; FORMS lists them after the ROM's own, the spares scrolled
 past five; CROSSSELECT offers the five chosen, the ROM's own beside them,
 and MegaMan crosses into one, its own art put in one of the unlisted
-Crosses' places."""
+Crosses' places. And two more who dive in MegaMan's place: each turned
+into that on Options' Mods page, chosen as a run is set up, kept by the
+run through CONTINUE and a return to the title, and MegaMan again with
+his file gone."""
 
 import os
 import struct
@@ -13,10 +16,12 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FOLDER = os.path.join(ROOT, '.build', 'custom-crosses')
 NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
+DIVERS = ('Foxtrot', 'Golf')
 # (what each says of its charges: crossmod_moves.c reads the words)
 SCRIPTS = {
     'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Carol': b'local bub = from_package("x.Bubbler")\nplayer.charged_attack_func = function() return card(player, bub) end\n',
+    'Foxtrot': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Delta': b'player.charged_attack_func = function()\n return Buster.new(player, true, player:attack_level() * 16)\nend\n',
     'Bravo': b'require("x/cannon.lua") require("x/sword.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return cannon() elseif c.element == Element.Sword then return sword() end end\n',
@@ -35,7 +40,7 @@ def character(k, name):
     """A box with a head, a colour each: nobody's art"""
     folder = os.path.join(FOLDER, name)
     os.makedirs(folder, exist_ok=True)
-    body = bytes((60 + 40 * k, 200 - 30 * k, 90, 255))
+    body = bytes((60 + 40 * (k % 5), 200 - 30 * (k % 5), 90 + 50 * (k // 5), 255))
 
     def dot(x, y):
         x %= 48
@@ -47,6 +52,19 @@ def character(k, name):
                                     for i, s in enumerate(STATES)).encode(),
         'battle.png': png(48 * len(STATES), 48, dot),
     }
+    if name in DIVERS:
+        walk, ways = ('IDLE', 'WALK'), ('U', 'UR', 'R', 'DR', 'D', 'DL', 'L', 'UL')
+        frame = 'frame x="{}" y="0" w="48" h="48" originx="24" originy="44" duration="0.1"\n'
+        files.update({
+            'overworld.png': files['battle.png'],
+            'overworld.animation': ''.join(f'animation state="{s}_{w}"\n' + frame.format(0) + (frame.format(48) if s == 'WALK' else '') + '\n'
+                                           for s in walk for w in ways).encode(),
+            'mug.png': png(80, 48, lambda x, y: body if (x + y) % 9 or x < 40 else b'\x10\x10\x10\xff'),
+            'mug.animation': b'animation state="IDLE"\nframe x="0" y="0" w="40" h="48" duration="0.1"\n\n'
+                             b'animation state="TALK"\nframe x="0" y="0" w="40" h="48" duration="0.1"\nframe x="40" y="0" w="40" h="48" duration="0.1"\n',
+            'emotions.png': png(44, 32, lambda x, y: body),
+            'emotions.animation': b'animation state="DEFAULT"\nframe w="44" h="16"\n\nanimation state="SYNCHRO"\nframe y="16" w="44" h="16"\n',
+        })
     for file, data in files.items():
         path = os.path.join(folder, file)
         if os.path.exists(path) and open(path, 'rb').read() == data:
@@ -56,10 +74,12 @@ def character(k, name):
         os.replace(path + f'.{os.getpid()}', path)
 
 
-for number, called in enumerate(NAMES):
+for number, called in enumerate(NAMES + DIVERS):
     character(number, called)
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
+PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
+GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
 BASE = '--scene emu --seed 3 --run-depth 3 --dev quiet,form=1,'
 OWN = ','.join(n + 'Cross' for n in NAMES)
 GREGAR = 'HeatCross,ElecCross,SlashCross,EraseCross,ChargeCross'
@@ -101,4 +121,34 @@ MANY = {
                ('do', 'foes 01@52'), ('until', 'phase=custom', 1200), ('do', 'wait 60; press UP; wait 40; shot; press A; wait 100'),
                ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60),
                ('expect', 'form=EchoCross'), ('do', 'shot')]),
+    # (Options' Mods page: off, a Cross, a character, and back)
+    'custom-mods-page': dict(
+        START='--scene title', FILES=GONE,
+        STEPS=[('repeat', 'press START; wait 40', 'title=menu'), ('do', 'press SELECT; wait 40; press L; wait 20; press UP; wait 12'),
+               ('expect', 'line=mods'), ('do', 'press A; wait 30; shot'), ('expect', 'screen=options-mods'), ('expect', 'line=modfolder'),
+               ('do', 'press DOWN; wait 8'), ('expect', 'value=Off'), ('do', 'press RIGHT; wait 8'), ('expect', 'value=Cross'),
+               ('do', 'press RIGHT; wait 8'), ('expect', 'value=Character'), ('do', 'press RIGHT; wait 8'), ('expect', 'value=Off'),
+               ('do', 'press LEFT; wait 8; shot'), ('expect', 'value=Character'), ('do', 'press B; wait 20'), ('expect', 'line=mods')]),
+    # (chosen in the setup, he dives; CONTINUE and the title and back keep him, and the Cross beside him its name)
+    'custom-character-run': dict(
+        START='--scene setup --dev quiet', FILES=PLAYS,
+        STEPS=[('do', 'wait 40; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
+               ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'),
+               ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'diver=Foxtrot')]),
+    'custom-character-continue': dict(
+        START=BASE + 'hp=900,character=1,crosses=1024', FILES=PLAYS,
+        STEPS=[('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('expect', 'powers=AlphaCross'),
+               ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('until', 'screen=map', 600),
+               ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
+               ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('do', 'hold DOWN 20; shot'),
+               ('do', 'wait 60; press START; wait 40; press UP; press UP; press A; wait 60; press L; wait 20; press UP; wait 12'),
+               ('expect', 'line=title'), ('do', 'press A; wait 12; press LEFT; wait 6; press A; wait 60'), ('expect', 'title=menu'),
+               ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200),
+               ('expect', 'diver=Foxtrot'), ('expect', 'powers=AlphaCross')]),
+    # (his own charged attack, Hell's Rolling: 10 an Attack each blow)
+    'custom-character-charge': dict(
+        START=BASE + 'god,hp=900,character=1', FILES=PLAYS,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
+               ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60),
+               ('expect', 'enemyhp=130'), ('do', 'hold B 150; wait 30; shot; wait 90'), ('expect', 'enemyhp=100')]),
 }

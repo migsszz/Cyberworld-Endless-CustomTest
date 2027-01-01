@@ -141,7 +141,7 @@ _Static_assert(offsetof(Profile, lab_realop_on) == 1680 && offsetof(Profile, rea
 	offsetof(Profile, realop_best) == 1683, "Profile.lab_realop_on save layout changed");
 _Static_assert(offsetof(Profile, lab_sets) == 812 && sizeof(LabSaved) == 42 && offsetof(LabSaved, frames) == 38, "Profile.lab_sets save layout changed");
 
-_Static_assert(sizeof(Run) == 124, "Run save size changed");
+_Static_assert(sizeof(Run) == 128, "Run save size changed");
 _Static_assert(offsetof(Run, active) == 0, "Run.active save offset changed");
 _Static_assert(offsetof(Run, seed) == 4, "Run.seed save offset changed");
 _Static_assert(offsetof(Run, depth) == 8, "Run.depth save offset changed");
@@ -168,6 +168,7 @@ _Static_assert(offsetof(Run, job) == 98, "Run.job save offset changed");
 _Static_assert(offsetof(Run, extras_off) == 112, "Run.extras_off save offset changed");
 _Static_assert(offsetof(Run, form) == 114 && offsetof(Run, soul_start) == 115, "Run.form save offset changed");
 _Static_assert(offsetof(Run, cross_active) == 116 && offsetof(Run, cross_held) == 118 && offsetof(Run, cross_layer) == 120 && offsetof(Run, soul_turns) == 122, "Run.cross_active save offset changed");
+_Static_assert(offsetof(Run, character) == 124, "Run.character save offset changed");
 
 _Static_assert(sizeof(Rival) == 20, "Rival save size changed");
 _Static_assert(offsetof(Rival, met) == 0, "Rival.met save offset changed");

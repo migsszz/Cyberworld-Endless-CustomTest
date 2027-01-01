@@ -7,6 +7,7 @@
 #include "cinema.h"
 #include "autopilot.h"
 #include "debug.h"
+#include "custom_hero.h"
 #include "devtools.h"
 #include "pet.h"
 #include "director.h"
@@ -18,6 +19,7 @@
 #include "online_visit.h"
 #include "platform.h"
 #include "rom.h"
+#include "run.h"
 #include "second.h"
 #include "tour.h"
 #include "xinstall.h"
@@ -89,6 +91,7 @@ static void enter(void) {
 	printf("3ds: the core started, the installs done; %s\n", heap);
 #endif
 	game_hooks_install();
+	custom_hero_wear(run.character);   /* (over every table those changed) */
 	music_ds_install();
 	effects_ds_install();
 	emu_picture_install();

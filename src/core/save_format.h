@@ -19,7 +19,10 @@
  * (run.dark_taken, issue #922), read from "CWEE" by the rule it was
  * made by, the way's area (save.c, read_run) */
 #define RUN_MAGIC_WAYS 0x43574546u
-#define RUN_MAGIC RUN_MAGIC_WAYS
+/* "CWEG": who dives (run.character), past a "CWEF" run's end, which is
+ * read as it was: MegaMan */
+#define RUN_MAGIC_WHO 0x43574547u
+#define RUN_MAGIC RUN_MAGIC_WHO
 #define PROFILE_MAGIC 0x43575032u
 #define PLAYED_MAGIC 0x43575044u  /* "CWPD": played.sav, one UTC time per slot */
 #define WEEKLY_MAGIC 0x43575731u  /* "CWW1": weekly.sav, the week's net (weekly.h) */

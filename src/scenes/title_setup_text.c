@@ -76,6 +76,10 @@ static const char *const words[] = {
 	"Opens nothing. No record",   /* SW_SEED_QUIET */
 	"Up or Down turns the digit.|{<>}Move   {A}Done",   /* SW_SEED_EDIT_NOTE */
 	"{B}Undo",   /* SW_SEED_UNDO */
+	"Navi",   /* SW_NAVI */
+	"MegaMan",   /* SW_MEGAMAN */
+	"MegaMan dives, or one of your own characters",   /* SW_MEGAMAN_NOTE */
+	"HP, chips and Crosses are MegaMan's",   /* SW_CHARACTER_NOTE */
 };
 const char *setup_word(SetupWord w) {
 	_Static_assert(sizeof words / sizeof *words == SW_COUNT, "a word for each SetupWord");
@@ -121,5 +125,10 @@ const char *setup_folder_hint(char *buf, size_t n, const char *hint) {
 /* (heard: the deed, as the summary says it, "Delete any guardian to open it") */
 const char *setup_folder_heard(char *buf, size_t n, const char *opens) {
 	snprintf(buf, n, "%c%s to open it", opens[0] >= 'a' && opens[0] <= 'z' ? opens[0] - 'a' + 'A' : opens[0], opens + 1);
+	return buf;
+}
+
+const char *setup_character_note(char *buf, size_t n, const char *strong) {
+	snprintf(buf, n, "%s%s%s%s", strong[0] ? "Charged: " : "", strong, strong[0] ? "|" : "", setup_word(SW_CHARACTER_NOTE));
 	return buf;
 }

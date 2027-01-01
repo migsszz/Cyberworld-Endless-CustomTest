@@ -1,7 +1,7 @@
 ---
 type: ROM Map
-title: "Custom Crosses in BN6's engine"
-description: "How a Hub OS character is made into a BN6 MegaMan sprite and stands on the form of one of the ROM's own Crosses that CROSSSELECT does not list (`src/emu/crossmod_install.c`): the tables written, the hooks, what is put back, and the room past the cartridge."
+title: "Custom Crosses and characters in BN6's engine"
+description: "How a Hub OS character is made into a BN6 MegaMan sprite and stands on the form of one of the ROM's own Crosses that CROSSSELECT does not list (`src/emu/crossmod_install.c`): and how one takes MegaMan's own place for a run: the tables written, the hooks, what is put back, and the room past the cartridge."
 tags: [rom, bn6, crosses, hooks, free-space]
 generated: { by: claude-code/claude, at: 2026-12-31T21:00:00Z }
 sources:
@@ -10,7 +10,7 @@ sources:
     title: "The forms' tables and code, the same in SF Black Ace and SF Red Joker"
 ---
 
-# Custom Crosses in BN6's engine
+# Custom Crosses and characters in BN6's engine
 
 [Custom Crosses](../game/meta/custom-crosses.md) says what they are to a
 player. BN6 has no form number free for one: every table of forms is full.
@@ -42,7 +42,7 @@ own number (11 to 15). The run says which are held, not BN6's flags.
 the GBA's objects and writes BN6's sprite format, one palette, with the
 animations of the ROM's MegaMan in their order. A state the character has
 not falls back on a near one. All sprites, faces and their pointer tables
-lie past the cartridge's end, in `CROSSMOD_ROOM` (512 KB) after the free
+lie past the cartridge's end, in `CROSSMOD_ROOM` (768 KB) after the free
 space the engine has; a build without that room has none.
 
 The mods cut the shooting arm out of the body: a picture has a point named
@@ -85,6 +85,43 @@ Where BN4's chips are not in, the Cross has MegaMan's shot. A script's own
 damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
 power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
 bonus is not in a charged shot's damage, nor in Bass's.
+
+## In MegaMan's place
+
+`crossmod_hero` puts a run's character on form 0 as the run is entered, and
+gives back what it changed when another run has none
+(`src/layer/custom_hero.c` reads him). His data lie at the end of the same
+room, each part at an address of its own that never moves: a checkpoint
+holds the field sprite's pointer. Where a run's character is gone, a copy
+of BN6's own field MegaMan stands there instead.
+
+- **In battle:** form 0's sprite number (`0xF5`) and overlays. His sprite
+  has five palettes, as BN6 picks one of MegaMan's by itself (`0x0801002C`):
+  the second paled, the fifth brightened for Full Synchro, the rest alike.
+- **On the field:** the word of list 6's entry 0x37 (`BN6_LOOK_FIELD_WORD`).
+  BN6's MegaMan has 73 animations there, looked at one by one against the
+  mods' states: 0-7 standing and 8-15 walking (up, up right and on round),
+  16-23 running, 24 holding up what he got, 25-32 coming and 33-40 going,
+  41-44 ready to fight, 45 spun in, 46-49 on guard, 51-54 shooting, 58-62
+  and 71-72 lying, the rest standing. `crossmod_field.c` keeps each one's
+  pictures' count and times. A mod's shadow is drawn in its pictures.
+- **In a chat box:** list 8's entry 0x37 (`BN6_LOOK_MUGSHOT_WORD`): one
+  picture of 40 by 48 in four objects, and lists of 8x8 tiles laid over it
+  for the eyes and mouth, which three step tables turn (still, blinking,
+  talking). The tiles that differ between the mod's pictures are those; 54
+  at most, as BN6's largest has.
+- **His emotion window:** BN6 asks his mood only where his byte in
+  `BN6_FORM_MUGSHOTS` is 0 (with another the window keeps to that face,
+  `0x0801CB58`), so it stays 0 and a hook at `0x0801E6BA` turns the face of
+  the mood (`0x0801E6F4`: 0 plain, 1 angry, 2 worn out, 3 Full Synchro, 4
+  dark) into his own, numbered after the Crosses'.
+- **His charges:** in no form they are his NaviStats', not a loadout row's,
+  set as a battle begins (`0x0800FEEC`) and again as they change
+  (`0x0800FF5E`, the same instructions `0x72` on). Hooks at `0x0800FF20`,
+  `0x0800FF26` and `0x0800FF32` and their twins put his in.
+
+The other players' copies of MegaMan on the net are made from the
+cartridge's sprite (`look_sprite.c`), never from his.
 
 ## The hooks
 

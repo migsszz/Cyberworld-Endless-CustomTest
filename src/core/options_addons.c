@@ -1,7 +1,6 @@
 /* Options' Add-ons page (options_state.h), opened from the title's Game
  * page under ROMs: in a build that knows a hack of BN6 (rom_hack.h) the hack
- * on or off, and each of its parts (rom_hack_parts.h); then the custom
- * Crosses' lines (options_cross.c). The ROM is put
+ * on or off, and each of its parts (rom_hack_parts.h). The ROM is put
  * together as the game starts, so what is turned here plays from the next
  * start on; the box says so where it is not what plays now. */
 #include "options_state.h"
@@ -22,12 +21,11 @@ static int said;           /* (what it came to, an OptionsWord, till the page is
 
 static bool hacks(void) { return rom_hack_at(0) != NULL; }
 
-bool options_addons_here(void) { return hacks() || options_cross_here(); }
+bool options_addons_here(void) { return hacks(); }
 
 void options_addons_look(void) {
 	found = rom_hack_look(launcher_rom_dir());
 	said = 0;
-	if (options_cross_here()) options_cross_look();
 }
 
 /* The i-th hack where it is there, else NULL */
@@ -48,7 +46,6 @@ static bool unified(void) { return pair() && rom_hack_unified_wanted() && chosen
 
 const char *options_addons_title(void) {
 	const RomHack *plays = chosen();
-	if (!hacks()) return options_word(OW_CROSS_TITLE);
 	if (unified()) return options_word(OW_ADDON_UNIFIED);
 	if (plays) return plays->title;
 	for (int i = 0; !several() && rom_hack_at(i); ++i)
@@ -91,7 +88,7 @@ int options_addons_lines(int *kinds) {
 		kinds[n++] = k;
 		if (k == LINE_ADDON) kinds[n++] = LINE_PATCHES;
 	}
-	return n + (options_cross_here() ? options_cross_lines(kinds + n) : 0);
+	return n;
 }
 
 /* The line's next choice: none, each there, then both as one */

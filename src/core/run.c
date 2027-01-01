@@ -518,7 +518,7 @@ void run_take_season(void) {
 	run.extras_off = (uint16_t)((run.extras_off & ((1u << RUN_SEASON_SHIFT) - 1)) | (unsigned)season << RUN_SEASON_SHIFT);
 }
 
-int run_debug_form, run_debug_crosses;
+int run_debug_form, run_debug_crosses, run_debug_character;
 
 void run_setup_form(int form, int soul) {
 	if (form <= RUN_FORM_MIX || form >= RUN_FORMS) form = RUN_FORM_CROSS;

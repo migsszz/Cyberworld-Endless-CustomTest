@@ -240,7 +240,10 @@ static void check_older_runs(void) {
 	/* (a "CWEE" run is today's bytes and save.c's to read, read_run: no older format's either) */
 	today_magic = RUN_MAGIC;
 	memset(&run, 0, sizeof run);
-	CHECK(RUN_MAGIC == RUN_MAGIC_WAYS && !legacy_load_run(), "older runs: RUN_MAGIC's run is no older format's");
+	CHECK(RUN_MAGIC == RUN_MAGIC_WHO && !legacy_load_run(), "older runs: RUN_MAGIC's run is no older format's");
+	today_magic = RUN_MAGIC_WAYS;
+	memset(&run, 0, sizeof run);
+	CHECK(!legacy_load_run(), "older runs: a CWEF run is no older format's");
 	today_magic = RUN_MAGIC_FORMS;
 	memset(&run, 0, sizeof run);
 	CHECK(!legacy_load_run(), "older runs: a CWEE run is no older format's");

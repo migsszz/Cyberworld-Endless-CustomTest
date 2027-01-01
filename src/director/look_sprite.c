@@ -54,7 +54,8 @@ int look_sprite_install(LookSprite *s, int puppets, const char *who) {
 	int palettes = 1 + puppets;
 	static uint8_t copy[COPY_MOST];
 	uint32_t block_room = 4 + (uint32_t)palettes * BN6_LOOK_PAL_SIZE;
-	uint32_t sprite = emu_read32(list_entry(PUPPET_MEGAMAN)), frames = 0, anims;
+	/* (the cartridge's: the core's may be the run's own character, custom_hero.h) */
+	uint32_t sprite = rom_u32(list_entry(PUPPET_MEGAMAN) - BUS), frames = 0, anims;
 	uint16_t bn6[16];
 	for (int i = 0; i < 16; ++i) bn6[i] = (uint16_t)get16(R.data + (look_palette_at(LOOK_SPRITE_FIELD) - BUS) + 2 * i);
 	if (sprite >> 31 || !(anims = copy_frames(sprite, copy, COPY_MOST - block_room, &frames))) {

@@ -4,6 +4,7 @@
  * frame, 2 what is behind the face and 15 a tone beside it. */
 #include "crossmod.h"
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -86,4 +87,23 @@ bool crossmod_face(const Crossmod *m, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_
 		}
 	for (int i = 0; i < 16; ++i) put16(pal + 2 * i, colours[i]);
 	return true;
+}
+
+bool crossmod_mood(const Crossmod *moods, const char *state, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_t pal[0x20]) {
+	const CrossmodState *s = crossmod_state(moods, state);
+	const size_t len = strlen(state);
+	bool count = false;
+	for (int i = 0; !s && i < moods->nstates; ++i)
+		if (moods->states[i].n && !strncmp(moods->states[i].name, state, len) && isdigit((unsigned char)moods->states[i].name[len])) {
+			s = &moods->states[i];
+			count = true;
+		}
+	if (!s) return false;
+	const CrossmodFrame *f = &moods->frames[s->first];
+	uint8_t *px = f->w > 0 ? malloc(4 * (size_t)f->w * (size_t)f->h) : NULL;
+	if (!px) return false;
+	for (int y = 0; y < f->h; ++y) memcpy(px + 4 * (size_t)y * (size_t)f->w, moods->sheet + 4 * ((size_t)(f->y + y) * (size_t)moods->w + (size_t)f->x), 4 * (size_t)f->w);
+	bool ok = crossmod_face(&(Crossmod){ .emotions = px, .emotions_w = f->w, .emotions_h = f->h, .emotions_count = count }, tiles, pal);
+	free(px);
+	return ok;
 }

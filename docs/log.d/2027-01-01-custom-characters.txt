@@ -1,0 +1,1 @@
+* **Update**: game/meta/custom-crosses.md (a Hub OS character as the run's diver in MegaMan's place, Options' Mods page), rom/custom-crosses.md (form 0's sprites, faces and charges), engine/saves.md ("CWEG"), code/core.md, code/layer.md.

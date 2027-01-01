@@ -32,6 +32,7 @@ typedef enum {
 	SW_SEED, SW_RANDOM,   /* the SEED row and its value untyped (issue #915) */
 	SW_SEED_RANDOM_NOTE, SW_SEED_NOTE, SW_SEED_QUIET,   /* ... its notes, Random's and a typed seed's (what a race needs alike, that it counts for nothing) */
 	SW_SEED_EDIT_NOTE, SW_SEED_UNDO,   /* ... while its digits are typed */
+	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
 	SW_COUNT
 } SetupWord;
 const char *setup_word(SetupWord w);
@@ -40,6 +41,8 @@ const char *setup_partner_note(char *buf, size_t n, int ai, int editing);
 /* The Cross row's note for a Cross with its `strong` power and `weak`
  * element (strong NULL: only the weakness), into buf: '|' breaks a line */
 const char *setup_cross_note(char *buf, size_t n, const char *strong, const char *weak);
+/* a character's note, his charged attack (BN6's own words for a Cross's) before it */
+const char *setup_character_note(char *buf, size_t n, const char *strong);
 /* a helper's note: what it does, and what else, `more` (NULL: nothing) */
 /* a form's record, its best threat rung won (-1 none) */
 const char *setup_form_best(char *buf, size_t n, int rung);

@@ -232,6 +232,65 @@ static void check_moves(void) {
 	}
 }
 
+/* what stands in for MegaMan besides: his walk on the net (53 animations of BN6's, two pictures each), his portrait and
+ * his emotion window's moods, each a sheet of its own beside the package */
+static void check_field(const char *dir, const uint8_t *png, size_t n) {
+	enum { ANIMS = 60, AT = 4 + 4 * ANIMS };
+	static uint8_t base[AT + 40 * ANIMS];
+	static const char *const ways[] = { "U", "UR", "R", "DR", "D", "DL", "L", "UL" };
+	char text[4000];
+	size_t len = 0;
+	CrossmodSprite s = { 0 };
+	CHECK(!crossmod_part(dir, CROSSMOD_WALK) && !crossmod_part(dir, CROSSMOD_TALK) && !crossmod_part(dir, CROSSMOD_MOODS), "none of them without its sheet");
+	for (int i = 0; i < 16; ++i)
+		len += (size_t)snprintf(text + len, sizeof text - len, "animation state=\"%s_%s\"\nframe x=\"%d\" y=\"0\" w=\"32\" h=\"33\" originx=\"16\" originy=\"28\" duration=\"0.1\"\n",
+			i < 8 ? "IDLE" : "WALK", ways[i % 8], i / 8 * 32);
+	file_write(dir, "overworld.png", png, n);
+	text_write(dir, "overworld.animation", text);
+	memset(base, 0, sizeof base);
+	base[3] = ANIMS;
+	for (int a = 0; a < ANIMS; ++a) {
+		put32(base + 4 + 4 * a, (uint32_t)(AT - 4 + 40 * a));
+		base[AT + 40 * a + 16] = base[AT + 40 * a + 36] = 4;
+		base[AT + 40 * a + 38] = 0xC0;
+	}
+	Crossmod *m = crossmod_part(dir, CROSSMOD_WALK);
+	/* (a picture that runs a row past its sheet is cut, not blank) */
+	CHECK(m && m->nstates == 16 && m->frames[0].h == H, "his walk read");
+	CHECK(m && crossmod_field(m, base, sizeof base, 0x10000, &s) && s.data[3] == ANIMS, "his sprite on the field made");
+	if (s.data) {
+		uint32_t still = get32(s.data + 4 + get32(s.data + 4)), walks = get32(s.data + 4 + get32(s.data + 4 + 4 * 8));
+		CHECK(still != walks, "he stands and walks by pictures of their own");
+		for (int a = 0; a < ANIMS; ++a) {
+			size_t at = 4 + (size_t)get32(s.data + 4 + 4 * a);
+			CHECK(at + 40 <= s.size && s.data[at + 16] == 4 && s.data[at + 38] == 0xC0 && 4 + (size_t)get32(s.data + at + 32) < s.size, "the field's animation %d keeps its times", a);
+		}
+		/* (coming: none of him, then him; going the other way round) */
+		uint32_t in = 4 + get32(s.data + 4 + 4 * 25), out = 4 + get32(s.data + 4 + 4 * 33);
+		CHECK(get32(s.data + in) == get32(s.data + out + 20) && get32(s.data + in + 20) == get32(s.data + out) && get32(s.data + in) != get32(s.data + out), "he comes and goes");
+		free(s.data);
+	}
+	CHECK(m && !crossmod_field(m, base, sizeof base, 2000, &s) && !crossmod_field(m, base, 90, 0x10000, &s), "the field's refused past its room, and on a MegaMan cut short");
+	crossmod_free(m);
+}
+
+static void check_portrait(const char *dir, const uint8_t *png, size_t n) {
+	file_write(dir, "mug.png", png, n);
+	text_write(dir, "mug.animation", "animation state=\"IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\"\n\nanimation state=\"TALK\"\nframe x=\"32\" y=\"0\" w=\"32\" h=\"32\"\n");
+	Crossmod *m = crossmod_part(dir, CROSSMOD_TALK);
+	CrossmodSprite s = { 0 };
+	CHECK(m && crossmod_mug(m, 0x1000, &s) && s.data[3] == 1 && s.tiles >= 30 && s.tiles <= 54 && s.data[0] == s.tiles, "his portrait made: %d tiles", s.tiles);
+	free(s.data);
+	CHECK(m && !crossmod_mug(m, 900, &s), "the portrait refused past its room");
+	crossmod_free(m);
+	file_write(dir, "emotions.png", png, n);
+	text_write(dir, "emotions.animation", "animation state=\"DEFAULT2\"\nframe x=\"0\" y=\"0\" w=\"44\" h=\"16\"\n\nanimation state=\"SYNCHRO\"\nframe x=\"0\" y=\"16\" w=\"44\" h=\"16\"\n");
+	uint8_t tiles[CROSSMOD_FACE_BYTES], pal[0x20];
+	m = crossmod_part(dir, CROSSMOD_MOODS);
+	CHECK(m && crossmod_mood(m, "DEFAULT", tiles, pal) && crossmod_mood(m, "SYNCHRO", tiles, pal) && !crossmod_mood(m, "ANGER", tiles, pal), "the moods it has, and no other");
+	crossmod_free(m);
+}
+
 int test_crossmod(void) {
 	static uint8_t png[W * H * 4 + 1000];
 	char roms[] = "/tmp/cw-crossmod-XXXXXX", crosses[100], dir[120];
@@ -254,7 +313,9 @@ int test_crossmod(void) {
 	check_face(43, false);
 	check_face(47, true);
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
-	static const char *const files[] = { "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
+	check_field(dir, png, n);
+	check_portrait(dir, png, n);
+	static const char *const files[] = { "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
 		char path[300];
 		snprintf(path, sizeof path, "%s/%s", dir, files[i]);

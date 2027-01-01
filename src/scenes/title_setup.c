@@ -9,6 +9,7 @@
 
 #include "bn5_cross.h"
 #include "custom_cross.h"
+#include "custom_hero.h"
 #include "audio.h"
 #include "controls_prompt.h"
 #include "data.h"
@@ -25,13 +26,14 @@
  * 2026): the run's shape and what it brings, the helpers, the extras;
  * NEXT at the foot of each but the last, whose foot is JACK IN! */
 enum { TAB_RUN, TAB_HELP, TAB_EXTRAS, TABS };
-/* (FORM, MegaMan's form for the run (issue #774);
+/* (NAVI, who dives, where the player has a character of their own to
+ * (custom_hero.h); FORM, MegaMan's form for the run (issue #774);
  * the row after it brings a Cross in CROSS, a Soul in a Soul form; SEED
  * last, a seed of the player's own: issue #915) */
-enum { ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THREAT, ROW_SEED, RUN_ROWS };
+enum { ROW_NAVI, ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THREAT, ROW_SEED, RUN_ROWS };
 #define SEED_DIGITS 8   /* a seed as eight hex digits: run.seed's 32 bits, each seed one way */
 #define SEED_CELL 8     /* ... each in a cell, as BN6 sets a chip's description */
-#define ROWS_MAX 8   /* a page's rows at most */
+#define ROWS_MAX 9   /* a page's rows at most */
 
 /* where it draws, from the picture's corner: the tabs under the band, the
  * rows in a window with NEXT or JACK IN! at its foot, as NaviCust's RUN! at
@@ -60,6 +62,7 @@ enum { ROW_NET, ROW_FOLDER, ROW_FORM, ROW_CROSS, ROW_PARTNER, ROW_THREAT, ROW_SE
 
 /* the choices on the pages */
 typedef struct {
+	int character;                             /* who dives: 0 MegaMan, k + 1 custom_hero.h's k-th */
 	int net, folder, threat, helpers;   /* run_setup's */
 	int form, power;                           /* one starting choice for the form */
 	int partner, code;
@@ -87,17 +90,17 @@ static struct {
 
 /* the rows the last summary's unlocks are on (profile.setup_new) */
 static int row_new(int row) {
-	static const int bits[RUN_ROWS] = { SETUP_NEW_NET, SETUP_NEW_FOLDER, SETUP_NEW_FORM, SETUP_NEW_CROSS, SETUP_NEW_PARTNER, SETUP_NEW_THREAT, 0 };
+	static const int bits[RUN_ROWS] = { 0, SETUP_NEW_NET, SETUP_NEW_FOLDER, SETUP_NEW_FORM, SETUP_NEW_CROSS, SETUP_NEW_PARTNER, SETUP_NEW_THREAT, 0 };
 	return row >= 0 && row < RUN_ROWS ? profile.setup_new & bits[row] : 0;
 }
 
-/* a page's rows: the run's four; the helpers shown; the extras shown, by
+/* a page's rows: the run's; the helpers shown; the extras shown, by
  * EXTRA_* */
 static int rows_of(int tab, int row[ROWS_MAX]) {
 	int n = 0;
 	if (tab == TAB_RUN)
 		for (int r = 0; r < RUN_ROWS; ++r)
-			if (r != ROW_PARTNER || partner_next(0, 1, false)) row[n++] = r;
+			if ((r != ROW_PARTNER || partner_next(0, 1, false)) && (r != ROW_NAVI || custom_hero_count())) row[n++] = r;
 	if (tab == TAB_HELP)
 		for (int h = 0; h < meta_helpers_shown(); ++h) row[n++] = h;
 	if (tab == TAB_EXTRAS)
@@ -172,6 +175,7 @@ static void remember(void) {
 	profile.last_helpers = (uint8_t)S.c.helpers;
 	profile.last_extras_off = (uint16_t)S.c.extras_off;
 	if (S.c.seeded) profile.last_seed = S.c.seed;
+	custom_hero_dived(S.c.character - 1);
 }
 
 /* (remembered here too: a first run jacks in with no setup, and its short
@@ -182,6 +186,7 @@ void title_setup_apply(void) {
 	run_setup_form(S.c.form, start_unite());
 	run_setup_extras(S.c.extras_off);
 	run_take_season();
+	run.character = custom_hero_id(S.c.character - 1);
 	remember();
 }
 
@@ -194,6 +199,9 @@ void title_setup_open(bool keeping) {
 	S.shown = true;
 	S.t = 0;
 	custom_cross_ready();
+	custom_hero_look();
+	S.c.character = custom_hero_last() + 1;
+	custom_hero_strong(S.c.character - 1);
 	meta_unlocks_unsaid();
 	meta_shelf_seen();
 	S.c.net = profile.last_net == RUN_ENDLESS && meta_endless_open() ? RUN_ENDLESS : RUN_SHORT;
@@ -236,6 +244,7 @@ void title_setup_open(bool keeping) {
 /* ---- its keys ---- */
 
 static int value_of(int row) {
+	if (row == ROW_NAVI) return S.c.character;
 	if (row == ROW_FORM) return S.c.form;
 	if (row == ROW_CROSS) return S.c.power;
 	if (row == ROW_SEED) return S.c.seeded;
@@ -262,10 +271,18 @@ static void turn_power(int d) {
 	}
 }
 
+/* (his charged attack is read as he is turned to, for the note) */
+static void turn_character(int d) {
+	int n = custom_hero_count() + 1;
+	S.c.character = (S.c.character + d + n) % n;
+	custom_hero_strong(S.c.character - 1);
+}
+
 /* Left or Right on a RUN row: the next open value that way */
 static void turn(int row, int d) {
 	int was = value_of(row);
-	if (row == ROW_FORM) turn_form(d);
+	if (row == ROW_NAVI) turn_character(d);
+	else if (row == ROW_FORM) turn_form(d);
 	else if (row == ROW_CROSS) turn_power(d);
 	else if (row == ROW_NET && meta_endless_open()) S.c.net = S.c.net == RUN_SHORT ? RUN_ENDLESS : RUN_SHORT;
 	/* (the whole shelf, a locked folder looked at but not taken: the run
@@ -424,6 +441,7 @@ static const char *folder_about(int k) {
 /* a RUN row's note */
 static const char *run_note(int row, char *buf, size_t n, char shut[][SHUT_MAX], int *nshut) {
 	switch (row) {
+	case ROW_NAVI: return S.c.character ? setup_character_note(buf, n, custom_hero_strong(S.c.character - 1)) : setup_word(SW_MEGAMAN_NOTE);
 	case ROW_NET:
 		return setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS_NOTE : meta_endless_open() ? SW_SHORT_NOTE : SW_SHORT_WIN_NOTE);
 	case ROW_FOLDER: {
@@ -543,6 +561,7 @@ static void value_draw(int x0, int y, const char *v, bool turns, const char *shu
  * indexed past its end once NEW's test was inlined beside it) */
 static SetupWord run_row_word(int row) {
 	switch (row) {
+	case ROW_NAVI: return SW_NAVI;
 	case ROW_NET: return SW_NET;
 	case ROW_FOLDER: return SW_FOLDER;
 	case ROW_FORM: return SW_FORM;
@@ -595,10 +614,10 @@ static void run_row_draw(int x0, int y, int row) {
 	int forms = 0;
 	for (int f = RUN_FORM_CROSS; f < RUN_FORMS; ++f) forms += form_offered(f);
 	const char *start = S.c.power ? forms_power_name(S.c.form, S.c.power) : setup_word(SW_NONE);
-	const char *values[RUN_ROWS] = { setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
+	const char *values[RUN_ROWS] = { S.c.character ? custom_hero_name(S.c.character - 1) : setup_word(SW_MEGAMAN), setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS : SW_SHORT), meta_folder(S.look)->name,
 		meta_form_name(S.c.form), start, setup_word(SW_NONE), v, S.c.seeded ? code : setup_word(SW_RANDOM) };
 	/* (the shelf turns through every folder, the open ones counted beside its name) */
-	bool turns[RUN_ROWS] = { meta_endless_open(), true, forms > 1, powers_open(), true, meta_threat_open() > 0, true };
+	bool turns[RUN_ROWS] = { true, meta_endless_open(), true, forms > 1, powers_open(), true, meta_threat_open() > 0, true };
 	if (row == ROW_FOLDER) setup_folder_count(count, sizeof count, meta_folders_open(), meta_folders());
 	/* (NEW, a folder opened, gives way to a locked one's tag while the row shows one) */
 	bool won = row == ROW_FOLDER && achievement_won_with(S.look);
@@ -644,7 +663,7 @@ static void page_draw(int x0, int y0) {
 
 void title_setup_describe(FILE *f) {
 	if (!S.shown) return;
-	static const char *const tabs[TABS] = { "run", "help", "extras" }, *const rows[RUN_ROWS] = { "net", "folder", "form", "cross", "partner", "threat", "seed" };
+	static const char *const tabs[TABS] = { "run", "help", "extras" }, *const rows[RUN_ROWS] = { "navi", "net", "folder", "form", "cross", "partner", "threat", "seed" };
 	static const char *const states[] = { "locked", "heard", "open" };
 	int row = row_at(), folders = meta_folders_open();
 	fprintf(f, "tab %s\n", tabs[S.tab]);
@@ -657,6 +676,7 @@ void title_setup_describe(FILE *f) {
 	char code[SEED_DIGITS + 1];
 	fprintf(f, "seed %s\n", S.c.seeded ? setup_seed_code(code, sizeof code, S.c.seed) : "random");
 	if (S.edit) fprintf(f, "seedtyping %d\n", S.digit);
+	fprintf(f, "character %s\n", S.c.character ? custom_hero_name(S.c.character - 1) : "MegaMan");
 	fprintf(f, "form %s\nstartsoul %s\n", meta_form_name(S.c.form), start_unite() ? forms_power_name(S.c.form, start_unite()) : "none");
 	/* (the shelf: the folder the row shows and its state, each folder's, issue #864) */
 	fprintf(f, "folderlook %s\nfolderstate %s\nshelf", meta_folder(S.look)->name, states[meta_folder_state(S.look)]);

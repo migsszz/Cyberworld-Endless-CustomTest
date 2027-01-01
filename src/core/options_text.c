@@ -172,6 +172,8 @@ static const char *const words[] = {
 	"Accessibility back as it came?",   /* OW_ASK_ACCESS */
 	"Add-ons",   /* OW_ADDONS */
 	"Play a hack of BN6 you added, whole or only parts of it",   /* OW_ADDONS_NOTE */
+	"Mods",   /* OW_MODS */
+	"Your own characters, each a Cross or one to play as",   /* OW_MODS_NOTE */
 	"Add-on",   /* OW_ADDON */
 	"Sprites",   /* OW_SPRITES */
 	"Sounds",   /* OW_SOUNDS */
@@ -215,17 +217,20 @@ static const char *const words[] = {
 	"BN6's characters, sync windows and Cross names",   /* OW_SPRITES_NONE_NOTE */
 	"NEXT START",   /* OW_NEXT_START */
 	"Every part of the add-on back on?",   /* OW_ASK_ADDONS */
-	"Custom Crosses",   /* OW_CROSS_TITLE */
-	"Custom Crosses",   /* OW_CROSS_FILES */
+	"Mod folder",   /* OW_CROSS_FILES */
+	"Cross",   /* OW_ROLE_CROSS */
+	"Character",   /* OW_ROLE_CHARACTER */
 	"Bring it to a dive, or get it from a Navi you beat who has no Cross of his own",   /* OW_CROSS_ON_NOTE */
-	"Turn it on to add this character to the Crosses. No other Cross is lost",   /* OW_CROSS_OFF_NOTE */
-	"Five at once. Turn another off first",   /* OW_CROSS_FULL_NOTE */
+	"Plays in MegaMan's place. Pick who dives as you set up a run",   /* OW_CHARACTER_NOTE */
+	"Not used. Make it a Cross for MegaMan, or a Character to play as",   /* OW_CROSS_OFF_NOTE */
+	"Not used. It can be a Character: all five Crosses are taken",   /* OW_CROSS_FULL_NOTE */
 	"Its file is no longer there. Choose its folder again, or turn it off",   /* OW_CROSS_GONE_NOTE */
 	"This character could not be made into a Cross: it needs BN6-sized battle pictures",   /* OW_CROSS_FAILED_NOTE */
+	"This character could not stand in for MegaMan: it needs BN6-sized battle pictures",   /* OW_CHARACTER_FAILED_NOTE */
 	"A: choose the folder with your Hub OS characters",   /* OW_CROSS_PICK */
 	"Put Hub OS characters' .zips in a Crosses folder among the ROMs",   /* OW_CROSS_PUT */
 	"Choose the characters' folder",   /* OW_CROSS_OPEN */
-	"Characters found. Turn each on or off below",   /* OW_CROSS_ADDED */
+	"Characters found. Set what each is below",   /* OW_CROSS_ADDED */
 	"No Hub OS characters in that folder",   /* OW_CROSS_LOST */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");

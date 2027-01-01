@@ -26,7 +26,7 @@ typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLIN
  * stands on the panel, how long it shows, in frames of the game, and where
  * in it his buster goes (`armed`), a picture of its own */
 typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed; int16_t bx, by; } CrossmodFrame;
-#define CROSSMOD_STATES 48
+#define CROSSMOD_STATES 96
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
 
@@ -57,6 +57,13 @@ const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
 /* The buster (state "BUSTER") over picture `f` of his, NULL for one that is whole */
 const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f);
 
+/* What else of his stands in for MegaMan's as a character of the run's
+ * (docs/game/meta/custom-crosses.md), each a sheet and its states alone:
+ * his walk on the net, his portrait's faces, his emotion window's. NULL
+ * where the mod has none. */
+typedef enum { CROSSMOD_WALK, CROSSMOD_TALK, CROSSMOD_MOODS } CrossmodPart;
+Crossmod *crossmod_part(const char *path, CrossmodPart part);
+
 /* Its `charged`, `rate` and `chips`, by its kind and its script (NULL none) */
 void crossmod_moves(Crossmod *m, const char *lua);
 
@@ -69,6 +76,12 @@ void crossmod_moves(Crossmod *m, const char *lua);
 typedef struct { uint8_t *data; size_t size; int slash; int tiles; } CrossmodSprite;
 bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
 
+/* MegaMan on the net's field the same way, his own number of animations
+ * (crossmod_field.c), from a mod's CROSSMOD_WALK; and his portrait in a
+ * chat box, its eyes and mouth as BN6 moves them, from its CROSSMOD_TALK */
+bool crossmod_field(const Crossmod *walk, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
+bool crossmod_mug(const Crossmod *talk, size_t most, CrossmodSprite *out);
+
 /* A window of a picture (`w` pixels a row, 4 bytes each) from (x, y), `cw` x
  * `ch`, in `inks` colours at most (15): 0 where it is clear, else 1 on, into
  * `out`, a byte a pixel, and the colours into `pal` */
@@ -79,6 +92,8 @@ void crossmod_window(const uint8_t *rgba, int w, int h, int x, int y, int cw, in
  * its palette. False where the mod has none of a window's size. */
 #define CROSSMOD_FACE_BYTES 0x180
 bool crossmod_face(const Crossmod *m, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_t pal[0x20]);
+/* ... one of his CROSSMOD_MOODS, by its state (one with a number after it does) */
+bool crossmod_mood(const Crossmod *moods, const char *state, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_t pal[0x20]);
 
 /* ---- the player's files of them (crossmod_find.c) ---- */
 
