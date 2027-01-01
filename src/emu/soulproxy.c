@@ -24,6 +24,8 @@
 #include "claims.h"
 #include "emu.h"
 #include "rom.h"
+#include "rom_hack.h"
+#include "rom_hack_parts.h"
 #include "soullook.h"
 #include "soulpassive.h"
 #include "soulunite.h"
@@ -64,6 +66,8 @@ static bool rom_is(uint32_t at, const uint8_t *want, uint32_t n) {
 	return at >= BUS && at - BUS + n <= ROM_SIZE && !memcmp(R.data + (at - BUS), want, n);
 }
 
+bool soulproxy_hacked(void) { return rom_hack_with(HACK_CROSSES) || rom_hack_with(HACK_SPRITES); }
+
 /* Form 8 is the Souls' while armed (as installed: HeatCross's copy, the
  * Souls' stubs in its entries), Gregar's own TenguCross while not: a
  * Soul's commit arms it, TenguCross's on CROSSSELECT disarms it, each
@@ -72,6 +76,8 @@ static bool rom_is(uint32_t at, const uint8_t *want, uint32_t n) {
  * not in a Soul). The entries as armed, kept as the first disarm finds
  * them (the Souls' installs write some after this one). */
 static bool done, armed = true, kept;
+/* ... and the form's own entries, given back: TenguCross's, or those of the Cross a hack has there (CancerCross) */
+static uint8_t own_entries[sizeof tables / sizeof *tables][BN6_FORM_LOADOUT_SIZE];
 static int arm_breaks;
 static uint8_t soul_entries[sizeof tables / sizeof *tables][BN6_FORM_LOADOUT_SIZE];
 /* the form the next Cross chosen is committed as, 0 none (one Cross); the commit's hook */
@@ -126,9 +132,12 @@ void soulproxy_arm(bool soul) {
 	for (size_t i = 0; i < sizeof tables / sizeof *tables; ++i) {
 		const FormTable *t = &tables[i];
 		uint32_t at = t->at + t->size * BN6_FORM_PROXY;
+		/* (a hack's: as it stands, one of the player's own Crosses may have the form) */
+		if (soul && soulproxy_hacked())
+			for (uint32_t b = 0; b < t->size; ++b) own_entries[i][b] = hook_read8(at + b);
 		if (!kept)
 			for (uint32_t b = 0; b < t->size; ++b) soul_entries[i][b] = hook_read8(at + b);
-		for (uint32_t b = 0; b < t->size; ++b) hook_write8(at + b, soul ? soul_entries[i][b] : t->tengu[b]);
+		for (uint32_t b = 0; b < t->size; ++b) hook_write8(at + b, soul ? soul_entries[i][b] : own_entries[i][b]);
 	}
 	kept = true;
 	armed = soul;
@@ -154,7 +163,10 @@ static bool gregars(void) {
 		rom_is(BN6_OBJECT_IDS + OBJECT_ID_SIZE * (BN6_FORM_NAME_BASE + BN6_FORM_PROXY), tengu_id, OBJECT_ID_SIZE) &&
 		rom_u16(BN6_CHIP_BONUS_HEAT - BUS) == CMP_R0_1 && rom_u16(BN6_ARM_FLASH_FORM - BUS) == CMP_R0_0 &&
 		rom_u16(BN6_CROSS_SUMMON - BUS) == MOVS_R3_20 && rom_u16(BN6_CROSS_COMMIT - BUS) == MOVS_R1_0;
-	for (size_t i = 0; ok && i < sizeof tables / sizeof *tables; ++i) {
+	/* (a hack's Crosses have rows of their own in the same tables, read by the same code: theirs kept as they are) */
+	for (size_t i = 0; ok && i < sizeof tables / sizeof *tables; ++i)
+		memcpy(own_entries[i], R.data + (tables[i].at - BUS) + tables[i].size * BN6_FORM_PROXY, tables[i].size);
+	for (size_t i = 0; ok && !soulproxy_hacked() && i < sizeof tables / sizeof *tables; ++i) {
 		const FormTable *t = &tables[i];
 		ok = rom_is(t->at + t->size * BN6_FORM_HEAT_CROSS, t->heat, t->size) && rom_is(t->at + t->size * BN6_FORM_PROXY, t->tengu, t->size);
 	}
@@ -210,5 +222,7 @@ void soulproxy_install_run(bool forced, bool no_navis, int proxy_breaks, int uni
 	xlog_begin();
 	bool proxy = soulproxy_install(proxy_breaks);
 	if (proxy) soulunite_install(unite_breaks, soul_breaks);
+	/* (a hack's own Cross there till a Soul is chosen: CROSSSELECT may list it, and its look is read before) */
+	if (proxy && soulproxy_hacked()) soulproxy_arm(false);
 	xlog_end();
 }

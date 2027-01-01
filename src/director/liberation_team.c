@@ -36,6 +36,8 @@
 #include "player_body.h"
 #include "powers.h"
 #include "rom.h"
+#include "rom_hack.h"
+#include "rom_hack_parts.h"
 #include "run.h"
 #include "souls.h"
 #include "soulunite.h"
@@ -93,7 +95,7 @@ bool lib_navi_there(int navi) {
 	if (lib_custom_slot(navi) >= 0) return custom_mate_there(lib_custom_id(navi));
 	if (lib_mate_cross(navi)) return true;
 	if (lib_mate_team(navi) ? soulunite_has_bn5(navi) : soul_navi(navi) && soulunite_ready()) return true;
-	/* (a hack's Crosses leave BN5's Souls no form: he fights in his own body alone) */
+	/* (on a hack, whose own Crosses MegaMan has: he is in his own body or not at all) */
 	return !soulunite_ready() && lib_body_there(navi);
 }
 
@@ -107,13 +109,12 @@ int lib_team_held(uint8_t navi[LIB_HELD]) {
 			if (lib_board_ally(lib_ally_navi(k)) && (k >= LIB_ALLIES || lib_navi_there(lib_ally_navi(k)))) navi[n++] = (uint8_t)lib_ally_navi(k);
 		return n;
 	}
-	if (soulunite_ready())
-		for (int k = 0; k < SOULS; ++k)
-			if (souls_held() >> k & 1) navi[n++] = (uint8_t)(MATE_COLONEL + k);
+	for (int k = 0; k < SOULS; ++k)
+		if ((souls_held() >> k & 1) && soulunite_mate(MATE_COLONEL + k)) navi[n++] = (uint8_t)(MATE_COLONEL + k);
 	/* (a held Team ProtoMan Soul brings its Navi, where the Soul stands in
 	 * BN6's engine) */
 	for (int s = MATE_PROTOMAN; s <= MATE_MEDDY; ++s)
-		if ((souls_held_bn5() >> (s - 1) & 1) && soulunite_has_bn5(s)) navi[n++] = (uint8_t)s;
+		if ((souls_held_bn5() >> (s - 1) & 1) && soulunite_mate(s)) navi[n++] = (uint8_t)s;
 	for (int c = 1; c <= MATE_CHARGEMAN - MATE_HEATMAN + 1; ++c)
 		if (powers_cross_held(c)) navi[n++] = (uint8_t)(MATE_HEATMAN + c - 1);
 	return n;
@@ -122,6 +123,11 @@ int lib_team_held(uint8_t navi[LIB_HELD]) {
 const char *lib_navi_name(int navi) {
 	if (lib_custom_slot(navi) >= 0) return custom_mate_name(lib_custom_id(navi));
 	int g = lib_navi_guardian(navi);
+	/* (ProtoMan is BN5's here, whoever a hack has in his place) */
+	if (navi == MATE_PROTOMAN) return "ProtoMan";
+	/* (one of BN6's by the sprites he is in, a hack's or the cartridge's, as his body is: lib_body.c) */
+	const RomHackNavi *hack = rom_hack_navi_of(rom_hack_with(HACK_SPRITES), lib_mate_cross(navi));
+	if (hack) return hack->name;
 	if (g) return guardian(g)->name;
 	if (lib_mate_team(navi)) return guardian(GUARDIAN_TEAM_FIRST + navi - MATE_PROTOMAN)->name;
 	return soul_navi(navi) ? guardian(GUARDIAN_OLDER_FIRST + navi - MATE_COLONEL)->name : "MegaMan";
@@ -416,12 +422,12 @@ void lib_team_fight_begin(void) {
 	saved_max = emu_read16(BN6_NAVI_MAX_HP);
 	uint16_t v[2] = { (uint16_t)LB.mate[k].hp, (uint16_t)LB.mate[k].max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
-	int navi = LB.b.team.navi[k], c = lib_mate_cross(navi);
+	int navi = LB.b.team.navi[k], form = lib_body_form(navi);
 	uint32_t own = lib_custom_id(navi);
 	/* (one of the player's own is himself: MegaMan in his body, in no form) */
 	if (own) { lib_battle_own(); lib_body_worn_is(custom_hero_fight(own)); }
-	else if (c) lib_battle_cross(c);
-	else if (soulunite_ready()) lib_battle_soul(navi);
+	else if (form) lib_battle_cross(form);
+	else if (soulunite_mate(navi)) lib_battle_soul(navi);
 	else lib_battle_own();
 	if (!own) lib_body_worn_is(lib_body_wear(navi));
 	/* (in his own form the whole battle: no other Cross offered) */

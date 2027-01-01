@@ -62,6 +62,8 @@ void crossmod_hero_gone(void);
 #define CROSSMOD_HERO_BATTLE 0x20000u
 #define CROSSMOD_HERO_FIELD  0x18000u
 #define CROSSMOD_HERO_MUG    0x1000u
+/* A form's moves in the cartridge's place of a hack's: its loadout (BN6_FORM_LOADOUTS), element and weakness, and no passive */
+typedef struct { uint8_t loadout[6], element, weakness; } CrossmodMoves;
 /* For one battle a Navi in his own body (navi_body.h), the run's character out of it: BN6's Cross form `form` or, 0, a Soul, whose
  * powers, weakness and charges stay the form's. crossmod_hero ends it. */
 typedef struct {
@@ -69,6 +71,7 @@ typedef struct {
 	uint8_t arms[0x44];          /* where his arm is, BN6_ARM_RECORD */
 	uint8_t face[3][CROSSMOD_FACE_BYTES], face_pal[3][0x20];   /* his emotion window: as he is, worried, in Full Synchro; */
 	int faces;                   /* ... the first 1 of them, all 3, or none: his form's stays */
+	const CrossmodMoves *moves;  /* his own in the form, NULL for the form's */
 } CrossmodBody;
 bool crossmod_body(const CrossmodBody *b, uint32_t form);
 /* ... where its sprite goes, for one that draws from elsewhere in the cartridge */

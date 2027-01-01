@@ -303,6 +303,26 @@ unlisted either.
 They still say the cartridge's Navis' lines, and ProtoMan's duel is still
 told as ProtoMan's.
 
+### Its Navis as allies
+
+Neither hack touches BN6's table of its playable Navis' attacks
+(`0x080210DD`, 16 bytes a Navi, the same in the cartridge and both hacks):
+what they rewrote is the Crosses' (`BN6_FORM_LOADOUTS`, the same rows in
+both). So a [Liberation ally](../game/liberation/mode.md#their-own-bodies)
+takes his form by who he is, not by his Cross's place in the list
+(`lib_body_form`): TaurusFire 1, WolfWoods 3, JackCorvus 9. ElecMan and
+ChargeMan have no Cross there, and have BN6's ElecCross's and ChargeCross's
+attacks written over the hack's row for the battle (`CrossmodMoves`).
+ChargeMan's takes 120 frames to fill where the cartridge's takes 90: the
+hack's own time for attack 0x27.
+
+BN5's twelve have BN5's Souls' moves. Their proxy is form 8, CancerCross's
+here, so the hack's rows are kept as the Soul is armed and given back at
+the battle's end (`soulproxy_arm`). With the Crosses off the cartridge's
+rows stand but the name tabs are still the hack's (Sprites), so either
+switch counts (`soulproxy_hacked`). MegaMan himself unites with none of
+them there: the hack's faces run on past BN6's 23, where the Souls' go.
+
 ## On the ROMs screen
 
 The hack fills BN6's slot there under its own name. Dropped or picked, it is
@@ -501,8 +521,8 @@ player's.
 ## Not done
 
 - With BN5 and BN4 beside it, 33 of 116 scenarios of its forms, looks, PET
-  and title fail. BN5's Souls and the DS chips' Unite do not go in (its Navis
-  are still [Liberation allies](../game/liberation/mode.md#their-own-bodies)), Falzar's
+  and title fail. BN5's Souls and the DS chips' Unite are not MegaMan's (its Navis
+  have them [as allies](#its-navis-as-allies)), Falzar's
   Crosses are never listed, and its cards' counts, folder and HP differ.
 - BN5 and BN4 beside it start and lay out a run, and little more has been
   played. Their songs take slots the hack fills, and a taken slot is passed

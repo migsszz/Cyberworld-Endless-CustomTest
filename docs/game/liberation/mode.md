@@ -118,9 +118,13 @@ emotion window is his game's: BN5's twelve have one as he is, one in Full
 Synchro and one worried, BN6's five the first two
 ([their places](../../rom/bn5-ds.md#the-navis-emotion-windows)).
 
-Where a hack's Crosses leave BN5's Souls no form (SF Black Ace, SF Red
-Joker), BN5's Navis join all the same, in their own body alone with the
-plain buster.
+On SF Black Ace and SF Red Joker (the player's call, 1 January 2027: their
+moves are BN6's Navis' alone, which is all the hacks rewrote) TaurusFire
+has Taurus's form, WolfWoods Wolf's and JackCorvus Corvus's, whichever
+list of Crosses is the player's; ElecMan and ChargeMan, whom neither hack
+touches, keep BN6's own. BN5's twelve keep BN5's Souls' moves: the Souls'
+form is lent them for the battle and the hack's own Cross given back after
+([In the hacks](../../rom/rom-hacks.md#its-navis-as-allies)).
 
 ### Commands
 

@@ -9,6 +9,9 @@
 /* He in MegaMan's place for the battle about to begin, till custom_hero_wear; false where his sprite cannot be, MegaMan in his form as it is */
 bool lib_body_wear(int navi);
 
+/* BN6's form he fights in (a hack's are its Navis' own, whatever its list's order), 0 for BN5's twelve, whose powers are their Souls' */
+int lib_body_form(int navi);
+
 /* Whether BN5's Navi `navi` can fight in his body alone, where no Soul of his is in: BN5's ROM read, and the build has room for one */
 bool lib_body_there(int navi);
 

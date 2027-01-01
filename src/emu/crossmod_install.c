@@ -663,6 +663,14 @@ bool crossmod_body(const CrossmodBody *b, uint32_t form) {
 	byte_put(BN6_FORM_SPRITES, 0, SPRITE + HERO);
 	as_form(BN6_FORM_OVERLAYS, 0, BN6_FORM_BEAST);
 	as_form(BN6_FORM_OVERLAYS_END, 0, BN6_FORM_BEAST);
+	if (form && b->moves) {
+		change(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * form, b->moves->loadout, sizeof b->moves->loadout);
+		byte_put(BN6_FORM_ELEMENTS, form, b->moves->element);
+		byte_put(BN6_FORM_WEAKNESSES, form, b->moves->weakness);
+		byte_put(BN6_FORM_BUSTER_BONUS, form, 0);
+		as_form(BN6_FORM_PASSIVES, form, 0);
+		as_form(BN6_FORM_PASSIVES_COLL, form, 0);
+	}
 	if (form) looks(form, SPRITE + HERO, b->faces ? moods[0] : byte_of(BN6_FORM_MUGSHOTS, form));
 	soullook_body(form ? 0 : SPRITE + HERO, b->faces ? moods : NULL);
 	claims_begin(SOULLOOK_CLAIMS);   /* (list 0's rows, the Souls' where they have grown them) */

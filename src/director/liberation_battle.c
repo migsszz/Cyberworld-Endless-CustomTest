@@ -44,6 +44,7 @@
 #include "moved_facing.h"
 #include "rom.h"
 #include "soulproxy.h"
+#include "soulunite.h"
 #include "turned_aim.h"
 
 /* What the director armed: the battle's turns (0: none to count), and
@@ -52,7 +53,7 @@ static struct {
 	volatile bool on;
 	volatile int turns;
 	volatile int soul;     /* a teammate's battle: his Soul (7-12), 0 MegaMan's own */
-	volatile int cross;    /* ... or his Cross, BN6's form (1-5, a Cross Navi's) */
+	volatile int cross;    /* ... or his Cross, BN6's form (1-10: lib_body_form) */
 	volatile bool own;     /* ... or one of the player's own, himself */
 } arm;
 static volatile bool down;     /* (the hooks') the teammate's deleting blow came */
@@ -175,7 +176,7 @@ static HookAct soul_ok(HookRegs *r, void *user) {
 	 * it, BN6_CROSS_COMMIT: the form, 0 for its chaos, its used bit; from
 	 * then BN6's own rules, his weakness's hit breaking it) */
 	if (arm.on && arm.cross && hook_read8(BN6_BATTLE_SCREENS) <= 1) {
-		int form = rom_form_of_cross(arm.cross);
+		int form = arm.cross;
 		hook_write8(BN6_CROSS_RECORD, (uint8_t)form);
 		hook_write8(BN6_CROSS_RECORD + BN6_RECORD_CHAOS, 0);
 		hook_write32(BN6_CROSSES_USED, hook_read32(BN6_CROSSES_USED) | 1u << (form - 1));
@@ -229,17 +230,17 @@ int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
 
 void lib_battle_soul(int soul) { arm.soul = soul >= 1 && soul <= 12 ? soul : 0; arm.cross = 0; arm.own = false; }
 
-void lib_battle_cross(int cross) { arm.cross = cross >= 1 && cross <= 5 ? cross : 0; arm.soul = 0; arm.own = false; }
+void lib_battle_cross(int form) { arm.cross = form >= 1 && form <= 10 ? form : 0; arm.soul = 0; arm.own = false; }
 
 void lib_battle_own(void) { arm.soul = arm.cross = 0; arm.own = true; }
 
 void lib_battle_describe(FILE *f) {
 	fprintf(f, "turn %d\nrules %s\n", emu_read8(BN6_BATTLE_SCREENS), arm.on ? "liberation" : "plain");
 	/* (a teammate's battle: the Soul united, BN5's number, 0 none; his Cross, BN6's form, 0 none) */
-	int form = rom_cross_of_form(emu_read8(BN6_CROSS_RECORD + BN6_RECORD_FORM));
+	int form = arm.cross ? emu_read8(BN6_CROSS_RECORD + BN6_RECORD_FORM) : 0;
 	/* (and the foe whose HP the board keeps, as the battle last saw it) */
 	if (arm.on && foe_hp > 0 && foe_left >= 0) fprintf(f, "foehp %d\n", foe_left);
-	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 5 ? form : 0);
+	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 10 ? form : 0);
 }
 
 bool lib_battle_soul_armed(void) { return arm.on && (arm.soul || arm.cross || arm.own); }
@@ -254,6 +255,8 @@ int lib_battle_hp(int max) {
 int lib_battle_ran_on(void) { return ran_on; }
 
 void lib_battle_disarm(void) {
+	/* (a hack's own Cross back on the form a Soul had: soulproxy.h) */
+	if (arm.soul && !soulunite_ready()) soulproxy_arm(false);
 	arm.on = false;
 	arm.turns = 0;
 	arm.soul = arm.cross = 0;

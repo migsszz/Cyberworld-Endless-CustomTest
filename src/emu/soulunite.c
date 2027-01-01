@@ -349,16 +349,21 @@ static bool expected(const uint8_t *b5) {
 	return words6 && words5;
 }
 
-static bool done;
+static bool done, whole;
 
-bool soulunite_ready(void) { return done; }
+/* (on a hack with its Crosses on they are a liberation's Navis' alone, soulunite_mate: MegaMan's own are its Crosses) */
+bool soulunite_ready(void) { return done && !soulproxy_hacked(); }
+
+bool soulunite_mate(int soul) {
+	return whole && ((soul > SOULS_BN5 - TEAM_SOULS && soul <= SOULS_BN5) || soulpower_team(soul));
+}
 
 bool soulunite_has_bn5(int soul) {
-	return done && ((soul > SOULS_BN5 - TEAM_SOULS && soul <= SOULS_BN5) || soulpower_team(soul));
+	return soulunite_ready() && ((soul > SOULS_BN5 - TEAM_SOULS && soul <= SOULS_BN5) || soulpower_team(soul));
 }
 
 unsigned soulunite_mask_bn5(unsigned bn5) {
-	unsigned out = done ? ((bn5 >> (BN5_BASS_GOLD - 1)) << SOULS_HELD_DS) & SOULS_HELD_DS_MASK : 0;
+	unsigned out = soulunite_ready() ? ((bn5 >> (BN5_BASS_GOLD - 1)) << SOULS_HELD_DS) & SOULS_HELD_DS_MASK : 0;
 	for (int s = 1; s <= SOULS_BN5; ++s) {
 		/* (by the bits BN5's flags give them, as UNITE reads them: the same layout before the install) */
 		int bit = soulteam_is(s) ? SOULS_HELD_TEAM + s - SOUL_TEAM_FIRST : s - (SOULS_BN5 - TEAM_SOULS) - 1;
@@ -411,7 +416,8 @@ bool soulunite_install(int brk, int soulbreak) {
 	claims_end();
 	printf("soulunite: UNITE on the Custom screen%s%s\n", ok ? ", the Souls' life on the proxy form" : ": NOT placed whole",
 		brk ? " (with parts broken: unitebreak)" : "");
-	if (ok && !soulown_install(soulbreak)) fprintf(stderr, "soulunite: the Souls' own code, look and abilities NOT placed whole: they unite as the proxy\n");
+	whole = ok && soulown_install(soulbreak);
+	if (ok && !whole) fprintf(stderr, "soulunite: the Souls' own code, look and abilities NOT placed whole: they unite as the proxy\n");
 	if (brk) printf("soulunite: unitebreak=%d\n", brk);
 	return ok;
 }

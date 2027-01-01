@@ -14,6 +14,7 @@
 #include "navi_body.h"
 #include "rom.h"
 #include "rom_hack.h"
+#include "rom_hack_parts.h"
 
 #define BN6_NAVIS_FROM 0x2E   /* list 2's first number read through list 0, as guardian_battle_sprite has it */
 
@@ -24,6 +25,15 @@ static const uint8_t past5[][8] = {
 	[MATE_MAGNETMAN] = { 0xE }, [MATE_TOMAHAWKMAN] = { 0x11 }, [MATE_KNIGHTMAN] = { 5, 0xC }, [MATE_TOADMAN] = { 0xE },
 };
 
+/* The hacks' Crosses by the Navi they are of, where the list has another in the Navi's place (TaurusFire's is none of SF Black
+ * Ace's five): Taurus, Wolf and Corvus. ElecMan and ChargeMan, whom no hack touches, have BN6's own moves in the form of
+ * their number. BN5's twelve are no hack's: theirs are their Souls' */
+int lib_body_form(int navi) {
+	static const uint8_t hack_form[] = { 0, 1, 2, 3, 9, 5 };
+	int c = lib_mate_cross(navi);
+	return rom_hack_with(HACK_CROSSES) ? hack_form[c] : c;
+}
+
 /* Him read into `b`, and BN6's form his powers are, 0 a Soul */
 static bool read_of(int navi, CrossmodBody *b, uint32_t *form) {
 	int c = lib_mate_cross(navi);
@@ -33,8 +43,11 @@ static bool read_of(int navi, CrossmodBody *b, uint32_t *form) {
 		NaviLook look = { hack ? guardian_battle_sprite(c) - BN6_NAVIS_FROM : c, c, { 0 } };
 		/* (ChargeMan rams as he is: BN6 draws his train over a MegaMan left out) */
 		if (!hack && navi == MATE_CHARGEMAN) look.past[5] = look.past[6] = look.past[7] = 0x10;
-		*form = (uint32_t)rom_form_of_cross(c);
-		return look.sprite > 0 && navi_body_read(false, &look, b);
+		*form = (uint32_t)lib_body_form(navi);
+		static const CrossmodMoves elec = { { 0xFF, 0x0D, 0x00, 0x0B, 0xFF, 0x0D }, 3, 0 }, charge = { { 0xFF, 0x29, 0x00, 0x27, 0xFF, 0xFF }, 1, 0 };
+		bool read = look.sprite > 0 && navi_body_read(false, &look, b);
+		if (rom_hack_with(HACK_CROSSES)) b->moves = navi == MATE_ELECMAN ? &elec : navi == MATE_CHARGEMAN ? &charge : NULL;
+		return read;
 	}
 	if (navi < MATE_PROTOMAN || navi > MATE_TOADMAN) return false;
 	NaviLook look = { navi, navi, { 0 } };

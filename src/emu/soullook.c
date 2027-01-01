@@ -22,6 +22,7 @@
 #include "soulcompanion.h"
 #include "soullife.h"
 #include "soulpower.h"
+#include "soulproxy.h"
 #include "soulteam.h"
 #include "xchips_bn4.h"
 #include "xnavi.h"
@@ -224,7 +225,7 @@ static HookAct counter_shown(HookRegs *r, void *user) {
 /* (the count's digit, r4 the face: a Soul's from BN5's digits, drawn in its palette) */
 static HookAct digits(HookRegs *r, void *user) {
 	(void)user;
-	if (r->r[4] < SOUL_FACE_FIRST || r->r[4] > SOUL_FACE_BN4) return HOOK_CONTINUE;
+	if (soulproxy_hacked() || r->r[4] < SOUL_FACE_FIRST || r->r[4] > SOUL_FACE_BN4) return HOOK_CONTINUE;
 	/* (BN6 reads the digit at 10 - the count; BN4's six are 5 to 0, so its first sits five digits in) */
 	r->r[1] = r->r[4] == SOUL_FACE_BN4 ? SOULS4_DIGITS - (DIGITS - BN4_DIGITS) * DIGIT_SIZE : SOULS_DIGITS;
 	r->r[12] = BN6_FACE_DIGITS_NEXT | 1;
@@ -292,11 +293,13 @@ static bool expected(void) {
 		{ BN6_SPRITE_SET_ANIM, 0x78AB },
 	};
 	for (size_t i = 0; i < sizeof code / sizeof *code; ++i)
-		if (rom_u16(code[i].at - BUS) != code[i].op) {
+		/* (a hack's Crosses come in with a sound of their own: which one is its own affair) */
+		if (((rom_u16(code[i].at - BUS) ^ code[i].op) & (code[i].at == BN6_CROSSING_SOUND ? 0xFF00 : 0xFFFF)) != 0) {
 			fprintf(stderr, "soullook: %08x is not the instruction expected\n", (unsigned)code[i].at);
 			return false;
 		}
-	bool words = rom_u32(BN6_FACES_REF - BUS) == BN6_FACES && rom_u32(BN6_FACE_PALS_REF - BUS) == BN6_FACE_PALS &&
+	bool faces = rom_u32(BN6_FACES_REF - BUS) == BN6_FACES && rom_u32(BN6_FACE_PALS_REF - BUS) == BN6_FACE_PALS;
+	bool words = (faces || soulproxy_hacked()) &&
 		rom_u32(BN6_ARM_ROW_OF_REF - BUS) == BN6_ARM_ROW_OF && rom_u32(BN6_ARM_LISTS - BUS) == BN6_ARM_ROWS0 &&
 		rom_u32(BN6_CROSSING_PHASES_TABLE - BUS) == (BN6_CROSSING_PHASE0 | 1);
 	bool words5 = in5(rom5(BN5_SOUL_FACES_REF) - SOULS_TEAM * FACE_SIZE, (SOULS_TEAM + SOULS) * FACE_SIZE) && in5(rom5(BN5_FACE_PALS_REF), (BN5_FACE_SOUL + SOULS) * PAL_SIZE) &&
@@ -397,6 +400,8 @@ static void arm_points(void) {
 
 /* BN5's Souls' faces, their palettes and its digits; BN6's faces' table and palettes grown with them */
 static void faces_copy(void) {
+	/* (a hack's own faces go on past BN6's 23, where the Souls' would: its Souls are all a liberation's Navis', in windows of their own) */
+	if (soulproxy_hacked()) return;
 	const uint8_t *b5 = XR[XROM_BN5_DS_US].data;
 	emu_write(SOULS_TEAM_FACES, b5 + (rom5(BN5_SOUL_FACES_REF) - BUS - SOULS_TEAM * FACE_SIZE), SOULS_TEAM * FACE_SIZE);
 	emu_write(SOULS_FACE_TILES, b5 + (rom5(BN5_SOUL_FACES_REF) - BUS), SOULS * FACE_SIZE);

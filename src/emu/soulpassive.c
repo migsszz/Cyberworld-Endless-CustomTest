@@ -102,8 +102,10 @@ static bool routes(void) {
 	uint32_t stub[2] = { SOUL_STUB_READY, SOUL_STUB_REAPPLY };
 	proxy_ready = emu_read32(at[0]);
 	proxy_reapply = emu_read32(at[1]);
-	if (proxy_ready != emu_read32(BN6_FORM_PASSIVES + 4u * BN6_FORM_HEAT_CROSS) ||
-		proxy_reapply != emu_read32(BN6_FORM_PASSIVES_COLL + 4u * BN6_FORM_HEAT_CROSS) || emu_read16(stub[0]) != FREE_HALF ||
+	/* (HeatCross's copied, which a hack has another Cross's in the place of) */
+	bool heats = proxy_ready == emu_read32(BN6_FORM_PASSIVES + 4u * BN6_FORM_HEAT_CROSS) &&
+		proxy_reapply == emu_read32(BN6_FORM_PASSIVES_COLL + 4u * BN6_FORM_HEAT_CROSS);
+	if ((!heats && !soulproxy_hacked()) || emu_read16(stub[0]) != FREE_HALF ||
 		emu_read16(stub[1]) != FREE_HALF)
 		return false;
 	souls_of(BN5_SOUL_READY, ready_of);

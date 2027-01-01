@@ -12,6 +12,11 @@
 /* Who the Souls' bytes are (claims.h): the proxy form's, UNITE's and a Soul's life's */
 #define SOULS_CLAIMS "the Souls (soulproxy.c, soulunite.c, soullife.c)"
 
+/* Whether a hack has its own rows in the tables by form, its Crosses' or (the
+ * name tabs', the emotion windows') its sprites': its forms are left to it, and
+ * the Souls are a liberation's Navis' alone */
+bool soulproxy_hacked(void);
+
 /* Form 8 made HeatCross's copy in the core's ROM copy: entry 8 of each table
  * by form (bn6_forms.h) written from entry 1, the object id of its NameID
  * from HeatCross's, and hooks where Gregar's code reads the form itself

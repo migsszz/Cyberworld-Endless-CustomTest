@@ -50,8 +50,8 @@ void lib_battle_stray(void);
  * him leaves him 1 HP and ends the battle LIBERATE FAILED! (the teammate
  * leaves the board, not the run). Disarmed with the battle. */
 void lib_battle_soul(int soul);
-/* ... or a Cross Navi's: MegaMan in BN6's Cross `cross` (1-5, HeatCross
- * to ChargeCross) from the first turn, committed at the first Custom
+/* ... or a Cross Navi's: MegaMan in BN6's form `cross` (1-10, lib_body_form's)
+ * from the first turn, committed at the first Custom
  * screen's OK as CROSSSELECT commits one, BN6's rules after (his
  * weakness's hit breaks it, and he fights on as MegaMan); his deleting
  * blow as a Soul's */
