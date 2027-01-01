@@ -161,11 +161,31 @@ static void check_png(const uint8_t *png, size_t n) {
 	CHECK(!out[0] && most == 15, "forty colours in fifteen, and nothing past the edge: %d", most);
 }
 
+/* its charged attack by the words of its script */
+static void check_moves(void) {
+	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; bool chips; } of[] = {
+		{ CROSSMOD_BUSTER, NULL, CROSSMOD_SHOT, false },
+		{ CROSSMOD_SWORD, "", CROSSMOD_SLASH, false },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() return Buster.new(p, true, 10) end", CROSSMOD_SHOT, false },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\n-- HelzRoln first\nx(\"Purin.Card.Class99.Hidden.014\") y(\"a.HelzRoln\") end", CROSSMOD_SHOOTING, false },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_ROLLING, false },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() end p.normal_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_SHOT, false },
+		{ CROSSMOD_BUSTER, "require(\"a/sword.lua\") require(\"a/cannon.lua\") p.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, true },
+		{ CROSSMOD_BUSTER, "p.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, false },
+	};
+	for (size_t i = 0; i < sizeof of / sizeof *of; ++i) {
+		Crossmod m = { .kind = of[i].kind };
+		crossmod_moves(&m, of[i].lua);
+		CHECK(m.charged == of[i].charged && m.chips == of[i].chips, "script %d: attack %d, chips %d", (int)i, m.charged, m.chips);
+	}
+}
+
 int test_crossmod(void) {
 	static uint8_t png[W * H * 4 + 1000];
 	char roms[] = "/tmp/cw-crossmod-XXXXXX", crosses[100], dir[120];
 	size_t n = png_make(png, 20);
 	check_png(png, n);
+	check_moves();
 	if (!mkdtemp(roms)) { CHECK(false, "a folder"); return failures; }
 	snprintf(crosses, sizeof crosses, "%s/Crosses", roms);
 	snprintf(dir, sizeof dir, "%s/Blocky", crosses);

@@ -60,11 +60,19 @@ static Crossmod *read_in(const char *file) {
 	return file[0] && (crossmod_find(cross_choice()->dir, file, path, sizeof path) || crossmod_find(rom_folder(), file, path, sizeof path)) ? crossmod_read(path) : NULL;
 }
 
+/* what sets it apart, in the words of the others' */
+static const char *strong_of(const Crossmod *m) {
+	if (m->charged == CROSSMOD_SHOOTING) return "Shooting Buster";
+	if (m->charged == CROSSMOD_ROLLING) return "Hell's Rolling";
+	if (m->chips) return "Charges chips";
+	return m->kind == CROSSMOD_SWORD ? "Sword chips +50" : "Buster attack +1";
+}
+
 /* what the game says of the k-th: NULL none */
 static void said(int k, const Crossmod *m) {
 	static char names[CROSS_CHOICES][CROSSMOD_NAME + 6];
 	if (m) snprintf(names[k], sizeof names[k], "%sCross", m->name);
-	powers_cross_custom(k, m ? names[k] : NULL, "Breaker", m && m->kind == CROSSMOD_SWORD ? "Sword chips +50" : "Buster attack +1");
+	powers_cross_custom(k, m ? names[k] : NULL, "Breaker", m ? strong_of(m) : "");
 }
 
 void custom_cross_ready(void) {
@@ -123,7 +131,7 @@ static bool put(int k, const Crossmod *m) {
 		return false;
 	}
 	bool faced = face_make(m, face, face_pal), rowed = row_make(m, art, pals);
-	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
+	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .charged = m->charged, .chips = m->chips, .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
 		.row = rowed ? art : NULL, .row_pal = pals });
 	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);
 	free(sprite.data);

@@ -1,8 +1,9 @@
 /* A custom Cross (docs/game/meta/custom-crosses.md): a player character made
  * for the Hub OS, read from the player's own .zip or folder of it and put
  * together in memory as MegaMan's look in a Cross. Its pictures and its
- * name are the mod's; what the Cross does is this game's (CrossmodKind),
- * as a mod's own script is never run. The file is only read. */
+ * name are the mod's; what the Cross does is this game's: a mod's own
+ * script is never run, its words alone say which of BN6's attacks is its
+ * (CrossmodCharged). The file is only read. */
 #ifndef CW_CROSSMOD_H
 #define CW_CROSSMOD_H
 
@@ -14,9 +15,12 @@
 #define CROSSMOD_ROW_NAME 5     /* ... and those CROSSSELECT's row has room for */
 
 /* What it fights as: a sword where the mod has a saber or sword of its own
- * drawn, its charged shot the wide slash BN6's SlashCross has, its element
- * Sword; else a buster, its charged shot MegaMan's own */
+ * drawn; else a buster */
 typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
+/* Its charged attack, BN6's own of it (crossmod_moves.c): a buster's
+ * MegaMan's shot where its script names none known, a sword's SlashCross's
+ * wide slash, Bass's Shooting Buster or Hell's Rolling */
+typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING } CrossmodCharged;
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, and how long it shows, in frames of the game */
@@ -28,6 +32,8 @@ typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
 typedef struct {
 	char name[CROSSMOD_NAME + 1];
 	CrossmodKind kind;
+	CrossmodCharged charged;
+	bool chips;                /* a chip held charges: a cannon's burst, or a sword's two swings */
 	uint8_t *sheet;            /* its battle pictures in their colours, 4 bytes a pixel */
 	int w, h;
 	uint8_t *mug, *emotions;   /* its portrait, and its emotion window's pictures (NULL: none) */
@@ -45,6 +51,9 @@ Crossmod *crossmod_read(const char *path);
 void crossmod_free(Crossmod *m);
 /* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
+
+/* Its `charged` and `chips`, by its kind and its script (NULL none) */
+void crossmod_moves(Crossmod *m, const char *lua);
 
 /* MegaMan's battle animations as a sprite of BN6's, from the mod's: each as
  * many pictures as `base`, MegaMan's own sprite, has in it, for as long, so

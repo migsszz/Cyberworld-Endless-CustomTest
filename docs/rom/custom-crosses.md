@@ -45,6 +45,23 @@ not falls back on a near one. All sprites, faces and their pointer tables
 lie past the cartridge's end, in `CROSSMOD_ROOM` (512 KB) after the free
 space the engine has; a build without that room has none.
 
+## His charges
+
+His loadout row (`BN6_FORM_LOADOUTS`, six bytes a form) names the power
+attack of each charge. `src/core/crossmod_moves.c` says which by the
+script's words: +3, B's, is 0x12 (SlashCross's slash), 0x92 or 0x93 (BN6's
+own for Bass, family 0x5D and 0x38), or the plain row's. All are the same
+routines in Gregar and its two hacks.
+
+For one whose held chips charge, +1 and +5 (a Null chip's, `0x0800FB8C`)
+are power attack 0x0E, an empty routine no loadout names. Its word in
+`BN6_POWER_ATTACKS` is turned to Thumb of ours past the cartridge's end
+(`chips_code`): it uses the chip as SlashCross's does (`0x080127C0`), then
+by the chip's element sets up the swords' family 0x13, kind 0xB (a
+LifeSword twice), or the cannons' 0x14, kind 4 (GigaCan's burst). Its
+charge times are 50 frames. The chip charge's test asks a hook at
+`0x08013248`, the chip's record in r0.
+
 ## The hooks
 
 `src/emu/bn6_crossmod.h` names each address and the bytes it expects; with

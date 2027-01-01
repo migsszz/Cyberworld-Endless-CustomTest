@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "bn6.h"
+#include "bn6_attacks.h"
 #include "bn6_crossmod.h"
 #include "bytes.h"
 #include "claims.h"
@@ -16,6 +17,8 @@
 #include "rom.h"
 #include "rom_hack_parts.h"
 #include "soullook.h"
+#include "soulpower.h"
+#include "thumb_reloc.h"
 
 #define BUS          0x08000000u
 #define FACE_SIZE    0x100u
@@ -28,7 +31,9 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define FACE_AT      FREE_END
 #define FACES_AT     (FACE_AT + MOST * FACE_SIZE)
 #define FACE_PALS_AT ((FACES_AT + 4u * FACES + 15u) & ~15u)
-#define SPRITE_AT    (FACE_PALS_AT + PAL_SIZE * FACES)
+#define CHIPS_AT     (FACE_PALS_AT + PAL_SIZE * FACES)   /* chips_code */
+#define CHIPS_SIZE   0x60u
+#define SPRITE_AT    (CHIPS_AT + CHIPS_SIZE)
 #define SPRITE       0xF0u     /* the first's number among BN6's MegaMen (list 0), past them all */
 #define SLASHES      3u        /* SlashCross's form, a sword's where BN6 asks by it */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
@@ -36,7 +41,7 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 
 static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, ninstall;   /* (the first `ninstall` for good, the rest the places' they stand in) */
-static struct { bool in, sword; int slash; uint8_t face; uint32_t sprite; } own[MOST];
+static struct { bool in, sword, chips; uint8_t charged; int slash; uint8_t face; uint32_t sprite; } own[MOST];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
 static uint16_t listed;
@@ -140,6 +145,17 @@ static HookAct own_slash(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
+/* (r5 he, r0 the record of the chip A is held on: a sword's or a Null one that stops no time charges for him) */
+static HookAct chip_charges(HookRegs *r, void *user) {
+	(void)user;
+	int k = whose_cross(form_of(r->r[5]));
+	if (k < 0 || !own[k].chips) return HOOK_CONTINUE;
+	uint8_t element = hook_read8(r->r[0] + 6);
+	bool yes = (element == BN6_ELEMENT_SWORD || element == BN6_ELEMENT_NULL) && (hook_read8(r->r[0] + 9) & 3) == 2;
+	r->r[12] = (yes ? BN6_CHARGE_YES : BN6_CHARGE_NO) | 1;
+	return HOOK_JUMP;
+}
+
 /* (r7 the form as the Custom screen sets up: DustCross's button is not his) */
 static HookAct no_button(HookRegs *r, void *user) {
 	(void)user;
@@ -154,10 +170,52 @@ static bool hooks(void) {
 		emu_hook(BN6_CHIP_BONUS_BY_FORM, chip_bonus, NULL) && emu_hook(BN6_CROSS_SUMMON_AT, no_summon, NULL) &&
 		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
-	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL);
+	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL);
 }
 
 /* ---- the tables ---- */
+
+/* A held chip's attack, a power attack of ours in the place of one that does nothing: the chip used as SlashCross's are
+ * (0x08011CB4), then a sword's a LifeSword swung twice, 50 and 15 more an Attack each, another's a cannon's burst, 80 and 10 */
+static void chips_code(void) {
+	static const uint16_t code[] = {
+		0xB510,                   /* 00 push {r4,lr} */
+		0x2000,                   /* 02 movs r0,#0 */
+		0x4B12, 0, 0,             /* 04 BN6_CHIP_USE */
+		0x8AB8,                   /* 0A ldrh r0,[r7,#0x14]: the chip */
+		0x4B11, 0, 0,             /* 0C BN6_CHIP_RECORD_OF */
+		0x7984,                   /* 12 ldrb r4,[r0,#6]: its element */
+		0x2050, 0x210A,           /* 14 movs r0,#80; movs r1,#10 */
+		0x2C05, 0xD101,           /* 18 cmp r4,#5 (BN6_ELEMENT_SWORD); bne 20 */
+		0x2032, 0x210F,           /* 1C movs r0,#50; movs r1,#15 */
+		0x4B0D, 0, 0,             /* 20 BN6_POWER_BY_ATTACK */
+		0x8138,                   /* 26 strh r0,[r7,#8]: the damage */
+		0x2000, 0x80F8, 0x60F8,   /* 28 movs r0,#0; strh r0,[r7,#6]; str r0,[r7,#0xc] */
+		0x7138, 0x7178,           /* 2E strb r0,[r7,#4]; strb r0,[r7,#5] */
+		0x2100, 0x2200 | BN6_CANNON_BURST, 0x2332, 0x2000 | BN6_FAMILY_CANNON,   /* 32 the element, kind, mood and family, GigaCan's */
+		0x2C05, 0xD103,           /* 3A cmp r4,#5; bne 46 */
+		0x2180, 0x2200 | BN6_SWORD_TWICE, 0x231E, 0x2000 | BN6_FAMILY_SWORD,     /* 3E ... a sword's */
+		0x70B9, 0x70FA, 0x817B,   /* 46 strb r1,[r7,#2]; strb r2,[r7,#3]; strh r3,[r7,#0xa] */
+		0xBD10,                   /* 4C pop {r4,pc} */
+		0x4718,                   /* 4E bx r3 */
+	};
+	static const uint32_t calls[] = { BN6_CHIP_USE, BN6_CHIP_RECORD_OF, BN6_POWER_BY_ATTACK };
+	static const uint8_t bls[] = { 0x06, 0x0E, 0x22 };
+	_Static_assert(sizeof code == 0x50 && sizeof code + sizeof calls <= CHIPS_SIZE, "the chips' routine past its room");
+	uint8_t out[CHIPS_SIZE] = { 0 };
+	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
+	for (size_t i = 0; i < sizeof bls; ++i) {
+		put32(out + sizeof code + 4 * i, calls[i] | 1);
+		thumb_bl_write(out, bls[i], CHIPS_AT, CHIPS_AT + 0x4E);
+	}
+	emu_write(CHIPS_AT, out, sizeof out);
+	claims_begin(SOULPOWER_CLAIMS);   /* (the two tables, the Souls' where they have grown them) */
+	change32(emu_read32(BN6_POWER_ATTACKS_REF) + 4 * BN6_POWER_UNUSED, CHIPS_AT | 1);
+	uint8_t held[BN6_CHARGE_ROW];
+	for (size_t i = 0; i < sizeof held; i += 2) put16(held + i, BN6_CROSSMOD_CHIPS_HELD);
+	change(emu_read32(BN6_CHARGE_TIMES_REF) + BN6_CHARGE_ROW * BN6_POWER_UNUSED, held, sizeof held);
+	claims_end();
+}
 
 /* the faces as they stand, the k-th's after them */
 static void faces(uint32_t k, const CrossmodPut *put) {
@@ -182,15 +240,22 @@ static void byte_put(uint32_t table, uint32_t f, uint8_t v) { change(table + f, 
 static uint8_t byte_of(uint32_t table, uint32_t f) { return emu_read8(table + f); }
 static void as_form(uint32_t table, uint32_t f, uint32_t other) { change32(table + 4 * f, emu_read32(table + 4 * other)); }
 
-/* what he does and what hurts him: form `as`'s, but for what his kind gives */
-static void rules(uint32_t f, uint32_t as, bool sword, bool slash_too) {
+/* BN6's own of each charged attack */
+static uint8_t power_of(CrossmodCharged c) {
+	static const uint8_t powers[] = { [CROSSMOD_SLASH] = BN6_POWER_SLASH, [CROSSMOD_SHOOTING] = BN6_POWER_BASS_GOLD, [CROSSMOD_ROLLING] = BN6_POWER_BASS_SILVER };
+	return powers[c];
+}
+
+/* what he does and what hurts him: form `as`'s, but for what his kind gives, and in his Cross (`moves`) his own charges */
+static void rules(uint32_t f, uint32_t as, int k, bool moves) {
 	uint8_t loadout[BN6_FORM_LOADOUT_SIZE];
 	for (uint32_t i = 0; i < sizeof loadout; ++i) loadout[i] = emu_read8(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * as + i);
-	if (slash_too) loadout[BN6_LOADOUT_CHARGED] = BN6_POWER_SLASH;
+	if (moves && own[k].charged) loadout[BN6_LOADOUT_CHARGED] = own[k].charged;
+	if (moves && own[k].chips) loadout[BN6_LOADOUT_CHIPS] = loadout[BN6_LOADOUT_CHIPS_NULL] = BN6_POWER_UNUSED;
 	change(BN6_FORM_LOADOUTS + BN6_FORM_LOADOUT_SIZE * f, loadout, sizeof loadout);
 	byte_put(BN6_FORM_ELEMENTS, f, 0);
 	byte_put(BN6_FORM_WEAKNESSES, f, BN6_WEAK_BREAKER);
-	byte_put(BN6_FORM_BUSTER_BONUS, f, !sword);
+	byte_put(BN6_FORM_BUSTER_BONUS, f, !own[k].sword);
 	as_form(BN6_FORM_PASSIVES, f, as);
 	as_form(BN6_FORM_PASSIVES_COLL, f, as);
 }
@@ -207,9 +272,9 @@ static void looks(uint32_t f, uint8_t sprite, uint8_t face) {
 /* His Cross, and Beast Out in it: MegaMan's plain one, which a hack's Crosses all look like already (its own two, by the Cross) */
 static void tables(int k, uint32_t form, uint32_t beast) {
 	const RomHack *hack = rom_hack_with(HACK_CROSSES);
-	rules(form, 0, own[k].sword, own[k].sword);
+	rules(form, 0, k, true);
 	looks(form, (uint8_t)(SPRITE + (uint32_t)k), own[k].face);
-	rules(beast, hack ? hack->mark : BN6_FORM_BEAST, own[k].sword, false);
+	rules(beast, hack ? hack->mark : BN6_FORM_BEAST, k, false);
 	if (!hack) looks(beast, byte_of(BN6_FORM_SPRITES, BN6_FORM_BEAST), byte_of(BN6_FORM_MUGSHOTS, BN6_FORM_BEAST));
 }
 
@@ -237,11 +302,15 @@ bool crossmod_install(int k, const CrossmodPut *put) {
 	emu_write(room_at, put->sprite->data, put->sprite->size);
 	own[k].in = true;
 	own[k].sword = put->kind == CROSSMOD_SWORD;
+	own[k].charged = power_of(put->charged);
+	own[k].chips = put->chips;
 	own[k].slash = own[k].sword ? put->sprite->slash : -1;
 	own[k].sprite = room_at;
 	own[k].face = put->face ? (uint8_t)(FACE + (uint32_t)k) : byte_of(BN6_FORM_MUGSHOTS, 0);
 	room_at = (room_at + (uint32_t)put->sprite->size + 15u) & ~15u;
 	if (put->face) faces((uint32_t)k, put);
+	static bool coded;
+	if (put->chips && !coded) { chips_code(); coded = true; }
 	ninstall = nchanges;
 	crossselect_custom(k, put->row, put->row_pal);
 	return true;

@@ -246,6 +246,9 @@ Crossmod *crossmod_read(const char *path) {
 		field(toml, "emotions_animation_path", name, sizeof name);
 		m->emotions = still(path, from[0] ? from : "emotions.png", name[0] ? name : "emotions.animation", "DEFAULT", &m->emotions_w, &m->emotions_h);
 		m->kind = kind_of(m);
+		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
+		crossmod_moves(m, lua);
+		free(lua);
 		if (!m->sheet || !crossmod_state(m, "IDLE")) { crossmod_free(m); m = NULL; }
 	}
 	free(toml);

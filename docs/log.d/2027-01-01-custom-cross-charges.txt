@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T01:00:00Z
+
+* **Update**: game/meta/custom-crosses.md, rom/custom-crosses.md, code/core.md (a custom Cross has its own charged attack, by its script's words: Bass's Shooting Buster, Hell's Rolling, a sword's slash, DiVE's held chips).

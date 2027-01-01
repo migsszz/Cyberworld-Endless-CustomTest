@@ -13,6 +13,12 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FOLDER = os.path.join(ROOT, '.build', 'custom-crosses')
 NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
+# (what each says of its charges: crossmod_moves.c reads the words)
+SCRIPTS = {
+    'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
+    'Bravo': b'require("x/cannon.lua") require("x/sword.lua")\nplayer.charged_card_func = function(self, c)\n'
+             b'if c.element == Element.None then return cannon() elseif c.element == Element.Sword then return sword() end end\n',
+}
 STATES = ('IDLE', 'HIT', 'MOVE', 'SHOOT', 'SWING_HAND', 'THROW')
 
 
@@ -34,7 +40,7 @@ def character(k, name):
         return body if 10 <= x < 38 and 25 <= y < 46 else b'\xf0\xd0\x30\xff' if 14 <= x < 34 and 6 <= y < 25 else bytes(4)
     files = {
         'package.toml': f'[package]\ncategory = "player"\nname = "{name}"\n'.encode(),
-        'entry.lua': b'player:load_animation("battle.animation")\n',
+        'entry.lua': b'player:load_animation("battle.animation")\n' + SCRIPTS.get(name, b''),
         'battle.animation': ''.join(f'animation state="PLAYER_{s}"\nframe x="{48 * i}" y="0" w="48" h="48" originx="24" originy="44" duration="4f"\n\n'
                                     for i, s in enumerate(STATES)).encode(),
         'battle.png': png(48 * len(STATES), 48, dot),
@@ -57,7 +63,21 @@ OWN = ','.join(n + 'Cross' for n in NAMES)
 GREGAR = 'HeatCross,ElecCross,SlashCross,EraseCross,ChargeCross'
 FALZAR = 'SpoutCross,TomahawkCross,TenguCross,GroundCross,DustCross'
 
+
+def charge(mask, folder, hold, hp, left):
+    """The one Cross of `mask` put on, a button held and let go: the foe's HP after"""
+    return dict(START=BASE + f'god,hp=900,crosses={mask},folder={folder}', FILES=FILES,
+                STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'),
+                       ('do', 'foes 25@42'), ('until', 'phase=custom', 1200), ('do', 'wait 60; press UP; wait 40; press A; wait 100; press A; wait 20'),
+                       ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60),
+                       ('expect', f'enemyhp={hp}'), ('do', f'{hold}; wait 30; shot; wait 90'), ('expect', f'enemyhp={left}')])
+
+
 MANY = {
+    # (a Cannon held is a burst of 80 and 10 an Attack, not the chip's 40)
+    'custom-cross-chips': charge(1 << 11, 1, 'hold A 100', 130, 30),
+    # (Hell's Rolling: BN6's own, 10 an Attack each blow)
+    'custom-cross-rolling': charge(1 << 10, 1, 'hold B 150', 130, 100),
     'custom-cross-earned': dict(
         START='CYBERWORLD_AUTOPILOT=1 ' + BASE + 'onehit,hp=1000 --guardian 29', NEEDS=('bn5',), FILES=FILES,
         STEPS=[('expect', 'powers=none'), ('until', 'battle=guardian', 4200), ('until', 'data=fresh|data=waiting', 4600),

@@ -8,6 +8,9 @@ sources:
   - id: owner
     resource: "conversation"
     title: "The owner's calls of 31 December 2026: a Cross, not a Soul; the same on every BN6 and hack; in Add-ons with a folder of the player's choice; replacing none; earned in a run or set at its start; several at once"
+  - id: owner-charges
+    resource: "conversation"
+    title: "The owner's call of 31 December 2026: the custom Crosses use their mods' own charged attacks"
   - id: hub-os
     resource: "https://github.com/Hub-OS/Hub-OS"
     title: "The player packages: package.toml, entry.lua, .animation files and their pictures"
@@ -50,8 +53,8 @@ the second. With its file gone, the run no longer lists it.
 
 | Its battle pictures | The Cross |
 | --- | --- |
-| have a state named for a saber, sword or slash | charged shot a sword's slash, Sword chips +50 |
-| have none | MegaMan's own charged shot, Buster +1 |
+| have a state named for a saber, sword or slash | charged shot a sword's slash in its own pictures, Sword chips +50 |
+| have none | the charged shot its script names (below), Buster +1 |
 
 Either is weak to Breaker, as a Cross without an element would be weak to
 nothing. Two kinds and one weakness keep it level with the ten, whatever
@@ -59,7 +62,24 @@ its author gave it: a variety, not a power. Its battle pictures, its
 portrait on CROSSSELECT's row and its emotion window are its own. Beast
 Out is Gregar's, or a hack's own final form.
 
-**Not carried over:** its Lua, so no charge attack of its own, HP, chip
+**Its own charged attack** is BN6's own of the same one, found by the words
+of its script, which is read and never run. BN6 has each of them, in
+Gregar as in its hacks, so none needs another ROM:
+
+| Its script | In the Cross |
+| --- | --- |
+| a saber or sword (Zero's charged saber: 60 and 20 an Attack, two panels deep) | SlashCross's slash, the same numbers and panels, in its own pictures |
+| the Triple Buster card (Bass, gold, the form he starts in) | Shooting Buster, 5 an Attack a shot |
+| the Hell's Rolling card | Hell's Rolling, 10 an Attack |
+| its own cannon and sword for a held chip (DiVE) | A held 50 frames: a Null chip a cannon's burst, 80 and 10 an Attack; a Sword chip a LifeSword swung twice, 50 and 15 each |
+| MegaMan's `Buster.new`, or anything else | MegaMan's charged shot |
+
+A character with a saber has one charge, its saber: Zero's plain charged
+shot gives way to it, as BN6 has one button for both. Bass keeps the form
+he starts in, so his silver one's attack is not there, nor DiVE's for a
+held Wind chip, which is another mod's.
+
+**Not carried over:** its Lua, so no attack BN6 has none like, HP, chip
 limits, form changes or sounds. It needs pictures drawn to BN6's size; one
 too large is refused, and its line says so.
 
