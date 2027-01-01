@@ -173,6 +173,32 @@ static void check_swing(const char *dir) {
 	crossmod_free(m);
 }
 
+/* a cape his script puts on him, its pictures over his of the same name by when they show */
+static void check_cape(const char *dir, const uint8_t *png, size_t n) {
+	static const char own[] = "function player_init(p)\n  p:load_animation(\"fighter.animation\")\n";
+	char lua[400];
+	text_write(dir, "fighter.animation", "animation state=\"CHARACTER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n"
+		"frame x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n\nanimation state=\"CHARACTER_HIT\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n");
+	text_write(dir, "cape.animation", "animation state=\"CHARACTER_IDLE\"\nframe x=\"8\" y=\"4\" w=\"16\" h=\"8\" duration=\"4f\"\nframe x=\"0\" y=\"4\" w=\"16\" h=\"8\" duration=\"1f\"\n");
+	file_write(dir, "cape.png", png, n);
+	for (int on = 0; on < 2; ++on) {
+		snprintf(lua, sizeof lua, "%s  %slocal cape = player:create_sync_node()\n  cape:animation():load(\"cape.animation\")\nend\n", own, on ? "" : "-- ");
+		text_write(dir, "entry.lua", lua);
+		Crossmod *m = crossmod_read(dir);
+		const CrossmodState *s = m ? crossmod_state(m, "IDLE") : NULL;
+		CHECK(s != NULL, "one with a cape read");
+		if (s) {
+			const CrossmodFrame *a = crossmod_worn(m, &m->frames[s->first]), *b = crossmod_worn(m, &m->frames[s->first + 1]);
+			CHECK(on ? a && b && a->x == 8 && b->x == 0 && a->y == H + 4 && m->h == 2 * H : !a && !b && m->h == H, "his cape, or none where the line is a comment");
+			CHECK(!crossmod_worn(m, &m->frames[crossmod_state(m, "HIT")->first]), "none in a state it has not");
+			check_sprite(m, false);
+		}
+		crossmod_free(m);
+	}
+	snprintf(lua, sizeof lua, "%send\n", own);
+	text_write(dir, "entry.lua", lua);
+}
+
 /* a character's colours in a Cross's: the one most of him is in turned, skin, greys and his fewer colours left */
 static void check_tint(void) {
 	uint16_t pal[16] = { 0, 0x1F, 0x0F, 0x7C00, 0x4210, 0x03FF }, out[16];
@@ -238,7 +264,7 @@ static void check_png(const uint8_t *png, size_t n) {
 
 /* its charged attack by the words of its script */
 static void check_moves(void) {
-	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; bool chips; int rate; } of[] = {
+	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; CrossmodHeld chips; int rate; } of[] = {
 		{ CROSSMOD_BUSTER, NULL, CROSSMOD_SHOT, false },
 		{ CROSSMOD_SWORD, "", CROSSMOD_SLASH, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() return Buster.new(p, true, 10) end", CROSSMOD_SHOT, false },
@@ -254,7 +280,12 @@ static void check_moves(void) {
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\n-- HelzRoln first\nx(\"Purin.Card.Class99.Hidden.014\") y(\"a.HelzRoln\") end", CROSSMOD_SHOOTING, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_ROLLING, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() end p.normal_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_SHOT, false },
-		{ CROSSMOD_BUSTER, "require(\"a/sword.lua\") require(\"a/cannon.lua\") p.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, true },
+		{ CROSSMOD_BUSTER, "require(\"a/sword.lua\") require(\"a/cannon.lua\") p.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, CROSSMOD_HELD_CHIPS },
+		/* (files of a mod's own, and one that stands beside a saber) */
+		{ CROSSMOD_BUSTER, "local buster_shooting = require(\"attacks/buster_shooting.lua\")\np.charged_attack_func = function() return buster_shooting(p) end", CROSSMOD_SHOOTING, false },
+		{ CROSSMOD_BUSTER, "local wave = require(\"./blightwave/entry.lua\")\np.charged_attack_func = function() return wave(p) end", CROSSMOD_WAVE, false },
+		{ CROSSMOD_SWORD, "local helz = require(\"attacks/helz_rolling.lua\")\np.charged_card_func = function(c) if c.element == Element.None then return helz(p) end end", CROSSMOD_SLASH, CROSSMOD_HELD_ROLLING },
+		{ CROSSMOD_BUSTER, "local helz = require(\"attacks/helz_rolling.lua\")\np.charged_card_func = function(c) if c.element == Element.None then return x(p) end end", CROSSMOD_SHOT, false },
 		{ CROSSMOD_BUSTER, "p.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, false },
 	};
 	for (size_t i = 0; i < sizeof of / sizeof *of; ++i) {
@@ -343,6 +374,7 @@ int test_crossmod(void) {
 	check_arm(dir, true);
 	check_arm(dir, false);
 	check_swing(dir);
+	check_cape(dir, png, n);
 	check_tint();
 	check_names();
 	check_face(43, false);
@@ -350,7 +382,7 @@ int test_crossmod(void) {
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	check_field(dir, png, n);
 	check_portrait(dir, png, n);
-	static const char *const files[] = { "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
+	static const char *const files[] = { "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
 		char path[300];
 		snprintf(path, sizeof path, "%s/%s", dir, files[i]);

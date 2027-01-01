@@ -81,7 +81,26 @@ charge times are 50 frames. The chip charge's test asks a hook at
 A Bubbler is power attack 0x13, empty and unnamed too, turned to
 `bubble_code`: it sets up BN4's spread shot (family 0xD0, its chips' moved
 in) as AquaSoul's does (BN4 `0x0800CF42`), with the chip's shot, kind 4.
-Where BN4's chips are not in, the Cross has MegaMan's shot. A script's own
+Where BN4's chips are not in, the Cross has MegaMan's shot. Hell's Rolling for a held chip is 0x38 (`roll_code`): the chip used as above, then BN6's own
+routine for it (`0x0801263A`) with other damage.
+
+The poison wave is 0x4D, a plain shot's twin no loadout names
+(`src/emu/crossmod_attacks.c`). `wave_code` sets up family 0x31, the wave
+chips' (`0x080EE98C`, chips 92-94): +2 element, +3 one row, +8 damage, +0xC
+the wave's parameters. The wave is the third kind's object 0x16
+(`0x080C83B0`), each spawning the next (`0x080C8554`) with its own four
+parameter bytes: the first picks a row of `0x080C8370` (sprite, animation,
+frames a panel, what it makes of the panel), here 8, 11 frames and no
+change; BN6 reads no other, so the third marks the wave as his and the
+fourth is how long it poisons. Three hooks read them: at `0x080C8436` grass
+on the other side becomes poison; at `0x080C84A8`, r0 what it struck,
+whoever of the other side stands there gets a count in `BN6_COLL_POISON_TIMER`;
+and at `0x0801A1A8`, where BN6 counts a poison panel's point from 6 down, a
+count past 6 runs on a point each 7 frames. That byte is the battle's own,
+so it goes with its object. The violet sprite is BN6's wave (list 4's 3)
+with its one palette turned, made from the player's ROM.
+
+A script's own
 damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
 power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
 bonus is not in a charged shot's damage, nor in Bass's.

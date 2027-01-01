@@ -202,6 +202,73 @@ const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f) {
 	return NULL;
 }
 
+const CrossmodFrame *crossmod_worn(const Crossmod *m, const CrossmodFrame *f) { return f->worn ? &m->frames[f->worn - 1] : NULL; }
+
+/* The pictures of `o`, worn over his: its sheet under his own, and over each picture of a state of his the one its state of
+ * that name shows by then */
+static bool wear(Crossmod *m, const Crossmod *o) {
+	const int w = m->w > o->w ? m->w : o->w, first = m->nframes;
+	if (!o->sheet || first + o->nframes > CROSSMOD_FRAMES || m->h + o->h > INT16_MAX) return false;
+	uint8_t *sheet = calloc((size_t)w * (size_t)(m->h + o->h), 4);
+	if (!sheet) return false;
+	for (int y = 0; y < m->h; ++y) memcpy(sheet + 4 * (size_t)y * (size_t)w, m->sheet + 4 * (size_t)y * (size_t)m->w, 4 * (size_t)m->w);
+	for (int y = 0; y < o->h; ++y) memcpy(sheet + 4 * (size_t)(m->h + y) * (size_t)w, o->sheet + 4 * (size_t)y * (size_t)o->w, 4 * (size_t)o->w);
+	for (int i = 0; i < o->nframes; ++i) {
+		m->frames[first + i] = o->frames[i];
+		m->frames[first + i].y = (int16_t)(o->frames[i].y + m->h);
+	}
+	m->nframes += o->nframes;
+	for (int i = 0; i < m->nstates; ++i) {
+		const CrossmodState *s = &m->states[i], *t = NULL;
+		for (int j = 0; j < o->nstates && !t; ++j)
+			if (o->states[j].n && !strcmp(o->states[j].name, s->name)) t = &o->states[j];
+		for (int k = 0, at = 0, j = 0, until = t ? o->frames[t->first].time : 0; t && k < s->n; at += m->frames[s->first + k++].time) {
+			while (j + 1 < t->n && at >= until) until += o->frames[t->first + ++j].time;
+			m->frames[s->first + k].worn = (uint16_t)(first + t->first + j + 1);
+		}
+	}
+	free(m->sheet);
+	m->sheet = sheet;
+	m->w = w;
+	m->h += o->h;
+	return true;
+}
+
+/* Whether the line `p` is in is the script's, and not a comment */
+static bool live(const char *lua, const char *p) {
+	while (p > lua && p[-1] != '\n') --p;
+	return strncmp(p + strspn(p, " \t"), "--", 2) != 0;
+}
+
+/* What his script puts on him for good, a picture kept in step with his ("cape = player:create_sync_node()", then
+ * "cape:animation():load("cape.animation")", its sheet of the same name): the first, for which a mod has files */
+static void dressed(Crossmod *m, const char *path, const char *lua) {
+	static const char made[] = " = player:create_sync_node()", loads[] = ":animation():load(\"", ends[] = ".animation";
+	for (const char *p = lua; p && (p = strstr(p, made)) != NULL; p += sizeof made - 1) {
+		const char *from = p;
+		char call[96], name[80];
+		size_t n = 0;
+		while (from > lua && (isalnum((unsigned char)from[-1]) || from[-1] == '_')) --from;
+		if (!live(lua, p) || p - from > 48) continue;
+		snprintf(call, sizeof call, "%.*s%s", (int)(p - from), from, loads);
+		const char *file = strstr(p, call);
+		if (!file || !live(lua, file)) continue;
+		file += strlen(call);
+		size_t len = strcspn(file, "\"\n");
+		if (len < sizeof ends || len >= sizeof name || strncmp(file + len - (sizeof ends - 1), ends, sizeof ends - 1)) continue;
+		snprintf(name, sizeof name, "%.*s", (int)len, file);
+		char *text = (char *)file_read(path, name, TEXT_MOST, &n);
+		snprintf(name, sizeof name, "%.*s.png", (int)(len - (sizeof ends - 1)), file);
+		Crossmod *o = text ? calloc(1, sizeof *o) : NULL;
+		if (o) o->sheet = picture(path, name, &o->w, &o->h);
+		if (o && o->sheet) animation(o, text);
+		bool worn = o && wear(m, o);
+		crossmod_free(o);
+		free(text);
+		if (worn) return;
+	}
+}
+
 /* the sheet's shades given the palette's colours, where the mod has one */
 static void coloured(Crossmod *m, const char *path, const char *stem) {
 	char name[80];
@@ -286,8 +353,10 @@ Crossmod *crossmod_read(const char *path) {
 		snprintf(name, sizeof name, "%s.animation", stem);
 		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
 		if (text) animation(m, text);
-		swings_armed(m);
 		free(text);
+		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
+		if (m->nframes) dressed(m, path, lua);
+		swings_armed(m);
 		field(toml, "mugshot_texture_path", from, sizeof from);
 		field(toml, "mugshot_animation_path", name, sizeof name);
 		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h, NULL);
@@ -296,7 +365,6 @@ Crossmod *crossmod_read(const char *path) {
 		field(toml, "emotions_animation_path", name, sizeof name);
 		m->emotions = still(path, from[0] ? from : "emotions.png", name[0] ? name : "emotions.animation", "DEFAULT", &m->emotions_w, &m->emotions_h, &m->emotions_count);
 		m->kind = kind_of(m);
-		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
 		crossmod_moves(m, lua);
 		free(lua);
 		if (!m->sheet || !crossmod_state(m, "IDLE")) { crossmod_free(m); m = NULL; }

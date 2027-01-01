@@ -63,7 +63,8 @@ const char *custom_cross_strong(const Crossmod *m) {
 	if (m->charged == CROSSMOD_SHOOTING) return "Shooting Buster";
 	if (m->charged == CROSSMOD_ROLLING) return "Hell's Rolling";
 	if (m->charged == CROSSMOD_BUBBLER) return "Bubbler";
-	if (m->chips) return "Charges chips";
+	if (m->charged == CROSSMOD_WAVE) return "Poison wave";
+	if (m->chips == CROSSMOD_HELD_CHIPS) return "Charges chips";
 	return m->kind == CROSSMOD_SWORD ? "Sword chips +50" : "Buster attack +1";
 }
 

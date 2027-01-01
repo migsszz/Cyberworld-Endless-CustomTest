@@ -19,13 +19,18 @@
 typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
 /* Its charged attack, BN6's own of it (crossmod_moves.c): a buster's
  * MegaMan's shot where its script names none known, a sword's SlashCross's
- * wide slash, Bass's Shooting Buster or Hell's Rolling, or BN4's Bubbler */
-typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER } CrossmodCharged;
+ * wide slash, Bass's Shooting Buster or Hell's Rolling, BN4's Bubbler, or
+ * BN6's ground wave with poison in it */
+typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER, CROSSMOD_WAVE } CrossmodCharged;
+/* ... and what a chip held charges: a Null one a cannon's burst and a
+ * sword's two swings, or a Null one Hell's Rolling */
+typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING } CrossmodHeld;
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, how long it shows, in frames of the game, and where
- * in it his buster goes (`armed`), a picture of its own */
-typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt; int16_t bx, by; } CrossmodFrame;
+ * in it his buster goes (`armed`), a picture of its own; `worn` the number
+ * past one of the picture worn over it, a cape's, 0 none */
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt; int16_t bx, by; uint16_t worn; } CrossmodFrame;
 #define CROSSMOD_STATES 96
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
@@ -35,7 +40,7 @@ typedef struct {
 	CrossmodKind kind;
 	CrossmodCharged charged;
 	uint8_t rate;              /* a MegaMan's shot's damage an Attack, 0 as BN6's (10) */
-	bool chips;                /* a chip held charges: a cannon's burst, or a sword's two swings */
+	CrossmodHeld chips;
 	uint8_t *sheet;            /* its battle pictures in their colours, 4 bytes a pixel */
 	int w, h;
 	uint8_t *mug, *emotions;   /* its portrait, and its emotion window's pictures (NULL: none) */
@@ -56,6 +61,9 @@ void crossmod_free(Crossmod *m);
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
 /* The buster (state "BUSTER") over picture `f` of his, NULL for one that is whole */
 const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f);
+
+/* What is worn over picture `f` (his cape), NULL none */
+const CrossmodFrame *crossmod_worn(const Crossmod *m, const CrossmodFrame *f);
 
 /* What else of his stands in for MegaMan's as a character of the run's
  * (docs/game/meta/custom-crosses.md), each a sheet and its states alone:

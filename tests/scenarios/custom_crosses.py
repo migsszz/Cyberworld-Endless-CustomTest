@@ -17,12 +17,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FOLDER = os.path.join(ROOT, '.build', 'custom-crosses')
 NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
 DIVERS = ('Foxtrot', 'Golf')
+ALONE = ('Hotel', 'India')
 # (what each says of its charges: crossmod_moves.c reads the words)
 SCRIPTS = {
     'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Carol': b'local bub = from_package("x.Bubbler")\nplayer.charged_attack_func = function() return card(player, bub) end\n',
     'Foxtrot': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Delta': b'player.charged_attack_func = function()\n return Buster.new(player, true, player:attack_level() * 16)\nend\n',
+    'Hotel': b'local wave = require("blightwave/entry.lua")\nplayer.charged_attack_func = function() return wave(player) end\n',
+    'India': b'local helz = require("attacks/helz_rolling.lua")\nplayer.charged_card_func = function(self, c)\n'
+             b'if c.element == Element.None then return helz(player) end end\n',
     'Bravo': b'require("x/cannon.lua") require("x/sword.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return cannon() elseif c.element == Element.Sword then return sword() end end\n',
 }
@@ -74,11 +78,12 @@ def character(k, name):
         os.replace(path + f'.{os.getpid()}', path)
 
 
-for number, called in enumerate(NAMES + DIVERS):
+for number, called in enumerate(NAMES + DIVERS + ALONE):
     character(number, called)
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
+ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
 BASE = '--scene emu --seed 3 --run-depth 3 --dev quiet,form=1,'
 OWN = ','.join(n + 'Cross' for n in NAMES)
@@ -86,9 +91,9 @@ GREGAR = 'HeatCross,ElecCross,SlashCross,EraseCross,ChargeCross'
 FALZAR = 'SpoutCross,TomahawkCross,TenguCross,GroundCross,DustCross'
 
 
-def charge(mask, folder, hold, hp, left):
+def charge(mask, folder, hold, hp, left, files=FILES):
     """The one Cross of `mask` put on, a button held and let go: the foe's HP after"""
-    return dict(START=BASE + f'god,hp=900,crosses={mask},folder={folder}', FILES=FILES,
+    return dict(START=BASE + f'god,hp=900,crosses={mask},folder={folder}', FILES=files,
                 STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'),
                        ('do', 'foes 25@42'), ('until', 'phase=custom', 1200), ('do', 'wait 60; press UP; wait 40; press A; wait 100; press A; wait 20'),
                        ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60),
@@ -103,6 +108,10 @@ MANY = {
     'custom-cross-shot': charge(1 << 13, 1, 'hold B 150', 130, 114),
     # (Hell's Rolling: BN6's own, 10 an Attack each blow)
     'custom-cross-rolling': charge(1 << 10, 1, 'hold B 150', 130, 100),
+    # (BN6's ground wave, 8 an Attack, struck twice as the foe steps back into it, and 6 of poison; a Cannon held
+    # the wheel, 17 and 3 an Attack each of its blows)
+    'custom-cross-wave': charge(1 << 10, 1, 'hold B 150', 130, 108, ODD),
+    'custom-cross-held-rolling': charge(1 << 11, 1, 'hold A 100', 130, 70, ODD),
     'custom-cross-earned': dict(
         START='CYBERWORLD_AUTOPILOT=1 ' + BASE + 'onehit,hp=1000 --guardian 29', NEEDS=('bn5',), FILES=FILES,
         STEPS=[('expect', 'powers=none'), ('until', 'battle=guardian', 4200), ('until', 'data=fresh|data=waiting', 4600),

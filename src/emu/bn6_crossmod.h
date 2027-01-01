@@ -41,6 +41,10 @@
 #define BN6_POWER_UNUSED      0x0E        /* ... an empty one no loadout names, in Gregar nor its hacks: a custom Cross's chips' */
 #define BN6_POWER_UNUSED2     0x13        /* ... another: his Bubbler */
 #define BN6_CROSSMOD_CHIPS_HELD 50        /* ... and its charge, in frames */
+#define BN6_POWER_UNUSED3     0x38        /* ... an empty one again: a chip held for Hell's Rolling, */
+#define BN6_CROSSMOD_ROLL_HELD 60         /* ... and its charge */
+#define BN6_POWER_UNUSED4     0x4D        /* ... a plain shot's twin (0x08011A26) no loadout names either: the poison wave */
+#define BN6_POWER_ROLLING     0x0801263Au /* power attack BN6_POWER_BASS_SILVER's routine: 10 an Attack, family 0x38 */
 #define BN6_CHARGE_TEST_ELEMENT 0x08013248u /* adds r7,r0,#0 in the chip charge's test (BN6_CHARGE_TEST), r0 the chip's record, r5 MegaMan; on to */
 #define BN6_CHARGE_YES        0x08013366u /* ... its yes (BN6_CHARGE_NO its no) */
 /* What the chips' routine calls (crossmod_install.c chips_code) */
@@ -52,6 +56,21 @@
 #define BN6_FAMILY_CANNON     0x14        /* the cannons', kind 4 GigaCan's: a burst round what it hits */
 #define BN6_CANNON_BURST      4
 #define BN6_SWORD_TWICE       0x0B        /* BN6_FAMILY_SWORD's kind that swings a LifeSword twice */
+/* BN6's ground wave, its Mettaur's, its wave chips' (92-94) and a custom Cross's poisoned (crossmod_attacks.c):
+ * the third kind's 0x16 (0x080C83B0; spawned by 0x080C8554, r4 its parameters, the next panel's with the same), by a row of
+ * four a kind at 0x080C8370: its sprite in list 4, its animation, the frames to the next, what it makes of a panel */
+#define BN6_T3_WAVE           0x16
+#define BN6_WAVE_SPRITE       3
+#define BN6_WAVE_KIND         8           /* 11 frames a panel (0 22, 1 16, 3 6) */
+#define BN6_WAVE_NO_PANEL     0xFF
+#define BN6_FAMILY_WAVE       0x31        /* the wave chips' (0x080EE98C): a hand's swing, the wave on its third frame */
+#define BN6_WAVE_PANEL        0x080C8436u /* ldrb r2,[r4,#3] as it comes up on a panel, r0 and r1 it, */
+#define BN6_WAVE_PANEL_NEXT   0x080C8438u /* ... and the call that changes it */
+#define BN6_WAVE_STRUCK       0x080C84A8u /* tst r0,r0 each frame, r0 what its collision data has struck (+0x70), r5 it */
+#define BN6_PANEL_STEP_TYPE   0x0801A1A8u /* ldrb r0,[r0,#2] in BN6_PANEL_STEP, before BN6_PANEL_STEP_POISON; */
+#define BN6_PANEL_STEP_DONE   0x0801A1FAu /* ... its way out */
+#define BN6_WAVE_CODE { { BN6_WAVE_PANEL, 0x78E2 }, { BN6_WAVE_STRUCK, 0x4200 }, { BN6_PANEL_STEP_TYPE, 0x7880 }, { BN6_PANEL_STEP_DONE, 0xBD80 }, \
+	{ BN6_POWER_ROLLING, 0xB500 }, { 0x080C8554u, 0xB500 }, { 0x080EE98Cu, 0xB500 } }
 #define BN6_WEAK_BREAKER      0x10        /* BN6_FORM_WEAKNESSES: SlashCross's */
 
 /* Where BN6 knows one of the ten by its number outside its tables, and by

@@ -135,7 +135,9 @@ static void paint(const Crossmod *m, Colours *cs, const CrossmodFrame *f, uint8_
 	if (dark) shadow(box, 15, dark);
 	if (!f) return;
 	const CrossmodFrame *arm = crossmod_arm(m, f);
+	const CrossmodFrame *cape = crossmod_worn(m, f);
 	paint_at(m, cs, f, FEET_X, FEET_Y, f->flip, box);
+	if (cape) paint_at(m, cs, cape, FEET_X, FEET_Y, f->flip != cape->flip, box);
 	if (arm) paint_at(m, cs, arm, FEET_X + (f->flip ? f->ox - f->bx : f->bx - f->ox), FEET_Y + f->by - f->oy, f->flip != arm->flip, box);
 }
 
@@ -325,6 +327,7 @@ void mk_colours(Making *k, const CrossmodState *s) {
 	for (int i = 0; s && i < s->n; ++i) {
 		picture_count(k, &k->m->frames[s->first + i]);
 		picture_count(k, crossmod_arm(k->m, &k->m->frames[s->first + i]));
+		picture_count(k, crossmod_worn(k->m, &k->m->frames[s->first + i]));
 	}
 }
 

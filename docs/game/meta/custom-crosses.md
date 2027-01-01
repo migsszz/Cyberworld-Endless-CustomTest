@@ -122,8 +122,10 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 | Its script | In the Cross |
 | --- | --- |
 | a saber or sword (Zero's charged saber: 60 and 20 an Attack, two panels deep) | SlashCross's slash, the same numbers and panels, in its own pictures |
-| the Triple Buster card (Bass, gold, the form he starts in) | Shooting Buster, 5 an Attack a shot |
+| the Triple Buster card (Bass, gold, the form he starts in), or a file of its own called that (BassSV) | Shooting Buster, 5 an Attack a shot |
 | the Hell's Rolling card | Hell's Rolling, 10 an Attack |
+| its own Hell's Rolling for a held chip (Battle Network 4.5's Bass) | A held 60 frames on a Null chip that stops no time: Hell's Rolling, 17 and 3 an Attack each blow. BN6's wheel strikes some three times in passing and the mod's once, at 50 and 10 |
+| a poison wave (Medicine) | BN6's ground wave in violet, 8 an Attack; whom it strikes is poisoned, a point each 7 frames for 42 frames a Rapid, and grass it crosses on the other side turns to poison |
 | its own cannon and sword for a held chip (DiVE) | A held 50 frames: a Null chip a cannon's burst, 80 and 10 an Attack; a Sword chip a LifeSword swung twice, 50 and 15 each |
 | the Bubbler card (AquaBug) | BN4's Bubbler, 20 and 10 an Attack, bursting one panel behind; held 65 frames, 5 fewer a Charge |
 | MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
@@ -133,10 +135,18 @@ What a script gives one of its forms is not his: Hub Style's held chips are
 his DiVE form's, which he cannot change into here. One called only MegaMan
 goes by its long name (DarkMegaMan).
 
+The wave is Medicine's in what it does, not in its art: the mod's poison is
+a status of Hub OS's, and BN6 has poison only underfoot, so BN6's own count
+of it is set on whoever is struck. A wave that has passed still strikes one
+who steps back into it, as BN6's do.
+
+A cape his script puts on him for good, a second sheet kept in step with
+his (Bass's), is drawn over his pictures.
+
 A character with a saber has one charge, its saber: Zero's plain charged
 shot gives way to it, as BN6 has one button for both. Bass keeps the form
-he starts in, so his silver one's attack is not there, nor DiVE's for a
-held Wind chip, which is another mod's.
+he starts in, so his silver one's attack is not there, nor BassSV's six
+forms, nor DiVE's for a held Wind chip, which is another mod's.
 
 **Not carried over:** its Lua, so no attack BN6 has none like, HP, chip
 limits, form changes or sounds. It needs pictures drawn to BN6's size; one

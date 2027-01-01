@@ -54,10 +54,12 @@ static char *body(char *lua, const char *name, char **end, char *was) {
 	return p;
 }
 
-/* the cards of the Hub OS with an attack BN6, or BN4 beside it, has too */
+/* the cards of the Hub OS with an attack BN6, or BN4 beside it, has too, or one near it */
 static const struct { const char *card; CrossmodCharged is; } cards[] = {
 	{ "Class99.Hidden.014", CROSSMOD_SHOOTING }, { "TrplBust", CROSSMOD_SHOOTING },
 	{ "HelzRoln", CROSSMOD_ROLLING }, { "HellsRol", CROSSMOD_ROLLING }, { "Bubbler", CROSSMOD_BUBBLER },
+	/* (and files of a mod's own) */
+	{ "buster_shooting.lua", CROSSMOD_SHOOTING }, { "helz_rolling.lua", CROSSMOD_ROLLING }, { "blightwave", CROSSMOD_WAVE }, { "BlghtWav", CROSSMOD_WAVE },
 };
 
 /* the first named in `text` */
@@ -124,12 +126,16 @@ void crossmod_moves(Crossmod *m, const char *lua) {
 	m->charged = m->kind == CROSSMOD_SWORD ? CROSSMOD_SLASH : CROSSMOD_SHOT;
 	if (!text) return;
 	charged_by(m, text);
-	/* (a cannon and a sword in files of its own, for a chip held) */
 	char *f = body(text, "charged_card_func", &end, &was);
 	if (f) {
-		m->chips = strstr(f, "Element.None") && strstr(f, "Element.Sword");
+		char *own = malloc(strlen(f) + 1);
+		if (own) strcpy(own, f);
 		*end = was;
-		m->chips = m->chips && strstr(text, "cannon.lua") && strstr(text, "sword.lua");
+		/* (a cannon and a sword in files of its own, or Hell's Rolling) */
+		if (own && strstr(own, "Element.None") && strstr(own, "Element.Sword")) {
+			if (strstr(text, "cannon.lua") && strstr(text, "sword.lua")) m->chips = CROSSMOD_HELD_CHIPS;
+		} else if (own && (card_in(own) == CROSSMOD_ROLLING || card_kept(text, own) == CROSSMOD_ROLLING)) m->chips = CROSSMOD_HELD_ROLLING;
+		free(own);
 	}
 	free(text);
 }
