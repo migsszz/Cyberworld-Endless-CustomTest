@@ -62,6 +62,14 @@ LifeSword twice), or the cannons' 0x14, kind 4 (GigaCan's burst). Its
 charge times are 50 frames. The chip charge's test asks a hook at
 `0x08013248`, the chip's record in r0.
 
+A Bubbler is power attack 0x13, empty and unnamed too, turned to
+`bubble_code`: it sets up BN4's spread shot (family 0xD0, its chips' moved
+in) as AquaSoul's does (BN4 `0x0800CF42`), with the chip's shot, kind 4.
+Where BN4's chips are not in, the Cross has MegaMan's shot. A script's own
+damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
+power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
+bonus is not in a charged shot's damage, nor in Bass's.
+
 ## The hooks
 
 `src/emu/bn6_crossmod.h` names each address and the bytes it expects; with

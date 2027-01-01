@@ -26,6 +26,7 @@
 #define BN6_LOADOUT_CHIPS     1           /* ... a held chip's, */
 #define BN6_LOADOUT_CHIPS_NULL 5          /* ... and a Null one's (0x0800FB8C; 0x08013374) */
 #define BN6_POWER_UNUSED      0x0E        /* ... an empty one no loadout names, in Gregar nor its hacks: a custom Cross's chips' */
+#define BN6_POWER_UNUSED2     0x13        /* ... another: his Bubbler */
 #define BN6_CROSSMOD_CHIPS_HELD 50        /* ... and its charge, in frames */
 #define BN6_CHARGE_TEST_ELEMENT 0x08013248u /* adds r7,r0,#0 in the chip charge's test (BN6_CHARGE_TEST), r0 the chip's record, r5 MegaMan; on to */
 #define BN6_CHARGE_YES        0x08013366u /* ... its yes (BN6_CHARGE_NO its no) */
@@ -33,6 +34,8 @@
 #define BN6_CHIP_USE          0x080127C0u /* the hand's chip used (r0 whether charged): its attack's numbers, its family */
 #define BN6_CHIP_RECORD_OF    0x08021AA4u /* r0 a chip: its record */
 #define BN6_POWER_BY_ATTACK   0x08012642u /* r0 and r1 more an Attack (to 5) */
+#define BN6_NAVI_STAT         0x08013774u /* r0 his NaviStats' byte r1 (1 his Attack, from 0), r5 he */
+#define BN6_SHOT_STRENGTH     0x08011A9Eu /* movs r1,#0x4f in the charged shot's power attack (1: 0x08011A7E), its damage just set at r7's +8 */
 #define BN6_FAMILY_CANNON     0x14        /* the cannons', kind 4 GigaCan's: a burst round what it hits */
 #define BN6_CANNON_BURST      4
 #define BN6_SWORD_TWICE       0x0B        /* BN6_FAMILY_SWORD's kind that swings a LifeSword twice */
@@ -49,7 +52,7 @@
 	{ 0x080F0A90u, BN6_CROSSMOD_SWORD }, { 0x080F0C10u, BN6_CROSSMOD_SWORD } }
 #define BN6_CROSSMOD_CODE { { BN6_SPRITE_WORD, 0x58E0 }, { BN6_ARM_ROW_READ, 0x5C51 }, { BN6_CHIP_BONUS_BY_FORM, 0x212C }, { BN6_CROSS_SUMMON_AT, 0x7CA8 }, \
 	{ BN6_SWING_BEGUN, 0x2001 }, { BN6_CHARGE_TEST_ELEMENT, 0x1C07 }, \
-	{ BN6_CHIP_USE, 0xB5D0 }, { BN6_CHIP_RECORD_OF, 0x4902 }, { BN6_POWER_BY_ATTACK, 0xB500 }, { BN6_CROSSMOD_BUTTON, 0x2F0A }, { 0x0801289Au, 0x2806 }, { 0x08012920u, 0x2807 }, { 0x08012B12u, 0x2807 }, { 0x08012B66u, 0x2806 }, \
+	{ BN6_NAVI_STAT, 0xB540 }, { BN6_SHOT_STRENGTH, 0x214F }, { BN6_CHIP_USE, 0xB5D0 }, { BN6_CHIP_RECORD_OF, 0x4902 }, { BN6_POWER_BY_ATTACK, 0xB500 }, { BN6_CROSSMOD_BUTTON, 0x2F0A }, { 0x0801289Au, 0x2806 }, { 0x08012920u, 0x2807 }, { 0x08012B12u, 0x2807 }, { 0x08012B66u, 0x2806 }, \
 	{ 0x08012C6Cu, 0x2804 }, { 0x08012C86u, 0x2802 }, { 0x08014B5Cu, 0x2809 }, { 0x0801ACD6u, 0x2807 }, { 0x080F1978u, 0x2805 }, \
 	{ 0x0802A4D4u, 0x2905 }, { 0x080F0A90u, 0x1C01 }, { 0x080F0C10u, 0x1C01 } }
 

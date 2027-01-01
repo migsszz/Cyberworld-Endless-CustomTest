@@ -16,6 +16,8 @@ NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
 # (what each says of its charges: crossmod_moves.c reads the words)
 SCRIPTS = {
     'Alpha': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
+    'Carol': b'local bub = from_package("x.Bubbler")\nplayer.charged_attack_func = function() return card(player, bub) end\n',
+    'Delta': b'player.charged_attack_func = function()\n return Buster.new(player, true, player:attack_level() * 16)\nend\n',
     'Bravo': b'require("x/cannon.lua") require("x/sword.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return cannon() elseif c.element == Element.Sword then return sword() end end\n',
 }
@@ -76,6 +78,9 @@ def charge(mask, folder, hold, hp, left):
 MANY = {
     # (a Cannon held is a burst of 80 and 10 an Attack, not the chip's 40)
     'custom-cross-chips': charge(1 << 11, 1, 'hold A 100', 130, 30),
+    # (BN4's Bubbler, 20 and 10 an Attack; MegaMan's shot at the script's 16)
+    'custom-cross-bubbler': dict(charge(1 << 12, 1, 'hold B 150', 130, 100), NEEDS=('bn5', 'bn4'), ROMS=('bn6', 'bn5', 'bn4')),
+    'custom-cross-shot': charge(1 << 13, 1, 'hold B 150', 130, 114),
     # (Hell's Rolling: BN6's own, 10 an Attack each blow)
     'custom-cross-rolling': charge(1 << 10, 1, 'hold B 150', 130, 100),
     'custom-cross-earned': dict(

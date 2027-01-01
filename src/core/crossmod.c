@@ -212,7 +212,10 @@ static void called(const char *toml, char *name, size_t n) {
 		snprintf(name, n, "%s", from);
 		return;
 	}
-	field(toml, "name", name, n);
+	field(toml, "name", s, sizeof s);
+	/* (MegaMan himself, its long name says which) */
+	if (!strcmp(s, "MegaMan")) field(toml, "long_name", s, sizeof s);
+	snprintf(name, n, "%s", s);
 	if (!name[0]) snprintf(name, n, "Custom");
 }
 

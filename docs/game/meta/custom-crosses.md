@@ -64,7 +64,7 @@ Out is Gregar's, or a hack's own final form.
 
 **Its own charged attack** is BN6's own of the same one, found by the words
 of its script, which is read and never run. BN6 has each of them, in
-Gregar as in its hacks, so none needs another ROM:
+Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 
 | Its script | In the Cross |
 | --- | --- |
@@ -72,7 +72,13 @@ Gregar as in its hacks, so none needs another ROM:
 | the Triple Buster card (Bass, gold, the form he starts in) | Shooting Buster, 5 an Attack a shot |
 | the Hell's Rolling card | Hell's Rolling, 10 an Attack |
 | its own cannon and sword for a held chip (DiVE) | A held 50 frames: a Null chip a cannon's burst, 80 and 10 an Attack; a Sword chip a LifeSword swung twice, 50 and 15 each |
-| MegaMan's `Buster.new`, or anything else | MegaMan's charged shot |
+| the Bubbler card (AquaBug) | BN4's Bubbler, 20 and 10 an Attack, bursting one panel behind; held 65 frames, 5 fewer a Charge |
+| MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
+| anything else | MegaMan's charged shot |
+
+What a script gives one of its forms is not his: Hub Style's held chips are
+his DiVE form's, which he cannot change into here. One called only MegaMan
+goes by its long name (DarkMegaMan).
 
 A character with a saber has one charge, its saber: Zero's plain charged
 shot gives way to it, as BN6 has one button for both. Bass keeps the form

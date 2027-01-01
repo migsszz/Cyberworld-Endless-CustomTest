@@ -19,8 +19,8 @@
 typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
 /* Its charged attack, BN6's own of it (crossmod_moves.c): a buster's
  * MegaMan's shot where its script names none known, a sword's SlashCross's
- * wide slash, Bass's Shooting Buster or Hell's Rolling */
-typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING } CrossmodCharged;
+ * wide slash, Bass's Shooting Buster or Hell's Rolling, or BN4's Bubbler */
+typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER } CrossmodCharged;
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, and how long it shows, in frames of the game */
@@ -33,6 +33,7 @@ typedef struct {
 	char name[CROSSMOD_NAME + 1];
 	CrossmodKind kind;
 	CrossmodCharged charged;
+	uint8_t rate;              /* a MegaMan's shot's damage an Attack, 0 as BN6's (10) */
 	bool chips;                /* a chip held charges: a cannon's burst, or a sword's two swings */
 	uint8_t *sheet;            /* its battle pictures in their colours, 4 bytes a pixel */
 	int w, h;
@@ -52,7 +53,7 @@ void crossmod_free(Crossmod *m);
 /* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
 
-/* Its `charged` and `chips`, by its kind and its script (NULL none) */
+/* Its `charged`, `rate` and `chips`, by its kind and its script (NULL none) */
 void crossmod_moves(Crossmod *m, const char *lua);
 
 /* MegaMan's battle animations as a sprite of BN6's, from the mod's: each as

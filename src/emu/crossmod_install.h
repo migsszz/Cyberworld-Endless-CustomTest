@@ -22,6 +22,7 @@
 typedef struct {
 	CrossmodKind kind;
 	CrossmodCharged charged;
+	uint8_t rate;               /* his charged shot's damage an Attack, 0 as it is */
 	bool chips;
 	const CrossmodSprite *sprite;
 	const uint8_t *face;        /* the emotion window's face, 0x100 bytes, and its palette, 0x20 (NULL: MegaMan's) */

@@ -163,10 +163,19 @@ static void check_png(const uint8_t *png, size_t n) {
 
 /* its charged attack by the words of its script */
 static void check_moves(void) {
-	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; bool chips; } of[] = {
+	static const struct { CrossmodKind kind; const char *lua; CrossmodCharged charged; bool chips; int rate; } of[] = {
 		{ CROSSMOD_BUSTER, NULL, CROSSMOD_SHOT, false },
 		{ CROSSMOD_SWORD, "", CROSSMOD_SLASH, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() return Buster.new(p, true, 10) end", CROSSMOD_SHOT, false },
+		/* (a card kept in a name of the script's, and one kept that the charge does not use) */
+		{ CROSSMOD_BUSTER, "local bub = from_package(\"a.Bubbler\")\np.charged_attack_func = function()\nbub.damage = 20\nreturn Action.from_card(p, bub) end", CROSSMOD_BUBBLER, false },
+		{ CROSSMOD_BUSTER, "local bub = from_package(\"a.Bubbler\")\np.charged_attack_func = function() return Buster.new(p, true, bubble) end", CROSSMOD_SHOT, false },
+		/* (its own damage an Attack, kept to 20) */
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\nreturn Buster.new(p, true, math.min(6,p:attack_level())*16)\nend", CROSSMOD_SHOT, false, 16 },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\nreturn Buster.new(p, true, p:attack_level() * 900)\nend", CROSSMOD_SHOT, false, 20 },
+		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\nreturn Buster.new(p, true, p:attack_level())\nend x = 2 * 30", CROSSMOD_SHOT, false },
+		/* (what it does in a form it changes into is not his) */
+		{ CROSSMOD_BUSTER, "require(\"a/sword.lua\") require(\"a/cannon.lua\") local dive = player:create_form()\n dive.charged_card_func = function(c) if Element.None or Element.Sword then end end", CROSSMOD_SHOT, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function()\n-- HelzRoln first\nx(\"Purin.Card.Class99.Hidden.014\") y(\"a.HelzRoln\") end", CROSSMOD_SHOOTING, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_ROLLING, false },
 		{ CROSSMOD_BUSTER, "p.charged_attack_func = function() end p.normal_attack_func = function() y(\"a.HelzRoln\") end", CROSSMOD_SHOT, false },
@@ -176,7 +185,7 @@ static void check_moves(void) {
 	for (size_t i = 0; i < sizeof of / sizeof *of; ++i) {
 		Crossmod m = { .kind = of[i].kind };
 		crossmod_moves(&m, of[i].lua);
-		CHECK(m.charged == of[i].charged && m.chips == of[i].chips, "script %d: attack %d, chips %d", (int)i, m.charged, m.chips);
+		CHECK(m.charged == of[i].charged && m.chips == of[i].chips && m.rate == of[i].rate, "script %d: attack %d, chips %d, rate %d", (int)i, m.charged, m.chips, m.rate);
 	}
 }
 

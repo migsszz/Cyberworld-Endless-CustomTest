@@ -19,6 +19,7 @@
 #include "soullook.h"
 #include "soulpower.h"
 #include "thumb_reloc.h"
+#include "xattack_grow.h"
 
 #define BUS          0x08000000u
 #define FACE_SIZE    0x100u
@@ -33,7 +34,9 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define FACE_PALS_AT ((FACES_AT + 4u * FACES + 15u) & ~15u)
 #define CHIPS_AT     (FACE_PALS_AT + PAL_SIZE * FACES)   /* chips_code */
 #define CHIPS_SIZE   0x60u
-#define SPRITE_AT    (CHIPS_AT + CHIPS_SIZE)
+#define BUBBLE_AT    (CHIPS_AT + CHIPS_SIZE)             /* bubble_code */
+#define BUBBLE_SIZE  0x40u
+#define SPRITE_AT    (BUBBLE_AT + BUBBLE_SIZE)
 #define SPRITE       0xF0u     /* the first's number among BN6's MegaMen (list 0), past them all */
 #define SLASHES      3u        /* SlashCross's form, a sword's where BN6 asks by it */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
@@ -41,7 +44,7 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 
 static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, ninstall;   /* (the first `ninstall` for good, the rest the places' they stand in) */
-static struct { bool in, sword, chips; uint8_t charged; int slash; uint8_t face; uint32_t sprite; } own[MOST];
+static struct { bool in, sword, chips; uint8_t charged, rate; int slash; uint8_t face; uint32_t sprite; } own[MOST];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
 static uint16_t listed;
@@ -156,6 +159,14 @@ static HookAct chip_charges(HookRegs *r, void *user) {
 	return HOOK_JUMP;
 }
 
+/* (r5 he, r7 his attack: MegaMan's charged shot, its damage set at BN6's 10 an Attack) */
+static HookAct shot_strength(HookRegs *r, void *user) {
+	(void)user;
+	int k = whose_cross(form_of(r->r[5]));
+	if (k >= 0 && own[k].rate) hook_write16(r->r[7] + 8, (uint16_t)(hook_read16(r->r[7] + 8) * own[k].rate / 10));
+	return HOOK_CONTINUE;
+}
+
 /* (r7 the form as the Custom screen sets up: DustCross's button is not his) */
 static HookAct no_button(HookRegs *r, void *user) {
 	(void)user;
@@ -170,7 +181,8 @@ static bool hooks(void) {
 		emu_hook(BN6_CHIP_BONUS_BY_FORM, chip_bonus, NULL) && emu_hook(BN6_CROSS_SUMMON_AT, no_summon, NULL) &&
 		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
-	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL);
+	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL) &&
+		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL);
 }
 
 /* ---- the tables ---- */
@@ -217,6 +229,38 @@ static void chips_code(void) {
 	claims_end();
 }
 
+/* BN4's Bubbler is there to play: its chips' spread shot, the first of their families */
+static bool bubbler(void) {
+	return emu_read32(BN6_ATTACK_FAMILIES_REF) == XATTACK_TABLE && emu_read32(xattack_entry(XATTACK_BN4)) != (XATTACK_STUB | 1);
+}
+
+/* Its charge, as BN4's AquaSoul sets up his (0x0800CF42), the shot the chip's (kind 4, a burst one panel behind): the mod's
+ * own 20 and 10 an Attack, held 65 frames, 5 fewer a Charge */
+static void bubble_code(void) {
+	static const uint16_t code[] = {
+		0xB500, 0x2101,           /* 00 push {lr}; movs r1,#1 */
+		0x4B0A, 0, 0,             /* 04 BN6_NAVI_STAT: his Attack, from 0 */
+		0x3001, 0x210A, 0x4348, 0x3014,   /* 0A adds r0,#1; movs r1,#10; muls r0,r1; adds r0,#20 */
+		0x8138, 0x2094, 0x8178,   /* 12 strh r0,[r7,#8]; movs r0,#0x94; strh r0,[r7,#0xa] */
+		0x2002, 0x70B8, 0x70F8,   /* 18 movs r0,#2; strb r0,[r7,#2]: Aqua; strb r0,[r7,#3]: its timing */
+		0x2000, 0x7138, 0x7178, 0x80F8,   /* 1E movs r0,#0; strb r0,[r7,#4]; strb r0,[r7,#5]; strh r0,[r7,#6] */
+		0x2004, 0x60F8,           /* 26 movs r0,#4; str r0,[r7,#0xc]: the shot */
+		0x2000 | XATTACK_BN4, 0xBD00,     /* 2A the family; pop {pc} */
+		0x4718,                   /* 2E bx r3 */
+	};
+	_Static_assert(sizeof code == 0x30 && sizeof code + 4 <= BUBBLE_SIZE, "the Bubbler's routine past its room");
+	uint8_t out[BUBBLE_SIZE] = { 0 }, held[BN6_CHARGE_ROW];
+	for (size_t i = 0; i < sizeof code / sizeof *code; ++i) put16(out + 2 * i, code[i]);
+	put32(out + sizeof code, BN6_NAVI_STAT | 1);
+	thumb_bl_write(out, 0x06, BUBBLE_AT, BUBBLE_AT + 0x2E);
+	emu_write(BUBBLE_AT, out, sizeof out);
+	claims_begin(SOULPOWER_CLAIMS);
+	change32(emu_read32(BN6_POWER_ATTACKS_REF) + 4 * BN6_POWER_UNUSED2, BUBBLE_AT | 1);
+	for (size_t i = 0; i < sizeof held; i += 2) put16(held + i, (uint16_t)(65 - 5 * (i / 2)));
+	change(emu_read32(BN6_CHARGE_TIMES_REF) + BN6_CHARGE_ROW * BN6_POWER_UNUSED2, held, sizeof held);
+	claims_end();
+}
+
 /* the faces as they stand, the k-th's after them */
 static void faces(uint32_t k, const CrossmodPut *put) {
 	static uint8_t table[4 * FACES], pals[PAL_SIZE * FACES];
@@ -240,9 +284,11 @@ static void byte_put(uint32_t table, uint32_t f, uint8_t v) { change(table + f, 
 static uint8_t byte_of(uint32_t table, uint32_t f) { return emu_read8(table + f); }
 static void as_form(uint32_t table, uint32_t f, uint32_t other) { change32(table + 4 * f, emu_read32(table + 4 * other)); }
 
-/* BN6's own of each charged attack */
+/* BN6's own of each charged attack, 0 his form's */
 static uint8_t power_of(CrossmodCharged c) {
-	static const uint8_t powers[] = { [CROSSMOD_SLASH] = BN6_POWER_SLASH, [CROSSMOD_SHOOTING] = BN6_POWER_BASS_GOLD, [CROSSMOD_ROLLING] = BN6_POWER_BASS_SILVER };
+	static const uint8_t powers[] = { [CROSSMOD_SLASH] = BN6_POWER_SLASH, [CROSSMOD_SHOOTING] = BN6_POWER_BASS_GOLD, [CROSSMOD_ROLLING] = BN6_POWER_BASS_SILVER,
+		[CROSSMOD_BUBBLER] = BN6_POWER_UNUSED2 };
+	if (c == CROSSMOD_BUBBLER && !bubbler()) return 0;
 	return powers[c];
 }
 
@@ -303,14 +349,16 @@ bool crossmod_install(int k, const CrossmodPut *put) {
 	own[k].in = true;
 	own[k].sword = put->kind == CROSSMOD_SWORD;
 	own[k].charged = power_of(put->charged);
+	own[k].rate = put->rate;
 	own[k].chips = put->chips;
 	own[k].slash = own[k].sword ? put->sprite->slash : -1;
 	own[k].sprite = room_at;
 	own[k].face = put->face ? (uint8_t)(FACE + (uint32_t)k) : byte_of(BN6_FORM_MUGSHOTS, 0);
 	room_at = (room_at + (uint32_t)put->sprite->size + 15u) & ~15u;
 	if (put->face) faces((uint32_t)k, put);
-	static bool coded;
+	static bool coded, bubbled;
 	if (put->chips && !coded) { chips_code(); coded = true; }
+	if (own[k].charged == BN6_POWER_UNUSED2 && !bubbled) { bubble_code(); bubbled = true; }
 	ninstall = nchanges;
 	crossselect_custom(k, put->row, put->row_pal);
 	return true;
