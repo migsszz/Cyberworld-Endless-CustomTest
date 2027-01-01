@@ -190,7 +190,7 @@ static const char *const words[] = {
 	"Its title, PET screens and windows",   /* OW_UI_ON_NOTE */
 	"BN6's title, PET screens and windows",   /* OW_UI_OFF_NOTE */
 	"Its viruses' and bosses' movesets, HP and names",   /* OW_ENEMIES_ON_NOTE */
-	"BN6's viruses' and bosses' movesets, HP and names",   /* OW_ENEMIES_OFF_NOTE */
+	"BN6's movesets, HP and names. Its Crosses' charged shots are weaker to match",   /* OW_ENEMIES_OFF_NOTE */
 	"Its chips, programs and buster, with saves of their own",   /* OW_ADDON_CHIPS_ON_NOTE */
 	"BN6's chips, programs and buster, with your BN6 saves",   /* OW_ADDON_CHIPS_OFF_NOTE */
 	"Its Crosses' attacks and elements. How they look is Sprites",   /* OW_CROSSES_ON_NOTE */

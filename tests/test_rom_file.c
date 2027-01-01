@@ -350,7 +350,8 @@ static bool parts_made(unsigned parts) {
 	static const RomHackRange draws[] = { { LIST, LIST + 8 }, { 0, 0 } }, worn[] = { { LIST + 16, LIST + 20 }, { 0, 0 } };
 	static const uint16_t sounds[] = { 2, 0 };   /* (song 0 is music, 1 a sound, 2 a sound of the hack's own code) */
 	static const RomHackPose poses[] = { { 1, 2 }, { 0, 0 } };
-	const RomHack hack = { .size = 0x900000, .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE,
+	static const RomHackShot shots[] = { { 3, 30, 20 }, { 0, 0, 0 } };
+	const RomHack hack = { .size = 0x900000, .shots = shots, .sounds = sounds, .map = map, .sprites_first = LIST, .sprites_end = LIST + 20, .sprite_none = NONE,
 		.cross_sprites = draws, .cross_worn = worn, .poses = poses };
 	memcpy(mixed, hacked, ROM_SIZE);
 	return rom_hack_mix(mixed, cart, &hack, parts);
@@ -392,6 +393,23 @@ static void test_attacks(void) {
 	CHECK(parts_made(1u << HACK_CROSSES | 1u << HACK_CHIPS) && get32(mixed + TABLE) == 0x08000000 + ROUTINE + 1, "... and none with its chips");
 }
 
+/* A Cross's charged shot against the cartridge's enemies: the attack it was, then the damage it has there */
+static void test_shots(void) {
+	enum { ENTRY = 0x117D4 + 4 * 3, WAS = 0x08004601 };
+	if (ROM_SIZE == GBA_ROM_SIZE) return;
+	put32(cart + ENTRY, WAS);
+	put32(hacked + ENTRY, WAS);
+	for (int chips = 0; chips < 2; ++chips) {
+		unsigned with = 1u << HACK_CROSSES | (chips ? 1u << HACK_CHIPS : 0);
+		CHECK(parts_made(with | 1u << HACK_ENEMIES) && get32(mixed + ENTRY) == WAS, "its own enemies: a shot as it is");
+		CHECK(parts_made(with), "without them");
+		uint32_t at = get32(mixed + ENTRY) - 0x08000001;
+		CHECK(at - 0x900000 < 0x100000 && get32(mixed + at + 0x1C) == WAS && mixed[at + 10] == 30 && mixed[at + 11] == 0x20 && mixed[at + 12] == 20 && mixed[at + 13] == 0x21,
+			"... the same shot with its damage by the Attack (%x)", at);
+	}
+	CHECK(parts_made(1u << HACK_CHIPS) && get32(mixed + ENTRY) == WAS, "the cartridge's Crosses as they are");
+}
+
 /* An enemy's strike by a chip's number: from the records of the ROM the enemies are, whoever's chips play */
 static void test_strikes(void) {
 	enum { STRIKE = 0x126E4, RECORD = 0x21DA8 + 0x2C * 277 };
@@ -427,6 +445,7 @@ static void test_parts(void) {
 		"its Crosses alone: their stretch, their sounds and only the sprites they draw");
 	test_poses();
 	test_attacks();
+	test_shots();
 	test_strikes();
 }
 

@@ -201,11 +201,13 @@ static void poses_mix(uint8_t *data, const uint8_t *hacks, const RomHack *hack) 
 #define STRIKE 0x0126E4u          /* CHIP_WRITE's first entry, for a chip picked: the player's one, and every enemy's by number */
 #define STRIKE_POOL 0x0126F0u     /* (its third, which nothing calls: room for an address) */
 #define STRIKES_FROM 0x3000u      /* past the attacks: an entry for enemies, then their records */
+#define SHOTS_FROM 0x7800u        /* ... then the charged shots */
+#define SHOTS_SIZE 0x400u
 
 /* Where code and data of the mix's own go: past the hack's file, 0 with no room there */
 static uint32_t room_at(const RomHack *hack) {
 	uint32_t base = ((uint32_t)hack->size + 0xFFFu) & ~0xFFFu;
-	return base >= GBA_ROM_SIZE && base + STRIKES_FROM + 0x100u + CHIP_COUNT * CHIP_SIZE <= ROM_SIZE ? base : 0;
+	return base >= GBA_ROM_SIZE && base + SHOTS_FROM + SHOTS_SIZE <= ROM_SIZE ? base : 0;
 }
 
 static uint32_t half_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
@@ -260,6 +262,29 @@ static void attacks_mix(uint8_t *data, const uint8_t *own, const RomHack *hack) 
 	}
 }
 
+/* Its Crosses against the cartridge's enemies, whom its charged shots were
+ * not made for: each charged shot as it is, then its damage set again, by the
+ * Attack as the cartridge's Crosses' are (0x08012642) */
+static void shots_mix(uint8_t *data, const RomHack *hack) {
+	static const uint16_t shot[] = {
+		0xB500, 0x4B06, 0xF000, 0xF809,   /* push {lr}; the attack it was */
+		0xB401, 0x2000, 0x2100,           /* push {r0}: its family; movs r0,#the base; movs r1,#an Attack's */
+		0x4B04, 0xF000, 0xF803, 0x8138,   /* r0 and r1 an Attack, to the attack's +8 */
+		0xBC01, 0xBD00,                   /* pop {r0}; pop {pc} */
+		0x4718 };                         /* bx r3 (then the two) */
+	enum { SHOT = sizeof shot + 8, BASE = 5, EACH = 6 };
+	_Static_assert(STRIKES_FROM + 0x100u + CHIP_COUNT * CHIP_SIZE <= SHOTS_FROM, "the enemies' records end before the shots");
+	uint32_t base = room_at(hack), to = base + SHOTS_FROM;
+	for (const RomHackShot *s = hack->shots; base && s && s->power && to + SHOT <= base + SHOTS_FROM + SHOTS_SIZE; ++s, to += SHOT) {
+		uint8_t *at = data + ATTACKS_REF + 4u * s->power;
+		for (size_t i = 0; i < sizeof shot / sizeof *shot; ++i)
+			half_put(data + to + 2 * i, shot[i] | (i == BASE ? s->base : i == EACH ? s->each : 0u));
+		memcpy(data + to + sizeof shot, at, 4);
+		word_put(data + to + sizeof shot + 4, 0x08012643u);
+		word_put(at, BUS + to + 1);
+	}
+}
+
 /* Enemies of one ROM beside the other's chips: many a Navi strikes with a
  * chip by number, through STRIKE. It asks who calls there (no enemy's code is
  * below 1 MB, the player's is), and an enemy's number is looked up in the
@@ -305,6 +330,7 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 	if (own && sprites_on && !crosses) poses_mix(data, own, hack);
 	if (own && crosses && !(parts & 1u << HACK_CHIPS)) attacks_mix(data, own, hack);
 	bool enemies = parts & 1u << HACK_ENEMIES;
+	if (own && crosses && !enemies) shots_mix(data, hack);
 	if (own && enemies != !!(parts & 1u << HACK_CHIPS)) strikes_mix(data, enemies ? own : cartridge, hack);
 	free(own);
 	return true;

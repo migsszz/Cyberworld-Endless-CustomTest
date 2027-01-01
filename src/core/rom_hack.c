@@ -82,6 +82,10 @@ static const RomHackRange black_ace_cross_worn[] = { { 0x031E00, 0x031E04 }, { 0
 
 /* (TomahawkCross's axe raised and swung, ChargeCross drawn up and off, GroundCross going under. The hack has a shot
  * there, a hurt and lunges it coloured for no Cross: of its finished ones, a stand and the sword's step and swing) */
+/* (the cartridge's own ten: 10 to 60 and 10 or 20 an Attack. Each of these stays under what it does in the hack, 100 to 160 whatever the Attack; WolfCross's is the cartridge's SlashCross's already) */
+static const RomHackShot black_ace_shots[] = {
+	{ 0x15, 30, 20 }, { 0x78, 30, 10 }, { 0x55, 30, 10 }, { 0x25, 30, 10 }, { 0x62, 15, 10 },   /* Libra, Corvus, Cancer, Gemini, Ophiuca (two hits) */
+	{ 0x66, 4, 1 }, { 0x6C, 10, 20 }, { 0x91, 30, 20 }, { 0x73, 40, 20 }, { 0, 0, 0 } };         /* Cygnus (twelve), Taurus (his buster counts an Attack more: BN6_FORM_BUSTER_BONUS), Virgo, Crown */
 static const RomHackPose black_ace_poses[] = { { 18, 15 }, { 19, 6 }, { 20, 15 }, { 21, 6 }, { 22, 15 }, { 0, 0 } };
 
 /* (SF Black Ace's CROSSSELECT reads each row's form from a table of its
@@ -99,7 +103,7 @@ static const RomHack hacks[] = {
 		0xDE660C, 0xDEA364, 0xDEA8B4,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
 		black_ace_chips, black_ace_attacks, black_ace_sounds, black_ace_splits,
-		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, black_ace_cross_sprites, black_ace_cross_worn, black_ace_poses, 0x0C, "Black Ace" },
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, black_ace_cross_sprites, black_ace_cross_worn, black_ace_poses, black_ace_shots, 0x0C, "Black Ace" },
 	/* (the same build of the hack with its other five forms in the list, its own Beast Out and title) */
 	{ "Mega Man Battle Network 6: SF Red Joker (hack of Cybeast Gregar, USA)", "cd55e4d55f043bd53dd460c7d3ad76e9be0f48bc",
 		"BR5E", 15699960, 3304263, "red-joker", "SF Red Joker", {
@@ -112,7 +116,7 @@ static const RomHack hacks[] = {
 		0xDEA994, 0xDEE708, 0xDEEC48,
 		{ { 0x001C, 0x0060, 0x2000 }, { 0x001C, 0x0060, 0x2000 }, { 0x0288, 0, 0x4800 }, { 0x4100, 0, 0x2800 } }, black_ace_navis,
 		black_ace_chips, black_ace_attacks, black_ace_sounds, black_ace_splits,
-		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, black_ace_cross_sprites, black_ace_cross_worn, black_ace_poses, 0x0B, "Red Joker" },
+		black_ace_map, 0x031CEC, 0x032970, 0x084DC040, black_ace_cross_sprites, black_ace_cross_worn, black_ace_poses, black_ace_shots, 0x0B, "Red Joker" },
 };
 
 const RomHack *rom_hack_at(int i) { return i >= 0 && i < (int)(sizeof hacks / sizeof *hacks) ? &hacks[i] : NULL; }

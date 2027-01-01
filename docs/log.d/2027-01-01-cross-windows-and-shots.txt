@@ -1,0 +1,1 @@
+* **Update**: rom/custom-crosses.md (the emotion window's right end), rom/rom-hacks.md (the hack's charged shots against the cartridge's enemies), code/core.md.

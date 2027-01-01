@@ -382,6 +382,18 @@ and the page's box says NEXT START until then.
   hack's file with a copy of the hack's record (`attacks_mix`). 203 to 207,
   which more of its code strikes with, are the hack's with any of the three
   (`RomHack.attacks`).
+- **The hack's charged shots are for the hack's enemies**: 100 to 160 damage
+  from the start, whatever the Attack, where the cartridge's Crosses begin at
+  20 to 80 and grow with it. With Crosses on and Enemies off each of the nine
+  strikes as it does with a damage of BN6's kind (`RomHack.shots`,
+  `shots_mix`), the owner's call of 1 January 2027: its entry of MegaMan's
+  attacks is led past the hack's file, where the attack it was runs and
+  `0x08012642` (a base and so much an Attack) then sets the damage at the
+  attack's `+8`. At Attack 1 and 5: Libra and Virgo 50 and 130, Taurus 50 and
+  110, Crown 60 and 140, Corvus, Cancer and Gemini 40 and 80, Ophiuca two
+  hits of 25 and 65, Cygnus twelve of 5 and 9. Wolf's is SlashCross's
+  routine already (80 and 160) and stays. Measured at Attack 1 on one
+  virus in mGBA, all ten, with Enemies on and off.
 - **Sprites has the Crosses' looks**: the emotion window's faces (the words
   at `0x01CD04` and `0x01CD74`, the face by form at `0x01E700`) and the
   rows' name tabs (`0x6E5D50` to `0x6E7510`), the owner's call.

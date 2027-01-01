@@ -46,6 +46,11 @@ typedef struct { uint32_t from, end; } RomHackRange;
  * to stand for it where the cartridge's Crosses ask for it */
 typedef struct { uint8_t pose, by; } RomHackPose;
 
+/* A charged shot of its Crosses, by MegaMan's attack (BN6_POWER_ATTACKS'
+ * number), and its damage against the cartridge's enemies: `base` and `each`
+ * more an Attack, a hit */
+typedef struct { uint8_t power, base, each; } RomHackShot;
+
 typedef struct RomHack {
 	const char *name, *sha1;
 	const char *code;     /* the header's game code, its cartridge's own */
@@ -68,6 +73,7 @@ typedef struct RomHack {
 	const RomHackRange *cross_sprites;   /* ... those of them its Crosses draw from, {0, 0} last, */
 	const RomHackRange *cross_worn;      /* ... and those one wears, the hack's wherever its Crosses play */
 	const RomHackPose *poses;            /* {0, 0} last */
+	const RomHackShot *shots;            /* to a power of 0 */
 	uint8_t mark;              /* its byte at ROM_HACK_MARK */
 	const char *beast;         /* its Beast Out in no Cross, by name */
 } RomHack;
