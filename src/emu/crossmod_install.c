@@ -114,8 +114,10 @@ static bool (*is_mate)(uint32_t object);
 /* whether `object` is a buddy, MegaMan's side's and none of his (buddy_field.h) */
 static bool mate(uint32_t object) { return is_mate && is_mate(object); }
 
-/* whether `object` is a character of the player's against MegaMan (rival_field.h), side 1's first */
-static bool rival(uint32_t object) { return own[RIVAL].in && object && hook_read32(BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP) == object; }
+/* whether `object` is a character of the player's who fights by himself: side 1's first (rival_field.h), or beside MegaMan (buddy_field.h) */
+static bool rival(uint32_t object) {
+	return own[RIVAL].in && object && (kit_has_beside() ? kit_is_beside(object) : hook_read32(BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP) == object);
+}
 
 /* the one whose form `f` is, -1 none; and whose Cross's alone */
 static int whose(uint32_t f) { return f < FORMS ? on[f] - 1 : f == RIVAL_FORM ? RIVAL : -1; }
@@ -137,13 +139,8 @@ static HookAct sprite_of(HookRegs *r, void *user) {
 	uint32_t k = r->r[3] / 4 - SPRITE, wave = wave_sprite_of(r);
 	if (!r->r[2] && (mate(hook_read32(r->sp + 4)) || rival(hook_read32(r->sp + 4)))) wave = MATE_AT;
 	if (!wave) wave = kit_sprite_of(r);
-	if (wave) {
-		r->r[0] = wave;
-		r->r[12] = BN6_SPRITE_WORD_NEXT | 1;
-		return HOOK_JUMP;
-	}
-	if (r->r[2] || k > RIVAL || !own[k].in) return HOOK_CONTINUE;
-	r->r[0] = own[k].sprite;
+	if (!wave && (r->r[2] || k > RIVAL || !own[k].in)) return HOOK_CONTINUE;
+	r->r[0] = wave ? wave : own[k].sprite;
 	r->r[12] = BN6_SPRITE_WORD_NEXT | 1;
 	return HOOK_JUMP;
 }
@@ -155,7 +152,7 @@ static int body_of(uint32_t f) { return f < BN6_FORM_CROSS_BEAST && tinted[f] &&
 static HookAct arm_row(HookRegs *r, void *user) {
 	(void)user;
 	uint32_t k = r->r[1] - SPRITE;
-	if (!r->r[1] && r->r[5] == 1 && own[RIVAL].in) k = RIVAL;
+	if (!r->r[1] && r->r[5] == 1 && own[RIVAL].in && !kit_has_beside()) k = RIVAL;
 	else if (!r->r[1] && r->r[5] < 2) k = (uint32_t)body_of(hook_read8(BN6_BATTLE_NAVI + r->r[5] * BN6_BATTLE_NAVI_SIZE + BN6_NAVI_FORM));
 	if (k > RIVAL) return HOOK_CONTINUE;
 	r->r[0] = ARMS_AT + k * BN6_ARM_RECORD;
@@ -243,14 +240,11 @@ static HookAct own_arm(HookRegs *r, void *user) {
 }
 
 /* (r4 a chip's icon, r0 its left and r1 its top: there is no room for it between a tall one's head in the top row and the gauge,
- * and it goes before his face; the rival's is not shown, drawn under the screen: what an enemy holds is his own affair) */
+ * and it goes before his face; his who fights by himself is not shown, drawn under the screen: what he holds is his own affair) */
 static HookAct own_icon(HookRegs *r, void *user) {
 	(void)user;
-	uint32_t he = hook_read32(r->r[4] + BN6_CHIP_ICON_OF);
-	if (own[RIVAL].in && hook_read8(he + BN6_T1_ALLIANCE)) {
-		r->r[1] = ICON_UNSEEN;
-		return HOOK_CONTINUE;
-	}
+	const uint32_t he = hook_read32(r->r[4] + BN6_CHIP_ICON_OF);
+	if (own[RIVAL].in && (hook_read8(he + BN6_T1_ALLIANCE) || rival(he))) { r->r[1] = ICON_UNSEEN; return HOOK_CONTINUE; }
 	int over = BN6_GAUGE_BOTTOM - (int32_t)r->r[1];
 	if (over <= 0 || hook_read8(he + BN6_T1_ALLIANCE) || (!own[HERO].in && body_of(form_of(he)) < 0)) return HOOK_CONTINUE;
 	r->r[1] = BN6_GAUGE_BOTTOM;
@@ -432,12 +426,12 @@ static void byte_put(uint32_t table, uint32_t f, uint8_t v) { change(table + f, 
 static uint8_t byte_of(uint32_t table, uint32_t f) { return emu_read8(table + f); }
 static void as_form(uint32_t table, uint32_t f, uint32_t other) { change32(table + 4 * f, emu_read32(table + 4 * other)); }
 
-/* BN6's own of each charged attack, 0 his form's */
-static uint8_t power_of(CrossmodCharged c) {
+/* BN6's own of each charged attack or the `k`-th's own, 0 his form's */
+static uint8_t power_of(int k, CrossmodCharged c) {
 	static const uint8_t powers[] = { [CROSSMOD_SLASH] = BN6_POWER_SLASH, [CROSSMOD_SHOOTING] = BN6_POWER_BASS_GOLD, [CROSSMOD_ROLLING] = BN6_POWER_BASS_SILVER,
 		[CROSSMOD_BUBBLER] = BN6_POWER_UNUSED2, [CROSSMOD_WAVE] = BN6_POWER_UNUSED4 };
 	if (c == CROSSMOD_BUBBLER && !bubbler()) return 0;
-	return powers[c];
+	return crossmod_strike(c) ? kit_strikes(k) ? BN6_POWER_UNUSED5 : 0 : powers[c];
 }
 
 /* what he does and what hurts him: form `as`'s, but for what his kind gives, and in his Cross (`moves`) his own charges */
@@ -486,11 +480,12 @@ static bool expected(void) {
 
 /* the code his attacks need, once each; an attack that cannot be put in is none of his */
 static void attacks_code(int k) {
-	static bool chips, rolls, bubbles;
+	static bool chips, rolls, bubbles, strikes;
 	static int waves;   /* (0 not tried, 1 in, -1 cannot be) */
 	if (own[k].chips == BN6_POWER_UNUSED && !chips) { chips_put(); chips = true; }
 	if (own[k].chips == BN6_POWER_UNUSED3 && !rolls) { roll_put(); rolls = true; }
 	if (own[k].charged == BN6_POWER_UNUSED2 && !bubbles) { bubble_put(); bubbles = true; }
+	if (own[k].charged == BN6_POWER_UNUSED5 && !strikes) { power_put(BN6_POWER_UNUSED5, KIT_AT + KIT_POWER, 90, 5); strikes = true; }
 	if (own[k].charged != BN6_POWER_UNUSED4) return;
 	if (!waves) waves = wave_put() ? 1 : -1;
 	if (waves < 0) own[k].charged = 0;
@@ -514,23 +509,26 @@ static void arms_put(int k, CrossmodReach reach) {
 static int fights_as(uint32_t object) { return whose_cross(form_of(object)); }
 static int drawn_as(uint32_t object) { return body_of(form_of(object)); }
 
+/* (crossmod_kit.h's hooks: once one has a move of his own, or somebody fights by himself) */
+static bool kit_ready(void) {
+	static int there;   /* (0 not tried, 1 in, -1 cannot be) */
+	if (there) return there > 0;
+	claims_begin(CROSSMOD_CLAIMS);
+	there = kit_install(KIT_AT, fights_as, drawn_as) ? 1 : -1;
+	return claims_end(), there > 0;
+}
+
 /* his own moves, his sparks and his shield in the air from `at` on (up to `most` bytes): where they end */
 static uint32_t kit_put(int k, const CrossmodPut *put, uint32_t at, uint32_t most) {
-	static int there;   /* (0 not tried, 1 in, -1 cannot be) */
-	const CrossmodSprite *of[2] = { put->thrown, put->sparks };
-	CrossmodKit kit = { .slash = put->sprite->slash };
-	uint32_t *to[2] = { &kit.thrown, &kit.sparks };
+	const CrossmodSprite *of[3] = { put->thrown, put->sparks, put->flown };
+	CrossmodKit kit = { .slash = put->sprite->slash, .strike = crossmod_strike(put->charged) };
+	uint32_t *to[3] = { &kit.thrown, &kit.sparks, &kit.flown };
 	const uint32_t end = at + most;
 	bool any = of[0] || of[1];
 	memcpy(kit.moves, put->sprite->moves, sizeof kit.moves);
 	for (int i = 0; i < CROSSMOD_MOVES; ++i) any |= kit.moves[i].anim > 0;
-	if (any && !there) {
-		claims_begin(CROSSMOD_CLAIMS);
-		there = kit_install(KIT_AT, fights_as, drawn_as) ? 1 : -1;
-		claims_end();
-	}
-	if (!any || there < 0) { kit_known(k, NULL); return at; }
-	for (int i = 0; i < 2; ++i) {
+	if (!any || !kit_ready()) { kit_known(k, NULL); return at; }
+	for (int i = 0; i < 3; ++i) {
 		if (!of[i] || of[i]->size > end - at) continue;
 		emu_write(at, of[i]->data, of[i]->size);
 		*to[i] = at;
@@ -545,7 +543,7 @@ static void known(int k, const CrossmodPut *put, uint32_t at) {
 	emu_write(at, put->sprite->data, put->sprite->size);
 	own[k].in = true;
 	own[k].sword = put->kind == CROSSMOD_SWORD;
-	own[k].charged = power_of(put->charged);
+	own[k].charged = power_of(k, put->charged);
 	own[k].rate = put->rate;
 	own[k].combo = put->chips == CROSSMOD_HELD_COMBO && kit_combo(k);
 	own[k].chips = put->chips == CROSSMOD_HELD_CHIPS || own[k].combo ? BN6_POWER_UNUSED : put->chips == CROSSMOD_HELD_ROLLING ? BN6_POWER_UNUSED3 : 0;
@@ -728,6 +726,7 @@ bool crossmod_mate(const CrossmodSprite *s, bool (*is_him)(uint32_t object)) {
 	is_mate = NULL;
 	if (!s || s->size > CROSSMOD_MATE_ROOM || !ready()) return false;
 	emu_write(MATE_AT, s->data, s->size);
+	(void)kit_ready();
 	is_mate = is_him;
 	return true;
 }
@@ -737,8 +736,7 @@ bool crossmod_mate(const CrossmodSprite *s, bool (*is_him)(uint32_t object)) {
 uint32_t crossmod_rival_name(const uint8_t *name, int n) {
 	uint8_t entry[0x10];
 	_Static_assert(2 + CROSSMOD_RIVAL_CALLED < sizeof entry, "a rival's name past its room");
-	memset(entry, 0xE6, sizeof entry);
-	put16(entry, 2);
+	memset(entry, 0xE6, sizeof entry), put16(entry, 2);
 	memcpy(entry + 2, name, (size_t)(n > CROSSMOD_RIVAL_CALLED ? CROSSMOD_RIVAL_CALLED : n));
 	emu_write(RIVAL_NAME_AT, entry, sizeof entry);
 	return RIVAL_NAME_AT;
@@ -747,8 +745,10 @@ uint32_t crossmod_rival_name(const uint8_t *name, int n) {
 bool crossmod_rival(const CrossmodPut *put) {
 	own[RIVAL].in = false;
 	kit_known(RIVAL, NULL);
+	kit_beside(NULL);
 	if (!put || put->sprite->size > RIVAL_NAME_AT - MATE_AT || !ready()) return false;
 	const uint32_t past = MATE_AT + (((uint32_t)put->sprite->size + 15u) & ~15u), end = RIVAL_NAME_AT;
+	(void)kit_ready();
 	kit_put(RIVAL, put, past, end > past ? end - past : 0);
 	/* (the code of a charge none had yet stays in: what it changes goes under the run's character's, who is given back before it) */
 	const int from = nchanges;

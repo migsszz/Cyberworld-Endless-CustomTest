@@ -7,6 +7,7 @@
 #include "bn6.h"
 #include "bn6_forms.h"
 #include "bn6_panels.h"
+#include "buddy_field.h"
 #include "emu.h"
 #include "events.h"
 #include "hook.h"
@@ -55,7 +56,7 @@ static HookAct hurt(HookRegs *r, void *user) {
 	scale(&b);
 	if (navi_traits() && !lib_body_worn() && b.object == megaman_object()) b.taken = navi_traits_hurt(b.object, b.taken, b.hp, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
 	if (navi_traits_ally() && b.object == megaman_object()) b.taken = navi_traits_ally_hurt(b.object, b.taken, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
-	if (navi_traits_foe() && b.object == hook_read32(BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP)) b.taken = navi_traits_foe_hurt(b.object, b.taken, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
+	if (navi_traits_foe() && (b.object == hook_read32(BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP) || buddy_field_own(b.object))) b.taken = navi_traits_foe_hurt(b.object, b.taken, (r->lr & ~1u) == BN6_PLAYER_HIT_RETURN);
 	if (guard) guard(&b);
 	if (watched) watch(r, &b);
 	r->r[0] = b.taken;

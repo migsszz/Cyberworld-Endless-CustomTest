@@ -15,6 +15,7 @@
 #include "emu.h"
 #include "footing.h"
 #include "free_space.h"
+#include "hook_pair.h"
 
 /* (the grown list in RAM_TEAM, --dev arena2v2's: on the party's core no
  * NetBattle ever runs, and the spike is a dev flag's on the run's core) */
@@ -284,7 +285,8 @@ bool party_field_aim(HookCore *core, PartyField *f) {
 }
 
 bool party_field_hooks(HookCore *core, PartyField *f) {
-	return hook_on(core, BN6_SPAWN_ENTITIES, spawn, f) && hook_on(core, BN6_KEY_COPY, keys, f) &&
+	bool (*const on)(HookCore *, uint32_t, EmuHook, void *) = f->shares ? hook_pair : hook_on;
+	return on(core, BN6_SPAWN_ENTITIES, spawn, f) && on(core, BN6_KEY_COPY, keys, f) &&
 		(f->foe_from <= 0 || f->foe_to == f->foe_from || hook_on(core, BN6_SPAWN_HP, spawned, f)) &&
 		(!f->own || (arena_team_navi_hooks(core, TEAM_PARTNERS, -1) && arena_team_wait_hooks(core)));
 }

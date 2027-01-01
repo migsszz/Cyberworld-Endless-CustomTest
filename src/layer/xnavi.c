@@ -16,6 +16,7 @@
 #include "bn6.h"
 #include "bytes.h"
 #include "debug.h"
+#include "bn6_expression.h"
 #include "emu.h"
 #include "rom.h"
 
@@ -312,8 +313,15 @@ static int mate_slot(int k) {
 	return get32(R.data + list_entry(own, LIST_NAVIS, s)) != empty || get32(R.data + list_entry(own, LIST_FACES, s)) != black ? -1 : s;
 }
 
+/* (BN6 shows two of those mugshots, 0x29 and 0x31, in their second palette, and a teammate's has one) */
+static void first_palette(int face) {
+	for (uint32_t at = BN6_MUGSHOT_BANKS, i = 0; i < 32 && emu_read8(at) != 0xFF; at += 2, ++i)
+		if (emu_read8(at) == face && emu_read8(at + 1)) emu_write(at + 1, &(uint8_t){ 0 }, 1);
+}
+
 static int mate_listed(int s, uint32_t sprite, uint32_t face) {
 	uint32_t own = R.layout->sprite_lists;
+	first_palette(s);
 	emu_write32(BUS + list_entry(own, LIST_NAVIS, s), sprite);
 	emu_write32(BUS + list_entry(own, LIST_FACES, s), face);
 	return s;

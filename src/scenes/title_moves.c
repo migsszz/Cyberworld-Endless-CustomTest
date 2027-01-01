@@ -8,6 +8,7 @@
 
 #include "buttons.h"
 #include "controls_prompt.h"
+#include "crossmod_strike.h"
 #include "gfx.h"
 #include "lib_body.h"
 #include "liberation_board.h"
@@ -81,7 +82,8 @@ static int moves_of(Move out[MOST], const Crossmod *m, int navi) {
 		return n;
 	}
 	out[n++] = buster;
-	out[n] = charged[m ? m->charged : CROSSMOD_SHOT];
+	const CrossmodStrike *strike = m ? crossmod_strike(m->charged) : NULL;
+	out[n] = strike ? (Move){ BTN_B, strike->name, strike->how, crossmod_strike_power(strike, 1), strike->rate, 1 } : charged[m ? m->charged : CROSSMOD_SHOT];
 	if (m && m->charged == CROSSMOD_SHOT && m->rate) out[n].power = out[n].each = m->rate;
 	++n;
 	if (m && m->chips == CROSSMOD_HELD_ROLLING) out[n++] = held_rolling;

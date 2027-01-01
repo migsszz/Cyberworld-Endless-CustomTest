@@ -6,7 +6,10 @@ run's as any."""
 
 import battle_duel as duel
 import battle_forms as forms
+import custom_foes as foes
+from custom_crosses import FOLDER
 
+OWN = {'crosses.txt': f'folder {FOLDER}\nplay Lima\n'}
 ARRIVE = [
     ('do', 'wait 150; mash A 300; wait 20'),
     ('repeat', 'mash A 60; wait 30', 'chat=closed'),
@@ -82,4 +85,13 @@ MANY = {
                            STEPS=[*forms.ARRIVE, ('do', 'press UP; wait 30; press A; wait 60'), *forms.FIGHT, ('expect', 'form=HeatCross'), *BESIDE]),
     'beside-a-beast': dict(START='--scene emu --seed 1 --run-depth 2 --dev god,powers,quiet,buddy=35',
                            STEPS=[*forms.ARRIVE, ('do', 'press START; wait 10; press DOWN; wait 10; press A; wait 60'), *forms.FIGHT, ('expect', 'form=BeastOut'), *BESIDE]),
+    # (a character of the player's own beside him: his shield, his combo and his chips, his HP where BN6 writes an enemy's)
+    'own-whole-kit': dict(START=start('buddy=101,hp=900', 6), FILES=OWN, STEPS=ARRIVE + fight('28@51') + [
+        ('until', 'buddy~own hp 300', 300), ('expect', 'buddykit~tier 0 shield 1 combo 1 held 3 '), ('do', 'wait 30; shot'),
+        ('until', 'buddykit~moves 2|buddykit~moves 3', 1500), ('until', 'enemyhp<200|phase=results', 1500)]),
+    # (... who says who he is as he joins)
+    'own-says': dict(START='--scene emu --run-depth 2 --seed 3 --dev buddy=101', FILES=OWN, STEPS=[('until', 'talk=director', 1500), ('do', 'mash A 400; wait 90; shot')]),
+    # (... and out of the guardian's room for one of them who fights in his place, back after it)
+    'own-and-a-foe': dict(START='--scene emu --seed 6 --run-depth 6 --dev quiet,hp=900,ownfoe=1,buddy=101', FILES=OWN, STEPS=foes.ARENA + [
+        foes.FIGHT, ('expect', 'rivalnavi~Lima hp '), ('expect', 'buddy=none')]),
 }

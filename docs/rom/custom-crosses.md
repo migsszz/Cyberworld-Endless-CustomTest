@@ -105,6 +105,20 @@ damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
 power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
 bonus is not in a charged shot's damage, nor in Bass's.
 
+## His own charged attack
+
+One of a mod's own (`src/core/crossmod_strike.c` has its numbers) is a step of the same family
+(below), played by `src/emu/crossmod_blows.c`. Every panel it reaches is struck by BN6's sword hit, not drawn;
+what flies is the third kind's object 0x16, the ground wave, its sprite the mod's: animation 1 as it
+flies, 2 for what stands a panel ahead. 0xA6 in its third parameter marks it, the second says
+whose it is, and the fourth whether it stands still or came from another row, so that a planet turns once. What stands
+has no damage and no region, and is taken off on its frame: a foe who steps into it is not struck. A tornado's hit
+has the bits of BN6's AirShot (`BN6_COLL_SETUP_ARG` 0x61), which push a panel back. `BN6_COLL_PUSH`'s 0x1118 is no push
+but the bug that drains HP, MeddySoul's purple capsule's. FireMan's row is BN6's own flames. For a ride he leaves his panel: his collision is off and his
+panel kept for him till he is back.
+
+Against MegaMan the panels light 24 frames before it, `BN6_PANEL_LIT` of each.
+
 ## His own moves
 
 A mod with a gun, a saber's three slashes or a shield of its own drawn
@@ -268,6 +282,23 @@ the chip he uses: it returns at once. The panels light by BN6's own routine
 (`BN6_PANELS_LIGHT`, `0x0800CCD4`: a column, a row, a pattern of the table `0x08019B78`),
 called each frame of a wind-up as its swordsmen do (`0x080F613A`, `0x080F620A`), and blink
 four frames on and four off by its own drawing (`0x0800C79A`).
+
+**His chips** are BN6's by their number, used by side 1 as a link's other player uses them. Those of
+`src/online/rival_moves.c` were each seen to work and to strike from there. SF Black Ace and Red Joker have the same kinds
+at those numbers, ten of them with other damage or looks.
+
+**What he does not show:** the icon over him is left out by its own hook, for his sprite. The sparks of a charge are an
+object of their own: at `0x080E2206` (`BN6_GLOW_STAGE`), where it takes up its next stage, a hook goes to
+`0x080E223C` (`BN6_GLOW_DONE`) with stage and sound left alone.
+
+## Beside MegaMan
+
+A [buddy](../game/buddies.md) is a player on side 0. One of the player's characters is in the room a rival has, so a run has
+one of the two at a time; `kit_beside` tells the kit which object he is and where his stats are. Both are asked for at
+`BN6_SPAWN_ENTITIES` and `BN6_KEY_COPY`, where one hook fits an address: `src/emu/hook_pair.c` calls each in turn.
+
+His HP is in BN6's list of plates for the enemies' (`BN6_HP_PLATES`), one free entry made his each
+frame he has none: the object, the HP shown, and the four digits in its tiles, 0x0B each for none drawn yet.
 
 ## Full
 

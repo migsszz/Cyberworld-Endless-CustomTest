@@ -27,6 +27,8 @@ int lib_team_held(uint8_t navi[LIB_HELD]);
  * "HeatCross") and the element it is weak to (NULL none) */
 const char *lib_navi_name(int navi);
 int lib_navi_hp(int navi, int act);
+/* ... and a character of the player's */
+int lib_custom_hp(int act);
 const char *lib_navi_form(int navi);
 const char *lib_navi_weakness(int navi);
 /* Native guardian, or the number in Double Team DS lists 6 and 8. */

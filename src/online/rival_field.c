@@ -14,6 +14,7 @@
 #include "emu.h"
 #include "free_space.h"
 #include "hook.h"
+#include "hook_pair.h"
 #include "navi_traits.h"
 #include "rival_brain.h"
 #include "text.h"
@@ -118,7 +119,8 @@ static HookAct banner(HookRegs *r, void *user) {
 
 static bool hooks(void) {
 	static int done;   /* (0 not tried, 1 in, -1 refused) */
-	if (!done) done = emu_hook(BN6_SPAWN_ENTITIES, spawn, NULL) && emu_hook(BN6_KEY_COPY, keys, NULL) && emu_hook(BN6_PLAYER_HP, set_up, NULL) &&
+	if (!done) emu_sync();
+	if (!done) done = hook_pair(hook_main(), BN6_SPAWN_ENTITIES, spawn, NULL) && hook_pair(hook_main(), BN6_KEY_COPY, keys, NULL) && emu_hook(BN6_PLAYER_HP, set_up, NULL) &&
 		emu_hook(BN6_NAME_PLATES, plates, NULL) && emu_hook(BN6_NAME_PLATE_READ, plate, NULL) &&
 		emu_hook(BN6_OPPONENT_CHIP, unnamed, NULL) && emu_hook(BN6_BANNER, banner, NULL) ? 1 : -1;
 	return done > 0;
@@ -139,14 +141,14 @@ bool rival_field_next(uint32_t id, int hp, int tier) {
 	who.archive = crossmod_rival_name(letters, ta_encode(name, letters, sizeof letters));
 	who.hp = hp;
 	who.attack = 1 + 2 * tier;
-	const CrossmodCharged c = who.is.charged;
-	who.way = (RivalWay){ .tier = tier, .slash = who.is.charged == CROSSMOD_SLASH, .shield = tier > 0 && crossmod_rival_shields(), .combo = tier > 1 && crossmod_rival_combo(),
-		.held = tier > 1 ? who.is.held : CROSSMOD_HELD_NONE,   /* (EX has his mod's shield, SP what it has a held chip do too) */
-		.style = c == CROSSMOD_SLASH || crossmod_rival_combo() ? RIVAL_SABER : c == CROSSMOD_BUBBLER || c == CROSSMOD_WAVE || c == CROSSMOD_ROLLING ? RIVAL_AREA : RIVAL_GUN };
+	/* (all his mod has from his plain version on) */
+	who.way = rival_way(who.is.charged, who.is.held, who.is.element, id, 1, tier, crossmod_rival_shields(), crossmod_rival_combo());
 	navi_traits_foe_set(&who.is.traits);
 	who.id = id;
 	return true;
 }
+
+bool rival_field_on(void) { return who.id != 0; }
 
 void rival_field_over(void) {
 	if (!who.id) return;
@@ -160,5 +162,5 @@ void rival_field_over(void) {
 void rival_field_describe(FILE *f) {
 	const uint32_t he = in ? emu_read32(PLAYER) : 0;
 	if (he) fprintf(f, "rivalnavi %s hp %d @%d,%d%s\n", who.is.name, emu_read16(he + BN6_T1_HP), emu_read8(he + BN6_T1_PANEL_X), emu_read8(he + BN6_T1_PANEL_Y), rival_brain_aims() ? " aims" : "");
-	if (he) fprintf(f, "rivalkit tier %d shield %d combo %d held %d moves %d\n", who.way.tier, who.way.shield, who.way.combo, who.way.held, rival_brain_moves());
+	if (he) fprintf(f, "rivalkit tier %d shield %d combo %d held %d moves %d element %d\n", who.way.tier, who.way.shield, who.way.combo, who.way.held, rival_brain_moves(), who.way.element);
 }

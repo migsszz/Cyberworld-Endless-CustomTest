@@ -145,6 +145,8 @@ int lib_navi_hp(int navi, int act) {
 	return cross_hp[clamp_act(act)];
 }
 
+int lib_custom_hp(int act) { return cross_hp[clamp_act(act)]; }
+
 const char *lib_navi_form(int navi) {
 	if (lib_custom_slot(navi) >= 0) return custom_mate_moves(lib_custom_id(navi));
 	int c = lib_mate_cross(navi);

@@ -13,6 +13,7 @@
 
 #include "bytes.h"
 #include "crossmod_make.h"
+#include "crossmod_strike.h"
 
 #define BOX_W 256            /* a picture's room round the point he stands on */
 #define BOX_H 160
@@ -172,7 +173,8 @@ static void paint(Making *k, const CrossmodFrame *f, Box box, Box under) {
 	const CrossmodFrame *cape = crossmod_worn(m, f);
 	paint_at(k, f, FEET_X, FEET_Y, f->flip, box, under);
 	if (cape) paint_at(k, cape, FEET_X, FEET_Y, f->flip != cape->flip, box, under);
-	if (arm) paint_at(k, arm, FEET_X + (f->flip ? f->ox - f->bx : f->bx - f->ox), FEET_Y + f->by - f->oy, f->flip != arm->flip, box, under);
+	/* (a point is where it is once the picture is turned, and his arm turned by itself alone: FlashMan's, Kunoichi's) */
+	if (arm) paint_at(k, arm, FEET_X + f->bx - f->ox, FEET_Y + f->by - f->oy, arm->flip, box, under);
 }
 
 static bool inked(Box box, int tx, int ty) {
@@ -572,7 +574,12 @@ size_t crossmod_palettes(const CrossmodSprite *s) {
 }
 
 const CrossmodState *crossmod_move(const Crossmod *m, int move) {
-	static const char *const names[CROSSMOD_MOVES] = { "BUSTER", "CBUSTER", "Z-SABER_1", "Z-SABER_2", "Z-SABER_3", "SHIELD_START", "SHIELD_LOOP", "SHIELD_END", "SHIELD_THROW" };
+	const CrossmodStrike *strike = move >= CROSSMOD_MOVE_STRIKE ? crossmod_strike(m->charged) : NULL;
+	if (move >= CROSSMOD_MOVE_STRIKE) {
+		const char *name = !strike ? NULL : move == CROSSMOD_MOVE_STRIKE ? strike->pose : strike->held;
+		return name ? crossmod_state(m, name) : NULL;
+	}
+	static const char *const names[CROSSMOD_MOVE_STRIKE] = { "BUSTER", "CBUSTER", "Z-SABER_1", "Z-SABER_2", "Z-SABER_3", "SHIELD_START", "SHIELD_LOOP", "SHIELD_END", "SHIELD_THROW" };
 	const CrossmodState *s = crossmod_state(m, names[move]);
 	/* (an arm alone has the gun's name without his before it) */
 	return s && (move >= CROSSMOD_MOVE_SABER || strcmp(s->name, names[move])) ? s : NULL;
@@ -605,13 +612,21 @@ bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, s
 	CrossmodMove moves[CROSSMOD_MOVES];
 	int nadded = 0;
 	if (slash) added[nadded++] = (Added){ slash, SLASH_TIME, false };
+	const CrossmodStrike *strike = crossmod_strike(m->charged);
+	CrossmodState pose;
 	const bool shields = crossmod_shields(m), combo = crossmod_combo(m);
 	for (int i = 0; i < CROSSMOD_MOVES; ++i) {
-		const CrossmodState *s = (i < CROSSMOD_MOVE_SABER || (i < CROSSMOD_MOVE_SHIELD ? combo : shields)) ? crossmod_move(m, i) : NULL;
+		const bool has = i < CROSSMOD_MOVE_SABER || i >= CROSSMOD_MOVE_STRIKE || (i < CROSSMOD_MOVE_SHIELD ? combo : shields);
+		const CrossmodState *s = has ? crossmod_move(m, i) : NULL;
 		moves[i] = (CrossmodMove){ .anim = -1 };
+		if (s && i == CROSSMOD_MOVE_STRIKE && strike->pictures && strike->pictures < s->n) {   /* (as far as an object of BN6's reaches) */
+			pose = *s;
+			pose.n = strike->pictures;
+			s = &pose;
+		}
 		if (!s || state_time(m, s, s->n) > MOVE_MOST) continue;
 		moves[i] = move_timed(m, i, s, ANIMS + nadded);
-		added[nadded++] = (Added){ s, MOVE_MOST, i == CROSSMOD_MOVE_SHIELD_HELD };
+		added[nadded++] = (Added){ s, MOVE_MOST, i == CROSSMOD_MOVE_SHIELD_HELD || i == CROSSMOD_MOVE_STRIKE_HELD };
 	}
 	k->m = m;
 	k->tints = CROSSMOD_TINTS;
@@ -652,11 +667,22 @@ static bool effect_made(Making *k, const Added *s, int n) {
 	return !k->out.full;
 }
 
-bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up, size_t most, CrossmodSprite *out) {
+/* `s` over again in `m` past its frames till it lasts `time`: what stands in the air goes as its pictures have ended, though they begin again */
+static void repeated(Crossmod *m, CrossmodState *s, int time) {
+	const CrossmodState was = *s;
+	const int once = state_time(m, &was, was.n);
+	if (once <= 0 || once >= time) return;
+	s->first = m->nframes;
+	s->n = 0;
+	for (int t = 0; t < time; t += once)
+		for (int i = 0; i < was.n && m->nframes < CROSSMOD_FRAMES; ++i, ++s->n) m->frames[m->nframes++] = m->frames[was.first + i];
+}
+
+bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up, int stays_for, size_t most, CrossmodSprite *out) {
 	Added s[EFFECT_ANIMS];
 	if (n > EFFECT_ANIMS) return false;
 	for (int a = 0; a < n; ++a) {
-		s[a] = (Added){ states[a] ? crossmod_state(m, states[a]) : NULL, INT16_MAX, true };
+		s[a] = (Added){ states[a] ? crossmod_thing(m, states[a]) : NULL, INT16_MAX, true };
 		if (states[a] && !s[a].s) return false;
 	}
 	Making *k = calloc(1, sizeof *k);
@@ -664,7 +690,12 @@ bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up
 	bool ok = k && raised;
 	if (ok) {
 		*raised = *m;
-		for (int i = 0; i < m->nframes; ++i) raised->frames[i].oy = (int16_t)(m->frames[i].oy + up);
+		for (int i = 0; n > 1 && s[1].s && i < s[1].s->n; ++i) raised->frames[s[1].s->first + i].oy += (int16_t)up;
+		CrossmodState stays = n > 2 && s[2].s ? *s[2].s : (CrossmodState){ .n = 0 };
+		if (stays.n) {
+			repeated(raised, &stays, stays_for);
+			s[2].s = &stays;
+		}
 		k->m = raised;
 		k->shade = -1;
 		k->out = (Out){ malloc(most), 0, most, false };

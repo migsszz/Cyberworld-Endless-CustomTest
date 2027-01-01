@@ -28,7 +28,7 @@ bool custom_cross_each(bool (*take)(const char *path, void *user), void *user);
 const char *custom_cross_strong(const Crossmod *m);
 CrossmodPut custom_cross_put(const Crossmod *m, const CrossmodSprite *sprite);
 /* ... and what of his is not him, made into `of` (freed by custom_cross_effects_free, the install done) */
-typedef struct { CrossmodSprite sparks, thrown; } CrossEffects;
+typedef struct { CrossmodSprite sparks, thrown, flown; } CrossEffects;
 void custom_cross_effects(const Crossmod *m, CrossEffects *of, CrossmodPut *put);
 void custom_cross_effects_free(CrossEffects *of);
 uint32_t custom_cross_base(uint32_t word);

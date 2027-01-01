@@ -117,7 +117,7 @@ typedef struct {
 	                   more streams queued by the battle loop's iteration (arena_team.h); N > 1 one key of the second GBA's flipped
 	                   from iteration N */
 	int bleft;      /* bleft=V: what B and Left does, held so (bn6_link.h's BN6_NS_LEFT; Black Ace's own is 140) */
-	int buddy;      /* buddy=N: a Navi beside MegaMan in every battle of the run (buddy_field.h), his number among the liberation's (liberation_team.h's MATE_*) */
+	int buddy;      /* buddy=N: a Navi beside MegaMan in every battle of the run (buddy_field.h), his number among the liberation's (liberation_team.h's MATE_*), or 100 + K the K-th of the player's characters */
 	int party;      /* party=N (2-4, the shared dive's spike, #589): a battle of the run's own with N MegaMen on side 0, the partners'
 	                   keys scripted (party_field.h) */
 	int party_hp;   /* partyhp=N: under party=N the partners begin each battle with N HP (the spike's deletion test); under partycore the stood-in partners' HP going in */

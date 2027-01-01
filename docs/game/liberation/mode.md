@@ -93,6 +93,12 @@ fixed as he is recruited:
 | Hell's Rolling | ScrenDiv |
 | Bubbler | MagnetBarrier |
 | A poison wave | TomahawkSwing |
+| [Of a mod's own](../meta/custom-crosses.md): one that flies down the row | TomahawkSwing |
+| ... that finds a foe | SearchMan's |
+| ... down a column | WideSwrd |
+| ... an arm's or a ride's | LongSwrd |
+| ... of flames | Napalm |
+| ... that steps up to a foe | ScrenDiv |
 
 With his file gone he keeps his place on the board, and MegaMan stands in.
 

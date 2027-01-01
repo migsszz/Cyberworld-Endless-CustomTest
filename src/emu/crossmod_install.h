@@ -27,7 +27,7 @@ typedef struct {
 	bool armed;                 /* his pictures have an arm of his own to shoot with */
 	CrossmodReach reach;        /* where his head, arm and blade are */
 	const CrossmodSprite *sprite;
-	const CrossmodSprite *sparks, *thrown;   /* his charge's and his shield's (crossmod_effect), NULL none */
+	const CrossmodSprite *sparks, *thrown, *flown;   /* his charge's, his shield's and his charged attack's (crossmod_effect), NULL none */
 	const uint8_t *face;        /* the emotion window, crossmod_face's, and its palette, 0x20 (NULL: MegaMan's) */
 	const uint8_t *face_pal;
 	const uint8_t *row, *row_pal;   /* CROSSSELECT's row, as crossselect_custom takes it (kept by the caller) */

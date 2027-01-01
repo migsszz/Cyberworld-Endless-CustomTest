@@ -19,7 +19,7 @@ void crossmod_show(const Crossmod *m, const CrossmodFrame *f, int x, int y, cons
 	const CrossmodFrame *cape = crossmod_worn(m, f), *arm = crossmod_arm(m, f);
 	put(m, f, x, y, f->flip, out);
 	if (cape) put(m, cape, x, y, f->flip != cape->flip, out);
-	if (arm) put(m, arm, x + (f->flip ? f->ox - f->bx : f->bx - f->ox), y + f->by - f->oy, f->flip != arm->flip, out);
+	if (arm) put(m, arm, x + f->bx - f->ox, y + f->by - f->oy, arm->flip, out);
 }
 
 bool crossmod_show_face(const Crossmod *talk, const CrossmodShow *out) {

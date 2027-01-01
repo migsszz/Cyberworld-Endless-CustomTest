@@ -32,11 +32,12 @@ MANY = {
         FIGHT, ('until', 'rivalnavi~aims', 1500), ('do', 'press LEFT; wait 130; shot'), ('expect', 'hp>820')]),
     # (an act on, the next version of the one he stands for)
     'guardian-ex': guardian(22, 'quiet', [('expect', 'guardian~Lima'), FIGHT, ('expect', 'rivalnavi~Lima hp 1'), ('do', 'shot')]),
-    # (a version up, a move more: EX a second chip, SP all four kinds, the barrier at half his HP)
-    'moves-plain': guardian(6, 'god', [FIGHT, ('do', 'wait 2400'), ('expect', 'rivalkit=tier 0 shield 0 combo 0 held 0 moves 1')]),
-    'moves-ex': guardian(12, 'god', [FIGHT, ('do', 'wait 2400'), ('expect', 'rivalkit=tier 1 shield 1 combo 0 held 0 moves 3')]),
-    'moves-sp': guardian(60, 'god', [FIGHT, ('do', 'wait 3000'), ('expect', 'rivalkit~tier 2 shield 1 combo 1 held 3 '), ('expect', 'rivalkit~moves 7')]),
-    'moves-sp-guards': guardian(60, 'god', [FIGHT, ('do', 'onehit'), ('until', 'rivalkit~moves 8|rivalkit~moves 9|rivalkit~moves 10', 1500), ('do', 'wait 170; shot')]),
+    # (all his mod has from his plain version on, and two kinds of chip more a version; dealt the newest first: as EX his last
+    # four, as SP all six, what he holds, AreaGrab, and a barrier at half his HP)
+    'moves-plain': guardian(6, 'god', [FIGHT, ('until', 'rivalkit~moves 67 ', 3000), ('expect', 'rivalkit~tier 0 shield 1 combo 1 held 3 moves 67 ')]),
+    'moves-ex': guardian(12, 'god', [FIGHT, ('until', 'rivalkit~moves 12|rivalkit~moves 13|rivalkit~moves 14|rivalkit~moves 15', 3000), ('expect', 'rivalkit~tier 1 shield 1 combo 1 held 3 ')]),
+    'moves-sp': guardian(60, 'god', [FIGHT, ('until', 'rivalkit~moves 48|rivalkit~moves 56|rivalkit~moves 60|rivalkit~moves 62', 3000), ('expect', 'rivalkit~tier 2 shield 1 combo 1 held 3 ')]),
+    'moves-sp-guards': guardian(60, 'god', [FIGHT, ('do', 'onehit'), ('until', 'rivalkit~moves 256|rivalkit~moves 288|rivalkit~moves 304', 1500), ('do', 'wait 170; shot')]),
     # (none installed: the guardian himself)
     'none': guardian(6, 'quiet', [('expect', 'guardian~CircusMan')], NONE),
     # (lost to: the summary's cause is his name, not the guardian's whose place he has)

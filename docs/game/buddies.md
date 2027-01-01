@@ -24,9 +24,9 @@ guardian's too, then goes his own way at the exit.
 
 | | |
 | --- | --- |
-| Who | BN6's five Navis, and with BN5 there its twelve; an add-on's Navis in its own art |
+| Who | BN6's five Navis, with BN5 there its twelve, an add-on's Navis in its own art, and [the player's own characters](meta/custom-crosses.md) set to Character, but for the one who dives; each as likely as the next |
 | When | by the layer's seed alone: a CONTINUE has the same one again |
-| Not on | the first layer, dark layers, side layers, the Liberation mode, shared dives; a duel, a tournament, a Virus Battler, Real Operation and the Battle Lab are MegaMan's alone |
+| Not on | the first layer, dark layers, side layers, the Liberation mode, shared dives; a duel, a tournament, a Virus Battler, Real Operation, the Battle Lab and a fight with one of the player's characters for its enemy are MegaMan's alone. The week's net has the games' Navis only |
 | His HP | what he has on a liberation's board of that act (about 300 on), whole again each battle |
 | His Attack | 2 in act 1, one more an act, 5 at most |
 | MegaMan deleted | the run is over, as alone: he is out too |
@@ -34,11 +34,20 @@ guardian's too, then goes his own way at the exit.
 
 # What he does
 
-He lines up with the nearest enemy, holds B till his shot is charged and
+One of the games' lines up with the nearest enemy, holds B till his shot is charged and
 lets go when one is in his row. Where MegaMan stands in the way he walks
 round him. He steps off a panel about to be struck. He has the pace of a
 person at the pad (a step about every 26 frames), uses no chips, and the
 Custom screen stays MegaMan's alone.
+
+**One of the player's own characters has all his mod's kit**, the player's call of
+2 January 2027: his buster and charged attack, his shield, combo and held chips, what his mod has
+built in, and the chips he fights with [as an enemy](meta/custom-crosses.md#met-in-a-run),
+two kinds in acts 1 and 2, four in 3 and 4, six from act 5. Attack by attack he
+is held to what a Navi deals, as there, and he never takes a panel. His HP is a Cross Navi's.
+
+**His HP is under him**, in the numbers BN6 has under an enemy, orange as he is hit. The chip he holds, its name and
+the sparks of a charge are not shown: they are the player's own to read, and two sets of them cover the field.
 
 The enemies aim at each of the two in turn, as they do at a shared dive's
 crew. That is his other use: half of what comes goes to him. No enemy has
@@ -55,11 +64,12 @@ a player holds for him: hit, flinch, ice, holes, deletion.
 
 # Limits
 
-- His attacks are the buster's and its charged shot, whoever he is.
-- His HP is not shown on the field.
+- A Navi of the games' has the buster and its charged shot alone.
+- An ally of a [liberation](liberation/overview.md) is the player's to fight with, so he keeps
+  the sparks and the chip's icon, his HP up left where MegaMan's is.
 - A field already full (six enemies and rocks) keeps all of its own and he
   sits that one out.
 - A build with no room for custom Crosses' sprites has no buddies.
 
 `--dev buddy=N` has Navi N (`MATE_*` in `liberation_board.h`) on every
-layer that can have one.
+layer that can have one, and N past 100 the player's own, 101 the first.

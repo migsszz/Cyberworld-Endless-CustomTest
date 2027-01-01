@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "crossmod.h"
+#include "crossmod_strike.h"
 #include "crossmod_install.h"
 #include "crossmod_show.h"
 #include "cross_choice.h"
@@ -82,6 +83,7 @@ const char *custom_mate_moves(uint32_t id) {
 	static const char *const words[] = { [CROSSMOD_SHOT] = "Buster", [CROSSMOD_SLASH] = "Sword", [CROSSMOD_SHOOTING] = "ShootBuster",
 		[CROSSMOD_ROLLING] = "HellsRolling", [CROSSMOD_BUBBLER] = "Bubbler", [CROSSMOD_WAVE] = "Poison wave" };
 	const Mate *m = moves(id);
+	if (m && crossmod_strike(m->charged)) return crossmod_strike(m->charged)->name;
 	return words[m ? m->charged : CROSSMOD_SHOT];
 }
 
@@ -91,7 +93,11 @@ int custom_mate_command(uint32_t id) {
 	 * it, a bubble round the team; a plain buster MegaMan's own) */
 	static const uint8_t by[] = { [CROSSMOD_SHOT] = LIB_DO_LONGSWRD, [CROSSMOD_SLASH] = LIB_DO_WIDESWRD, [CROSSMOD_SHOOTING] = LIB_DO_NAPALM,
 		[CROSSMOD_ROLLING] = LIB_DO_SCRENDIV, [CROSSMOD_BUBBLER] = LIB_DO_MAGNET, [CROSSMOD_WAVE] = LIB_DO_TOMAHAWK };
+	/* (a mod's own by how it strikes: what flies or runs down the row a long reach, what breaks a guard the drill's) */
+	static const uint8_t own[] = { [STRIKE_FLIES] = LIB_DO_TOMAHAWK, [STRIKE_SEEKS] = LIB_DO_SEARCH, [STRIKE_COLUMN] = LIB_DO_WIDESWRD,
+		[STRIKE_REACHES] = LIB_DO_LONGSWRD, [STRIKE_FLAMES] = LIB_DO_NAPALM, [STRIKE_JET] = LIB_DO_NAPALM, [STRIKE_STEPS] = LIB_DO_SCRENDIV, [STRIKE_RIDES] = LIB_DO_LONGSWRD };
 	const Mate *m = moves(id);
+	if (m && crossmod_strike(m->charged)) return own[crossmod_strike(m->charged)->act];
 	return by[m ? m->charged : CROSSMOD_SHOT];
 }
 

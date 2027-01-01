@@ -231,7 +231,7 @@ bool custom_hero_rival(uint32_t id, HeroRival *out) {
 		custom_cross_effects(m, &effects, &put);
 		ok = crossmod_rival(&put);
 		custom_cross_effects_free(&effects);
-		*out = (HeroRival){ .charged = put.charged, .held = put.chips, .name = called };
+		*out = (HeroRival){ .charged = put.charged, .held = put.chips, .element = m->element, .name = called };
 		if (!crossmod_traits(path, &out->traits)) memset(&out->traits, 0, sizeof out->traits);
 		snprintf(called, sizeof called, "%s", m->name);
 	}

@@ -107,7 +107,7 @@ static void swing(Crossmod *m, const CrossmodState *body, const CrossmodState *a
 		f->bx = f->hx;
 		f->by = f->hy;
 		f->blade = a->blade;
-		f->ex = (int16_t)(f->hx + (a->flip ? a->ox - a->ex : a->ex - a->ox));
+		f->ex = (int16_t)(f->hx + a->ex - a->ox);
 		f->ey = (int16_t)(f->hy + a->ey - a->oy);
 	}
 }
@@ -122,6 +122,14 @@ void onb_states(Crossmod *m) {
 	swing(m, sword, exactly(m, "HAND"), "PLAYER_SWING_HAND");
 	snprintf(sword->name, sizeof sword->name, m->nstates > n ? "PLAYER_SWING" : "PLAYER_SWING_HILT");
 	for (int i = 0; i < sword->n; ++i) m->frames[sword->first + i].hilt = false;
+}
+
+void swings_held(Crossmod *m) {
+	const CrossmodState *body = exactly(m, "CHARACTER_SWING");
+	if (!body || exactly(m, "CHARACTER_SWING_HILT")) return;
+	swing(m, body, exactly(m, "HILT"), "CHARACTER_SWING_HILT");
+	swing(m, body, exactly(m, "HAND"), "CHARACTER_SWING_HAND");
+	for (int i = 0; i < body->n; ++i) m->frames[body->first + i].hilt = false;
 }
 
 void onb_moods(int w, int h, char text[ONB_MOODS_TEXT]) {

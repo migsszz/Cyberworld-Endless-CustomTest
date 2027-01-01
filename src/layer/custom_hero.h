@@ -53,6 +53,7 @@ int custom_hero_called(const char *name, uint8_t out[CROSSMOD_CALLED]);
 typedef struct {
 	CrossmodCharged charged;
 	CrossmodHeld held;     /* what a chip held charges for him */
+	uint8_t element;       /* his mod's (CrossmodElement) */
 	CrossmodTraits traits;
 	const char *name;
 } HeroRival;

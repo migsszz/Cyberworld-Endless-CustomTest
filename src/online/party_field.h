@@ -38,6 +38,7 @@ typedef struct {
 	uint16_t (*brain)(uint32_t object, uint32_t tick);
 	void (*joined)(void);
 	bool (*wanted)(void);           /* ... and whether the battle beginning is his too */
+	bool shares;                    /* its first two hooks taken with another's there (hook_pair.h) */
 	/* set before each frame */
 	uint16_t keys[PARTY_MOST];      /* each partner's keys (keys[0] the pad's, unused here) */
 	/* the battle's, which a rollback puts back with the core */

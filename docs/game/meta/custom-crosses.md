@@ -219,27 +219,36 @@ combo where he has them, and a hand of plain chips.
 | Attack | 1 | 3 | 5 |
 | waits between moves | his own | a fifth shorter | two fifths shorter |
 | panels lit before a swing | 30 frames | 24 | 18 |
-| chips | Cannon, WideSwrd | HiCannon, LongSwrd | M-Cannon, LongSwrd |
+| kinds of chip | 2 | 4 | 6 |
 | buster shots a round | his own | one more | two more |
 
-**A version up, a move more**, as the games' own bosses have:
+**All he has from his plain version on** (the player's call of 2 January 2027): his buster, his charged
+attack, his mod's shield, its combo and what a held chip does in it. **A version up, two kinds of chip more**, as the
+games' own bosses gain attacks:
 
-| | plain | EX | SP |
+| By his element, or how he fights | plain | EX also has | SP also has |
 | --- | --- | --- | --- |
-| buster and charged attack | yes | yes | yes |
-| his mod's shield | | yes | yes |
-| what a held chip does in his mod: Zero's combo, Bass' chips | | | yes |
-| a second chip, by how he fights | | a saber's StepSwrd, a gun's Spreadr2, an area's EnergBom | the same, Spreadr3 |
-| AreaGrab, while MegaMan has all his columns | | | yes |
-| Barr100, once, at half his HP | | | yes |
+| Fire | FireBrn1, MiniBomb | FireHit1, Spreadr1 | FireSwrd, WaveArm1 |
+| Aqua | WideSht, AquaNdl1 | BblStar1, TrnArrw1 | AquaSwrd, WaveArm1 |
+| Elec | Thunder, DolThdr1 | ElcPuls1, AirShot | ElecSwrd, WaveArm1 |
+| Wood | CornSht1, Boomer | RlngLog1, RskyHny1 | BambSwrd, WaveArm1 |
+| Wind | AirShot, WindRack | Tornado, Spreadr1 | StepSwrd, WaveArm1 |
+| Break | DrilArm, Cannon | AirHocky, AuraHed1 | IronShl1, TankCan1 |
+| a saber, no element | LongSwrd, StepSwrd | WindRack, CrakShot | MoonBld, WideSwrd |
+| a gun, no element (one of three, by who he is) | Cannon, Vulcan1 | Spreadr1, EnergBom | TankCan1, WaveArm1 |
+| | Spreadr1, CrakShot | YoYo, MiniBomb | AuraHed1, WideSwrd |
+| | AirShot, MiniBomb | Vulcan2, DublShot | WaveArm1, StepSwrd |
 
-He goes through his chips in turn, so a mod with no shield or combo gains moves too. StepSwrd cuts no deeper than
-his LongSwrd. His combo does a third of a player's, as it would take a third of MegaMan's HP at once otherwise.
+SP adds AreaGrab, while MegaMan has all his columns, and one Barr100 at half his HP. He goes
+through his kinds in turn, the newest first. His
+combo does a third of a player's, as it would take a third of MegaMan's HP at once otherwise, and no charged
+blow of his is past 60 and 20 an Attack.
 
 **Shown, not told.** BN6 has no switch for a boss's panels: each attack's own routine lights the
 ones it will reach as it winds up, and an attack that runs along a row lights none. His do the same, by
 BN6's patterns; a hit as he takes aim has him begin again. The chip he holds is not drawn over him nor its name
-shown, AreaGrab's among them, as BN6's bosses have neither.
+shown, AreaGrab's among them, and he has no sparks nor their sound as he charges, as BN6's bosses have none of it.
+The same goes for one who fights beside MegaMan as a [buddy](../buddies.md).
 
 ## What a Cross becomes
 
@@ -267,8 +276,29 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 | a poison wave (Medicine) | BN6's ground wave in violet, 8 an Attack; whom it strikes is poisoned, a point each 7 frames for 42 frames a Rapid, and grass it crosses on the other side turns to poison |
 | its own cannon and sword for a held chip (DiVE) | A held 50 frames: a Null chip a cannon's burst, 80 and 10 an Attack; a Sword chip a LifeSword swung twice, 50 and 15 each |
 | the Bubbler card (AquaBug) | BN4's Bubbler, 20 and 10 an Attack, bursting one panel behind; held 65 frames, 5 fewer a Charge |
+| one of its own, of the eleven below | that attack, made anew in BN6 |
 | MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
 | anything else | MegaMan's charged shot |
+
+**Attacks of a mod's own** (`src/core/crossmod_strike.c`) are told by the name their script has for them and the
+pictures that go with it, and made anew from BN6's own hits and waves in the mod's pictures. The numbers are the script's:
+
+| Attack | Whose | What it does | Damage | Held |
+| --- | --- | --- | --- | --- |
+| Tornado | AirMan | runs down the row, pushes a panel back and strikes again there, three times at most | 5 + 5 an Attack, Wind | 90 |
+| Spark Arm | FlashMan | the three rows of the column ahead | 20 + 20, Elec | 70 |
+| Seek Planet | PlanetMan | flies and turns into a foe's row | 20 + 20, Wood | 85 |
+| Junk Press | JunkMan | his arms, three panels ahead | 40 + 20, Breaking | 95 |
+| Metal Fist | MetalMan | steps up to the first foe of his row, breaks the panel | 90 + 20, Breaking | 120 |
+| Fire Arm | FireMan | flames down the whole row | 15 + 25, Fire | 90 |
+| Strike Burner | BurnerMan | a flame three panels long, three blows | 30 + 20 each, Fire | 95 |
+| Hadouken | TorchMan | a fireball down the row | 20 + 20, Fire | 75 |
+| Magician Girl | Yami Yugi | she appears before him and sends a spell down the row | 30 + 15 | 70 |
+| Casket Bike | Red Django | rides down the row and back, over holes | 100 + 10, Breaking | 120 |
+| Wood Shuriken | Kunoichi | a quick star down the row | 2 an Attack, Wood | 20 |
+
+Held is the frames B is down, five or ten fewer a Charge. Three are less than in the mod: Hadouken's other motions, the
+rest of Yugi's cards and Django's sun gauge are not there.
 
 What BN6 draws on him goes where the mod has his hands and head, not where
 MegaMan's are: a chip's icon over a tall one's head (beside it in the top

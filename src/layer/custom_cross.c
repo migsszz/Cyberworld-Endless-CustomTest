@@ -11,6 +11,7 @@
 #include "cross_choice.h"
 #include "crossmod.h"
 #include "crossmod_install.h"
+#include "crossmod_strike.h"
 #include "crossselect.h"
 #include "emu.h"
 #include "game.h"
@@ -61,6 +62,7 @@ static Crossmod *read_in(const char *file) {
 
 /* what sets it apart, in the words of the others' */
 const char *custom_cross_strong(const Crossmod *m) {
+	if (crossmod_strike(m->charged)) return crossmod_strike(m->charged)->name;
 	if (m->charged == CROSSMOD_SHOOTING) return "Shooting Buster";
 	if (m->charged == CROSSMOD_ROLLING) return "Hell's Rolling";
 	if (m->charged == CROSSMOD_BUBBLER) return "Bubbler";
@@ -122,13 +124,17 @@ void custom_cross_effects(const Crossmod *m, CrossEffects *of, CrossmodPut *put)
 	/* (BN6's wave plays its second animation; its glow none, then charging, then full) */
 	static const char *const thrown[] = { NULL, "BOOMERANG" }, *const sparks[] = { NULL, "CHARGING", "CHARGED" };
 	memset(of, 0, sizeof *of);
-	if (crossmod_shields(m) && crossmod_effect(m, thrown, 2, SHIELD_UP, CROSSMOD_EFFECTS, &of->thrown)) put->thrown = &of->thrown;
-	if (m->charge && crossmod_effect(m->charge, sparks, 3, 0, CROSSMOD_EFFECTS, &of->sparks)) put->sparks = &of->sparks;
+	if (crossmod_shields(m) && crossmod_effect(m, thrown, 2, SHIELD_UP, 0, CROSSMOD_EFFECTS, &of->thrown)) put->thrown = &of->thrown;
+	if (m->charge && crossmod_effect(m->charge, sparks, 3, 0, 0, CROSSMOD_EFFECTS, &of->sparks)) put->sparks = &of->sparks;
+	const CrossmodStrike *strike = crossmod_strike(m->charged);
+	const char *const flown[] = { NULL, strike && strike->flies ? strike->flies : strike ? strike->stays : NULL, strike ? strike->stays : NULL };
+	if (flown[1] && crossmod_effect(m, flown, flown[2] ? 3 : 2, strike->up, strike->act == STRIKE_JET ? strike->each : strike->act == STRIKE_FLIES ? STRIKE_FRIEND : 0, CROSSMOD_EFFECTS, &of->flown)) put->flown = &of->flown;
 }
 
 void custom_cross_effects_free(CrossEffects *of) {
 	free(of->sparks.data);
 	free(of->thrown.data);
+	free(of->flown.data);
 	memset(of, 0, sizeof *of);
 }
 

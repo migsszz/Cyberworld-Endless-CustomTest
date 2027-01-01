@@ -16,6 +16,8 @@ char *onb_package(const char *lua);
 /* Its states by the Hub OS's names, the arm of a swing, a picture of its
  * own there, put in his hand */
 void onb_states(Crossmod *m);
+/* The same of a Hub OS mod whose one swing has its arm apart, in the states "HILT" and "HAND" (Kunoichi's) */
+void swings_held(Crossmod *m);
 
 /* The states of its emotion windows, one under another in a sheet of `w` by
  * `h` with no animation beside it: an animation's text */

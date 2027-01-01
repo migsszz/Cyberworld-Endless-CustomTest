@@ -14,14 +14,20 @@
 #define CROSSMOD_NAME 12        /* a name's letters at most, */
 #define CROSSMOD_ROW_NAME 5     /* ... and those CROSSSELECT's row has room for */
 
+/* Its element, by its package */
+typedef enum { CROSSMOD_NULL, CROSSMOD_FIRE, CROSSMOD_AQUA, CROSSMOD_ELEC, CROSSMOD_WOOD, CROSSMOD_WIND, CROSSMOD_BREAK } CrossmodElement;
+
 /* What it fights as: a sword where the mod has a saber or sword of its own
  * drawn; else a buster */
 typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
 /* Its charged attack, BN6's own of it (crossmod_moves.c): a buster's
  * MegaMan's shot where its script names none known, a sword's SlashCross's
  * wide slash, Bass's Shooting Buster or Hell's Rolling, BN4's Bubbler, or
- * BN6's ground wave with poison in it */
-typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER, CROSSMOD_WAVE } CrossmodCharged;
+ * BN6's ground wave with poison in it; from CROSSMOD_TORNADO on one of the
+ * mod's own pictures and numbers (crossmod_strike.h) */
+typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER, CROSSMOD_WAVE,
+	CROSSMOD_TORNADO, CROSSMOD_SPARK, CROSSMOD_PLANET, CROSSMOD_PRESS, CROSSMOD_FIST, CROSSMOD_FIRELINE, CROSSMOD_BURNER, CROSSMOD_FIREBALL,
+	CROSSMOD_MAGICIAN, CROSSMOD_BIKE, CROSSMOD_SHURIKEN } CrossmodCharged;
 /* ... and what a chip held charges: a Null one a cannon's burst and a
  * sword's two swings, a Null one Hell's Rolling, or a sword's his own
  * saber's slashes (CROSSMOD_MOVE_SABER) and the charged one after them */
@@ -41,6 +47,7 @@ typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
 
 typedef struct Crossmod {
 	char name[CROSSMOD_NAME + 1];
+	uint8_t element;           /* its package's (CrossmodElement) */
 	CrossmodKind kind;
 	CrossmodCharged charged;
 	uint8_t rate;              /* a MegaMan's shot's damage an Attack, 0 as BN6's (10) */
@@ -64,6 +71,8 @@ Crossmod *crossmod_read(const char *path);
 void crossmod_free(Crossmod *m);
 /* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
+/* ... by its whole name first: what leaves him may be called as the state he sends it in is */
+const CrossmodState *crossmod_thing(const Crossmod *m, const char *name);
 /* The buster (state "BUSTER") over picture `f` of his, NULL for one that is whole */
 const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f);
 
@@ -95,10 +104,10 @@ void crossmod_moves(Crossmod *m, const char *lua);
 /* ... and the moves he has of his own past MegaMan's, each his sprite's
  * where the mod draws it whole: his gun for the buster and its charged
  * shot, his saber's three slashes, his shield raised, held, lowered and
- * thrown. `anim` -1 none; in frames how long it is, when it strikes (or
+ * thrown, his own charged attack (crossmod_strike.h) and how it goes on. `anim` -1 none; in frames how long it is, when it strikes (or
  * lets go, or is down) and from when the next may follow */
 enum { CROSSMOD_MOVE_GUN, CROSSMOD_MOVE_GUN_CHARGED, CROSSMOD_MOVE_SABER, CROSSMOD_MOVE_SHIELD = CROSSMOD_MOVE_SABER + 3,
-	CROSSMOD_MOVE_SHIELD_HELD, CROSSMOD_MOVE_SHIELD_LOWERED, CROSSMOD_MOVE_SHIELD_THROWN, CROSSMOD_MOVES };
+	CROSSMOD_MOVE_SHIELD_HELD, CROSSMOD_MOVE_SHIELD_LOWERED, CROSSMOD_MOVE_SHIELD_THROWN, CROSSMOD_MOVE_STRIKE, CROSSMOD_MOVE_STRIKE_HELD, CROSSMOD_MOVES };
 typedef struct { int16_t anim; uint8_t time, hit, next; } CrossmodMove;
 typedef struct { uint8_t *data; size_t size; int slash; int tiles; CrossmodMove moves[CROSSMOD_MOVES]; } CrossmodSprite;
 /* Whether he has all of his shield's, and the shield thrown; and all his saber's slashes */
@@ -109,9 +118,9 @@ const CrossmodState *crossmod_move(const Crossmod *m, int move);
 bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out);
 
 /* A sprite of BN6's of what is not him: an animation a name of `states`
- * (NULL a clear one), each picture as long as the mod has it, `up` pixels
- * higher: his shield in the air, and the sparks of `m->charge` */
-bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up, size_t most, CrossmodSprite *out);
+ * (NULL a clear one), each picture as long as the mod has it, the second's
+ * `up` pixels higher and the third's over again for `stays` frames: his shield in the air, and the sparks of `m->charge` */
+bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up, int stays, size_t most, CrossmodSprite *out);
 
 /* His sprite's palettes: MegaMan's first five (BN6_LOOK_PAL_*), then one
  * for each of the ten Crosses, his own until crossmod_tint's is written

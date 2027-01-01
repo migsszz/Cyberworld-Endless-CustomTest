@@ -177,6 +177,8 @@ enum { BN6_GREGAR_LIFT = 14, BN6_GREGAR_HOWL = 11 };
                                              object's HP reads 0 (0x0801C168), */
 #define BN6_HP_PLATE_COUNT    4           /* ... this many, */
 #define BN6_HP_PLATE_SIZE     0x14        /* ... each this long: +0 its flags (bit 0 listed), */
+#define BN6_HP_PLATE_LISTED   0x03        /* ... an enemy's: listed, and shown */
+#define BN6_HP_PLATE_WRITTEN  0x10        /* ... the four digits it has in its tiles, 0x0B each none yet */
 #define BN6_HP_PLATE_SHOWN    0x02        /* ... u16 the HP it shows, counted toward the object's a frame at a time, */
 #define BN6_HP_PLATE_OBJECT   0x0C        /* ... its object */
 /* How BN6 writes that HP (docs/rom/graphics.md, The HP under an enemy; online play draws a partner's so, src/online/hp_plate.c) */

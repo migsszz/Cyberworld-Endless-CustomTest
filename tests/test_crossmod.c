@@ -11,6 +11,7 @@
 #include "bytes.h"
 #include "crossmod.h"
 #include "crossmod_onb.h"
+#include "crossmod_strike.h"
 #include "crossmod_traits.h"
 #include "diver_name.h"
 #include "png_read.h"
@@ -39,6 +40,12 @@ static size_t chunk(uint8_t *p, const char *kind, const uint8_t *data, uint32_t 
 	}
 	be32(p + 8 + len, ~crc);
 	return len + 12;
+}
+
+static void remove_at(const char *dir, const char *name) {
+	char path[300];
+	snprintf(path, sizeof path, "%s/%s", dir, name);
+	CHECK(!remove(path), "%s gone", path);
 }
 
 /* a picture W x H, two blocks of `inks` colours each on nothing, its rows stored unpacked */
@@ -337,7 +344,7 @@ static void check_kit(const char *dir, const uint8_t *png, size_t n) {
 	CHECK(m && crossmod_sprite(m, base, sizeof base, 0x20000, &s), "his sprite with them made");
 	if (s.data) {
 		const CrossmodMove *saber = &s.moves[CROSSMOD_MOVE_SABER];
-		for (int i = 0; i < CROSSMOD_MOVES; ++i) CHECK(s.moves[i].anim >= 64 && s.moves[i].anim < s.data[3], "move %d an animation past MegaMan's", i);
+		for (int i = 0; i < CROSSMOD_MOVE_STRIKE; ++i) CHECK(s.moves[i].anim >= 64 && s.moves[i].anim < s.data[3], "move %d an animation past MegaMan's", i);
 		CHECK(saber[0].time == 24 && saber[0].hit == 3 && saber[1].hit == 0 && saber[2].hit == 6 && saber[0].next == 15, "its times: %d, %d, %d", saber[0].time, saber[0].hit, saber[0].next);
 		/* (the same picture in two states is in the sprite once) */
 		CHECK(get32(s.data + 4 + get32(s.data + 4 + 4 * (size_t)saber[0].anim)) == get32(s.data + 4 + get32(s.data + 4 + 4 * (size_t)saber[1].anim)), "a picture drawn twice made once");
@@ -345,10 +352,56 @@ static void check_kit(const char *dir, const uint8_t *png, size_t n) {
 	}
 	static const char *const thrown[] = { NULL, "BOOMERANG" }, *const none[] = { "NOT_THERE" };
 	s = (CrossmodSprite){ 0 };
-	CHECK(m && crossmod_effect(m, thrown, 2, 8, 0x4000, &s) && s.data[3] == 2, "his shield in the air made");
+	CHECK(m && crossmod_effect(m, thrown, 2, 8, 0, 0x4000, &s) && s.data[3] == 2, "his shield in the air made");
 	free(s.data);
-	CHECK(m && !crossmod_effect(m, none, 1, 0, 0x4000, &s) && !crossmod_effect(m, thrown, 2, 8, 200, &s), "refused without its state, and past its room");
+	CHECK(m && !crossmod_effect(m, none, 1, 0, 0, 0x4000, &s) && !crossmod_effect(m, thrown, 2, 8, 0, 200, &s), "refused without its state, and past its room");
 	crossmod_free(m);
+}
+
+/* one in the newer notation (no quotes, a state by its name alone), its files in names of the script's, its colours set by it,
+ * with a charged attack of its own, what flies by it and who stands by him for it */
+static void check_strike(const char *dir, const uint8_t *png, size_t n) {
+	static uint8_t base[BASE_AT + 40 * BASE_ANIMS];
+	static const struct { const char *word; CrossmodCharged charged; } of[] = { { "create_tornado(p)", CROSSMOD_TORNADO }, { "nothing(p)", CROSSMOD_SHOT } };
+	char lua[700];
+	file_write(dir, "sheet_x.png", png, n);
+	text_write(dir, "fighter.animation", "animation \"CHARACTER_IDLE\"\nframe x=0 y=0 w=32 h=32 originx=16 originy=30 duration=6f\n"
+		"animation \"CHARACTER_THROW\"\nframe x=32 y=0 w=32 h=32 originx=16 originy=30 duration=3f\nframe x=0 y=0 w=32 h=32 originx=16 originy=30 duration=3f\n"
+		"animation \"NADO\"\nframe x=8 y=4 w=16 h=20 originx=8 originy=20 duration=2f\nframe x=40 y=4 w=16 h=20 originx=8 originy=20 duration=2f\n");
+	remove_at(dir, "fighter.png");
+	remove_at(dir, "EX_Skills.png");   /* (the last one's further sheet, read by its name) */
+	remove_at(dir, "EX_Skills.animation");
+	for (size_t i = 0; i < sizeof of / sizeof *of; ++i) {
+		snprintf(lua, sizeof lua, "local art = Resources.load_texture(\"sheet_x.png\")\nlocal other = Resources.load_animation(\"none.animation\")\n"
+			"function player_init(player)\n  player:set_texture(art)\n  player:load_animation(\"fighter.animation\")\n  player.charged_attack_func = function() return %s end\nend\n", of[i].word);
+		text_write(dir, "entry.lua", lua);
+		Crossmod *m = crossmod_read(dir);
+		CHECK(m && m->nframes == 5 && m->frames[1].w == 32 && m->charged == of[i].charged, "strike %d: %d pictures, attack %d", (int)i, m ? m->nframes : -1, m ? (int)m->charged : -1);
+		if (!m) continue;
+		base_make(base, sizeof base);
+		CrossmodSprite s = { 0 };
+		CHECK(crossmod_sprite(m, base, sizeof base, 0x20000, &s), "his sprite made");
+		CHECK(!s.data || (s.moves[CROSSMOD_MOVE_STRIKE].anim > 0) == (of[i].charged != CROSSMOD_SHOT), "his attack a move of his own: %d", s.moves[CROSSMOD_MOVE_STRIKE].anim);
+		free(s.data);
+		static const char *const flies[] = { NULL, "NADO", "NADO" };
+		size_t plain = 0;
+		for (int stays = 0; stays < 90; stays += 45) {
+			s = (CrossmodSprite){ 0 };
+			CHECK(crossmod_effect(m, flies, 3, 0, stays, 0x4000, &s) && s.data[3] == 3, "what leaves him made, %d", stays);
+			/* (what stays has its pictures over again for as long) */
+			CHECK(stays ? s.size > plain : s.size > 0, "%d and %d bytes", (int)plain, (int)s.size);
+			plain = s.size;
+			free(s.data);
+		}
+		crossmod_free(m);
+	}
+	for (CrossmodCharged c = CROSSMOD_TORNADO; c <= CROSSMOD_SHURIKEN; ++c) {
+		const CrossmodStrike *s = crossmod_strike(c);
+		CHECK(s && s->name && s->how && s->pose && s->at < s->ends && crossmod_strike_power(s, 5) > crossmod_strike_power(s, 1), "charged attack %d whole", (int)c);
+	}
+	CHECK(!crossmod_strike(CROSSMOD_SHOT), "MegaMan's shot is none of them");
+	remove_at(dir, "sheet_x.png");
+	file_write(dir, "fighter.png", png, n);
 }
 
 static void check_moves(void) {
@@ -533,6 +586,7 @@ int test_crossmod(void) {
 	check_field(dir, png, n);
 	check_portrait(dir, png, n);
 	check_kit(dir, png, n);
+	check_strike(dir, png, n);
 	check_onb(roms, dir, png, n);
 	static const char *const files[] = { "EX_Skills.png", "EX_Skills.animation", "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {

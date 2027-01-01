@@ -55,6 +55,7 @@
 #define BN6_CROSSMOD_CHIPS_HELD 50        /* ... and its charge, in frames */
 #define BN6_POWER_UNUSED3     0x38        /* ... an empty one again: a chip held for Hell's Rolling, */
 #define BN6_CROSSMOD_ROLL_HELD 60         /* ... and its charge */
+#define BN6_POWER_UNUSED5     0x2D        /* ... and an empty one: a mod's own charged attack (crossmod_blows.c), */
 #define BN6_POWER_UNUSED4     0x4D        /* ... a plain shot's twin (0x08011A26) no loadout names either: the poison wave */
 #define BN6_POWER_ROLLING     0x0801263Au /* power attack BN6_POWER_BASS_SILVER's routine: 10 an Attack, family 0x38 */
 #define BN6_CHARGE_TEST_ELEMENT 0x08013248u /* adds r7,r0,#0 in the chip charge's test (BN6_CHARGE_TEST), r0 the chip's record, r5 MegaMan; on to */
@@ -117,6 +118,8 @@
 #define BN6_WAVE_X            0x34        /* where it is drawn across, in sixteen bits of a pixel */
 #define BN6_WAVE_LEFT         0x20        /* u16 its frames to the next, */
 #define BN6_WAVE_LINGERS      0x22        /* ... and after it */
+#define BN6_WAVE_HIDDEN       0xF0        /* ... its whole pixels as BN6 puts one away (0x080C8546), */
+#define BN6_WAVE_GONE         8           /* ... and its state then */
 #define BN6_WAVE_STANDS       0x080C83E8u /* tst r0,r3 as it comes up: r0 its panel's flags, r3 a hole's none, */
 #define BN6_WAVE_STOOD        0x080C84A0u /* ... and each frame */
 #define BN6_WAVE_RUMBLES      0x080C846Eu /* movs r0,#0xa6, its sound, to */
@@ -144,6 +147,8 @@
 #define BN6_GLOW_SPRITE       8           /* ... a B charge's, its animations by BN6_AI_CHARGE, */
 #define BN6_GLOW_SPRITE_CHIP  0x15        /* ... and a held chip's */
 #define BN6_GLOW_PICKED       0x080E2274u /* ldr r3,[r5,#0x6c]: r2 which, before it is loaded where it is not yet (BN6_GLOW_PICK_NEXT) */
+#define BN6_GLOW_STAGE        0x080E2206u /* strb r0,[r5,#0x10]: its animation, BN6_AI_CHARGE, r4 he: whether it shows, its sounds and place after it, */
+#define BN6_GLOW_DONE         0x080E223Cu /* ... and its end */
 #define BN6_STRUCK_BROKEN     2u          /* in BN6_COLL_HITS_WORD: what struck him broke his guard */
 #define BN6_KEY_B             0x02u       /* (the pad's) */
 #define BN6_KEY_LEFT          0x20u
@@ -153,7 +158,20 @@
 #define BN6_KIT_CODE { { BN6_ANIM_SET, 0xB500 }, { BN6_ATTACK_STANDS, 0xB500 }, { BN6_ATTACK_LOCKED, 0xB500 }, { BN6_FLAG_SET, 0x6D69 }, { BN6_FLAG_CLEAR, 0x6D69 }, \
 	{ BN6_SWORD_HIT, 0xB500 }, { BN6_SWORD_LEAVES, 0x78BB }, { BN6_SWORD_BLINKS, 0x7828 }, { BN6_SWORD_REACHES, 0x78F8 }, { BN6_SWORD_MOVES, 0x7CA8 }, { BN6_KEYS_NEW, 0x8C62 }, { BN6_LEFT_ASKED, 0x7D60 }, { BN6_SHOT_ASKED, 0xF01A }, { BN6_WAVE_SPAWN, 0xB500 }, { BN6_WAVE_STANDS, 0x4218 }, { BN6_WAVE_STOOD, 0x4218 }, \
 	{ BN6_WAVE_RUMBLES, 0x20A6 }, { BN6_WAVE_COUNTS, 0x7AA8 }, { BN6_WAVE_SENDS, 0x2300 }, { BN6_LEFT_POWER, 0x7A30 }, { BN6_LEFT_POWER_SET, 0xBDC0 }, \
-	{ BN6_SHOT_HELD, 0x2001 }, { BN6_SHOT_HELD_CHARGED, 0x2004 }, { BN6_SHOT_FLASHES, 0xB480 }, { BN6_SHOT_FLASHES_CHARGED, 0xB480 }, { BN6_GLOW_PICKED, 0x6EEB } }
+	{ BN6_FLAME_SPAWN, 0xB500 }, { BN6_CHARGE_READ, 0x5A50 }, { BN6_CHARGE_WAS_READ, 0xBD90 }, \
+	{ BN6_SHOT_HELD, 0x2001 }, { BN6_SHOT_HELD_CHARGED, 0x2004 }, { BN6_SHOT_FLASHES, 0xB480 }, { BN6_SHOT_FLASHES_CHARGED, 0xB480 }, { BN6_GLOW_PICKED, 0x6EEB }, { BN6_GLOW_STAGE, 0x7428 }, { BN6_GLOW_DONE, 0xBDD0 } }
+/* A mod's own charged attack (crossmod_blows.c): BN6's flame (HeatCross's, its family 0x27 at 0x080EE0A4: r0 and r1 its panel, r2 its
+ * element, r3 its height, r4 its frames and, in the second byte, how many more panels it goes on to, r6 its damage, r7 0), and, r5 he, his panel
+ * kept for him while he is off it (r0 and r1 it) and given back, where he is drawn from his panel, his collision data's panel from his,
+ * its region on again (r0 1); his charge time about to be read (r1 ten times the power attack's id and twice his Charge, r5 he), and past it */
+#define BN6_FLAME_SPAWN       0x080C6DE8u
+#define BN6_PANEL_KEPT        0x0801BB1Cu
+#define BN6_PANEL_GIVEN_BACK  0x0801BB46u
+#define BN6_PLACE_BY_PANEL    0x0800E29Cu
+#define BN6_COLL_PANELS       0x0801A04Cu
+#define BN6_COLL_REGION_BACK  0x0801A07Cu
+#define BN6_CHARGE_READ       0x08012FA8u
+#define BN6_CHARGE_WAS_READ   0x08012FAAu
 #define BN6_WEAK_BREAKER      0x10        /* BN6_FORM_WEAKNESSES: SlashCross's */
 
 /* Where BN6 knows one of the ten by its number outside its tables, and by

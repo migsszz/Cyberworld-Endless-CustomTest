@@ -44,7 +44,7 @@ static uint8_t *picture(const char *path, const char *name, int *w, int *h) {
 	return px;
 }
 
-/* the text between the quotes after `key` and an equals sign, in a line from `line`; "" none */
+/* the text between the quotes after `key` and an equals sign, or the word there without any, in a line from `line`; "" none */
 static void quoted(const char *line, const char *key, char *out, size_t n) {
 	size_t len = strlen(key);
 	const char *end = line + strcspn(line, "\r\n");
@@ -55,12 +55,23 @@ static void quoted(const char *line, const char *key, char *out, size_t n) {
 		while (*q == ' ' || *q == '\t') ++q;
 		if (*q != '=') continue;
 		for (++q; *q == ' ' || *q == '\t';) ++q;
-		if (*q != '"') continue;
 		size_t i = 0;
+		if (*q != '"') {
+			while (q < end && (isalnum((unsigned char)*q) || *q == '-' || *q == '.') && i + 1 < n) out[i++] = *q++;
+			out[i] = 0;
+			return;
+		}
 		for (++q; q < end && *q != '"' && i + 1 < n; ++q) out[i++] = *q;
 		out[i] = 0;
 		return;
 	}
+}
+
+/* ... `key`'s, or the line's first in quotes (the newer animations' `animation "IDLE"`) */
+static void named(const char *line, const char *key, char *out, size_t n) {
+	quoted(line, key, out, n);
+	const char *q = line + strcspn(line, "\"\r\n");
+	if (!out[0] && *q == '"') snprintf(out, n, "%.*s", (int)strcspn(q + 1, "\"\r\n"), q + 1);
 }
 
 /* a field of the package's, by the line it begins */
@@ -111,23 +122,56 @@ void crossmod_name_of(const char *path, char *name, size_t n) {
 	free(toml);
 }
 
-/* the battle files' name less its end, as the script loads them; "battle" where it does not say */
-static void stem_of(const char *path, char *stem, size_t n) {
-	size_t len = 0;
-	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &len);
-	const char *p = lua ? strstr(lua, "load_animation(") : NULL;
-	snprintf(stem, n, "battle");
-	if (p && (p = strpbrk(p, "\"'")) != NULL) {
-		size_t i = strcspn(p + 1, "\"'\n");
-		if (i > 10 && i - 10 < n && !strncmp(p + 1 + i - 10, ".animation", 10)) snprintf(stem, n, "%.*s", (int)(i - 10), p + 1);
+/* Whether the line `p` is in is the script's, and not a comment */
+static bool live(const char *lua, const char *p) {
+	while (p > lua && p[-1] != '\n') --p;
+	return strncmp(p + strspn(p, " \t"), "--", 2) != 0;
+}
+
+/* the file in quotes at `p`, in its line, whose name ends in `ends`; false none */
+static bool file_at(const char *p, const char *ends, char *out, size_t n) {
+	const char *q = p + strcspn(p, "\"'\n");
+	const size_t i = *q && *q != '\n' ? strcspn(q + 1, "\"'\n") : 0, e = strlen(ends);
+	if (i <= e || i >= n || strncmp(q + 1 + i - e, ends, e)) return false;
+	snprintf(out, n, "%.*s", (int)i, q + 1);
+	return true;
+}
+
+/* The file the script gives him by `call` ("player:set_texture("), there or in a name of the script's set before it ("local base =
+ * Resources.load_texture("x.png")"); false where it does not say. The first that is no comment */
+static bool given(const char *lua, const char *call, const char *ends, char *out, size_t n) {
+	for (const char *p = lua; p && (p = strstr(p, call)) != NULL;) {
+		const char *at = p;
+		char set[64];
+		p += strlen(call);
+		if (!live(lua, at)) continue;
+		if (file_at(p, ends, out, n)) return true;
+		const size_t len = strspn(p, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_");
+		if (!len || len > 40 || p[len] != ')') continue;
+		snprintf(set, sizeof set, "%.*s", (int)len, p);
+		for (const char *q = lua; (q = strstr(q, set)) != NULL && q < at; q += len) {
+			const char *v = q + len + strspn(q + len, " \t");
+			if ((q == lua || isspace((unsigned char)q[-1])) && *v == '=' && live(lua, q) && file_at(v, ends, out, n)) return true;
+		}
 	}
+	return false;
+}
+
+/* the battle files' name less its end, as the script loads them ("battle" where it does not say), and his sheet's */
+static void stem_of(const char *path, char *stem, size_t n, char *sheet, size_t most) {
+	size_t len = 0;
+	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &len), name[80];
+	snprintf(stem, n, "battle");
+	const bool said = lua && (given(lua, "player:load_animation(", ".animation", name, sizeof name) || given(lua, "load_animation(", ".animation", name, sizeof name));
+	if (said && strlen(name) - 10 < n) snprintf(stem, n, "%.*s", (int)(strlen(name) - 10), name);
+	snprintf(sheet, most, "%s.png", stem);
+	if (lua && given(lua, "player:set_texture(", ".png", name, sizeof name) && strlen(name) < most) snprintf(sheet, most, "%s", name);
 	free(lua);
 }
 
 /* ... and his sheet's, which OpenNetBattle's names by itself */
 static void battle_of(const char *path, const char *toml, char *stem, size_t n, char *sheet, size_t most) {
-	stem_of(path, stem, n);
-	snprintf(sheet, most, "%s.png", stem);
+	stem_of(path, stem, n, sheet, most);
 	if (!from_onb(toml)) return;
 	char name[80];
 	field(toml, "battle_animation_path", name, sizeof name);
@@ -173,7 +217,7 @@ static void frame_of(Crossmod *m, const char *l) {
  * which the arm that holds it comes */
 static void point_of(Crossmod *m, const char *l) {
 	char label[16];
-	quoted(l, "label", label, sizeof label);
+	named(l, "label", label, sizeof label);
 	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
 	if (!m->states[m->nstates - 1].n) return;
 	CrossmodFrame *f = &m->frames[m->nframes - 1];
@@ -199,7 +243,7 @@ static void animation(Crossmod *m, const char *text) {
 		if (!strncmp(l, "animation ", 10) && m->nstates < CROSSMOD_STATES) {
 			CrossmodState *s = &m->states[m->nstates++];
 			s->first = (uint16_t)m->nframes;
-			quoted(l, "state", s->name, sizeof s->name);
+			named(l, "state", s->name, sizeof s->name);
 		} else if ((!strncmp(l, "frame ", 6) || !strncmp(l, "blank ", 6)) && m->nstates && m->nframes < CROSSMOD_FRAMES) frame_of(m, l);
 		else if (!strncmp(l, "point ", 6) && m->nstates) point_of(m, l);
 	}
@@ -227,6 +271,11 @@ const CrossmodState *crossmod_state(const Crossmod *m, const char *name) {
 			if (m->states[i].n && !strncmp(s, before[b], len) && !strcmp(s + len, name)) return &m->states[i];
 		}
 	return NULL;
+}
+
+const CrossmodState *crossmod_thing(const Crossmod *m, const char *name) {
+	for (int i = 0; i < m->nstates; ++i) if (m->states[i].n && !strcmp(m->states[i].name, name)) return &m->states[i];
+	return crossmod_state(m, name);
 }
 
 const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f) {
@@ -290,7 +339,7 @@ CrossmodReach crossmod_reach(const Crossmod *m) {
 	for (int i = swing && r.arm ? swing->n : 0; i-- > 0;) {
 		f = &m->frames[swing->first + i];
 		if (!f->blade) continue;
-		r.blade_x = past(f->flip ? f->ox - f->ex : f->ex - f->ox, BLADE_X);
+		r.blade_x = past(f->ex - f->ox, BLADE_X);
 		r.blade = past(f->oy - f->ey, BLADE_UP);
 		break;
 	}
@@ -331,12 +380,6 @@ static bool wear(Crossmod *m, const Crossmod *o) {
 		}
 	}
 	return true;
-}
-
-/* Whether the line `p` is in is the script's, and not a comment */
-static bool live(const char *lua, const char *p) {
-	while (p > lua && p[-1] != '\n') --p;
-	return strncmp(p + strspn(p, " \t"), "--", 2) != 0;
 }
 
 /* What his script puts on him for good, a picture kept in step with his ("cape = player:create_sync_node()", then
@@ -398,11 +441,11 @@ static void more_of(Crossmod *m, const char *path) {
 	m->charge = NULL;
 }
 
-/* the sheet's shades given the palette's colours, where the mod has one */
-static void coloured(Crossmod *m, const char *path, const char *stem) {
+/* the sheet's shades given the palette's colours, where the mod has one beside it or his script sets one */
+static void coloured(Crossmod *m, const char *path, const char *stem, const char *lua) {
 	char name[80];
 	int w = 0, h = 0;
-	snprintf(name, sizeof name, "%s.palette.png", stem);
+	if (!lua || !given(lua, "player:set_palette(", ".png", name, sizeof name)) snprintf(name, sizeof name, "%s.palette.png", stem);
 	uint8_t *pal = picture(path, name, &w, &h);
 	for (size_t i = 0, n = (size_t)m->w * (size_t)m->h; pal && i < n; ++i) {
 		uint8_t *p = m->sheet + 4 * i;
@@ -421,7 +464,7 @@ static uint8_t *still(const char *path, const char *png, const char *anim, const
 	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
 		while (*l == ' ' || *l == '\t') ++l;
 		if (!strncmp(l, "animation ", 10)) {
-			quoted(l, "state", name, sizeof name);
+			named(l, "state", name, sizeof name);
 			size_t len = strlen(state);
 			in = !strncmp(name, state, len) && (!name[len] || (number_in && isdigit((unsigned char)name[len])));
 			if (in && number_in) *number_in = name[len] != 0;
@@ -461,6 +504,16 @@ static void called(const char *toml, char *name, size_t n) {
 	if (!name[0]) snprintf(name, n, "Custom");
 }
 
+/* (by its first letters: "Fire" and "fire" are written both) */
+static uint8_t element_of(const char *toml) {
+	static const char *const names[] = { [CROSSMOD_FIRE] = "fire", "aqua", "elec", "wood", "wind", "break" };
+	char s[16];
+	field(toml, "element", s, sizeof s);
+	for (char *c = s; *c; ++c) *c = (char)tolower((unsigned char)*c);
+	for (uint8_t i = CROSSMOD_FIRE; i <= CROSSMOD_BREAK; ++i) if (!strcmp(s, names[i])) return i;
+	return CROSSMOD_NULL;
+}
+
 static CrossmodKind kind_of(const Crossmod *m) {
 	for (int i = 0; i < m->nstates; ++i) {
 		const char *s = m->states[i].name;
@@ -475,15 +528,19 @@ Crossmod *crossmod_read(const char *path) {
 	if (m) {
 		size_t n = 0;
 		called(toml, m->name, sizeof m->name);
+		m->element = element_of(toml);
 		battle_of(path, toml, stem, sizeof stem, name, sizeof name);
 		m->sheet = picture(path, name, &m->w, &m->h);
-		if (m->sheet) coloured(m, path, stem);
+		snprintf(name, sizeof name, "%s.png", stem);
+		if (!m->sheet) m->sheet = picture(path, name, &m->w, &m->h);
+		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
+		if (m->sheet) coloured(m, path, stem, lua);
 		snprintf(name, sizeof name, "%s.animation", stem);
 		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
 		if (text) animation(m, text);
 		if (from_onb(toml)) onb_states(m);
+		else swings_held(m);
 		free(text);
-		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
 		if (m->nframes) dressed(m, path, lua);
 		swings_armed(m);
 		if (m->nframes) more_of(m, path);

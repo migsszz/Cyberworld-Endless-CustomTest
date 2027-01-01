@@ -2,6 +2,7 @@
  * words alone: which cards and files of its own its charged attack names.
  * Nothing of the script is run. */
 #include "crossmod.h"
+#include "crossmod_strike.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -119,6 +120,7 @@ static void charged_by(Crossmod *m, char *lua) {
 	if (m->charged == CROSSMOD_SHOT) m->charged = card_kept(lua, own);
 	if (m->charged == CROSSMOD_SHOT) m->rate = rate_in(own);
 	free(own);
+	if (m->charged == CROSSMOD_SHOT && !m->rate) m->charged = crossmod_strike_of(m, lua);
 }
 
 void crossmod_moves(Crossmod *m, const char *lua) {

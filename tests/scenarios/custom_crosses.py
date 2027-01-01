@@ -22,6 +22,7 @@ GIVEN = '50 HP, 2x damage, SuperArmor, No DarkChips, Custom+2, Mega+2, Giga-1'
 DIVERS = ('Foxtrot', 'Golf')
 ALONE = ('Hotel', 'India', 'Juliet')
 # (one with moves of his own drawn: a gun, a saber's three slashes, a shield in a sheet past his own, sparks as he charges)
+THROWER = ('Mike',)   # (one with a charged attack of his own, a tornado)
 OWNED = ('Kilo', 'Lima')   # (Lima with a walk and a portrait besides, so whoever a run has him be)
 OWN_STATES = ('BUSTER', 'CBUSTER', 'Z-SABER_1', 'Z-SABER_2', 'Z-SABER_3')
 SHIELDS = ('SHIELD_START', 'SHIELD_LOOP', 'SHIELD_END', 'SHIELD_THROW', 'BOOMERANG')
@@ -31,6 +32,7 @@ SCRIPTS = {
     'Carol': b'local bub = from_package("x.Bubbler")\nplayer.charged_attack_func = function() return card(player, bub) end\n',
     'Foxtrot': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Delta': b'player.charged_attack_func = function()\n return Buster.new(player, true, player:attack_level() * 16)\nend\n',
+    'Mike': b'player.charged_attack_func = function() return create_tornado(player) end\n',
     'Hotel': b'local wave = require("blightwave/entry.lua")\nplayer.charged_attack_func = function() return wave(player) end\n',
     'India': b'local helz = require("attacks/helz_rolling.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return helz(player) end end\n',
@@ -84,10 +86,12 @@ def character(k, name):
             'emotions.png': png(44, 32, lambda x, y: body),
             'emotions.animation': b'animation state="DEFAULT"\nframe w="44" h="16"\n\nanimation state="SYNCHRO"\nframe y="16" w="44" h="16"\n',
         })
+    def states(names, pictures):
+        return '\n'.join(f'animation state="{s}"\n' + f'frame x="{48 * (i % 2)}" y="0" w="48" h="48" originx="24" originy="44" duration="3f"\n' * pictures
+                         for i, s in enumerate(names)).encode()
+    if name in THROWER:
+        files['battle.animation'] += states(('NADO',), 2)
     if name in OWNED:
-        def states(names, pictures):
-            return '\n'.join(f'animation state="{s}"\n' + f'frame x="{48 * (i % 2)}" y="0" w="48" h="48" originx="24" originy="44" duration="3f"\n' * pictures
-                             for i, s in enumerate(names)).encode()
         files['battle.animation'] += states([f'PLAYER_{s}' for s in OWN_STATES], 8)
         files.update({'EX_Skills.png': png(96, 48, dot), 'EX_Skills.animation': states(SHIELDS, 6),
                       'charge.png': png(96, 48, dot), 'charge.animation': states(('CHARGING', 'CHARGED'), 2)})
@@ -100,13 +104,14 @@ def character(k, name):
         os.replace(path + f'.{os.getpid()}', path)
 
 
-for number, called in enumerate(NAMES + DIVERS + ALONE + OWNED + tuple(f'Zulu{n:02}' for n in range(23))):
+for number, called in enumerate(NAMES + DIVERS + ALONE + OWNED + THROWER + tuple(f'Zulu{n:02}' for n in range(23))):
     character(number, called)
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
 LIMA = {'crosses.txt': f'folder {FOLDER}\nplay Lima\n'}
 KILO = {'crosses.txt': f'folder {FOLDER}\nplay Kilo\n'}
+BLOWS = {'crosses.txt': f'folder {FOLDER}\n1 Mike\n'}
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
 GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
@@ -138,6 +143,8 @@ MANY = {
     # an Attack each of its three blows)
     'custom-cross-wave': charge(1 << 10, 1, 'hold B 150', 130, 108, ODD),
     'custom-cross-held-rolling': charge(1 << 11, 1, 'hold A 100', 130, 61, ODD),
+    # (a mod's own, its tornado: 5 and 5 an Attack; nothing of it stays on the foe)
+    'custom-cross-own': charge(1 << 10, 1, 'hold B 150', 130, 120, BLOWS),
     'custom-cross-earned': dict(
         START='CYBERWORLD_AUTOPILOT=1 ' + BASE + 'onehit,hp=1000 --guardian 29', NEEDS=('bn5',), FILES=FILES,
         STEPS=[('expect', 'powers=none'), ('until', 'battle=guardian', 4200), ('until', 'data=fresh|data=waiting', 4600),
