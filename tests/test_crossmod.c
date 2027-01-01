@@ -104,12 +104,18 @@ static void check_sprite(const Crossmod *m, bool sword) {
 			"animation %d keeps the times and cues BN6 waits for", a);
 		CHECK(4 + (size_t)get32(s.data + at) < s.size && 4 + (size_t)get32(s.data + at + 12) < s.size, "animation %d's pictures in the sprite", a);
 	}
-	/* (his first part, which a barrier goes over, a clear tile: the last of the picture's) */
+	/* (his first part, which a barrier goes over, his shadow alone: its tiles the last of the picture's) */
 	const uint8_t *shown = s.data + 4 + get32(s.data + 4), *parts = s.data + 4 + get32(shown + 12), *tiles = s.data + 4 + get32(shown);
 	parts += get32(parts);
-	int clear = 0;
-	for (int i = 0; i < 32; ++i) clear += !tiles[4 + 32 * parts[0] + i];
-	CHECK(32u * (parts[0] + 1u) == get32(tiles) && !parts[3] && !parts[4] && clear == 32 && parts[5] != 0xFF, "nothing of him in his first part: tile %d", parts[0]);
+	int dark = 0, inks = 0;
+	const uint32_t its = get32(tiles) / 32 - parts[0];
+	for (uint32_t i = 0; i < 32 * its; ++i) {
+		const uint8_t two = tiles[4 + 32 * parts[0] + i];
+		dark += !!(two & 15) + !!(two >> 4);
+		inks |= 1 << (two & 15) | 1 << (two >> 4);
+	}
+	CHECK(its == 4 && parts[3] == 1 && parts[4] == 1 && parts[5] != 0xFF, "his first part is a shadow's, 32 by 8: tile %d, %d of them", parts[0], (int)its);
+	CHECK(dark > 100 && !((inks & ~1) & ((inks & ~1) - 1)), "the shadow of one ink: %d, %x", dark, (unsigned)inks);
 	free(s.data);
 	CHECK(!crossmod_sprite(m, base, sizeof base, 1000, &s), "refused past its room");
 	CHECK(!crossmod_sprite(m, base, 60, 0x20000, &s), "refused on a MegaMan cut short");

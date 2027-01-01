@@ -28,7 +28,9 @@ void mk_reduce(Colours *cs, int keep);
 typedef struct {
 	const Crossmod *m;
 	Colours cs;
-	uint8_t dark;          /* the ink of a shadow put under him, 0 none */
+	uint8_t dark;          /* the ink of a shadow put under him, 0 none: then it, or his own, is the first part of each picture */
+	int shade;             /* ... the colour of one drawn in his pictures, -1 none, */
+	int shade_top, shade_run;   /* ... its first row, from his feet, and the least of it side by side */
 	Out out;
 	uint32_t tiles[CROSSMOD_FRAMES + 1], parts[CROSSMOD_FRAMES + 1];
 	int most;

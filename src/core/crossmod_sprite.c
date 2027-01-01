@@ -106,6 +106,11 @@ void crossmod_window(const uint8_t *rgba, int w, int h, int x, int y, int cw, in
 /* ---- a picture ---- */
 
 typedef uint8_t Box[BOX_H][BOX_W];
+#define SHADE_UP 8           /* how far over his feet a shadow in his pictures goes, */
+#define SHADE_RUN 5          /* ... its least width where his boots have its colour too, */
+#define SHADE_WIDE 6         /* ... and its first row's, */
+#define SHADE_LEAST 20       /* ... and the least of it that is one */
+#define SHADE_LIGHT 8        /* ... as light as it may be, of 31 */
 
 /* MegaMan's shadow's shape, a slant ellipse at his feet: half as wide as `half` */
 static void shadow(Box box, int half, uint8_t ink) {
@@ -118,27 +123,52 @@ static void shadow(Box box, int half, uint8_t ink) {
 }
 
 /* picture `f` with its point (ox, oy) on (`at_x`, `at_y`) of the box */
-static void paint_at(const Crossmod *m, Colours *cs, const CrossmodFrame *f, int at_x, int at_y, bool flip, Box box) {
+static void paint_at(Making *k, const CrossmodFrame *f, int at_x, int at_y, bool flip, Box box, Box under) {
+	const Crossmod *m = k->m;
+	Colours *cs = &k->cs;
 	for (int y = 0; y < f->h; ++y)
 		for (int x = 0; x < f->w; ++x) {
 			const uint8_t *p = m->sheet + 4 * ((size_t)(f->y + y) * (size_t)m->w + (size_t)(f->x + x));
 			int bx = at_x + (flip ? f->ox - x : x - f->ox), by = at_y + y - f->oy;
 			if (p[3] < 128 || bx < 0 || by < 0 || bx >= BOX_W || by >= BOX_H) continue;
 			int c = colour_at(cs, bgr(p), false);
-			if (c >= 0) box[by][bx] = (uint8_t)cs->c[c].to;
+			if (c < 0) continue;
+			box[by][bx] = (uint8_t)cs->c[c].to;
+			under[by][bx] = bgr(p) == k->shade && by >= FEET_Y + k->shade_top;
 		}
 }
 
+/* The shadow out of his picture and into `under`, where paint_at marked its colour: his own, or MegaMan's where the
+ * picture has none */
+static void shadow_out(const Making *k, Box box, Box under) {
+	int n = 0;
+	for (int y = 0; y < BOX_H; ++y)
+		for (int x = 0, to; x < BOX_W; x = to) {
+			for (to = x + 1; to < BOX_W && !under[y][to] == !under[y][x]; ++to) { }
+			const bool is = under[y][x] && to - x >= k->shade_run;
+			n += is ? to - x : 0;
+			for (int i = x; i < to; ++i) {
+				under[y][i] = is ? box[y][i] : 0;
+				if (is) box[y][i] = 0;
+			}
+		}
+	if (n >= SHADE_LEAST) return;
+	for (int y = 0; n && y < BOX_H; ++y) for (int x = 0; x < BOX_W; ++x) if (under[y][x]) box[y][x] = under[y][x];
+	memset(under, 0, sizeof(Box));
+	shadow(under, 15, k->dark);
+}
+
 /* (his buster over him: BN6's MegaMan has his in every picture he shoots in, and a weapon's goes over it) */
-static void paint(const Crossmod *m, Colours *cs, const CrossmodFrame *f, uint8_t dark, Box box) {
+static void paint(Making *k, const CrossmodFrame *f, Box box, Box under) {
+	const Crossmod *m = k->m;
 	memset(box, 0, sizeof(Box));
-	if (dark) shadow(box, 15, dark);
+	memset(under, 0, sizeof(Box));
 	if (!f) return;
 	const CrossmodFrame *arm = crossmod_arm(m, f);
 	const CrossmodFrame *cape = crossmod_worn(m, f);
-	paint_at(m, cs, f, FEET_X, FEET_Y, f->flip, box);
-	if (cape) paint_at(m, cs, cape, FEET_X, FEET_Y, f->flip != cape->flip, box);
-	if (arm) paint_at(m, cs, arm, FEET_X + (f->flip ? f->ox - f->bx : f->bx - f->ox), FEET_Y + f->by - f->oy, f->flip != arm->flip, box);
+	paint_at(k, f, FEET_X, FEET_Y, f->flip, box, under);
+	if (cape) paint_at(k, cape, FEET_X, FEET_Y, f->flip != cape->flip, box, under);
+	if (arm) paint_at(k, arm, FEET_X + (f->flip ? f->ox - f->bx : f->bx - f->ox), FEET_Y + f->by - f->oy, f->flip != arm->flip, box, under);
 }
 
 static bool inked(Box box, int tx, int ty) {
@@ -188,6 +218,33 @@ static int cut(Box box, uint8_t *tiles, uint8_t *parts, int *nparts) {
 					}
 			}
 	memset(parts + PART * *nparts, 0xFF, PART);
+	return n;
+}
+
+/* The shadow as one part before his `*np`, which `n` tiles are for: the tiles then, 0 where there is no room. What
+ * shares his depth, a barrier round him, BN6 puts over his first part and under the rest: MegaMan's is his shadow. With
+ * none it is a clear tile, so that no body goes under */
+static int shadow_part(Box under, uint8_t *tiles, int n, uint8_t *parts, int *np) {
+	int x0 = BOX_W, x1 = -1, y0 = BOX_H, y1 = -1, s = SHAPES - 1;
+	for (int y = 0; y < BOX_H; ++y)
+		for (int x = 0; x < BOX_W; ++x) {
+			if (!under[y][x]) continue;
+			if (x < x0) x0 = x;
+			if (x > x1) x1 = x;
+			if (y < y0) y0 = y;
+			y1 = y;
+		}
+	if (x1 < 0) { x0 = x1 = FEET_X; y0 = y1 = FEET_Y; }
+	while (s >= 0 && (shapes[s].w * 8 <= x1 - x0 || shapes[s].h * 8 <= y1 - y0)) --s;
+	if (s < 0 || n + shapes[s].w * shapes[s].h > TILES_MOST || *np == PARTS_MOST || x0 + 64 > BOX_W || y0 + 64 > BOX_H + 48) return 0;
+	memmove(parts + PART, parts, PART * (size_t)(++*np));
+	memcpy(parts, (uint8_t[PART]){ (uint8_t)n, (uint8_t)(x0 - FEET_X), (uint8_t)(y0 - FEET_Y), shapes[s].size, shapes[s].shape }, PART);
+	for (int j = 0; j < shapes[s].h; ++j)
+		for (int i = 0; i < shapes[s].w; ++i, ++n)
+			for (int b = 0; b < 32; ++b) {
+				int px = x0 + i * 8 + b % 4 * 2, py = y0 + j * 8 + b / 4;
+				tiles[n * 32 + b] = py < BOX_H && px + 1 < BOX_W ? (uint8_t)(under[py][px] | under[py][px + 1] << 4) : 0;
+			}
 	return n;
 }
 
@@ -250,25 +307,25 @@ static const CrossmodState *state_or_idle(const Crossmod *m, const char *name) {
 }
 
 bool mk_picture(Making *k, const CrossmodFrame *f, uint32_t *tiles, uint32_t *parts) {
-	static Box box;
+	static Box box, under;
 	static uint8_t t[TILES_MOST * 32];
 	uint8_t p[PART * (PARTS_MOST + 1)], len[4];
 	int i = f ? (int)(f - k->m->frames) : CROSSMOD_FRAMES, np;
 	if (!k->tiles[i]) {
-		paint(k->m, &k->cs, f, k->dark, box);
-		int n = cut(box, t, p, &np);
+		paint(k, f, box, under);
+		if (k->dark) shadow_out(k, box, under);
+		int n = cut(box, t, p, &np), all = k->dark && n >= 0 ? shadow_part(under, t, n, p, &np) : 0;
+		if (!all && k->dark) {
+			/* (too large to have it apart) */
+			for (int y = 0; y < BOX_H; ++y) for (int x = 0; x < BOX_W; ++x) if (!box[y][x]) box[y][x] = under[y][x];
+			n = cut(box, t, p, &np);
+		} else if (all) n = all;
 		if (n < 0) return false;
 		/* (nothing in it: BN6's own such picture is one clear tile) */
 		if (!n) {
 			memset(t, 0, 32);
 			memcpy(p, (uint8_t[2 * PART]){ 0, 0, 0xF8, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }, 2 * PART);
 			n = np = 1;
-		} else if (n < TILES_MOST && np < PARTS_MOST) {
-			/* (what shares his depth, a barrier round him, BN6 puts over his first part and under the rest: MegaMan's is his
-			 * feet and shadow, his a clear tile, so that none of his body goes under) */
-			memmove(p + PART, p, PART * (size_t)(np++ + 1));
-			memcpy(p, (uint8_t[PART]){ (uint8_t)n, 0, 0xF8, 0, 0 }, PART);
-			memset(t + n++ * 32, 0, 32);
 		}
 		if (n > k->most) k->most = n;
 		put32(len, (uint32_t)n * 32);
@@ -345,6 +402,39 @@ static uint8_t darkest(const Colours *cs) {
 		if (l < least && (i == 1 || cs->ink[i])) { least = l; best = i; }
 	}
 	return (uint8_t)best;
+}
+
+/* the picture's pixel as a colour, -1 clear */
+static int colour_in(const Crossmod *m, const CrossmodFrame *f, int x, int y) {
+	const uint8_t *p = m->sheet + 4 * ((size_t)(f->y + y) * (size_t)m->w + (size_t)(f->x + x));
+	return p[3] < 128 ? -1 : bgr(p);
+}
+
+/* The shadow drawn in his pictures: a dark colour, the most of what is at his feet as he stands. One nothing else of him
+ * has is the shadow wherever it is there; else it is where it lies side by side, from the first row that is wide */
+static void shade_find(Making *k) {
+	const CrossmodState *s = crossmod_state(k->m, "IDLE");
+	const CrossmodFrame *f = s && s->n ? &k->m->frames[s->first] : NULL;
+	Colours *cs = f ? calloc(1, sizeof *cs) : NULL;
+	k->shade = -1;
+	if (!cs) return;
+	const int top = f->oy > SHADE_UP ? f->oy - SHADE_UP : 0;
+	int best = -1, all = 0, c;
+	for (int y = top; y < f->h; ++y)
+		for (int x = 0; x < f->w; ++x)
+			if ((c = colour_in(k->m, f, x, y)) >= 0 && (c = colour_at(cs, (uint16_t)c, true)) >= 0 && ++cs->c[c].n > (best < 0 ? 0 : cs->c[best].n)) best = c;
+	const Colour is = best < 0 ? (Colour){ 0 } : cs->c[best];
+	free(cs);
+	if (is.n < 2 * SHADE_LEAST || is.r >= SHADE_LIGHT || is.g >= SHADE_LIGHT || is.b >= SHADE_LIGHT) return;
+	k->shade = word(&is);
+	k->shade_top = top - f->oy;
+	k->shade_run = 1;
+	for (int y = 0; y < f->h; ++y) for (int x = 0; x < f->w; ++x) all += colour_in(k->m, f, x, y) == k->shade;
+	if (all == is.n) return;
+	k->shade_run = SHADE_RUN;
+	for (int y = top; y < f->h; ++y)
+		for (int x = 0, run = 0; x < f->w; ++x)
+			if ((run = colour_in(k->m, f, x, y) == k->shade ? run + 1 : 0) == SHADE_WIDE) { k->shade_top = y - f->oy; return; }
 }
 
 /* a record's times and end for a picture the base has none for */
@@ -447,6 +537,7 @@ bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, s
 		mk_colours(k, slash);
 		mk_reduce(&k->cs, INKS);
 		k->dark = darkest(&k->cs);
+		shade_find(k);
 		ok = make(k, base, base_size, have, slash);
 	}
 	if (ok) *out = (CrossmodSprite){ k->out.b, k->out.n, slash ? ANIMS : -1, k->most };
