@@ -34,6 +34,8 @@ MANY = {
     'guardian-ex': guardian(22, 'quiet', [('expect', 'guardian~Lima'), FIGHT, ('expect', 'rivalnavi~Lima hp 1'), ('do', 'shot')]),
     # (none installed: the guardian himself)
     'none': guardian(6, 'quiet', [('expect', 'guardian~CircusMan')], NONE),
+    # (lost to: the summary's cause is his name, not the guardian's whose place he has)
+    'guardian-wins': guardian(6, 'hp=1', [('expect', 'guardian~Lima'), FIGHT, ('until', 'title=summary|screen=summary|scene=title', 6000), ('do', 'wait 200; shot'), ('expect', 'cause~by Lima')]),
     'enemy-alone': guardian(6, 'quiet', [('expect', 'guardian~Lima')], FOE),
     'enemy-off': guardian(6, 'quiet', [('expect', 'guardian~CircusMan')], PLAYED),
     # (and NAVI SELECT has no place for who is an enemy alone)

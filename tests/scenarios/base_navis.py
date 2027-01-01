@@ -36,4 +36,9 @@ MANY = {
         START='--scene emu --seed 6 --dev quiet,hp=900,character=-36',
         STEPS=[('until', 'screen=map', 1200), HOME, ('until', 'screen=map', 600), ('restart', '--scene title'), ('repeat', 'press START; wait 40', 'title=menu'), ('expect', 'cursor=continue'),
                ('repeat', 'press A; wait 40', 'scene=emu'), ('until', 'screen=map', 1200), ('expect', 'diver=EraseMan'), HOME, ('do', 'foes 02@42'), ('until', 'phase=custom', 1200), FIGHT, ('expect', 'fightsas=4')]),
+    # (on a liberation's board with his own Cross held: he is the one in play, and no second of him beside him; his battle his own)
+    'no-second-of-him': dict(
+        START='--scene emu --seed 2 --run-depth 8 --dev dark,god,quiet,character=-33 --setup endless,0,0,0,1,0',
+        STEPS=[('until', 'board=talk|board=move', 1200), ('repeat', 'press A; wait 20', 'board=move', 40), ('expect', 'diver=HeatMan'), ('do', 'press R; wait 30'), ('expect', 'inplay=MegaMan'), ('expect', 'board=move'),
+               ('do', 'board dark; wait 5; press A; wait 20; press A'), ('until', 'phase=custom', 1200), FIGHT, ('expect', 'fightsas=1')]),
 }
