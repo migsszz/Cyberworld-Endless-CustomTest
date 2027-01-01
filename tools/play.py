@@ -161,7 +161,7 @@ def steps(commands):
             elif op == 'swap':
                 out.append(('swap', '/'.join([args[0]] + args[1:])))
             elif op == 'status':
-                out.append(('status', ' '.join([args[0]] + args[1:3])))
+                out.append(('status', ' '.join([args[0]] + args[1:4])))
             elif op == 'xrecord':
                 out.append(('xrecord', ' '.join([args[0]] + args[1:2])))
             elif op == 'chip':

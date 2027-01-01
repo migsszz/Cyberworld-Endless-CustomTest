@@ -64,6 +64,9 @@
 /* The twelve Navis' own emotion windows (kokoro_navi.bin), ProtoMan to ToadMan by their Souls' numbers, in BN6's order of tiles
  * (0x180 bytes: the face's eight, then its right end's four): each as he is, then each worried; then their palettes, each Navi's
  * own and his in Full Synchro, then each worried's. Team Colonel's view has no such place: kept beside it (rom_ds_navi_faces). */
+/* (and sprite list 4's 0x29, the axe TomahawkMan throws where he is played: no moved code draws it, so the view has none) */
+#define BN5_DS_AXE            0x684000u
+#define BN5_DS_AXE_SIZE       0x800u
 #define BN5_DS_NAVI_FACES     0x4A3000u
 #define BN5_DS_NAVI_FACES_SIZE 0x2880u
 #define BN5_DS_NAVIS          12

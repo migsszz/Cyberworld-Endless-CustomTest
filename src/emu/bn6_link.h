@@ -104,6 +104,8 @@
                                              the side's into BN6_HAND_SIZE_SET) */
 #define BN6_PLAYER_WHO        0x08007582u /* ldrb r0,[r5,#0x16]: a player's object (r5) as it is spawned, its NameID about to be its side's NaviStats' +0x29 + 0x1A0 */
 #define BN6_NS_NAVI           0x29        /* u8 whose NaviStats: 0 MegaMan, 1-5 Gregar's Navis BN6 lets be played, 6-10 Falzar's, 11 ProtoMan; */
+#define BN6_NS_PLAIN          0x04        /* ... the power attack of B pressed, */
+#define BN6_NS_ELEMENT        0x10        /* ... MegaMan's element with no form on (0x08010888), */
 #define BN6_NS_CHARGED        0x05        /* ... the power attack of B held, */
 #define BN6_NS_CHIPS          0x39        /* ... and of A held with a chip (0x0800FEEC reads the three with no form on) */
 #define BN6_PLAYED_NAVIS      0x080210DDu /* their NaviStats' first, a row each from MegaMan's on, of */

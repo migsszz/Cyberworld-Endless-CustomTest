@@ -30,6 +30,8 @@ bool rom_ds_prepare(uint8_t *view, const DsSource *src);
 
 /* The Navis' emotion windows as the cartridge has them (BN5_DS_NAVI_FACES), NULL before one is read */
 const uint8_t *rom_ds_navi_faces(void);
+/* ... and the axe TomahawkMan throws (BN5_DS_AXE), a sprite */
+const uint8_t *rom_ds_axe(void);
 
 /* Unmapped storage in the verified view, a page of ROM_SPARE_PAGE bytes at
  * a time, each given once (rom_spare.h). */

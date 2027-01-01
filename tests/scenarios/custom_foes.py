@@ -23,15 +23,20 @@ def guardian(depth, dev, steps, files=LIMA):
 
 
 MANY = {
-    # (Lima's saber: its panels lit, then the combo, a third of MegaMan's own; deleted, the guardian's data is given)
+    # (Lima's saber: its panels lit, then a WideSwrd's blow; deleted, the guardian's data is given)
     'guardian': guardian(6, 'quiet', [
-        ('expect', 'guardian~Lima'), FIGHT, ('expect', 'rivalnavi~Lima hp '), ('until', 'rivalnavi~aims', 1500), ('do', 'wait 4; shot; wait 120'), ('expect', 'hp<720'),
+        ('expect', 'guardian~Lima'), FIGHT, ('expect', 'rivalnavi~Lima hp '), ('until', 'rivalnavi~aims', 1500), ('do', 'wait 4; shot; wait 120'), ('expect', 'hp<830'),
         ('do', 'wipe'), ('until', 'phase=results', 900), ('repeat', 'press A; wait 30', 'data=waiting|data=fresh|data=opening', 60)]),
-    # (struck as he takes aim he has to begin again; spared and out of reach, MegaMan is not touched by what was shown him)
+    # (struck as he takes aim he has to begin again; spared and out of reach, MegaMan loses a plain shot's point at most)
     'warned': guardian(6, 'quiet', [
-        FIGHT, ('until', 'rivalnavi~aims', 1500), ('keep', 'hp'), ('do', 'press LEFT; wait 130; shot'), ('same', 'hp')]),
+        FIGHT, ('until', 'rivalnavi~aims', 1500), ('do', 'press LEFT; wait 130; shot'), ('expect', 'hp>820')]),
     # (an act on, the next version of the one he stands for)
     'guardian-ex': guardian(22, 'quiet', [('expect', 'guardian~Lima'), FIGHT, ('expect', 'rivalnavi~Lima hp 1'), ('do', 'shot')]),
+    # (a version up, a move more: EX a second chip, SP all four kinds, the barrier at half his HP)
+    'moves-plain': guardian(6, 'god', [FIGHT, ('do', 'wait 2400'), ('expect', 'rivalkit=tier 0 shield 0 combo 0 held 0 moves 1')]),
+    'moves-ex': guardian(12, 'god', [FIGHT, ('do', 'wait 2400'), ('expect', 'rivalkit=tier 1 shield 1 combo 0 held 0 moves 3')]),
+    'moves-sp': guardian(60, 'god', [FIGHT, ('do', 'wait 3000'), ('expect', 'rivalkit~tier 2 shield 1 combo 1 held 3 '), ('expect', 'rivalkit~moves 7')]),
+    'moves-sp-guards': guardian(60, 'god', [FIGHT, ('do', 'onehit'), ('until', 'rivalkit~moves 8|rivalkit~moves 9|rivalkit~moves 10', 1500), ('do', 'wait 170; shot')]),
     # (none installed: the guardian himself)
     'none': guardian(6, 'quiet', [('expect', 'guardian~CircusMan')], NONE),
     # (lost to: the summary's cause is his name, not the guardian's whose place he has)

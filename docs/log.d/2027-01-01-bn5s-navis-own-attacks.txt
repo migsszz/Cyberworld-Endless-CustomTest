@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2027-01-01T18:12:00Z
+* **Update**: rom/bn5-navis-played.md (new: what BN5 gives each Navi played and how he has it in BN6), rom/index.md, game/meta/custom-crosses.md (BN5's Navis in their own attacks; a character met as EX or SP has more moves), game/liberation/mode.md, code/emu.md.

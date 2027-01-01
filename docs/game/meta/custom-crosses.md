@@ -186,8 +186,9 @@ on a board and no guest. `src/director/run_hero.c` has who may dive.
   claws, EraseMan's scythe, ChargeMan's train, ProtoMan's wide slash and
   Reflect. Before, all wore their Cross or Soul, an ally's way of 2026: BN6's
   own code was there and unused.
-- **BN5's other eleven** keep their Soul's attack and weakness. BN5 DS has them
-  played too, by code of its own not moved yet.
+- **BN5's other eleven fight as BN5 DS has them played**
+  ([each one's](../../rom/bn5-navis-played.md)), no hack touching them: his charged attack, his shoes and
+  armor, the chips he charges. Before, they had their Soul's.
 - **On a hack** who stands in a Navi's place dives by its name, in the Cross
   the hack gives him. With its Enemies off and its Sprites on that stays so:
   its pictures of him have none for the cartridge's attacks.
@@ -221,13 +222,24 @@ combo where he has them, and a hand of plain chips.
 | chips | Cannon, WideSwrd | HiCannon, LongSwrd | M-Cannon, LongSwrd |
 | buster shots a round | his own | one more | two more |
 
-An SP adds no move of his own to the plain one's. His combo does a third of a player's, as it would
-take a third of MegaMan's HP at once otherwise.
+**A version up, a move more**, as the games' own bosses have:
+
+| | plain | EX | SP |
+| --- | --- | --- | --- |
+| buster and charged attack | yes | yes | yes |
+| his mod's shield | | yes | yes |
+| what a held chip does in his mod: Zero's combo, Bass' chips | | | yes |
+| a second chip, by how he fights | | a saber's StepSwrd, a gun's Spreadr2, an area's EnergBom | the same, Spreadr3 |
+| AreaGrab, while MegaMan has all his columns | | | yes |
+| Barr100, once, at half his HP | | | yes |
+
+He goes through his chips in turn, so a mod with no shield or combo gains moves too. StepSwrd cuts no deeper than
+his LongSwrd. His combo does a third of a player's, as it would take a third of MegaMan's HP at once otherwise.
 
 **Shown, not told.** BN6 has no switch for a boss's panels: each attack's own routine lights the
 ones it will reach as it winds up, and an attack that runs along a row lights none. His do the same, by
 BN6's patterns; a hit as he takes aim has him begin again. The chip he holds is not drawn over him nor its name
-shown, as BN6's bosses have neither.
+shown, AreaGrab's among them, as BN6's bosses have neither.
 
 ## What a Cross becomes
 

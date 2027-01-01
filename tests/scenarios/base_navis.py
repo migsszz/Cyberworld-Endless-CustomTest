@@ -11,6 +11,15 @@ def dives(navi, *steps):
     return dict(NEEDS=NEEDS, START=f'--scene emu --seed 6 --dev quiet,hp=900,character=-{navi}', STEPS=[*FROZEN, *steps])
 
 
+
+def holds(navi, chip, *steps):
+    """A hand of one `chip`, A held at a foe of 2000 HP two panels on"""
+    return dict(
+        NEEDS=NEEDS, START=f'layer --seed 15 --net-biome 0 --dev god,quiet,hp=2000,character=-{navi},folder={chip}',
+        STEPS=[('do', 'foes 13F@52'), ('until', f'drawn~{chip}', 900), ('do', 'wait 60'), ('repeat', 'press A; wait 10', 'handpicks=1'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
+               ('until', 'custom>=20', 900), ('expect', 'hand=1'), ('do', 'status paralysis 900; wait 30; hold A 130; shot'), *steps])
+
+
 MANY = {
     # (chosen on NAVI SELECT, whose first tab has the seventeen: who he is, what he does, no form to pick; remembered by the
     # next setup, which opens on him)
@@ -28,9 +37,25 @@ MANY = {
     'eraseman': dives(36, ('expect', 'fightsas=4'), ('do', 'press LEFT; wait 20'), CHARGE, ('expect', 'enemyhp=10')),
     'chargeman': dives(37, ('expect', 'fightsas=5'), CHARGE, ('until', 'phase=results', 900)),
     'protoman': dives(1, ('expect', 'fightsas=11'), CHARGE, ('until', 'phase=results', 900)),
-    # (BN5's in their Souls, as in a liberation)
-    'gyroman': dives(2, ('expect', 'fightsas=0'), CHARGE, ('expect', 'enemyhp=60')),
-    'colonel': dives(7, ('expect', 'fightsas=0'), CHARGE, ('expect', 'enemyhp=30')),
+    # (BN5's each in the attacks he has there himself, no Soul's: docs/rom/bn5-navis-played.md)
+    'gyroman': dives(2, ('expect', 'fightsas=0'), ('expect', 'fightsfive=2'), CHARGE, ('expect', 'enemyhp=60')),
+    'gyroman-over-a-hole': dives(2, ('do', 'press UP; wait 20; hold B 2; wait 50'), ('expect', 'enemyhp=80'), ('do', 'status panel 3 1 1; wait 5; hold B 2; wait 4; shot; wait 40'), ('expect', 'enemyhp=79')),
+    'searchman': dives(3, ('expect', 'fightsfive=3'), CHARGE, ('expect', 'enemyhp=30')),
+    'napalmman': dives(4, ('expect', 'fightsfive=4'), ('do', 'hold B 40; shot; wait 30'), ('expect', 'enemyhp<=65'), ('expect', 'enemyhp>=50'), ('do', 'wait 40; press LEFT; wait 20'), ('expect', 'phase=fight')),
+    'magnetman': dives(5, ('expect', 'fightsfive=5'), CHARGE, ('expect', 'enemyhp=40')),
+    'meddy': dives(6, ('expect', 'fightsfive=6'), ('do', 'press LEFT; wait 20; press LEFT; wait 20'), CHARGE, ('until', 'phase=results', 900)),
+    'colonel': dives(7, ('expect', 'fightsfive=7'), CHARGE, ('expect', 'enemyhp=30')),
+    'shadowman': dives(8, ('expect', 'fightsfive=8'), CHARGE, ('expect', 'enemyhp=20')),
+    'shadowman-decoy': dives(8, ('do', 'press LEFT; wait 20; press LEFT; wait 20; hold B 3; hold B+LEFT 10; wait 12; shot; wait 60'), ('expect', 'enemyhp=80')),
+    'numberman': dives(9, ('expect', 'fightsfive=9'), ('do', 'press LEFT; wait 20; press LEFT; wait 20; hold B 190; wait 60; shot; wait 90; shot'), ('expect', 'enemyhp<80')),
+    'tomahawkman': dives(10, ('expect', 'fightsfive=10'), ('do', 'hold B 190; wait 8; shot; wait 14; shot; wait 60'), ('expect', 'enemyhp=20')),
+    'knightman': dives(11, ('expect', 'fightsfive=11'), CHARGE, ('until', 'phase=results', 900)),
+    'toadman': dives(12, ('expect', 'fightsfive=12'), CHARGE, ('until', 'phase=results', 900)),
+    # (the chips four of them charge: twice the damage; another's chip used as A is pressed)
+    'napalmman-charges-fire': holds(4, 20, ('expect', 'hand=1'), ('do', 'wait 90; shot'), ('expect', 'hand=0'), ('expect', 'enemyhp<2000')),
+    'toadman-charges-aqua': holds(12, 23, ('expect', 'hand=1'), ('do', 'wait 90; shot'), ('expect', 'hand=0'), ('expect', 'enemyhp=1800')),
+    'searchman-charges-none': holds(3, 23, ('expect', 'hand=0'), ('do', 'wait 90'), ('expect', 'enemyhp=1900')),
+    'magnetman-not-aqua': holds(5, 23, ('expect', 'hand=0'), ('do', 'wait 90'), ('expect', 'enemyhp=1900')),
     # (kept over the title and CONTINUE)
     'continue': dict(
         START='--scene emu --seed 6 --dev quiet,hp=900,character=-36',

@@ -43,6 +43,13 @@ bool soulchips_install(int breaks);
  * BN6's chip `chip` (0 for none), the panel's record at column x, row y */
 int soulchips_side(uint32_t obj);
 uint8_t soulchips_flags(int chip);
+/* BN5_CHIP_KIND's: the kinds BN5's chip charge takes by the Soul (0x08010902) */
+#define KIND_FIRE 0
+#define KIND_AQUA 1
+#define KIND_ELEC 2
+#define KIND_WOOD 3
+#define KIND_SWORD 6
+#define KIND_BREAK 11
 uint32_t soulchips_panel(uint32_t x, uint32_t y);
 
 #endif

@@ -41,6 +41,7 @@
  * shows its chip's name with kind 0x4C on side 0's banner and 0x50 on side 1's (0x0800BA0A, 0x0800BA14). A BN4 Navi's attack's
  * name shows by them (xnavi_recipe.h XN_BN4_BANNER) */
 #define BN6_BANNER            0x0801E792u
+#define BN6_BANNER_SIDE_1     0x50        /* ... its r0 for the name of a chip of side 1 that stops time */
 #define BN6_BANNER_UP         0x0801E754u
 #define BN6_BANNER_CHIP_SIDE0 0x4C
 #define BN6_BANNER_CHIP_SIDE1 0x50

@@ -60,6 +60,12 @@
 #define BN6_CHIP_CANNON       0x01        /* Cannon: three in a row of codes (A, B, C) picked in order are a Program Advance, */
 #define BN6_CHIP_HICANNON     0x02        /* ... HiCannon and MegCannon, its records' next two: 40, 100 and 180 */
 #define BN6_CHIP_MCANNON      0x03
+#define BN6_CHIP_SPREADR2     0x0A        /* Spreadr2 and Spreadr3, EnergBom (three columns on), StepSwrd (two panels forward, then a WideSwrd's), */
+#define BN6_CHIP_SPREADR3     0x0B
+#define BN6_CHIP_ENERGBOM     0x37
+#define BN6_CHIP_STEPSWRD     0x51
+#define BN6_CHIP_AREAGRAB     0xA3        /* ... AreaGrab and Barr100, by their names in the ROM */
+#define BN6_CHIP_BARR100      0xB3
 #define BN6_CHIP_WIDESWRD     0x48        /* WideSwrd and LongSwrd (0x47 the Sword; attack family 0x13, its shapes 1 and 2): 80 and 100 */
 #define BN6_CHIP_LONGSWRD     0x49
 #define BN6_PA_ZCANNON1       0x140       /* ... this one (a record of OK's check 0x08029520: count 3, kind 0, this id, chip 1) */

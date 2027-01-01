@@ -10,6 +10,7 @@
 #include "emu.h"
 #include "gamecall.h"
 #include "navi_played.h"
+#include "navi_powers5.h"
 #include "navi_traits.h"
 #include "net.h"
 #include "run.h"
@@ -68,7 +69,7 @@ static int fights_as(void) {
 }
 
 void full_navi_describe(FILE *f) {
-	fprintf(f, "fightsas %d\n", fights_as());
+	fprintf(f, "fightsas %d\nfightsfive %d\n", fights_as(), navi_powers5_now());
 	char say[320];
 	const CrossmodTraits *t = navi_traits();
 	fprintf(f, "traits %s\n", t ? crossmod_traits_say(say, sizeof say, t) : "none");

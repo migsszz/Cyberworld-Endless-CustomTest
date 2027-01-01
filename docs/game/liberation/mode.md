@@ -114,9 +114,9 @@ one.
 
 A teammate fights as himself (the player's call, 1 January 2027: BN5 has
 its Navis playable), here and on the other nets' dark layers alike
-(`lib_body.c`, `src/emu/navi_body.c`). His powers stay his Soul's or
-Cross's, with their charged attack and weakness, and his HP his own. His
-form is on with TURN 1 START! and nothing of the crossing shown or heard,
+(`lib_body.c`, `src/emu/navi_body.c`). His powers are his own
+([BN5's](../../rom/bn5-navis-played.md)), a Soul's or Cross's only where he
+cannot be given them, and his HP his own. Such a form is on with TURN 1 START! and nothing of the crossing shown or heard,
 and a hit of his weakness, which hurts as ever, leaves it on
 (`src/emu/form_kept.c`; a player's reports of 1 January 2027: the Cross's
 own animation played, and the charged shot went back to MegaMan's). His

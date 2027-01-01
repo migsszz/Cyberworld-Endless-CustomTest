@@ -233,6 +233,7 @@
 #define BN6_FORM_SPRITE_READ  0x0800FCA4u /* ldrb r2,[r0,r1]: the sprite selector's (0x0800FC9E) read of BN6_FORM_SPRITES by the form (r1), MegaMan's, */
 #define BN6_FORM_SPRITE_BACK  0x0800FCA6u /* ... on to its movs r1,#0 (list 0) and back */
 #define BN6_FORM_PALETTE_READ 0x08010066u /* ldrb r4,[r1,r0]: his palette (0x0801002C) from BN6_FORM_PALETTES by the form (r0), */
+#define BN6_ELEMENT_PALETTE   0x08010092u /* adds r4,r4,r0 there with no form on: 0, or 0x12 and five for each of his element (BN6_NS_ELEMENT), r5 him */
 #define BN6_FORM_PALETTE_BACK 0x08010068u /* ... on to its b to the palette's set */
 #define BN6_FORM_PALETTE_READ2 0x080BF518u /* ldrb r0,[r1,r0]: an object drawn as MegaMan in his form (0x080BF4FC), its palette by the form, */
 #define BN6_FORM_PALETTE2_BACK 0x080BF51Au /* ... on to its sprite_setPalette */

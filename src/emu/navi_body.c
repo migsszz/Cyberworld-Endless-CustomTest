@@ -9,6 +9,7 @@
 #include "bn6.h"
 #include "bn6_forms.h"
 #include "bytes.h"
+#include "navi_powers5.h"
 #include "rom.h"
 #include "rom_ds.h"
 #include "xnavi.h"
@@ -16,7 +17,7 @@
 #define BUS        0x08000000u
 #define SHARED     16      /* the animations every one of them has at MegaMan's numbers */
 #define ANIMS      24      /* MegaMan's */
-#define ANIMS_MOST 64
+#define OWN_ANIMS  NAVI_POWERS5_ANIMS   /* ... and where his own past the sixteen are for the attacks that are his */
 #define FRAMES_MOST 1024
 #define FRAME      20      /* a frame: its tiles, palette, sub-animation and objects, then its time and its end's flag (+18) */
 #define ENDS       0x80
@@ -31,8 +32,8 @@ static const uint8_t megaman[ANIMS - SHARED] = { 0xE, 7, HOLDS + 0xC, 0xC, 0, 0,
 /* A sprite of `has` animations at `s`, its header's four bytes first, `n` bytes that may be read: his table grown to MegaMan's 24
  * and his frames after it, each of whose four places counts `by` further on. NULL where it is no such sprite */
 static uint8_t *frames_of(const uint8_t *s, uint32_t n, uint32_t by, const uint8_t past[ANIMS - SHARED], size_t extra, size_t *size) {
-	const uint32_t has = n > 8 ? get32(s + 4) / 4 : 0, count = has > ANIMS ? has : ANIMS;
-	if (has < SHARED || has > ANIMS_MOST || n < 4 + 4 * has) return NULL;
+	const uint32_t has = n > 8 ? get32(s + 4) / 4 : 0, count = OWN_ANIMS + ANIMS - SHARED;
+	if (has < SHARED || has > OWN_ANIMS || n < 4 + 4 * has) return NULL;
 	uint8_t *d = calloc(1, 4 + 4 * count + (size_t)FRAMES_MOST * FRAME + extra);
 	if (!d) return NULL;
 	uint8_t *b = d + 4;
@@ -53,7 +54,9 @@ static uint8_t *frames_of(const uint8_t *s, uint32_t n, uint32_t by, const uint8
 	}
 	uint32_t own[ANIMS];
 	for (uint32_t a = 0; a < ANIMS; ++a) own[a] = a < has ? get32(b + 4 * a) : 0;
+	for (uint32_t a = has; a < count; ++a) put32(b + 4 * a, own[0]);
 	for (uint32_t a = SHARED; a < ANIMS; ++a) {
+		put32(b + 4 * (OWN_ANIMS + a - SHARED), own[a < has ? a : 0]);
 		uint32_t to = past[a - SHARED] ? past[a - SHARED] : megaman[a - SHARED];
 		if (to < ANIMS) { put32(b + 4 * a, own[to < has ? to : 0]); continue; }
 		memcpy(b + next, b + own[to - HOLDS], FRAME);

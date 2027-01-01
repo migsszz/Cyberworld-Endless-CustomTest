@@ -12,7 +12,6 @@
 #include "liberation_battle.h"
 #include "liberation_board.h"
 #include "liberation_team.h"
-#include "navi_played.h"
 #include "run.h"
 #include "soulunite.h"
 
@@ -86,12 +85,13 @@ int run_hero_navi(void) { return run.character < CUSTOM_HERO_IDS ? (int)run.char
 void run_hero_wear(void) {
 	const int navi = run_hero_navi();
 	if (navi && there(navi) && lib_body_dive(navi)) {
-		const int form = lib_body_form(navi), played = lib_body_played(navi);
-		navi_played(played);
-		lib_battle_run(!form && !played && soulunite_mate(navi) ? navi : 0, form);
+		const int form = lib_body_form(navi);
+		const bool himself = lib_body_played(navi) || lib_body_five(navi);
+		lib_body_fights(navi);
+		lib_battle_run(!form && !himself && soulunite_mate(navi) ? navi : 0, form);
 		return;
 	}
-	navi_played(0);
+	lib_body_fights(0);
 	lib_battle_run(0, 0);
 	if (navi) fprintf(stderr, "character: his game's ROM is gone: MegaMan dives\n");
 	custom_hero_wear(navi ? 0 : run.character);

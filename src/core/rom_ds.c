@@ -125,15 +125,17 @@ static void records(uint8_t *d, const uint8_t *chips) {
 }
 
 static uint8_t navi_faces[BN5_DS_NAVI_FACES_SIZE];
+static uint8_t axe[BN5_DS_AXE_SIZE];   /* (BN5_DS_AXE) */
 static bool faces_read;
 const uint8_t *rom_ds_navi_faces(void) { return faces_read ? navi_faces : NULL; }
+const uint8_t *rom_ds_axe(void) { return faces_read ? axe : NULL; }
 
 /* Keep only the source ranges that need a decoder or have no place in the view. No
  * data-dependent reads until the digest matches. */
 struct DsSource {
 	const RomDs *ds;
 	uint8_t chips[BN5_CHIPS * BN5_DS_CHIP_SIZE];
-	uint8_t faces[BN5_DS_NAVI_FACES_SIZE];
+	uint8_t faces[BN5_DS_NAVI_FACES_SIZE], axe[BN5_DS_AXE_SIZE];
 	uint8_t sound[BN5_DS_SOUND_BYTES];
 };
 
@@ -156,6 +158,7 @@ static bool part(uint8_t *dst, uint32_t start, uint32_t len, const uint8_t *data
 static bool spans(DsSource *src, uint8_t *view, const uint8_t *data, uint32_t off, uint32_t end) {
 	bool any = part(view + BN5_DS_VIEW_PICTURE, BN5_DS_CARD_PIX + 157 * 0x540, 0x540, data, off, end);
 	any |= part(src->chips, BN5_DS_CHIPS, sizeof src->chips, data, off, end);
+	any |= part(src->axe, BN5_DS_AXE, sizeof src->axe, data, off, end);
 	any |= part(src->faces, BN5_DS_NAVI_FACES, sizeof src->faces, data, off, end);
 	size_t lo = 0, hi = ROWS(ds_span);
 	while (lo < hi) {
@@ -320,6 +323,7 @@ bool rom_ds_prepare(uint8_t *view, const DsSource *src) {
 	operands(view);
 	records(view, src->chips);
 	memcpy(navi_faces, src->faces, sizeof navi_faces);
+	memcpy(axe, src->axe, sizeof axe);
 	faces_read = true;
 	texts(view, ds);
 	for (unsigned i = 0; i < ds->halves; ++i) put16(view + ds->half[i][0], (uint16_t)ds->half[i][1]);

@@ -8,6 +8,7 @@
 #include "bn6_link.h"
 #include "emu.h"
 #include "hook.h"
+#include "navi_powers5.h"
 #include "rom.h"
 
 static volatile int who;
@@ -23,7 +24,8 @@ NaviPlayedMoves navi_played_moves(int navi) {
 static HookAct made(HookRegs *r, void *user) {
 	(void)user;
 	const uint32_t settings = hook_read32(BN6_BATTLE_SETTINGS);
-	if (!who || hook_read8(r->r[5] + BN6_T1_ALLIANCE) || !settings || hook_read8(settings + BN6_SETTINGS_MODE) == BN6_BATTLE_LINK) return HOOK_CONTINUE;
+	if (hook_read8(r->r[5] + BN6_T1_ALLIANCE) || !settings || hook_read8(settings + BN6_SETTINGS_MODE) == BN6_BATTLE_LINK) return HOOK_CONTINUE;
+	if (!who) { navi_powers5_made(); return HOOK_CONTINUE; }
 	const NaviPlayedMoves m = navi_played_moves(who);
 	hook_write8(BN6_BATTLE_NAVI + BN6_NS_NAVI, (uint8_t)who);
 	hook_write8(BN6_BATTLE_NAVI + BN6_NS_CHARGED, (uint8_t)m.charged);
@@ -33,9 +35,13 @@ static HookAct made(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-bool navi_played(int navi) {
+bool navi_played_hooked(void) {
 	static int done;   /* (0 not tried, 1 in, -1 refused) */
-	if (navi && !done) done = emu_hook(BN6_PLAYER_WHO, made, NULL) ? 1 : -1;
-	who = navi > 0 && navi <= NAVI_PLAYED_LAST && done > 0 ? navi : 0;
+	if (!done) done = emu_hook(BN6_PLAYER_WHO, made, NULL) ? 1 : -1;
+	return done > 0;
+}
+
+bool navi_played(int navi) {
+	who = navi > 0 && navi <= NAVI_PLAYED_LAST && navi_played_hooked() ? navi : 0;
 	return who == navi;
 }

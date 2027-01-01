@@ -152,9 +152,9 @@ def commanded(name, label, kind, faces, fought, *after):
 
 
 scene('command/colonel', """Colonel's ScrenDiv: more panels by one battle, fought as MegaMan in ColonelSoul on Colonel's HP.""",
-      soul(1, ',god', 1), commanded('Colonel', 'ScrenDiv', 'dark', 'dark', 'soul=7'))
+      soul(1, ',god', 1), commanded('Colonel', 'ScrenDiv', 'dark', 'dark', 'fightsfive=7'))
 scene('command/tomahawkman', """TomahawkMan's TomahawkSwing: more panels by one battle, fought in TomahawkSoul.""",
-      soul(8, ',god', 1), commanded('TomahawkMan', 'TomahawkSwing', 'dark', 'dark', 'soul=10'))
+      soul(8, ',god', 1), commanded('TomahawkMan', 'TomahawkSwing', 'dark', 'dark', 'fightsfive=10'))
 scene('command/numberman', """NumberMan's NumberCheck: the items ahead taken with no battle, their panels left dark.""",
       soul(4, ',god', 2), commanded('NumberMan', 'NumberCheck', 'item', 'item', None,
                                     ('moved', 'items', -1), ('moved', 'darkpanels', 0), ('moved', 'freed', 0)))
@@ -190,7 +190,7 @@ c = commanded('GyroMan', 'BombLiberation', 'over', 'dark', None, ('moved', 'free
 c.insert(c.index(('do', 'board over; wait 4')), ('expect', 'body=7'))
 scene('command/gyroman', """GyroSoul held: GyroMan on the board in his DS body, his own BombLiberation freeing the dark panel he
       flies over with no battle.""", soul(128, ',god', 6), c)
-c = commanded('NapalmMan', 'Napalm', 'dark', 'dark', 'soul=4')
+c = commanded('NapalmMan', 'Napalm', 'dark', 'dark', 'fightsfive=4')
 c.insert(c.index(('do', 'board dark; wait 4')), ('expect', 'body=7'))
 scene('command/napalmman', """NapalmSoul held: NapalmMan's own Napalm by a battle fought as MegaMan in NapalmSoul on his HP.""",
       soul(512, ',god'), c)

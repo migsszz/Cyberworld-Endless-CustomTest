@@ -170,6 +170,8 @@
 #define FREE_BASS_NAVI_CODE  (EMU_FREE + 0x4C2800u)  /* his code (his walk, its blocks) (xnavi_install.c) */
 #define FREE_BASS_NAVI_ART   (EMU_FREE + 0x4C4C00u)  /* what his attacks draw (xnavi_install.c) */
 #define FREE_BASS_NAVI_ART_END (EMU_FREE + 0x4C5000u)
+#define FREE_NAVI_POWERS5    (EMU_FREE + 0x4C5000u)  /* BN5's playable Navis' own attacks: their stubs, TomahawkMan's axe's picture (navi_powers5.c) */
+#define FREE_NAVI_POWERS5_END (EMU_FREE + 0x4C6000u)
 #define FREE_DARKMEGA        (EMU_FREE + 0x4C6000u)  /* BN5's DarkMegaMan in BN6's engine, a MegaMan of the player's kind (xnavi_player.h XN_PLAYER_*): his home, his stubs, then his code (xnavi_player.c) */
 #define FREE_DARKMEGA_HOME   (EMU_FREE + 0x4C6000u)  /* his home, XV_HOME_SIZE: his state table, his veneers (xnavi_player.c) */
 #define FREE_DARKMEGA_STUBS  (EMU_FREE + 0x4C6800u)  /* his stubs: BN5's board unit's HP answered as off a board, his DrkSword's id (xnavi_player.c) */
@@ -349,6 +351,7 @@
 	X("FREE_BASS_HOME", (EMU_FREE + 0x4C2000u), (EMU_FREE + 0x4C2800u), "FREE_BASS_NAVI", "code") \
 	X("FREE_BASS_NAVI_CODE", (EMU_FREE + 0x4C2800u), (EMU_FREE + 0x4C4C00u), "FREE_BASS_NAVI", "code") \
 	X("FREE_BASS_NAVI_ART", (EMU_FREE + 0x4C4C00u), (EMU_FREE + 0x4C5000u), "FREE_BASS_NAVI", "code") \
+	X("FREE_NAVI_POWERS5", (EMU_FREE + 0x4C5000u), (EMU_FREE + 0x4C6000u), "", "code") \
 	X("FREE_DARKMEGA", (EMU_FREE + 0x4C6000u), (EMU_FREE + 0x4CA000u), "", "code") \
 	X("FREE_DARKMEGA_HOME", (EMU_FREE + 0x4C6000u), (EMU_FREE + 0x4C6800u), "FREE_DARKMEGA", "code") \
 	X("FREE_DARKMEGA_STUBS", (EMU_FREE + 0x4C6800u), (EMU_FREE + 0x4C6900u), "FREE_DARKMEGA", "code") \

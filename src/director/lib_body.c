@@ -17,19 +17,13 @@
 #include "navi_body.h"
 #include "navi_field.h"
 #include "navi_played.h"
+#include "navi_powers5.h"
 #include "rom.h"
 #include "rom_hack.h"
 #include "rom_hack_parts.h"
 #include "xnavi.h"
 
 #define BN6_NAVIS_FROM 0x2E   /* list 2's first number read through list 0, as guardian_battle_sprite has it */
-
-/* Where BN5's twelve do more in their Soul than MegaMan's sixteen, their own of it (SearchMan's and NapalmMan's guns, TomahawkMan's
- * axe), or a swing or a shot, by their Soul's number */
-static const uint8_t past5[][8] = {
-	[MATE_PROTOMAN] = { 5 }, [MATE_GYROMAN] = { 0xE }, [MATE_SEARCHMAN] = { 0x10, 0x11 }, [MATE_NAPALMMAN] = { 0x13, 0x13, 0x10, 0x11 },
-	[MATE_MAGNETMAN] = { 0xE }, [MATE_TOMAHAWKMAN] = { 0x11 }, [MATE_KNIGHTMAN] = { 5, 0xC }, [MATE_TOADMAN] = { 0xE },
-};
 
 int lib_body_played(int navi) {
 	const int own = navi == MATE_PROTOMAN ? NAVI_PLAYED_PROTO : lib_mate_cross(navi);
@@ -40,12 +34,21 @@ int lib_body_played(int navi) {
 
 /* The hacks' Crosses by the Navi they are of, where the list has another in the Navi's place (TaurusFire's is none of SF Black
  * Ace's five): Taurus, Wolf and Corvus. ElecMan and ChargeMan, whom no hack touches, have BN6's own moves in the form of
- * their number. BN5's twelve are no hack's: theirs are their Souls' */
+ * their number. BN5's twelve are no hack's: theirs are their own (lib_body_five) */
 int lib_body_form(int navi) {
 	static const uint8_t hack_form[] = { 0, 1, 2, 3, 9, 5 };
 	int c = lib_mate_cross(navi);
 	if (lib_body_played(navi)) return 0;
 	return rom_hack_with(HACK_CROSSES) ? hack_form[c] : c;
+}
+
+int lib_body_five(int navi) {
+	return navi >= MATE_PROTOMAN && navi <= MATE_TOADMAN && !lib_body_played(navi) && lib_body_there(navi) && navi_powers5_there() ? navi : 0;
+}
+
+void lib_body_fights(int navi) {
+	navi_played(navi ? lib_body_played(navi) : 0);
+	navi_powers5(navi ? lib_body_five(navi) : 0);
 }
 
 /* Him read into `b`, his sprite to go to `at`, and BN6's form his powers are, 0 a Soul */
@@ -65,7 +68,6 @@ static bool read_of(int navi, uint32_t at, CrossmodBody *b, uint32_t *form) {
 	}
 	if (navi < MATE_PROTOMAN || navi > MATE_TOADMAN) return false;
 	NaviLook look = { navi, navi, { 0 } };
-	memcpy(look.past, past5[navi], sizeof look.past);
 	return navi_body_read_to(true, &look, at, b);
 }
 

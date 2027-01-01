@@ -14,6 +14,8 @@ enum { NAVI_PLAYED_HEAT = 1, NAVI_PLAYED_CHARGE = 5, NAVI_PLAYED_PROTO = 11, NAV
 
 /* `navi` in every battle from the next on, 0 MegaMan; false where the hook was refused. A battle over a link is MegaMan's */
 bool navi_played(int navi);
+/* Whether the hook they are set from is in, put there at the first call (navi_powers5.h's too) */
+bool navi_played_hooked(void);
 
 /* What he does on a button, a power attack of BN6's (BN6_POWER_ATTACKS), 0xFF none: B held, B and back, and A held with a chip */
 typedef struct { int charged, left, chips; } NaviPlayedMoves;

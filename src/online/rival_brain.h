@@ -25,5 +25,7 @@ uint16_t rival_brain(uint32_t he, uint32_t hand, uint32_t tick);
 
 /* ... whether he is about to swing, his panels lit */
 bool rival_brain_aims(void);
+/* ... and which kinds of chip he has been dealt in this battle, a bit each: his own, his second, AreaGrab, the barrier */
+int rival_brain_moves(void);
 
 #endif

@@ -35,7 +35,6 @@
 #include "liberation_state.h"
 #include "liberation_team_words.h"
 #include "netmap.h"
-#include "navi_played.h"
 #include "player_body.h"
 #include "run_hero.h"
 #include "navi_traits.h"
@@ -149,7 +148,7 @@ int lib_navi_hp(int navi, int act) {
 const char *lib_navi_form(int navi) {
 	if (lib_custom_slot(navi) >= 0) return custom_mate_moves(lib_custom_id(navi));
 	int c = lib_mate_cross(navi);
-	if (lib_body_played(navi)) return lib_navi_name(navi);
+	if (lib_body_played(navi) || lib_body_there(navi)) return lib_navi_name(navi);
 	return c ? powers_cross_name(c) : soul_navi(navi) || lib_mate_team(navi) ? lib_soul_form_name(navi) : "MegaMan";
 }
 
@@ -452,11 +451,11 @@ void lib_team_fight_begin(void) {
 	uint32_t own = lib_custom_id(navi);
 	/* (one of the player's own is himself: MegaMan in his body, in no form) */
 	if (own) { lib_battle_own(); lib_body_worn_is(custom_hero_fight(own)); ally_traits(own); }
-	else if (lib_body_played(navi)) lib_battle_own();
+	else if (lib_body_played(navi) || lib_body_five(navi)) lib_battle_own();
 	else if (form) lib_battle_cross(form);
 	else if (soulunite_mate(navi)) lib_battle_soul(navi);
 	else lib_battle_own();
-	navi_played(own ? 0 : lib_body_played(navi));
+	lib_body_fights(own ? 0 : navi);
 	if (!own) lib_body_worn_is(lib_body_wear(navi));
 	/* (in his own form the whole battle: no other Cross offered) */
 	powers_crosses_hide(true);

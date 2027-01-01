@@ -17,6 +17,7 @@
 #include "soul_room.h"
 #include "soulcode.h"
 #include "soulkinds.h"
+#include "navi_powers5.h"
 #include "soullife.h"
 #include "soulmood.h"
 #include "soulpower.h"
@@ -31,13 +32,6 @@
 #define SOUL_TOMAHAWK 10
 #define SOUL_KNIGHT 11
 #define SOUL_TOAD 12
-/* BN5_CHIP_KIND's: the kinds BN5's chip charge takes by the Soul (0x08010902) */
-#define KIND_FIRE 0
-#define KIND_AQUA 1
-#define KIND_ELEC 2
-#define KIND_WOOD 3
-#define KIND_SWORD 6
-#define KIND_BREAK 11
 #define CHARGE_DOUBLE 0xFF   /* BN5's charged chip's bonus, its damage once more (0x080103C8: 0xFF, 0x0800FF84) */
 #define MODIFIED_DOUBLE 0x8000u   /* a chip's damage doubled by its modifier (BN5's 0x0801045C, BN6's 0x08012DE4: the same bit) */
 #define KNIGHT_GUARD 0x32    /* KnightSoul's frames unharmed after a chip from his front column (0x080103C0) */
@@ -80,7 +74,11 @@ uint32_t soulchips_panel(uint32_t x, uint32_t y) { return BN6_FIELD_PANELS + (y 
 static HookAct charge_test(HookRegs *r, void *user) {
 	(void)user;
 	int soul = soul_of(r->r[5]), chip = (int)r->r[0];
-	if (!soul) return HOOK_CONTINUE;
+	if (!soul) {   /* (BN5's Navi himself: navi_powers5.h) */
+		if (!navi_powers5_charges(r->r[5], chip)) return HOOK_CONTINUE;
+		r->r[12] = (SOULS_THUMB + ANSWER_YES) | 1;
+		return HOOK_JUMP;
+	}
 	if (soulbn4_k(soul) >= 0) {   /* (a BN4 Soul's by BN4's test: soulbn4.h's soulbn4_charges) */
 		bool ok4 = chip > 0 && chip < CHIPS_IDS && soulbn4_charges(soulbn4_k(soul), chip) && !(breaks & SOULCHIPS_BREAK_CHARGE);
 		r->r[12] = (SOULS_THUMB + (ok4 ? ANSWER_YES : ANSWER_NO)) | 1;
@@ -99,6 +97,7 @@ static HookAct charge_test(HookRegs *r, void *user) {
 static HookAct charge_bonus(HookRegs *r, void *user) {
 	(void)user;
 	int soul = soul_of(r->r[5]);
+	if (!soul && navi_powers5_is(r->r[5]) && r->r[0]) { r->r[0] = CHARGE_DOUBLE; return HOOK_RETURN; }
 	if (!soul) return HOOK_CONTINUE;
 	if (soulbn4_k(soul) >= 0) {   /* (a BN4 Soul's: BN4's bonus to a charged chip (BN4_CHIP_CHARGE_BONUS), its power's modifier bit,
 	                                 * BN6's caller adding it as BN4's does) */
@@ -126,7 +125,7 @@ static HookAct uncharged_bonus(HookRegs *r, void *user) {
 /* (the release of a charged A, r1 the A power attack, r5 MegaMan) a Soul's chip charge: the chip used charged, BN5's way
  * (its empty power attacks name the charge time alone, 0x0800D9E0-0x0800D9EE), where BN6 would run the power attack */
 static HookAct release(HookRegs *r, void *user) {
-	if (!soul_of(r->r[5]) || !soulpower_chip_charge((int)r->r[1])) return HOOK_CONTINUE;
+	if (soul_of(r->r[5]) ? !soulpower_chip_charge((int)r->r[1]) : !navi_powers5_used(r->r[5], (int)r->r[1])) return HOOK_CONTINUE;
 	r->r[12] = (uint32_t)(uintptr_t)user | 1;
 	return HOOK_JUMP;
 }
