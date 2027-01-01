@@ -284,6 +284,11 @@ MANY = {
                ('do', 'wait 60'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'),
                ('do', 'hold LEFT 2; hold LEFT+B 5; wait 20; shot; hold B 3; wait 110; shot'), ('expect', 'enemyhp=90'),
                ('do', 'hold LEFT 12; hold LEFT+B 2; wait 16; shot; hold B 3; wait 110; shot'), ('expect', 'enemyhp=50')]),
+    'custom-character-own-shield-hacks': dict(
+        START=BASE + 'god,hp=900,character=1,bleft=140', FILES=KILO,   # (a hack's own shield on B and Left from the start, as Black Ace's: his, thrown)
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=130'),
+               ('do', 'hold B 3; hold B+LEFT 10; shot; hold LEFT 6; hold B+LEFT 3; hold LEFT 20; shot; wait 90; shot'), ('expect', 'enemyhp=90')]),
     'custom-character-own-gun': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),

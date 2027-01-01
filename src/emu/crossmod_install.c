@@ -286,10 +286,10 @@ static HookAct plain_chips(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
-/* (... and B and Left's, r0: his own shield, in a Shield's and a Reflect's place too: BN6's AntiDmg is another thing) */
+/* (... and B and Left's, r0: his own shield for any other, as the one a hack gives MegaMan; BN6's AntiDmg stays) */
 static HookAct plain_left(HookRegs *r, void *user) {
 	(void)user;
-	if (on[0] && !mate(r->r[5]) && (r->r[0] == 0xFF || r->r[0] == BN6_POWER_REFLECT) && kit_shields(HERO)) r->r[0] = BN6_POWER_SHIELD;
+	if (on[0] && !mate(r->r[5]) && r->r[0] != BN6_POWER_ANTIDMG && kit_shields(HERO)) r->r[0] = BN6_POWER_SHIELD;
 	return HOOK_CONTINUE;
 }
 

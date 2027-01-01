@@ -127,7 +127,7 @@
 #define BN6_LEFT_POWER        0x08011798u /* ldrb r0,[r6,#8]: B and Left's power attack (BN6_AI_POWER_C) about to be set up, r7 its attack's variables, */
 #define BN6_LEFT_POWER_SET    0x080117A2u /* ... its way out, r0 the family */
 #define BN6_POWER_SHIELD      0x3B        /* ... BN6's own Shield (0x0801216E) */
-#define BN6_POWER_REFLECT     0x8B        /* ... and its Reflect */
+#define BN6_POWER_ANTIDMG     0x3D        /* ... and its AntiDmg (0x0813E6BE) */
 #define BN6_KEYS_NEW          0x08012E2Au /* ldrh r2,[r4,#0x22] in BN6_KEY_COPY, every iteration: r3 a side's new keys, r4 his AI data, r7 the side */
 #define BN6_LEFT_ASKED        0x08013136u /* ldrb r0,[r4,#0x15] where he could act: whether B and then, within 8 frames, the one back ask for it (r4 his AI data); on to */
 #define BN6_SHOT_ASKED        0x080131D8u /* ... past that and past B's shot (0x08013176), which B let go in the same iteration would ask for and get first */

@@ -116,6 +116,7 @@ typedef struct {
 	int arena_2v2;  /* arena2v2=N (epic #167): the pair's Practice NetBattle with two MegaMen a side, the partners' keys two
 	                   more streams queued by the battle loop's iteration (arena_team.h); N > 1 one key of the second GBA's flipped
 	                   from iteration N */
+	int bleft;      /* bleft=V: what B and Left does, held so (bn6_link.h's BN6_NS_LEFT; Black Ace's own is 140) */
 	int buddy;      /* buddy=N: a Navi beside MegaMan in every battle of the run (buddy_field.h), his number among the liberation's (liberation_team.h's MATE_*) */
 	int party;      /* party=N (2-4, the shared dive's spike, #589): a battle of the run's own with N MegaMen on side 0, the partners'
 	                   keys scripted (party_field.h) */

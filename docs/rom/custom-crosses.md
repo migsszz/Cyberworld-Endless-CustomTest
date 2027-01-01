@@ -134,7 +134,10 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   go before this one's (`0x080F17AE`, `0x080F1812`) and one asked for in a
   step is lost at its end. So both are noted from every iteration's keys
   (`0x08012E2A`) and asked for at `0x08013136`, the gun's taken back, going on
-  past B's shot at `0x080131D8`. Reflect (0x8B) becomes the Shield's 0x3B.
+  past B's shot at `0x080131D8`. Whatever B and Left
+  did before becomes the Shield's 0x3B, but AntiDmg (0x3D): Reflect (0x8B),
+  and the 0x8C Black Ace and Red Joker give MegaMan from the start (their
+  Reflect is 0x37).
 - His gun: the animation at `0x080EC7A2` and `0x080ED1A6`, BN6's flash at the
   buster's mouth left out at `0x080EC826` and `0x080ED1D0`. His sparks: the
   glow's sprite at `0x080E2274`.

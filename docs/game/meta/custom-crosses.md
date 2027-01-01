@@ -239,7 +239,8 @@ counters an enemy about to attack, as a sword chip does; the thrown shield does 
 the next: his attack is broken off for 23 frames and no gap is longer. What BN6's
 swords do not stop (a virus, SuperArmor) moves and attacks on. BN6's own slash is not drawn over his.
 
-BN6's Shield and Reflect in the NaviCust become his shield; AntiDmg goes
+BN6's Shield and Reflect in the NaviCust become his shield, and so does the
+one SF Black Ace and Red Joker give MegaMan from the start; AntiDmg goes
 before it. In a Cross of his it is always there.
 
 **Not carried over:** its Lua, so no attack BN6 has none like, HP, chip
