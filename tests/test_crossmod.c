@@ -10,6 +10,7 @@
 
 #include "bytes.h"
 #include "crossmod.h"
+#include "crossmod_onb.h"
 #include "crossmod_traits.h"
 #include "diver_name.h"
 #include "png_read.h"
@@ -415,6 +416,49 @@ static void check_portrait(const char *dir, const uint8_t *png, size_t n) {
 	crossmod_free(m);
 }
 
+/* one of OpenNetBattle's: no package.toml, older names, its arm in a swing apart */
+static void check_onb(const char *roms, const char *dir, const uint8_t *png, size_t n) {
+	char toml[300], path[300], found[300] = "";
+	const char *name = strrchr(dir, '/') + 1;
+	snprintf(toml, sizeof toml, "%s/package.toml", dir);
+	remove(toml);
+	text_write(dir, "entry.lua", "function package_init(package)\n  package:declare_package_id(\"made.up\")\nend\n");
+	CHECK(!crossmod_there(dir), "OpenNetBattle's package of something else refused");
+	file_write(dir, "fighter.png", png, n);
+	file_write(dir, "emotions.png", png, n);
+	text_write(dir, "entry.lua", "function package_init(package)\n  package:declare_package_id(\"made.up\")\n  package:set_emotions_texture_path(_modpath..\"emotions.png\")\nend\n\n"
+		"function player_init(player)\n  -- player:set_name(\"Nobody\")\n  player:set_name(\"Old Blocky\")\n  player:set_health(1500)\n  player:set_element(Element.Aqua)\n"
+		"  local base_texture = Engine.load_texture(_folderpath..\"fighter.png\")\n  local path = _folderpath..\"old.animation\"\n  player:set_animation(path)\n  player:set_texture(base_texture)\nend\n");
+	text_write(dir, "old.animation", "animation state=\"PLAYER_IDLE\"\nframe duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\n"
+		"animation state=\"PLAYER_SHOOTING\"\nframe duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\npoint label=\"Buster\" x=\"20\" y=\"10\"\n"
+		"animation state=\"PLAYER_SWORD\"\nframe duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\npoint label=\"Hilt\" x=\"0\" y=\"0\"\n"
+		"frame duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\npoint label=\"Hilt\" x=\"20\" y=\"9\"\n"
+		"frame duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\npoint label=\"Hilt\" x=\"10\" y=\"5\"\n"
+		"animation state=\"HILT\"\nframe duration=\"0.1\" x=\"32\" y=\"0\" w=\"8\" h=\"8\" originx=\"1\" originy=\"3\"\npoint label=\"endpoint\" x=\"7\" y=\"4\"\n");
+	CHECK(crossmod_there(dir) && crossmod_find(roms, name, found, sizeof found), "OpenNetBattle's character found, by his script");
+	Crossmod *m = crossmod_read(dir);
+	CHECK(m && !strcmp(m->name, "Old Blocky") && m->kind == CROSSMOD_BUSTER && crossmod_state(m, "SHOOT"), "his name, and no saber in what every one of them has: %s", m ? m->name : "none");
+	const CrossmodState *s = m ? crossmod_state(m, "SWING_HILT") : NULL;
+	CHECK(s && s->n == 3, "his swing whole");
+	if (s && s->n == 3) {
+		const CrossmodFrame *f = &m->frames[s->first], *arm = crossmod_arm(m, f + 1);
+		CHECK(!crossmod_arm(m, f) && arm && arm->x == 32 && arm->w == 8 && f[1].bx == 20 && f[1].by == 9, "his arm in his hand from the second picture on");
+		CHECK(f[1].blade && f[1].ex == 26 && f[1].ey == 10 && crossmod_arm(m, f + 2) == arm && f[2].bx == 10, "the blade past its end, its last picture held");
+	}
+	crossmod_free(m);
+	CrossmodTraits t;
+	char buf[200];
+	CHECK(crossmod_traits(dir, &t) && !strcmp(crossmod_traits_say(buf, sizeof buf, &t), "150 HP, Elec x2"), "his HP and element: %s", buf);
+	m = crossmod_part(dir, CROSSMOD_MOODS);
+	CHECK(m && m->nstates == 1 && crossmod_state(m, "DEFAULT"), "a low sheet is the one window");
+	crossmod_free(m);
+	snprintf(path, sizeof path, "%s/old.animation", dir);
+	remove(path);
+	static char text[ONB_MOODS_TEXT];
+	onb_moods(43, 160, text);
+	CHECK(strstr(text, "\"ANXIOUS\"\nframe x=\"0\" y=\"64\" w=\"43\" h=\"16\"") && strstr(text, "\"HAPPY\"\nframe x=\"0\" y=\"144\""), "all ten of them in their order");
+}
+
 int test_crossmod(void) {
 	static uint8_t png[W * H * 4 + 1000];
 	char roms[] = "/tmp/cw-crossmod-XXXXXX", crosses[100], dir[120];
@@ -444,6 +488,7 @@ int test_crossmod(void) {
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	check_field(dir, png, n);
 	check_portrait(dir, png, n);
+	check_onb(roms, dir, png, n);
 	static const char *const files[] = { "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
 		char path[300];

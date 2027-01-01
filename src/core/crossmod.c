@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "crossmod_onb.h"
 #include "crossmod_traits.h"
 #include "png_read.h"
 #include "rom_file.h"
@@ -70,9 +71,24 @@ static void field(const char *toml, const char *key, char *out, size_t n) {
 		if (!strncmp(l, key, len) && (l[len] == ' ' || l[len] == '=')) { quoted(l, key, out, n); return; }
 }
 
+/* (one of OpenNetBattle's: what its script says for it) */
+static char *script_package(const char *path) {
+	size_t n = 0;
+	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n), *toml = lua ? onb_package(lua) : NULL;
+	free(lua);
+	return toml;
+}
+
+static bool from_onb(const char *toml) {
+	char engine[16];
+	field(toml, "engine", engine, sizeof engine);
+	return !strcmp(engine, ONB_ENGINE);
+}
+
 static char *package(const char *path) {
 	size_t n = 0;
 	char *toml = (char *)file_read(path, "package.toml", TEXT_MOST, &n), kind[16];
+	if (!toml) toml = script_package(path);
 	if (!toml) return NULL;
 	field(toml, "category", kind, sizeof kind);
 	if (!strcmp(kind, "player")) return toml;
@@ -106,6 +122,19 @@ static void stem_of(const char *path, char *stem, size_t n) {
 		if (i > 10 && i - 10 < n && !strncmp(p + 1 + i - 10, ".animation", 10)) snprintf(stem, n, "%.*s", (int)(i - 10), p + 1);
 	}
 	free(lua);
+}
+
+/* ... and his sheet's, which OpenNetBattle's names by itself */
+static void battle_of(const char *path, const char *toml, char *stem, size_t n, char *sheet, size_t most) {
+	stem_of(path, stem, n);
+	snprintf(sheet, most, "%s.png", stem);
+	if (!from_onb(toml)) return;
+	char name[80];
+	field(toml, "battle_animation_path", name, sizeof name);
+	char *end = strstr(name, ".animation");
+	if (end) snprintf(stem, n, "%.*s", (int)(end - name), name);
+	field(toml, "battle_texture_path", name, sizeof name);
+	if (name[0]) snprintf(sheet, most, "%s", name);
 }
 
 static int number(const char *line, const char *key, int none) {
@@ -148,7 +177,11 @@ static void point_of(Crossmod *m, const char *l) {
 	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
 	if (!m->states[m->nstates - 1].n) return;
 	CrossmodFrame *f = &m->frames[m->nframes - 1];
-	f->hilt |= !strcmp(label, "HILT");
+	if (!strcmp(label, "HILT")) {
+		f->hilt = true;
+		f->hx = (int16_t)number(l, "x", 0);
+		f->hy = (int16_t)number(l, "y", 0);
+	}
 	if (!strcmp(label, "ENDPOINT")) {
 		f->ex = (int16_t)number(l, "x", 0);
 		f->ey = (int16_t)number(l, "y", 0);
@@ -197,6 +230,7 @@ const CrossmodState *crossmod_state(const Crossmod *m, const char *name) {
 }
 
 const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f) {
+	if (f->arm) return &m->frames[f->arm - 1];
 	int at = (int)(f - m->frames), nth = 0;
 	for (int i = 0; i < m->nstates; ++i)
 		if (at >= m->states[i].first && at < m->states[i].first + m->states[i].n) nth = at - m->states[i].first;
@@ -405,13 +439,13 @@ Crossmod *crossmod_read(const char *path) {
 	if (m) {
 		size_t n = 0;
 		called(toml, m->name, sizeof m->name);
-		stem_of(path, stem, sizeof stem);
-		snprintf(name, sizeof name, "%s.png", stem);
+		battle_of(path, toml, stem, sizeof stem, name, sizeof name);
 		m->sheet = picture(path, name, &m->w, &m->h);
 		if (m->sheet) coloured(m, path, stem);
 		snprintf(name, sizeof name, "%s.animation", stem);
 		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
 		if (text) animation(m, text);
+		if (from_onb(toml)) onb_states(m);
 		free(text);
 		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
 		if (m->nframes) dressed(m, path, lua);
@@ -446,6 +480,11 @@ Crossmod *crossmod_part(const char *path, CrossmodPart part) {
 		field(toml, parts[part].anim, anim, sizeof anim);
 		m->sheet = picture(path, png[0] ? png : parts[part].png_else, &m->w, &m->h);
 		if (m->sheet) text = (char *)file_read(path, anim[0] ? anim : parts[part].anim_else, TEXT_MOST, &n);
+		char moods[ONB_MOODS_TEXT];
+		if (m->sheet && !text && part == CROSSMOD_MOODS && from_onb(toml)) {
+			onb_moods(m->w, m->h, moods);
+			animation(m, moods);
+		}
 		if (text) animation(m, text);
 		if (!m->nframes) { crossmod_free(m); m = NULL; }
 	}

@@ -30,8 +30,10 @@ typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING } 
  * stands on the panel, how long it shows, in frames of the game, and where
  * in it his buster goes (`armed`), a picture of its own, or the blade he
  * swings begins (`blade`); `worn` the number
- * past one of the picture worn over it, a cape's, 0 none */
-typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt, blade; int16_t bx, by, ex, ey; uint16_t worn; } CrossmodFrame;
+ * past one of the picture worn over it, a cape's, 0 none; (hx, hy) his
+ * sword's hilt, and `arm` the same of a picture that is his arm there
+ * (crossmod_onb.h's), 0 his buster's */
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt, blade; int16_t bx, by, ex, ey, hx, hy; uint16_t worn, arm; } CrossmodFrame;
 #define CROSSMOD_STATES 96
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;

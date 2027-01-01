@@ -31,6 +31,7 @@ static bool each_in(const char *dir, bool deeper, bool (*take)(const char *path,
 		}
 		if (strchr(e->d_name, '.') && rom_file_ours(e->d_name)) continue;
 		snprintf(file, sizeof file, "%s/package.toml", path);
+		if (stat(file, &st)) snprintf(file, sizeof file, "%s/entry.lua", path);
 		if (!stat(file, &st)) done = crossmod_there(path) && take(path, user);
 		else if (deeper && !stat(path, &st) && S_ISDIR(st.st_mode)) done = each_in(path, false, take, user);
 	}

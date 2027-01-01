@@ -41,6 +41,13 @@ once, the rows CROSSSELECT has, counted over the page; past that a turn of
 the line passes Cross over. A change of the Crosses plays from the next
 start, a character from the next run.
 
+One made for **OpenNetBattle**, the engine the Hub OS grew from, is taken
+the same: a .zip or folder with an `entry.lua` that has a `package_init` and
+a `player_init`, and no `package.toml`. His name, HP, element and files are
+read off those lines (`src/core/crossmod_onb.c`), his animations' older
+names turned to the Hub OS's, his emotion windows taken in that engine's
+order. His arm in a swing is a picture of its own there, put at his hilt.
+
 The folder, the five, the characters and who dived last are lines in `crosses.txt` beside `settings.ini`.
 Each keeps its place there while it is on, as a run holds a Cross by its
 place: turn one off and another on, and a run that held the first holds
