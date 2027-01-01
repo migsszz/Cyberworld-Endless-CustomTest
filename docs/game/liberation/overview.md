@@ -68,6 +68,9 @@ way at the next fork (Special routes).
   threat, four at most. A held Navi comes before any of them. The board and
   its target are the planner's for the team that came, so more hands are a
   wider choice, not a free win.
+- **No Navi unseen:** a panel's, a guardian's and a DarkHole's battle is
+  viruses' at every depth, at most the deep layers' challenge. The SP Navis
+  a Server's challenge can bring from the fourth act come to none of them.
 - **Minibosses:** Navis who hold a panel each off the way, seen from it and
   named in MegaMan's briefing (`src/director/liberation_minis.c`). The
   Darkloid alone is the goal: one left standing costs nothing. Each has his

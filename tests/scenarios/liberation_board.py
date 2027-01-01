@@ -192,6 +192,12 @@ scene('minibosses/strike', """A miniboss passed by within his reach strikes in t
       stays where he stands.""", MINIS.replace(',god', ''), Course().passed('miniboss').add(
     ('keep', 'miniboss3 miniboss4 miniboss5 unit3 unit4 unit5'), PHASED, ('expect', 'boardphase=2'), ('expect', 'mate0!~100/100'),
     ('same', 'miniboss3 miniboss4 miniboss5 unit3 unit4 unit5')).steps)
+scene('minibosses/unseen', """A guardian's battle past the fourth act is viruses', the deep layers' challenge with no SP Navi in it: a
+      Navi is fought where he stands on the board alone (this board's BigBrute was CircusMan).""",
+      '--scene emu --seed 1 --run-depth 11 --dev dark,god', [
+          ('do', 'wait 200; mash A 700; wait 60; board guardian; wait 10'), ('expect', 'faces=guardian'), ('do', 'press A; wait 20; press A; wait 240; shot'),
+          ('expect', 'fights=guardian'), ('expect', 'enemyhp>0'), ('expect', 'enemyhp<900')])
+MANY['minibosses/unseen']['NEEDS'] = ('bn5', 'bn4')   # (the board this seed has with them)
 scene('minibosses/none', """A run's first missions have none below the threat that brings them.""",
       '--scene emu --seed 5 --run-depth 5 --dev dark', BRIEFED + [('expect', 'minibosses=0')])
 

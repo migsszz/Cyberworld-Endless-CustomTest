@@ -453,14 +453,14 @@ static void fight(int cmd) {
 	Encounter e;
 	if (u == 0) { LB.fight = LIB_FIGHT_DARKLOID; e = lib_navi_battle(LB.darkloid); }
 	else if (u > 0 && lib_unit_navi(u)) { LB.fight = LIB_FIGHT_MINIBOSS; e = lib_navi_battle(lib_unit_navi(u)); }
-	/* (a guardian SneakAttack struck: the easier battle) */
-	else if (u > 0) { LB.fight = LIB_FIGHT_GUARDIAN; e = make_encounter(run.depth, run.biome, LB.weak[u] ? ENC_NORMAL : ENC_CHALLENGE); }
-	else if (LB.b.kind[fy][fx] == LIB_HOLE) { LB.fight = LIB_FIGHT_HOLE; e = make_encounter(run.depth, run.biome, ENC_CHALLENGE); }
+	/* (the challenges' band with no SP Navi in it, whom a Server alone brings; a guardian SneakAttack struck: the easier battle) */
+	else if (u > 0) { LB.fight = LIB_FIGHT_GUARDIAN; e = make_encounter(run.depth, run.biome, LB.weak[u] ? ENC_NORMAL : ENC_RED_DATA); }
+	else if (LB.b.kind[fy][fx] == LIB_HOLE) { LB.fight = LIB_FIGHT_HOLE; e = make_encounter(run.depth, run.biome, ENC_RED_DATA); }
 	else {
 		/* (the more dark panels round it, the harder: BN5's text) */
 		int d = lib_dark_around(&LB.b, fx, fy);
 		LB.fight = LIB_FIGHT_PANEL;
-		e = make_encounter(run.depth, run.biome, d <= 2 ? ENC_EASY : d <= 6 ? ENC_NORMAL : ENC_CHALLENGE);
+		e = make_encounter(run.depth, run.biome, d <= 2 ? ENC_EASY : d <= 6 ? ENC_NORMAL : ENC_RED_DATA);
 	}
 	/* (its field BN5's by the dark round the panel: Surrounded where it is
 	 * thick, liberation_field.c) */
