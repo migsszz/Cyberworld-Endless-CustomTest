@@ -21,6 +21,7 @@
 #include "powers.h"
 #include "run.h"
 #include "save.h"
+#include "title_navi.h"
 #include "title_setup_text.h"
 
 /* its pages, each a tab (Options' pages, the owner's call of 5 November
@@ -259,6 +260,7 @@ void title_setup_open(bool keeping) {
 		S.at[TAB_HELP] = HELPER_BEAST;
 	}
 	for (int t = 0; t < TABS; ++t) scroll(t);
+	if (custom_hero_count()) title_navi_open(S.c.character);
 }
 
 /* ---- its keys ---- */
@@ -307,13 +309,20 @@ static void turn_power(int d) {
 	}
 }
 
-/* (his charged attack is read as he is turned to, for the note) */
+/* (his charged attack is read as he is chosen, for the note) */
+static void character_to(int k) {
+	bool foot = help_foot(), last = S.at[TAB_RUN] >= rows_count(TAB_RUN);
+	S.c.character = k;
+	help_kept(foot);
+	/* (his forms his own: the page's rows may be others) */
+	if (last || S.at[TAB_RUN] > rows_count(TAB_RUN)) S.at[TAB_RUN] = rows_count(TAB_RUN);
+	scroll(TAB_RUN);
+	custom_hero_strong(k - 1);
+}
+
 static void turn_character(int d) {
 	int n = custom_hero_count() + 1;
-	bool foot = help_foot();
-	S.c.character = (S.c.character + d + n) % n;
-	help_kept(foot);
-	custom_hero_strong(S.c.character - 1);
+	character_to((S.c.character + d + n) % n);
 }
 
 /* Left or Right on a RUN row: the next open value that way */
@@ -366,6 +375,11 @@ static void row_turn(int row, int d, bool a) {
 		audio_sfx(SFX_SELECT);
 		return;
 	}
+	if (S.tab == TAB_RUN && row == ROW_NAVI && a) {
+		title_navi_open(S.c.character);
+		audio_sfx(SFX_SELECT);
+		return;
+	}
 	if (S.tab == TAB_RUN && row == ROW_PARTNER) {
 		if (a && S.c.partner) { S.letter = true; S.old_code = S.c.code; }
 		else { S.c.partner = partner_next(S.c.partner, d, true); show_partner(); }
@@ -411,13 +425,34 @@ static void code_edit(void) {
 	else if (btn_pressed(BTN_A)) { S.letter = false; audio_sfx(SFX_SELECT); }
 }
 
+/* who dives chosen first, and again from his row or by B: B there leaves the setup */
+static void navi_step(void) {
+	int k = title_navi_update();
+	if (k == NAVI_CHOOSING) return;
+	title_navi_close();
+	S.t = 0;
+	if (k == NAVI_BACK) S.shown = false;
+	else character_to(k);
+}
+
+/* (B: to NAVI SELECT where it came from there, else the title) */
+static void back(void) {
+	if (custom_hero_count()) title_navi_open(S.c.character);
+	else S.shown = false;
+	audio_sfx(SFX_CANCEL);
+}
+
 bool title_setup_update(void) {
+	if (title_navi_shown()) { navi_step(); return false; }
 	++S.t;
 	if (S.tab == TAB_RUN && S.c.partner && row_at() == ROW_PARTNER) anim_update(&S.pet);
 	if (btn_pressed(BTN_START)) { S.edit = false; return go(); }
 	if (S.letter) { code_edit(); return false; }
 	if (S.edit) { seed_edit(); return false; }
-	if (btn_pressed(BTN_B)) { S.shown = false; audio_sfx(SFX_CANCEL); return false; }
+	if (btn_pressed(BTN_B)) {
+		back();
+		return false;
+	}
 	if (btn_pressed(BTN_L) || btn_pressed(BTN_R)) { turn_page(btn_pressed(BTN_L) ? -1 : 1, SFX_CURSOR); return false; }
 	int n = rows_count(S.tab), *at = &S.at[S.tab];
 	if (btn_repeat(BTN_UP)) { *at = (*at + n) % (n + 1); scroll(S.tab); audio_sfx(SFX_CURSOR); }
@@ -480,7 +515,7 @@ static const char *folder_about(int k) {
 /* a RUN row's note */
 static const char *run_note(int row, char *buf, size_t n, char shut[][SHUT_MAX], int *nshut) {
 	switch (row) {
-	case ROW_NAVI: return S.c.character ? setup_character_note(buf, n, custom_hero_strong(S.c.character - 1)) : setup_word(SW_MEGAMAN_NOTE);
+	case ROW_NAVI: return S.c.character ? setup_character_note(buf, n, custom_hero_strong(S.c.character - 1), custom_hero_held(S.c.character - 1)) : setup_word(SW_MEGAMAN_NOTE);
 	case ROW_NET:
 		return setup_word(S.c.net == RUN_ENDLESS ? SW_ENDLESS_NOTE : meta_endless_open() ? SW_SHORT_NOTE : SW_SHORT_WIN_NOTE);
 	case ROW_FOLDER: {
@@ -703,6 +738,7 @@ void title_setup_describe(FILE *f) {
 	static const char *const tabs[TABS] = { "run", "help", "extras" }, *const rows[RUN_ROWS] = { "navi", "net", "folder", "form", "cross", "partner", "threat", "seed" };
 	static const char *const states[] = { "locked", "heard", "open" };
 	int row = row_at(), folders = meta_folders_open();
+	title_navi_describe(f);
 	fprintf(f, "tab %s\n", tabs[S.tab]);
 	if (row < 0) fprintf(f, "row foot\n");
 	else if (S.tab == TAB_RUN) fprintf(f, "row %s\n", rows[row]);
@@ -725,6 +761,7 @@ void title_setup_describe(FILE *f) {
 }
 
 void title_setup_draw(int x0, int y0) {
+	if (title_navi_shown()) { title_navi_draw(x0, y0); return; }
 	pet_panel_draw(x0, y0, setup_word(SW_TITLE));
 	tabs_draw(x0, y0);
 	SDL_Rect win = { x0 + WIN_X, y0 + WIN_Y, WIN_W, WIN_H };

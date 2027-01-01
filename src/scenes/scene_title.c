@@ -30,11 +30,11 @@
 #include "title_hack.h"
 #include "title_marks.h"
 #include "title_menu.h"
+#include "custom_hero.h"
 #include "navi_log.h"
 #include "title_setup.h"
 #include "text.h"
 #include "title_version.h"
-
 #include "weekly.h"
 
 #define T (R.layout->title)
@@ -469,7 +469,7 @@ static void press_start(void) {
 /* (a first run starts as the net comes: nothing to choose yet. A run
  * given up for a NEW GAME counts as none, but what it opened is there: a
  * first run deleted ElecMan, and the setup with his Cross never came) */
-static bool setup_wanted(void) { return S.list.count || profile.runs > 0 || meta_setup_has_choice(); }
+static bool setup_wanted(void) { return S.list.count || profile.runs > 0 || meta_setup_has_choice() || custom_hero_count(); }
 
 /* Smooth ease-out lift (0..LIFT_PX) as the title opens into its menu */
 static int logo_lift_px(void) {

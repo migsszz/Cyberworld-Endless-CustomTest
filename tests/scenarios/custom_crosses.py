@@ -44,7 +44,7 @@ def character(k, name):
     """A box with a head, a colour each: nobody's art"""
     folder = os.path.join(FOLDER, name)
     os.makedirs(folder, exist_ok=True)
-    body = bytes((60 + 40 * (k % 5), 200 - 30 * (k % 5), 90 + 50 * (k // 5), 255))
+    body = bytes((60 + 40 * (k % 5), 200 - 30 * (k % 5), (90 + 50 * (k // 5)) % 256, 255))
 
     def dot(x, y):
         x %= 48
@@ -78,12 +78,13 @@ def character(k, name):
         os.replace(path + f'.{os.getpid()}', path)
 
 
-for number, called in enumerate(NAMES + DIVERS + ALONE):
+for number, called in enumerate(NAMES + DIVERS + ALONE + tuple(f'Zulu{n:02}' for n in range(23))):
     character(number, called)
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
+CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
 GONE = {'crosses.txt': f'folder {FOLDER}\nplay Golf\n'}
 BASE = '--scene emu --seed 3 --run-depth 3 --dev quiet,form=1,'
 OWN = ','.join(n + 'Cross' for n in NAMES)
@@ -141,13 +142,22 @@ MANY = {
     # (chosen in the setup, he dives; CONTINUE and the title and back keep him, and the Cross beside him its name)
     'custom-character-run': dict(
         START='--scene setup --dev quiet', FILES=PLAYS,
-        STEPS=[('do', 'wait 40; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
-               ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'),
+        # (NAVI SELECT first: round its ends, a short row's; B from the setup back to it, A on the row too)
+        STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'naviplace=1/3'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+               ('do', 'press RIGHT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press RIGHT; wait 5; press A; wait 10'), ('expect', 'row=foot'), ('expect', 'character=Foxtrot'),
+               ('do', 'press B; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press LEFT; wait 5; press A; wait 10; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
+               ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'), ('do', 'press A; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press START; wait 10'), ('expect', 'row=navi'),
                # (Programs for his forms from the start, and no Power row; MegaMan's choice his own)
                ('expect', 'form=programs'), ('do', 'press DOWN; wait 5; press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'row=form'), ('do', 'shot; press DOWN; wait 5'),
                ('expect', 'row=threat'), ('do', 'press UP; wait 5; press RIGHT; wait 5'), ('expect', 'form=CROSS'),
                ('do', 'press DOWN; wait 5; shot'), ('expect', 'row=cross'), ('do', 'press UP; wait 5; press LEFT; wait 5'), ('expect', 'form=programs'),
                ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'diver=Foxtrot')]),
+    # (as many as a folder brings: the list scrolled by a page, and B out of it to the title)
+    'custom-character-many': dict(
+        START='--scene setup --dev quiet', FILES=CROWD,
+        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/24'), ('do', 'press R; wait 10'), ('expect', 'naviplace=13/24'), ('do', 'wait 30; shot; press UP; wait 5'), ('expect', 'naviplace=10/24'),
+               ('do', 'press L; wait 5; press UP; wait 30; shot'), ('expect', 'naviplace=22/24'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
+               ('do', 'press B; wait 10; press B; wait 20'), ('expect', 'title=menu')]),
     'custom-character-continue': dict(
         START=BASE + 'hp=900,character=1', FILES=PLAYS,
         STEPS=[('until', 'screen=map', 1200), ('expect', 'diver=Foxtrot'), ('expect', 'powers=none'),

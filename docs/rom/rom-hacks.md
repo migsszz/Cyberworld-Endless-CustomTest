@@ -487,6 +487,9 @@ player's.
 - BN5 and BN4 beside it start and lay out a run, and little more has been
   played. Their songs take slots the hack fills, and a taken slot is passed
   over, so some would be silent.
+- CncrBbl (chips 260 to 262) is DiveMan's chip with Cancer in his place, in both
+  hacks: the same attack number (0x0D), and DiveMan's words still on it, "Snd
+  giant wave acrs area 2pnl".
 - Its chips' prices, rewards and the difficulty are the engine's for BN6.
 - What Libra, Gemini and Ophiuca give beyond their element is not said.
 - A saves file made with the cartridge can be loaded into the hack's folder

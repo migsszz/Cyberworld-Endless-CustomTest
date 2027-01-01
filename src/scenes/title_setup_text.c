@@ -82,6 +82,10 @@ static const char *const words[] = {
 	"Own charge, MegaMan's HP and chips",   /* SW_CHARACTER_NOTE */
 	"Programs",   /* SW_PROGRAMS */
 	"No Crosses, Souls or BeastOut. A NaviCust program in their place",   /* SW_PROGRAMS_NOTE */
+	"NAVI SELECT",   /* SW_NAVIS */
+	"Charged",   /* SW_CHARGED */
+	"Buster shot",   /* SW_BUSTER */
+	"+ chips",   /* SW_AND_CHIPS */
 };
 const char *setup_word(SetupWord w) {
 	_Static_assert(sizeof words / sizeof *words == SW_COUNT, "a word for each SetupWord");
@@ -130,7 +134,7 @@ const char *setup_folder_heard(char *buf, size_t n, const char *opens) {
 	return buf;
 }
 
-const char *setup_character_note(char *buf, size_t n, const char *strong) {
-	snprintf(buf, n, "%s%s%s%s", strong[0] ? "Charged: " : "", strong, strong[0] ? "|" : "", setup_word(SW_CHARACTER_NOTE));
+const char *setup_character_note(char *buf, size_t n, const char *strong, const char *held) {
+	snprintf(buf, n, "%s%s%s%s", strong[0] ? "Charged: " : "", strong, strong[0] ? "|" : "", held[0] ? held : setup_word(SW_CHARACTER_NOTE));
 	return buf;
 }

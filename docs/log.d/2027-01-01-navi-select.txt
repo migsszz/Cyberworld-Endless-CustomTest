@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T09:00:00Z
+
+* **Update**: game/meta/custom-crosses.md (why AreaGrab does not charge, NAVI SELECT before the setup, up to 64 characters, a folder's past the fifth made Characters), rom/rom-hacks.md (CncrBbl), code/core.md (crossmod_show.c), code/screens.md (title_navi.c).

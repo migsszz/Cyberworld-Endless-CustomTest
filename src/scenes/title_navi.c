@@ -1,0 +1,347 @@
+/* title_navi.h. Drawn as the Liberation's team pick is (liberation_pick_draw.c),
+ * with Navi Log's grid for its list, as there may be more of them than a
+ * list shows. A mod's pictures are its own pixels (crossmod_show.h) on one
+ * picture of the window's size, made in the update and only shown by the
+ * draw; MegaMan's are BN6's, in his colours (looks.h). */
+#include "title_navi.h"
+
+#include <SDL.h>
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "audio.h"
+#include "bn6_faces.h"
+#include "buttons.h"
+#include "crossmod.h"
+#include "crossmod_show.h"
+#include "custom_hero.h"
+#include "game.h"
+#include "gfx.h"
+#include "lcd_canvas.h"
+#include "looks.h"
+#include "looks_preview.h"
+#include "pet_look.h"
+#include "pet_panel.h"
+#include "platform.h"
+#include "rom.h"
+#include "title_setup_text.h"
+
+/* where it draws, from the picture's corner: the grid's window at the left
+ * down to the rails; at the right the NAVIGATOR box's shape, his portrait
+ * beside his charge, and under it STATUS's slot with his body */
+#define WIN_X 7
+#define WIN_Y 20
+#define WIN_W 112
+#define WIN_H (CORE_H - 6 - WIN_Y)
+#define ACROSS 3
+#define DOWN 4
+#define CELL 29           /* a cell's portrait, its middle alone, */
+#define STEP 31
+#define CROP_X 5          /* ... from here in it */
+#define CROP_Y 9
+#define GRID_X (WIN_X + 8)
+#define GRID_Y (WIN_Y + 6)
+#define SIDE_X (WIN_X + WIN_W + 3)
+#define SIDE_W (CORE_W - SIDE_X - 7)
+#define MUG_W 40
+#define MUG_H 48
+#define MUG_X (SIDE_X + 3)
+#define MUG_Y (WIN_Y + 8)
+#define SLOT_Y (WIN_Y + LOOK_NAV_H + 2)
+#define SLOT_H (WIN_Y + WIN_H - SLOT_Y)
+#define FEET_UP 9         /* his feet from the slot's foot, a shadow under them inside it */
+#define REST 10           /* frames the cursor rests on one before his battle pictures are read */
+#define STANCE 70         /* frames he stands between two shots */
+
+typedef struct { uint32_t px[MUG_W * MUG_H]; bool read, has; } Face;
+
+static struct {
+	bool shown;
+	int at, top, n, t, rest;
+	Face *face;              /* each one's portrait, MegaMan's place empty */
+	Crossmod *body;          /* who is under the cursor, once read */
+	bool looked;             /* (or could not be) */
+	const CrossmodState *state;
+	int frame, held, stood;
+	LooksPreview colours;
+	Anim mega;
+	uint32_t px[CORE_W * CORE_H];   /* the mods' pictures where they are shown */
+	unsigned drawn;                 /* steps as it changes */
+} S;
+
+bool title_navi_shown(void) { return S.shown; }
+
+static const char *name_of(int k) { return k ? custom_hero_name(k - 1) : setup_word(SW_MEGAMAN); }
+static int rows(void) { return (S.n + ACROSS - 1) / ACROSS; }
+static SDL_Rect cell_of(int k) { return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
+static bool in_sight(int k) { return k >= 0 && k < S.n && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
+
+/* ---- their pictures ---- */
+
+static void copy(const Face *f, int fx, int fy, SDL_Rect to) {
+	for (int y = 0; f->has && y < to.h; ++y) memcpy(S.px + (to.y + y) * CORE_W + to.x, f->px + (fy + y) * MUG_W + fx, 4 * (size_t)to.w);
+}
+
+/* the picture of them all again: the portraits in sight, the cursor's whole, his body */
+static void compose(void) {
+	memset(S.px, 0, sizeof S.px);
+	for (int k = 1; k < S.n; ++k)
+		if (in_sight(k)) copy(&S.face[k], CROP_X, CROP_Y, cell_of(k));
+	if (S.at) copy(&S.face[S.at], 0, 0, (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H });
+	if (S.body && S.state) {
+		const CrossmodShow in = { S.px + (SLOT_Y + 1) * CORE_W + SIDE_X + 1, SIDE_W - 2, SLOT_H - 2, CORE_W };
+		crossmod_show(S.body, &S.body->frames[S.state->first + S.frame], in.w / 2, in.h - FEET_UP, &in);
+	}
+	++S.drawn;
+}
+
+/* one's portrait read; of a mod with none the head of his battle body */
+static void face_read(int k) {
+	Face *f = &S.face[k];
+	const CrossmodShow out = { f->px, MUG_W, MUG_H, MUG_W };
+	Crossmod *m = crossmod_part(custom_hero_file(k - 1), CROSSMOD_TALK);
+	f->read = true;
+	f->has = m && crossmod_show_face(m, &out);
+	crossmod_free(m);
+	if (f->has || !(m = crossmod_read(custom_hero_file(k - 1)))) return;
+	const CrossmodFrame *stands = &m->frames[crossmod_state(m, "IDLE")->first];
+	crossmod_show(m, stands, MUG_W / 2, stands->oy + CROP_Y, &out);
+	f->has = true;
+	crossmod_free(m);
+}
+
+/* the next of the portraits in sight, the cursor's first: whether there was one */
+static bool faces_step(void) {
+	int k = S.at;
+	if (!k || S.face[k].read)
+		for (k = S.top * ACROSS + !S.top; k < S.n && in_sight(k) && S.face[k].read; ++k) { }
+	if (!in_sight(k) || !k) return false;
+	face_read(k);
+	return true;
+}
+
+/* ---- his body ---- */
+
+static void body_drop(void) {
+	crossmod_free(S.body);
+	S.body = NULL;
+	S.state = NULL;
+	S.looked = false;
+	S.rest = S.frame = S.held = S.stood = 0;
+}
+
+static void mega_stands(void) {
+	Sprite *s = sprite_get(SPR_BATTLE, 0);
+	if (s) anim_play(&S.mega, s, 0);
+}
+
+/* his stance, a shot after a while, and the stance again: whether his picture is another */
+static bool body_step(void) {
+	if (!S.at) {
+		if (!S.mega.spr) return false;
+		anim_update(&S.mega);
+		if (++S.stood == STANCE) anim_play(&S.mega, S.mega.spr, 9);   /* (the buster's) */
+		else if (S.stood > STANCE && S.mega.done) { mega_stands(); S.stood = 0; }
+		return false;
+	}
+	if (!S.looked && ++S.rest >= REST) {
+		S.looked = true;
+		S.body = crossmod_read(custom_hero_file(S.at - 1));
+		if (S.body) S.state = crossmod_state(S.body, "IDLE");
+		return S.body != NULL;
+	}
+	if (!S.state) return false;
+	const CrossmodState *idle = crossmod_state(S.body, "IDLE"), *shoot = crossmod_state(S.body, "SHOOT");
+	++S.stood;
+	if (++S.held < S.body->frames[S.state->first + S.frame].time) return false;
+	S.held = 0;
+	if (S.state != idle && S.frame + 1 == S.state->n) { S.state = idle; S.frame = S.stood = 0; }
+	else if (S.state == idle && shoot && S.stood >= STANCE) { S.state = shoot; S.frame = 0; }
+	else S.frame = (S.frame + 1) % S.state->n;
+	return true;
+}
+
+/* ---- its keys ---- */
+
+static void scroll(void) {
+	int row = S.at / ACROSS;
+	if (row < S.top) S.top = row;
+	if (row >= S.top + DOWN) S.top = row - DOWN + 1;
+}
+
+static void to(int k) {
+	if (k == S.at) return;
+	S.at = k;
+	body_drop();
+	mega_stands();
+	scroll();
+	compose();
+	audio_sfx(SFX_CURSOR);
+}
+
+/* down `d` rows, a short last row's end for what is past it, and round */
+static void by_rows(int d) {
+	int row = (S.at / ACROSS + d + rows()) % rows(), k = row * ACROSS + S.at % ACROSS;
+	to(k < S.n ? k : S.n - 1);
+}
+
+/* a page of rows, as far as there are */
+static void by_page(int d) {
+	int row = S.at / ACROSS + d * DOWN;
+	row = row < 0 ? 0 : row >= rows() ? rows() - 1 : row;
+	by_rows(row - S.at / ACROSS);
+}
+
+/* a tap on a portrait takes the cursor there, on the cursor's chooses him */
+static bool tapped(void) {
+	int x, y;
+	if (!platform_tap(&x, &y)) return false;
+	SDL_Point p = { x - P.core_x, y - P.core_y };
+	for (int k = S.top * ACROSS; in_sight(k); ++k) {
+		SDL_Rect r = cell_of(k);
+		if (!SDL_PointInRect(&p, &r)) continue;
+		if (k == S.at) return true;
+		to(k);
+		break;
+	}
+	return false;
+}
+
+void title_navi_open(int chosen) {
+	title_navi_close();
+	S.n = custom_hero_count() + 1;
+	S.face = calloc((size_t)S.n, sizeof *S.face);
+	if (!S.face) return;
+	S.shown = true;
+	S.at = chosen >= 0 && chosen < S.n ? chosen : 0;
+	S.t = 0;
+	S.top = 0;
+	scroll();
+	const Look look = looks_get(looks_slot());
+	looks_preview_colours(&S.colours, &look);
+	mega_stands();
+	compose();
+	platform_picture_taps(true);
+}
+
+void title_navi_close(void) {
+	if (!S.shown) return;
+	S.shown = false;
+	body_drop();
+	free(S.face);
+	S.face = NULL;
+	platform_picture_taps(false);
+}
+
+int title_navi_update(void) {
+	++S.t;
+	bool tap = tapped();
+	if (tap || btn_pressed(BTN_A | BTN_START)) { audio_sfx(SFX_SELECT); return S.at; }
+	if (btn_pressed(BTN_B)) { audio_sfx(SFX_CANCEL); return NAVI_BACK; }
+	if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
+	else if (btn_repeat(BTN_RIGHT)) to((S.at + 1) % S.n);
+	else if (btn_repeat(BTN_UP)) by_rows(-1);
+	else if (btn_repeat(BTN_DOWN)) by_rows(1);
+	else if (btn_pressed(BTN_L)) by_page(-1);
+	else if (btn_pressed(BTN_R)) by_page(1);
+	/* (a file a frame: the cursor is never held up) */
+	bool face = faces_step();
+	if ((!face && body_step()) || face) compose();
+	return NAVI_CHOOSING;
+}
+
+void title_navi_describe(FILE *f) {
+	if (S.shown) fprintf(f, "naviselect %s\nnaviplace %d/%d\n", name_of(S.at), S.at + 1, S.n);
+}
+
+/* ---- drawn ---- */
+
+static void pictures_draw(int x0, int y0) {
+	static SDL_Texture *tex;
+	static unsigned drawn, colours;
+	static int lost;
+	static uint32_t px[CORE_W * CORE_H];
+	if (tex && lost != P.textures_lost) tex = NULL;
+	if (!tex || drawn != S.drawn || colours != lcd_canvas_gen()) {
+		if (!tex) tex = SDL_CreateTexture(P.renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CORE_W, CORE_H);
+		if (!tex) return;
+		SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+		memcpy(px, S.px, sizeof px);
+		lcd_canvas_pixels(px, CORE_W * CORE_H);
+		SDL_UpdateTexture(tex, NULL, px, CORE_W * 4);
+		drawn = S.drawn;
+		colours = lcd_canvas_gen();
+		lost = P.textures_lost;
+	}
+	SDL_Rect at = { x0, y0, CORE_W, CORE_H };
+	SDL_RenderCopy(P.renderer, tex, NULL, &at);
+}
+
+/* MegaMan's portrait, its corner at (x, y), kept in `in` */
+static void mega_face(int x, int y, SDL_Rect in) {
+	Sprite *s = sprite_get(SPR_MUGSHOT, FACE_MEGAMAN);
+	if (!s) return;
+	gfx_clip(&in);
+	if (S.colours.have[LOOKS_ART_FACE]) sprite_draw_palette(s, 0, 0, x + MUG_W / 2, y + MUG_H / 2, false, S.colours.pal[LOOKS_ART_FACE]);
+	else sprite_draw_frame(s, 0, 0, x + MUG_W / 2, y + MUG_H / 2, false, 0, 0);
+	gfx_clip(NULL);
+}
+
+static void mega_body(SDL_Rect in) {
+	if (!S.mega.spr) return;
+	const int x = in.x + in.w / 2, y = in.y + in.h - FEET_UP;
+	if (S.colours.have[LOOKS_ART_BATTLE]) sprite_draw_palette(S.mega.spr, S.mega.anim, S.mega.frame, x, y, false, S.colours.pal[LOOKS_ART_BATTLE]);
+	else anim_draw(&S.mega, x, y, false, 0, 0);
+}
+
+static void grid_draw(int x0, int y0) {
+	SDL_Rect win = { x0 + WIN_X, y0 + WIN_Y, WIN_W, WIN_H };
+	look_window(win.x, win.y, win.w, win.h, 0, true);
+	for (int k = S.top * ACROSS; in_sight(k); ++k) {
+		SDL_Rect r = cell_of(k);
+		r.x += x0;
+		r.y += y0;
+		fill_rect(r.x, r.y, r.w, r.h, LOOK_SLOT);
+		if (!k) mega_face(r.x - CROP_X, r.y - CROP_Y, r);
+	}
+	look_scroll(win, 0, S.top, DOWN, rows());
+}
+
+/* the NAVIGATOR box's shape: his name its label, his portrait, and on the page what he charges */
+static void side_draw(int x0, int y0) {
+	char label[24];
+	snprintf(label, sizeof label, "%s", name_of(S.at));
+	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
+	look_info(x0 + SIDE_X, y0 + WIN_Y, SIDE_W, LOOK_NAV_H, label);
+	SDL_Rect mug = { x0 + MUG_X, y0 + MUG_Y, MUG_W, MUG_H }, page = { mug.x + MUG_W, mug.y, SIDE_W - MUG_W - 5, MUG_H };
+	fill_rect(mug.x, mug.y, mug.w, mug.h, LOOK_SLOT);
+	if (!S.at) mega_face(mug.x, mug.y, mug);
+	fill_rect(page.x, page.y, page.w, page.h, LOOK_PAGE);
+	const char *strong = S.at ? S.looked ? custom_hero_strong(S.at - 1) : "" : setup_word(SW_BUSTER);
+	char both[48];
+	if (S.at && S.looked && custom_hero_held(S.at - 1)[0]) {
+		/* (two lines hold its first word and theirs) */
+		snprintf(both, sizeof both, "%.*s %s", (int)strcspn(strong, " "), strong, setup_word(SW_AND_CHIPS));
+		strong = both;
+	}
+	if (strong[0]) {
+		look_text(page.x + 4, page.y + 2, setup_word(SW_CHARGED), LOOK_DIM, LOOK_INK_SHADE, TEXT_LEFT);
+		look_wrapped(strong, page.x + 4, page.y + 2 + LOOK_NAV_LINE, page.w - 6, 2, LOOK_INK, LOOK_INK_SHADE);
+	}
+	SDL_Rect slot = look_slot(x0 + SIDE_X, y0 + SLOT_Y, SIDE_W, SLOT_H);
+	if (!S.at) mega_body(slot);
+}
+
+void title_navi_draw(int x0, int y0) {
+	char count[16];
+	pet_panel_draw(x0, y0, setup_word(SW_NAVIS));
+	snprintf(count, sizeof count, "%d/%d", S.at + 1, S.n);
+	look_band_note(x0, y0, CORE_W, count, LOOK_PAGE);
+	grid_draw(x0, y0);
+	side_draw(x0, y0);
+	pictures_draw(x0, y0);
+	SDL_Rect c = cell_of(S.at);
+	look_corners(x0 + c.x - 2, y0 + c.y - 2, c.w + 4, c.h + 4);
+	look_fade_in(x0, y0, CORE_W, CORE_H, S.t);
+}

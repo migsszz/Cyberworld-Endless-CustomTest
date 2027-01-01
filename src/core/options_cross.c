@@ -130,11 +130,11 @@ bool options_cross_choosing(void) {
 	/* (a phone's were copied in among the ROMs: no folder of its own) */
 	if (dir[0]) cross_choice_folder(dir);
 	options_cross_look();
-	/* (those the folder brought are Crosses at once, as many as there is room for) */
+	/* (those the folder brought are Crosses at once, as many as there is room for, and characters to play past them) */
 	for (int i = 0; i < nthere; ++i) {
 		bool new = !there[i].gone;
 		for (int k = 0; k < had; ++k) new &= strcmp(before[k], there[i].file) != 0;
-		if (new && cross_choice_role(there[i].file) == CROSS_ROLE_OFF) cross_choice_make(there[i].file, CROSS_ROLE_CROSS);
+		if (new && cross_choice_role(there[i].file) == CROSS_ROLE_OFF && !cross_choice_make(there[i].file, CROSS_ROLE_CROSS)) cross_choice_make(there[i].file, CROSS_ROLE_CHARACTER);
 	}
 	custom_cross_ready();
 	if (nthere == ngone) end = PATCHES_LOST;

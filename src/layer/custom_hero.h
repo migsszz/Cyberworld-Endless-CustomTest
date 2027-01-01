@@ -17,9 +17,13 @@ void custom_hero_look(void);
 int custom_hero_count(void);
 uint32_t custom_hero_id(int k);
 int custom_hero_at(uint32_t id);
+/* The k-th's file, "" none */
+const char *custom_hero_file(int k);
 /* The k-th's name, and what his charged attack is (read the first time it is asked) */
 const char *custom_hero_name(int k);
 const char *custom_hero_strong(int k);
+/* ... and which chips charge as A is held, and into what ("" none do) */
+const char *custom_hero_held(int k);
 /* The one the last run had, -1 MegaMan; and the next setup to start on the k-th */
 int custom_hero_last(void);
 void custom_hero_dived(int k);

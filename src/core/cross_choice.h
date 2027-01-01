@@ -11,7 +11,7 @@
 #include <stddef.h>
 
 #define CROSS_CHOICES 5   /* as many at once as CROSSSELECT has rows */
-#define CHARACTER_CHOICES 16   /* ... and as many as the setup's Navi row turns through */
+#define CHARACTER_CHOICES 64   /* ... and as many as the setup's NAVI SELECT lists */
 
 /* What a character of theirs is in the game: nothing, one of MegaMan's Crosses, or a diver in his place */
 typedef enum { CROSS_ROLE_OFF, CROSS_ROLE_CROSS, CROSS_ROLE_CHARACTER, CROSS_ROLES } CrossRole;

@@ -36,7 +36,7 @@ Options' **Mods** page, on the title's Game page under Add-ons, has a
 the ROMs), and under it each character found: **Off**, **Cross** or
 **Character**, one of the three. Characters in a `Crosses` folder among the
 ROMs, or dropped on the ROMs screen, are found without choosing. A folder
-just chosen makes its characters Crosses. Up to **five** are Crosses at
+just chosen makes its characters Crosses, those past the fifth Characters. Up to **five** are Crosses at
 once, the rows CROSSSELECT has, counted over the page; past that a turn of
 the line passes Cross over. A change of the Crosses plays from the next
 start, a character from the next run.
@@ -60,9 +60,15 @@ the second. With its file gone, the run no longer lists it.
 
 ## In MegaMan's place
 
-With any mod set to Character the setup's RUN page opens with a **Navi**
-row: MegaMan, or each of them by name, his charged attack in the note. The
-row starts on who dived last, and is not there without one. The one chosen
+With any mod set to Character a new run opens on **NAVI SELECT**
+(`src/scenes/title_navi.c`), before the setup: MegaMan and up to 64 of them
+by portrait, twelve in sight, L and R a page; beside them the one under the
+cursor, his name, his charged attack and his battle body standing and
+firing. It starts on who dived last, so A goes on with him. B from the
+setup comes back to it, and so does A on the **Navi** row the RUN page
+opens with, where Left and Right still turn through them. A mod with no
+portrait shows its battle body's head. Neither is there with no mod set to
+Character. The one chosen
 is the run's, kept by his file's name (`run.character`), so CONTINUE has
 him whatever the Mods page says since; with his file gone MegaMan dives on.
 
@@ -130,6 +136,11 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 | the Bubbler card (AquaBug) | BN4's Bubbler, 20 and 10 an Attack, bursting one panel behind; held 65 frames, 5 fewer a Charge |
 | MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
 | anything else | MegaMan's charged shot |
+
+A chip that stops time never charges, by the mods' own rule
+(`not card.time_freeze`): AreaGrab, which the hacks call AreaEatr, and every
+Navi chip are used at once. NAVI SELECT names a character whose held chips
+charge ("+ chips") and the Navi row's note says which.
 
 What a script gives one of its forms is not his: Hub Style's held chips are
 his DiVE form's, which he cannot change into here. One called only MegaMan

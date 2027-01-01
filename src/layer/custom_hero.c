@@ -14,8 +14,8 @@
 #include "rom.h"
 #include "text.h"
 
-typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong; } Hero;
-static Hero heroes[CHARACTER_CHOICES];
+typedef struct { char path[1400], name[CROSSMOD_NAME + 1]; const char *strong, *held; } Hero;
+static Hero *heroes;   /* (room for CHARACTER_CHOICES, where a build has them at all) */
 static int nheroes;
 static bool looked;
 static char failed[256];   /* (the file of the last who could not) */
@@ -48,7 +48,7 @@ static int by_name(const void *a, const void *b) { return strcmp(((const Hero *)
 void custom_hero_look(void) {
 	looked = true;
 	nheroes = 0;
-	if (!custom_cross_here()) return;
+	if (!custom_cross_here() || (!heroes && !(heroes = calloc(CHARACTER_CHOICES, sizeof *heroes)))) return;
 	custom_cross_each(take, NULL);
 	qsort(heroes, (size_t)nheroes, sizeof *heroes, by_name);
 }
@@ -66,6 +66,8 @@ int custom_hero_at(uint32_t id) {
 	return -1;
 }
 
+const char *custom_hero_file(int k) { return k >= 0 && k < nheroes ? heroes[k].path : ""; }
+
 const char *custom_hero_name(int k) { return k >= 0 && k < nheroes ? heroes[k].name : ""; }
 
 const char *custom_hero_strong(int k) {
@@ -73,11 +75,14 @@ const char *custom_hero_strong(int k) {
 	if (!heroes[k].strong) {
 		Crossmod *m = crossmod_read(heroes[k].path);
 		/* (what he has in his Cross beside his charge, MegaMan's place has not) */
-		heroes[k].strong = !m ? "" : m->charged == CROSSMOD_SLASH ? "Saber slash" : m->charged == CROSSMOD_SHOT && !m->chips ? "MegaMan's shot" : custom_cross_strong(m);
+		heroes[k].strong = !m ? "" : m->charged == CROSSMOD_SLASH ? "Saber slash" : m->charged == CROSSMOD_SHOT ? "Buster shot" : custom_cross_strong(m);
+		heroes[k].held = !m || !m->chips ? "" : m->chips == CROSSMOD_HELD_ROLLING ? "Hold A, no-element attack chips: Hell's Rolling" : "Hold A, no-element or Sword attack chips";
 		crossmod_free(m);
 	}
 	return heroes[k].strong;
 }
+
+const char *custom_hero_held(int k) { return custom_hero_strong(k)[0] ? heroes[k].held : ""; }
 
 int custom_hero_last(void) {
 	const char *last = cross_choice()->last;
