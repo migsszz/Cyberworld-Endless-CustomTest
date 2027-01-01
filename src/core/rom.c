@@ -446,6 +446,7 @@ static bool hack_load(const char *path, const RomHack *hack) {
 	bool beside = cartridge && rom_patch_cartridge(path, hack, cartridge);
 	rom_hack_rows_keep(data, beside ? cartridge : NULL);
 	if (!beside || !rom_hack_mix(data, cartridge, hack, parts)) parts = HACK_ALL;
+	rom_hack_codes(data);
 	free(plain);
 	plain = NULL;
 	if (parts & HACK_CODE && !(parts & 1u << HACK_SPRITES)) {

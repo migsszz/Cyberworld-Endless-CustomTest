@@ -247,6 +247,15 @@ of BN5's and BN4's in the same places. Its own stand where it wants them:
 - **Eight routines of its Crosses** that split a chip's id at nine bits
   (`RomHack.splits`), widened to the engine's ten (`xchips_wide.c`).
 
+The hacks gave 75 chips other codes and left the cartridge's in the lists
+that give them. `GiveChips` files a code a chip has none of under its first
+(`0x08021C7C`), so the RESULT, a shop or a trader named one code and the
+Folder another. As a hack loads, in memory, its enemies' drops
+(`0x080AC718`), shops and Chip Order (`0x08047D70`), traders' prizes
+(`0x0804CDE0`) and preset folders (`0x080213AC`, `0x0802158C`) name a code the
+chip comes in (`rom_hack_codes`): 507 places in each of the two, none in the
+cartridge. The chip given is the same as before.
+
 Checked against the untouched hack in lockstep (`tools/rom_lockstep.py`'s
 player), 31 December 2026: every enemy record, and the charged attack of each
 Cross and Beast Out, give the same battles frame by frame. Its TaurusFire

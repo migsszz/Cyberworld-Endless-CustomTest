@@ -39,6 +39,11 @@ bool rom_hack_unified(void);
  * False, and `data` as it was, without the memory for it. */
 bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, unsigned parts);
 
+/* Every chip the ROM's own lists give (an enemy's drops, the Chip Order, the
+ * traders' prizes, the preset folders) in a code it comes in, by the records
+ * `data` has: GiveChips' choice, its first. How many were not */
+int rom_hack_codes(uint8_t *data);
+
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
 /* ... where any of its code does (HACK_CODE) */

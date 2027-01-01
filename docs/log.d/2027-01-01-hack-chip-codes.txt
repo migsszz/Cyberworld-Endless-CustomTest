@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T05:00:00Z
+
+* **Update**: rom/rom-hacks.md (the hacks' lists give their chips in codes they come in).

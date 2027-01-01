@@ -310,6 +310,79 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 	return true;
 }
 
+/* ---- the codes its chips are given in ---- */
+
+/* The hacks gave chips other codes and left the cartridge's in the lists that
+ * give them: GiveChips files a code a chip has none of under its first, so the
+ * RESULT, a shop or a trader named one code and the Folder another. */
+#define CODES 4
+#define DROPS_AT 0x0AC718u        /* BN6_DROP_ROWS, 20 rewards an enemy */
+#define DROPS (0x191 * 20)
+#define SHOPS_AT 0x047D70u        /* BN6_SHOP_INIT, the Chip Order last: 8 bytes an entry, a kind (2 a chip), its chip at +2, its code at +4 */
+#define SHOP_ENTRIES (0x90 + 0x140)
+#define TRADERS_AT 0x04CDE0u      /* BN6_TRADER_POOLS: five of 12 bytes, a list at +4, 6 bytes a chip: its number, its codes */
+#define FOLDERS_AT 0x0213ACu      /* BN6_PRESET_FOLDERS, and BN6_PRESET_FOLDERS2 */
+#define FOLDERS2_AT 0x02158Cu
+#define FOLDER_CHIPS 30
+#define CHIP_MASK 0x1FFu          /* a reward's and a folder's chip, its code over it (chip_entry.h's nine bits) */
+
+static const uint8_t *codes_of(const uint8_t *data, uint32_t id) { return data + CHIPS_AT + id * CHIP_SIZE; }
+
+/* chip `id` in `code` as GiveChips files it */
+static uint32_t filed(const uint8_t *data, uint32_t id, uint32_t code) {
+	return !id || id >= CHIP_COUNT || memchr(codes_of(data, id), (int)code, CODES) ? code : codes_of(data, id)[0];
+}
+
+static int entries_filed(uint8_t *data, uint32_t at, int n) {
+	int set = 0;
+	for (uint8_t *p = data + at; n-- > 0; p += 2) {
+		uint32_t v = half_at(p), id = v & CHIP_MASK, code = v >> 9;
+		if (v >> 14 || filed(data, id, code) == code) continue;
+		half_put(p, id | filed(data, id, code) << 9);
+		++set;
+	}
+	return set;
+}
+
+/* a trader's codes of a chip: each it lacks as its record's in that place,
+ * once (the cartridge's lists leave some chips' * out: let be) */
+static bool prize_filed(const uint8_t *data, uint32_t id, uint8_t codes[CODES]) {
+	uint8_t out[CODES];
+	int n = 0;
+	memset(out, 0xFF, sizeof out);
+	for (int k = 0; k < CODES && codes[k] != 0xFF; ++k) {
+		uint8_t c = memchr(codes_of(data, id), codes[k], CODES) ? codes[k] : codes_of(data, id)[k];
+		if (c != 0xFF && !memchr(out, c, CODES)) out[n++] = c;
+	}
+	if (!n || !memcmp(out, codes, CODES)) return false;
+	memcpy(codes, out, CODES);
+	return true;
+}
+
+static int traders_filed(uint8_t *data) {
+	int set = 0;
+	for (uint32_t pool = TRADERS_AT; pool < TRADERS_AT + 5 * 12; pool += 12) {
+		uint32_t at = word_at(data + pool + 4) - BUS;
+		for (; at < GBA_ROM_SIZE - 8 && half_at(data + at); at += 6) {
+			uint32_t id = half_at(data + at);
+			set += id < CHIP_COUNT && prize_filed(data, id, data + at + 2);
+		}
+	}
+	return set;
+}
+
+int rom_hack_codes(uint8_t *data) {
+	int set = entries_filed(data, DROPS_AT, DROPS) + traders_filed(data);
+	set += entries_filed(data, FOLDERS_AT, 2 * FOLDER_CHIPS) + entries_filed(data, FOLDERS2_AT, 4 * FOLDER_CHIPS);
+	for (uint8_t *p = data + SHOPS_AT; p < data + SHOPS_AT + 8 * SHOP_ENTRIES; p += 8) {
+		if (p[0] != 2) continue;
+		uint32_t code = filed(data, half_at(p + 2), p[4]);
+		set += code != p[4];
+		p[4] = (uint8_t)code;
+	}
+	return set;
+}
+
 /* ---- the folder ---- */
 
 static unsigned bit_of(const RomHack *hack) {

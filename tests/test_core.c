@@ -8802,6 +8802,23 @@ static void test_launcher(void) {
 		run_final_set(false);
 		CHECK(!run_final_other() && run.cross_active == 0x1F, "... and the five as it does");
 		run.cross_active = 0;
+		uint8_t *lists = calloc(1, GBA_ROM_SIZE);
+		if (lists) {
+			/* (chip 26 in P, S and Y where its lists still say M, S and Y; 126 in its own) */
+			memcpy(lists + 0x021DA8 + 26 * 0x2C, "\x0F\x12\x18\xFF", 4);
+			memcpy(lists + 0x021DA8 + 126 * 0x2C, "\x05\x06\x11\xFF", 4);
+			put16(lists + 0x0AC718, 26 | 12 << 9);
+			put16(lists + 0x0AC71A, 26 | 18 << 9);
+			put16(lists + 0x0AC71C, 0x4064);
+			memcpy(lists + 0x0481F0, "\x02\x01\x1A\x00\x0C\x00\x10\x00\x02\x01\x7E\x00\x11\x00\x46", 15);
+			put32(lists + 0x04CDE4, 0x0804BE34);
+			memcpy(lists + 0x04BE34, "\x1A\x00\x0C\x12\x18\xFF", 6);
+			CHECK(rom_hack_codes(lists) == 3, "a hack's lists, each chip in a code it comes in");
+			CHECK(lists[0x0AC719] == 15 << 1 && lists[0x0AC71B] == 18 << 1 && lists[0x0AC71D] == 0x40, "... an enemy's drops, its zenny let be");
+			CHECK(lists[0x0481F4] == 15 && lists[0x0481FC] == 17 && lists[0x04BE36] == 15 && lists[0x04BE37] == 18, "... the Chip Order and a trader's");
+			CHECK(!rom_hack_codes(lists), "... and once");
+			free(lists);
+		}
 		CHECK(rom_hack_twin(ace) == joker && rom_hack_twin(joker) == ace && !rom_hack_twin(NULL) && !rom_hack_twin_at(0x6E5D50, 4), "a hack's other version");
 		CHECK(rom_cross_there(5) && !rom_cross_there(6), "... whose Crosses are not to be had without its file");
 		CHECK(strstr(meta_folder(FOLDER_EMBER)->opens, "Corvus"), "... and in what opens Ember (%s)", meta_folder(FOLDER_EMBER)->opens);
