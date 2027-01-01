@@ -53,6 +53,7 @@ static struct {
 	volatile int turns;
 	volatile int soul;     /* a teammate's battle: his Soul (7-12), 0 MegaMan's own */
 	volatile int cross;    /* ... or his Cross, BN6's form (1-5, a Cross Navi's) */
+	volatile bool own;     /* ... or one of the player's own, himself */
 } arm;
 static volatile bool down;     /* (the hooks') the teammate's deleting blow came */
 static int draw_pass;          /* (the hooks') the draw's banner shown: 0 TIME UP!, 1 LIBERATE FAILED! */
@@ -158,7 +159,7 @@ static HookAct draw_shown(HookRegs *r, void *user) {
  * MegaMan in his Soul or Cross leaves him 1 HP, and the battle ends at the
  * fight's next frame */
 static void soul_guard(Blow *b) {
-	if (!arm.on || (!arm.soul && !arm.cross) || b->object != hook_read32(BN6_BATTLE_PLAYERS) || b->taken < b->hp) return;
+	if (!arm.on || (!arm.soul && !arm.cross && !arm.own) || b->object != hook_read32(BN6_BATTLE_PLAYERS) || b->taken < b->hp) return;
 	b->taken = b->hp - 1;
 	down = true;
 }
@@ -217,7 +218,7 @@ void lib_battle_arm(int turns) {
 	lib_cue_battle(turns > 0);   /* (won in the first turn: BN5's jingle, liberation_cues.c) */
 	down = false;
 	/* (a teammate's: every blow looked at while it runs) */
-	if (arm.soul || arm.cross) battle_hurt_guard(soul_guard);
+	if (arm.soul || arm.cross || arm.own) battle_hurt_guard(soul_guard);
 }
 
 int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
@@ -226,9 +227,11 @@ int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
 	return level;
 }
 
-void lib_battle_soul(int soul) { arm.soul = soul >= 1 && soul <= 12 ? soul : 0; arm.cross = 0; }
+void lib_battle_soul(int soul) { arm.soul = soul >= 1 && soul <= 12 ? soul : 0; arm.cross = 0; arm.own = false; }
 
-void lib_battle_cross(int cross) { arm.cross = cross >= 1 && cross <= 5 ? cross : 0; arm.soul = 0; }
+void lib_battle_cross(int cross) { arm.cross = cross >= 1 && cross <= 5 ? cross : 0; arm.soul = 0; arm.own = false; }
+
+void lib_battle_own(void) { arm.soul = arm.cross = 0; arm.own = true; }
 
 void lib_battle_describe(FILE *f) {
 	fprintf(f, "turn %d\nrules %s\n", emu_read8(BN6_BATTLE_SCREENS), arm.on ? "liberation" : "plain");
@@ -239,7 +242,7 @@ void lib_battle_describe(FILE *f) {
 	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 5 ? form : 0);
 }
 
-bool lib_battle_soul_armed(void) { return arm.on && (arm.soul || arm.cross); }
+bool lib_battle_soul_armed(void) { return arm.on && (arm.soul || arm.cross || arm.own); }
 
 bool lib_battle_down(void) { return down; }
 
@@ -254,6 +257,7 @@ void lib_battle_disarm(void) {
 	arm.on = false;
 	arm.turns = 0;
 	arm.soul = arm.cross = 0;
+	arm.own = false;
 	battle_hurt_guard(NULL);
 	lib_cue_battle(false);
 }

@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T18:00:00Z
+
+* **Update**: game/liberation/mode.md (the player's own characters as allies, teammates in their own bodies, who has no command), game/liberation/decisions.md (3), rom/bn5-ds.md (the Navis' emotion windows), engine/saves.md (CWEI, CLB7), rom/rom-hacks.md (the Navis' windows go with Sprites), code/director.md (lib_body.c, custom_mate.c), code/emu.md (navi_body.c).

@@ -22,7 +22,7 @@
 #include "run.h"
 #include "save_blob.h"
 
-#define LIB_NOTE_MAGIC 0x434C4236u   /* "CLB6": the Liberation mode's bench; "CLB5" the team picked, its par, and the run's last pick (docs/game/liberation/building/cross-navis-team.md, The team picked) */
+#define LIB_NOTE_MAGIC 0x434C4237u   /* "CLB7": the bench with the player's own on it; "CLB6" the Liberation mode's bench; "CLB5" the team picked, its par, and the run's last pick (docs/game/liberation/building/cross-navis-team.md, The team picked) */
 
 typedef struct {
 	uint32_t seed;                 /* the layer's (run.layer_seed) */
@@ -48,9 +48,9 @@ typedef struct {
 	int32_t par;
 	uint32_t pick_run;
 	uint8_t pick_n, pick[LIB_TEAM - 1], pad4[3];
-	int16_t bench[LIB_HELD], bench_phase;   /* (the Liberation mode's: LibState's) */
+	int16_t bench[LIB_HELD], bench_phase, pad5;   /* (the Liberation mode's: LibState's) */
 } LibNote;
-_Static_assert(sizeof(LibNote) == 68 + LIB_UNITS * 5 + 2 * MAP_H * MAP_W + 4 + LIB_UNITS * 2 + 16 + LIB_TEAM * 14 + 2 + LIB_UNITS + 24 + 2 * (LIB_HELD + 1) &&
+_Static_assert(sizeof(LibNote) == 68 + LIB_UNITS * 5 + 2 * MAP_H * MAP_W + 4 + LIB_UNITS * 2 + 16 + LIB_TEAM * 14 + 2 + LIB_UNITS + 24 + 2 * (LIB_HELD + 2) &&
 	offsetof(LibNote, kind) == 68 + LIB_UNITS * 5, "Liberation save layout changed: bump LIB_NOTE_MAGIC");
 
 bool lib_words_due(void) { return talk_due_now(); }

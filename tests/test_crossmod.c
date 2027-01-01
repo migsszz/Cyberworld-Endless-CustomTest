@@ -132,7 +132,8 @@ static void check_character(const char *roms, const char *dir, const char *swing
 	int found = 0;
 	snprintf(text, sizeof text, "animation state=\"PLAYER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"0.1\"\n\n"
 		"animation state=\"PLAYER_%s\"\nframe x=\"32\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n"
-		"frame x=\"60\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n", swing);
+		"frame x=\"60\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n"
+		"frame x=\"64\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"4f\"\n", swing);
 	text_write(dir, "fighter.animation", text);
 	CHECK(crossmod_there(dir), "a character there");
 	crossmod_name_of(dir, name, sizeof name);
@@ -146,7 +147,7 @@ static void check_character(const char *roms, const char *dir, const char *swing
 	const CrossmodState *idle = crossmod_state(m, "IDLE");
 	CHECK(m->kind == kind && m->w == W && m->h == H && m->nstates == 2, "kind %d, %dx%d, %d states", m->kind, m->w, m->h, m->nstates);
 	CHECK(idle && m->frames[idle->first].time == 6 && m->frames[idle->first + 1].time == 4, "seconds and frames both read");
-	CHECK(m->nframes == 3 && !m->frames[2].w, "a picture past the sheet's edge is blank");
+	CHECK(m->nframes == 4 && m->frames[2].w == W - 60 && !m->frames[3].w, "a picture over the sheet's edge ends there, one past it is blank: %d, %d", m->frames[2].w, m->frames[3].w);
 	check_sprite(m, kind == CROSSMOD_SWORD);
 	crossmod_free(m);
 }

@@ -22,12 +22,14 @@ int lib_depth_mission(int depth) {
 
 int lib_ally_index(int navi) {
 	if (navi >= 1 && navi <= BN5_ALLIES) return navi - 1;
+	if (lib_custom_slot(navi) >= 0) return LIB_ALLIES + lib_custom_slot(navi);
 	int k = navi - CROSS_ALLY + BN5_ALLIES;
 	return k >= BN5_ALLIES && k < LIB_ALLIES ? k : -1;
 }
 
 int lib_ally_navi(int index) {
-	if (index < 0 || index >= LIB_ALLIES) return 0;
+	if (index < 0 || index >= LIB_EVERY) return 0;
+	if (index >= LIB_ALLIES) return LIB_CUSTOM_NAVI + index - LIB_ALLIES;
 	return index < BN5_ALLIES ? index + 1 : CROSS_ALLY + index - BN5_ALLIES;
 }
 
@@ -40,7 +42,7 @@ bool lib_recruited(int navi) { return in(run.lib_allies, navi); }
 
 int lib_recruits(void) {
 	int n = 0;
-	for (int k = 0; k < LIB_ALLIES; ++k) n += run.lib_allies >> k & 1;
+	for (int k = 0; k < LIB_EVERY; ++k) n += run.lib_allies >> k & 1;
 	return n;
 }
 
@@ -79,6 +81,41 @@ void lib_recruit(int navi) {
 	uint8_t team[LIB_TEAM_MATES];
 	int n = lib_team_set(team);
 	if (n < LIB_TEAM_MATES) lib_team_put(n, navi);
+}
+
+int lib_custom_slot(int navi) { return navi >= LIB_CUSTOM_NAVI && navi < LIB_CUSTOM_NAVI + LIB_CUSTOMS ? navi - LIB_CUSTOM_NAVI : -1; }
+
+uint32_t lib_custom_id(int navi) {
+	int k = lib_custom_slot(navi);
+	return k < 0 ? 0 : run.lib_custom[k];
+}
+
+int lib_custom_command(int navi) {
+	int k = lib_custom_slot(navi);
+	return k < 0 ? 0 : run.lib_command[k];
+}
+
+/* the slot with number `id`: 0 the first free */
+static int slot_with(uint32_t id) {
+	for (int k = 0; k < LIB_CUSTOMS; ++k)
+		if (run.lib_custom[k] == id) return k;
+	return -1;
+}
+
+int lib_custom_navi(uint32_t id) {
+	int k = id ? slot_with(id) : -1;
+	return k < 0 ? 0 : LIB_CUSTOM_NAVI + k;
+}
+
+bool lib_custom_room(void) { return slot_with(0) >= 0; }
+
+int lib_recruit_custom(uint32_t id, int command) {
+	int navi = lib_custom_navi(id), k = slot_with(0);
+	if (navi || !id || k < 0) return navi;
+	run.lib_custom[k] = id;
+	run.lib_command[k] = (uint8_t)command;
+	lib_recruit(LIB_CUSTOM_NAVI + k);
+	return LIB_CUSTOM_NAVI + k;
 }
 
 void lib_board_note(void) {

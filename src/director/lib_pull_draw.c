@@ -104,7 +104,7 @@ static void turning(int x0, int y0) {
 		fill_rect(cx + w - 1, cy - s, 1, 2 * s, c);
 	}
 	for (int t = 0, step = 3; t + step <= PV.turn; t += step, step += face % 3 == 0) ++face;
-	lib_navi_face(lib_ally_navi((face * 5 + run.lib_pulls) % LIB_ALLIES), cx - 20, cy - 24);
+	lib_pull_face(face * 5 + run.lib_pulls, cx - 20, cy - 24);
 	look_corners(cx - 24, cy - 28, 48, 56);
 }
 

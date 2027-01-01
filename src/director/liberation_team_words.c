@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 
+#include "lib_mode.h"
 #include "liberation_board.h"
 
 enum { JOIN, WON, ONE_TURN, FAILED, REST, LINES };
@@ -144,7 +145,17 @@ static const char *const chargeman[LINES] = {
 	"Taking on coal...",
 };
 
+/* (one of the player's own, whoever he is: what anyone would say) */
+static const char *const own[LINES] = {
+	"I'm in.|Let's take this area back!",
+	"Panel's clear.",
+	"Done in one turn!",
+	"Ngh... It held.",
+	"I'll hold this spot.",
+};
+
 static const char *const *lines_of(int navi) {
+	if (lib_custom_slot(navi) >= 0) return own;
 	switch (navi) {
 	case MATE_COLONEL: return colonel;
 	case MATE_SHADOWMAN: return shadowman;
@@ -180,6 +191,7 @@ const char *lib_mate_rest_words(int navi) { return line(navi, REST); }
 
 const char *lib_mate_command_words(int navi, int n) {
 	static char words[80];
+	if (lib_custom_slot(navi) >= 0) return "MagnetBarrier! Everyone stay close!";   /* (the one command of theirs with no battle) */
 	switch (navi) {
 	case MATE_NUMBERMAN:
 		if (!n) return "NumberCheck! ...Zero? Huh.";

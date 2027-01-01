@@ -8,6 +8,9 @@
 #include "audio.h"
 #include "bn6.h"
 #include "bn6_trader.h"
+#include "cross_choice.h"
+#include "custom_hero.h"
+#include "custom_mate.h"
 #include "debug.h"
 #include "director.h"
 #include "director_board.h"
@@ -16,31 +19,57 @@
 #include "emu.h"
 #include "game.h"
 #include "gamecall.h"
+#include "gfx.h"
 #include "guardians.h"
 #include "liberation_team.h"
+#include "lib_team_screen.h"
 #include "loot.h"
 #include "navicust.h"
+#include "pet_look.h"
 #include "powers.h"
 #include "run.h"
 #include "scripts.h"
 
 LibPullView PV;
 
-/* The allies still to find, those the player's ROMs have, into navi */
-static int to_find(uint8_t navi[LIB_ALLIES], int *all) {
+/* Every one the pull can bring: a Navi's number, or past FOUND_OWN one of
+ * the player's own characters by his place among them, whom the run has
+ * given no number yet */
+#define FOUND_OWN 0x100
+#define POOL (LIB_ALLIES + CHARACTER_CHOICES)
+
+/* The allies still to find, those the player's ROMs and Mods page have
+ * (who dives himself not one), into `who`; `all` with those recruited */
+static int to_find(int who[POOL], int *all) {
 	int n = 0;
 	*all = 0;
 	for (int k = 0; k < LIB_ALLIES; ++k) {
 		int a = lib_ally_navi(k);
 		if (!lib_navi_there(a)) continue;
 		++*all;
-		if (!lib_recruited(a)) navi[n++] = (uint8_t)a;
+		if (!lib_recruited(a)) who[n++] = a;
+	}
+	for (int k = LIB_ALLIES; k < LIB_EVERY; ++k) *all += lib_recruited(lib_ally_navi(k));
+	for (int k = 0; k < custom_hero_count() && lib_custom_room(); ++k) {
+		uint32_t id = custom_hero_id(k);
+		if (id == run.character || lib_custom_navi(id)) continue;
+		++*all;
+		who[n++] = FOUND_OWN + k;
 	}
 	return n;
 }
 
+void lib_pull_face(int n, int x, int y) {
+	int own = custom_hero_count(), k = n % (LIB_ALLIES + own);
+	if (k < LIB_ALLIES) lib_navi_face(lib_ally_navi(k), x, y);
+	else {
+		fill_rect(x, y, 40, 48, LOOK_SLOT);
+		custom_mate_face(custom_hero_id(k - LIB_ALLIES), x, y);
+	}
+}
+
 static void counts(void) {
-	uint8_t navi[LIB_ALLIES];
+	int navi[POOL];
 	PV.have[PULL_ZENNY] = (int)emu_read32(BN6_ZENNY);
 	PV.have[PULL_BUGFRAGS] = (int)emu_read32(BN6_BUGFRAGS);
 	for (int p = 0; p < PULL_PAYS; ++p) PV.cost[p] = lib_pull_cost(p, run.depth);
@@ -81,7 +110,7 @@ static int find_program(void) {
 /* What the next pull paid so is (nothing given) */
 static void roll(void) {
 	uint32_t was = rng_state();
-	uint8_t navi[LIB_ALLIES];
+	int navi[POOL];
 	int all, left = to_find(navi, &all);
 	rng_seed(lib_pull_seed(PV.pay));
 	PV.kind = lib_pull_kind(PV.pay, left, rng_range(0, 99));
@@ -101,11 +130,13 @@ static void give(void) {
 	if (PV.kind == PULL_CHIP) game_call_ret(BN6_GIVE_CHIPS, (uint32_t)PV.id, (uint32_t)PV.code, 1, NULL);
 	else if (PV.kind == PULL_PROGRAM) { board_give_program(PV.id); programs_from_game(); }
 	else {
-		lib_recruit(PV.id);
+		const uint32_t own = PV.id >= FOUND_OWN ? custom_hero_id(PV.id - FOUND_OWN) : 0;
+		if (own) PV.id = lib_recruit_custom(own, custom_mate_command(own));
+		else lib_recruit(PV.id);
 		PV.seated = lib_in_team(PV.id);
-		/* (his Cross or Soul, as his fall as a guardian gives it) */
+		/* (his Cross or Soul, as his fall as a guardian gives it; the player's own have none) */
 		int g = lib_mate_cross(PV.id);
-		powers_after_boss(g ? g : lib_mate_team(PV.id) ? GUARDIAN_TEAM_FIRST + PV.id - MATE_PROTOMAN : GUARDIAN_OLDER_FIRST + PV.id - MATE_COLONEL);
+		if (!own) powers_after_boss(g ? g : lib_mate_team(PV.id) ? GUARDIAN_TEAM_FIRST + PV.id - MATE_PROTOMAN : GUARDIAN_OLDER_FIRST + PV.id - MATE_COLONEL);
 	}
 	lib_pulled(PV.kind);
 }

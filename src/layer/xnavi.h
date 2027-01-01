@@ -6,6 +6,7 @@
 #ifndef CW_XNAVI_H
 #define CW_XNAVI_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 /* A sprite's length from its header (`hdr`, the 4 bytes before its
@@ -54,6 +55,9 @@ int xnavi_guardian(int xrom, int navi);
  * anew, so a board's team is the places 0 to its size. */
 #define XNAVI_MATES 5
 int xnavi_mate(int k, int navi);
+/* ... and a sprite and a mugshot made for it (custom_mate.h), BN6's own
+ * format, `sizes` bytes: -1 too where they are past its room */
+int xnavi_mate_own(int k, const uint8_t *const art[2], const size_t sizes[2]);
 
 /* Another game's map objects in BN6 (docs/multirom/): sprites of its list
  * 7 (or 6), each listed at one of Gregar's list-7 numbers that point at a

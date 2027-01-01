@@ -28,6 +28,8 @@ typedef struct {
 extern LibPullView PV;
 
 void lib_pull_open(void);
+/* The n-th face its capsule turns through, every ally's round and round, 40 by 48 */
+void lib_pull_face(int n, int x, int y);
 /* (the screen's wiring: director.h, beside the Request BBS's) */
 
 #endif

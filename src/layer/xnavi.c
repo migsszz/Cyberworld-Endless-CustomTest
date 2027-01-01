@@ -303,22 +303,41 @@ static const uint8_t mate_slots[XNAVI_MATES] = { 0x07, 0x28, 0x29, 0x31, 0x35 };
 #define MATE_ROOM 0x12000u   /* (a teammate's place: KnightMan's sprite and mugshot, the largest, 68033 bytes) */
 _Static_assert(XNAVI_MATES * MATE_ROOM <= FREE_LIB_TEAM_END - FREE_LIB_TEAM, "the teammates past their room (free_space.h)");
 
-int xnavi_mate(int k, int navi) {
-	const int xrom = XROM_BN5_DS_US;
-	if (k < 0 || k >= XNAVI_MATES || !XR[xrom].data || !XR[xrom].layout->sprite_lists || !R.data || !R.layout || !R.layout->sprite_lists) return -1;
-	uint32_t own = R.layout->sprite_lists, lists = XR[xrom].layout->sprite_lists;
+/* place `k`'s number, still a placeholder in the player's ROM: -1 where it is not */
+static int mate_slot(int k) {
+	if (k < 0 || k >= XNAVI_MATES || !R.data || !R.layout || !R.layout->sprite_lists) return -1;
+	uint32_t own = R.layout->sprite_lists;
 	uint32_t empty = get32(R.data + list_entry(own, LIST_NAVIS, EMPTY_SPRITE)), black = get32(R.data + list_entry(own, LIST_FACES, EMPTY_FACE));
 	int s = mate_slots[k];
-	/* (still a placeholder in the player's ROM) */
-	if (get32(R.data + list_entry(own, LIST_NAVIS, s)) != empty || get32(R.data + list_entry(own, LIST_FACES, s)) != black) return -1;
-	uint32_t next = FREE_LIB_TEAM + (uint32_t)k * MATE_ROOM;
+	return get32(R.data + list_entry(own, LIST_NAVIS, s)) != empty || get32(R.data + list_entry(own, LIST_FACES, s)) != black ? -1 : s;
+}
+
+static int mate_listed(int s, uint32_t sprite, uint32_t face) {
+	uint32_t own = R.layout->sprite_lists;
+	emu_write32(BUS + list_entry(own, LIST_NAVIS, s), sprite);
+	emu_write32(BUS + list_entry(own, LIST_FACES, s), face);
+	return s;
+}
+
+int xnavi_mate(int k, int navi) {
+	const int xrom = XROM_BN5_DS_US;
+	int s = mate_slot(k);
+	if (s < 0 || !XR[xrom].data || !XR[xrom].layout->sprite_lists) return -1;
+	uint32_t lists = XR[xrom].layout->sprite_lists, next = FREE_LIB_TEAM + (uint32_t)k * MATE_ROOM;
 	uint32_t sprite = copy_sprite_at(XR[xrom].data, lists, LIST_NAVIS, navi, &next, next + MATE_ROOM);
 	uint32_t face = sprite ? copy_sprite_at(XR[xrom].data, lists, LIST_FACES, navi, &next, FREE_LIB_TEAM + (uint32_t)(k + 1) * MATE_ROOM) : 0;
 	if (!face) return -1;
-	emu_write32(BUS + list_entry(own, LIST_NAVIS, s), sprite);
-	emu_write32(BUS + list_entry(own, LIST_FACES, s), face);
 	if (emu_debug_on()) fprintf(stderr, "xnavi: teammate %d of %s at %#x, %u bytes\n", navi, XR[xrom].layout->name, s, next - FREE_LIB_TEAM - (uint32_t)k * MATE_ROOM);
-	return s;
+	return mate_listed(s, sprite, face);
+}
+
+int xnavi_mate_own(int k, const uint8_t *const art[2], const size_t sizes[2]) {
+	int s = mate_slot(k);
+	uint32_t at = FREE_LIB_TEAM + (uint32_t)k * MATE_ROOM, face = at + (((uint32_t)sizes[0] + 15u) & ~15u);
+	if (s < 0 || !art[0] || !art[1] || face - at + sizes[1] > MATE_ROOM) return -1;
+	emu_write(at, art[0], sizes[0]);
+	emu_write(face, art[1], sizes[1]);
+	return mate_listed(s, at, face);
 }
 
 int xnavi_guardian(int xrom, int navi) {

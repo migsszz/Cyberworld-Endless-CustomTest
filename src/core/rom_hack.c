@@ -37,8 +37,9 @@ static const uint32_t black_ace_splits[] = { 0x08CEF158, 0x08CEF4A4, 0x08CEF7F0,
 
 /* (what stands where, by the readers of each stretch: docs/rom/rom-hacks.md, In parts. Attack code its enemies' and
  * its chips' moves share goes with either, and the few places its Crosses' run through with those too: C6676 to F0D48.
- * 0x20B70 on is what goes by a form; 0x1CD04 and 0x1E6F4 the emotion window's; 0x1EE06 the HP box's map; 0x4DC040 the
- * sprite of a place with none, a ring BN6 never draws: blank here, as the hack's Crosses draw it) */
+ * 0x20B70 on is what goes by a form; 0x1CD04 and 0x1E6F4 the emotion window's, whose faces are from 0x72AF50 (the Navis'
+ * first); 0x1EE06 the HP box's map; 0x4DC040 the sprite of a place with none, a ring BN6 never draws: blank here, as the
+ * hack's Crosses draw it) */
 #define S (1u << HACK_SPRITES)
 #define O (1u << HACK_SOUNDS)
 #define M (1u << HACK_MUSIC)
@@ -63,7 +64,7 @@ static const RomHackSpan black_ace_map[] = {
 	{ 0x0F0CF4, E | C }, { 0x0F0CF8, E | C | X }, { 0x0F0D44, E | C }, { 0x0F0D48, E | C | X }, { 0x0F1800, E | C }, { 0x120000, E },
 	{ 0x139000, U }, { 0x158000, C }, { 0x159F48, HACK_SPAN_ALWAYS }, { 0x15AE18, HACK_SPAN_SONGS }, { 0x1B9000, M }, { 0x1C0000, O },
 	{ 0x4DC040, S }, { 0x4DC738, HACK_SPAN_ALWAYS }, { 0x6A0000, S }, { 0x6E5D50, U }, { 0x6E7510, S }, { 0x6EEB80, C }, { 0x6EF350, E },
-	{ 0x6F0900, E | C | X }, { 0x72B750, C }, { 0x72D330, S }, { 0x734000, C }, { 0x73C000, E | C }, { 0x73D000, C }, { 0x7F0000, E },
+	{ 0x6F0900, E | C | X }, { 0x72AF50, C }, { 0x72D330, S }, { 0x734000, C }, { 0x73C000, E | C }, { 0x73D000, C }, { 0x7F0000, E },
 	{ 0x7F8400, U }, { 0x7FE370, E }, { 0x7FE380, X }, { 0x800000, E }, { 0, 0 },
 };
 #undef S

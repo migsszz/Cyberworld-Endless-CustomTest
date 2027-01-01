@@ -272,6 +272,17 @@
 #define BN6_FACES_REF         0x0801CD04u /* ... the one word naming it (0x0801CBC4) */
 #define BN6_FACE_PALS         0x0872D050u /* the faces' palettes, 0x20 bytes each by the face, */
 #define BN6_FACE_PALS_REF     0x0801CD74u /* ... the one word naming it (0x0801CC26) */
+#define BN6_FACE_WORRIED      2           /* ... his worried one, after the plain and the angry, before Full Synchro's and the dark one */
+#define BN6_FACE_MOODS        0x0801E6F4u /* MegaMan's face in no form by his emotion (0x08015B54), a byte each: 0-4 */
+/* The emotion windows of the Navis Lan sends out in MegaMan's place (0x0801CC34: r0 the Navi, from 1, by 0x0801CDDC's row: HeatMan,
+ * ElecMan, SlashMan, EraseMan, ChargeMan, ProtoMan): the face's eight tiles each, one right end for all, and each's palette, then
+ * Full Synchro's */
+#define BN6_LINK_FACES        0x0872AFD0u
+#define BN6_LINK_FACE         0x100
+#define BN6_LINK_FACE_ENDS    0x0872AF50u
+#define BN6_LINK_FACE_END     0x80
+#define BN6_LINK_FACE_PALS    0x0872B5D0u
+#define BN6_LINK_NAVIS        5
 #define BN6_FACE_COUNTER      0x0801D814u /* whether the window counts under the face (Beast Out's turns; HeatCross's flag 0xE0 and no link) */
 #define BN6_FACE_DIGITS       0x0801CBFEu /* ldr r1,[pc]: the count's digits (0x0872C8D0, 0x80 bytes by 10 - the count), r4 the face, */
 #define BN6_FACE_DIGITS_NEXT  0x0801CC00u /* ... on past it */

@@ -10,6 +10,9 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "crossmod.h"
+#include "crossmod_install.h"
+
 /* Their files looked for again: the setup, as it opens */
 void custom_hero_look(void);
 /* How many are there; the k-th's number for run.character (0 none such,
@@ -30,10 +33,22 @@ void custom_hero_dived(int k);
 /* Him in MegaMan's place on the game's core, or MegaMan again (0, or a
  * file that is gone): as a run's scene begins, after every install */
 void custom_hero_wear(uint32_t id);
+/* ... and another for one battle, the field's as it is (false: nothing
+ * changed), until custom_hero_wear puts the run's own back */
+bool custom_hero_fight(uint32_t id);
+/* ... and a Navi of the games' in his own body, in `form` (crossmod_body) */
+bool custom_hero_body(const CrossmodBody *b, uint32_t form);
 /* ... who was put in last, NULL where MegaMan dives */
 const char *custom_hero_worn(void);
 /* Who dives in the run, a line of the state where he is not MegaMan */
 void custom_hero_describe(FILE *f);
+/* A character's file by his number wherever it is, as the run keeps him
+ * (false: gone); his portrait and his sprite on the field, each made into
+ * `out` (freed by the caller), false where the mod has none or it is past
+ * `most` bytes */
+bool custom_hero_path(uint32_t id, char *path, size_t n);
+bool custom_hero_field(const char *path, size_t most, CrossmodSprite *out);
+bool custom_hero_mug(const char *path, CrossmodSprite *out);
 /* Whether `file` was to dive and could not be drawn as BN6 draws MegaMan */
 bool custom_hero_failed(const char *file);
 

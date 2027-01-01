@@ -16,7 +16,7 @@ LibTeamView TV = { .taken = -1 };
 /* The bench's rows after the places: every ally recruited in no place */
 static void bench_rows(void) {
 	TV.n = TV.places;
-	for (int k = 0; k < LIB_ALLIES; ++k) {
+	for (int k = 0; k < LIB_EVERY; ++k) {
 		int navi = lib_ally_navi(k);
 		bool seated = false;
 		for (int i = 0; i < TV.places; ++i) seated |= TV.navi[i] == navi;

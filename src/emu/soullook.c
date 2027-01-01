@@ -1,4 +1,5 @@
 /* A Soul's look in BN6's engine (soullook.h). */
+#include "soulmood.h"
 #include "soullook.h"
 
 #include <stdint.h>
@@ -52,6 +53,8 @@
 static int breaks;
 static bool done;
 static bool done4;               /* BN4's Souls' look placed (BN4's ROM read): the room, the digits, the tables' entries */
+static int body_sprite;          /* (soullook_body's, 0 none) */
+static const uint8_t *body_faces;
 static uint32_t flash_spawner;   /* BN5's arm flash spawner, moved (its Thumb bit set) */
 
 /* ---- the Soul a side shows ---- */
@@ -96,17 +99,24 @@ static HookAct sprite_read(HookRegs *r, void *user) {
 	(void)user;
 	int soul = soul_partner(r->r[5]) ? soul_of_obj(r->r[5]) : soul_of(drawn_side(r->r[5]));
 	if (r->r[1] != BN6_FORM_PROXY || !looked(soul)) return HOOK_CONTINUE;
+	r->r[12] = BN6_FORM_SPRITE_BACK | 1;
+	if (body_sprite) { r->r[2] = (uint32_t)body_sprite; return HOOK_JUMP; }
 	int k = soul - SOUL_FIRST + ((breaks & SOULLOOK_BREAK_SPRITE) ? 1 : 0);
 	/* (BN4's: the room's sprite, the united Soul's; broken, BN5's first) */
 	if (soul_cross(soul)) r->r[2] = soul == SOUL_SOL ? SOUL_LIST0_SOL : SOUL_LIST0_BASS;
 	else if (a_soul4(soul)) r->r[2] = (breaks & SOULLOOK_BREAK_SPRITE) ? SOUL_LIST0_FIRST : SOUL_LIST0_BN4;
 	else if (soulteam_is(soul)) r->r[2] = (uint32_t)(SOUL_LIST0_TEAM + (soul - SOUL_TEAM_FIRST + ((breaks & SOULLOOK_BREAK_SPRITE) ? 1 : 0)) % SOULS_TEAM);
 	else r->r[2] = (uint32_t)(SOUL_LIST0_FIRST + k % SOULS);
-	r->r[12] = BN6_FORM_SPRITE_BACK | 1;
 	return HOOK_JUMP;
 }
 
+void soullook_body(int sprite, const uint8_t *faces) {
+	body_sprite = sprite;
+	body_faces = faces;
+}
+
 static uint32_t soul_palette(uint32_t obj) {
+	if (body_sprite) return 0;
 	int soul = soul_of_obj(obj);
 	if (soul_cross(soul)) return soul == SOUL_SOL ? 0 : soul == SOUL_GOLD ? PALETTE_GOLD : PALETTE_SILVER;
 	return (breaks & SOULLOOK_BREAK_PALETTE) ? 1 : chaos_of_obj(obj) ? PALETTE_CHAOS : PALETTE_SOUL;
@@ -184,8 +194,20 @@ static HookAct image_deco(HookRegs *r, void *user) {
 static HookAct face(HookRegs *r, void *user) {
 	uint32_t owner = hook_read32(r->r[5] + BN6_FACE_OWNER);
 	int side = owner ? side_of(owner) : megaman_side(), soul = owner ? soul_of_obj(owner) : soul_of(side);
+	/* (r0 his emotion, whose face in no form BN6_FACE_MOODS has: a Navi in his own body shows it in his form too) */
+	bool his = body_faces && side == megaman_side() && r->r[4];
+	uint8_t mood = his ? hook_read8(BN6_FACE_MOODS + (r->r[0] & 7)) : 0;
+	if (mood >= 5) mood = 0;
+	/* (BN6 itself never worries: BN5's mood does, soulmood.h) */
+	if (!mood && his && soulmood_worried(side)) mood = BN6_FACE_WORRIED;
+	if (his && r->r[4] != BN6_FORM_PROXY) {
+		r->r[6] = body_faces[mood];
+		r->r[12] = (uint32_t)(uintptr_t)user | 1;
+		return HOOK_JUMP;
+	}
 	if (r->r[4] != BN6_FORM_PROXY || !looked(soul)) return HOOK_CONTINUE;
 	r->r[6] = soul_cross(soul) ? 0 : a_soul4(soul) ? SOUL_FACE_BN4 : (uint32_t)(SOUL_FACE_FIRST + soul - SOUL_TEAM_FIRST);
+	if (his) r->r[6] = body_faces[mood];
 	r->r[3] = hook_read8(owner ? soul_field_of(owner, BN6_SOUL_TURNS) : soul_field(side, BN6_SOUL_TURNS));
 	r->r[12] = (uint32_t)(uintptr_t)user | 1;
 	return HOOK_JUMP;
@@ -195,7 +217,7 @@ static HookAct face(HookRegs *r, void *user) {
 static HookAct counter_shown(HookRegs *r, void *user) {
 	(void)user;
 	if (!soul_united(megaman_side())) return HOOK_CONTINUE;
-	r->r[0] = 1;
+	r->r[0] = !body_faces;
 	return HOOK_RETURN;
 }
 

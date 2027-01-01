@@ -24,7 +24,7 @@
 #include "liberation_team.h"
 #include "player_body.h"
 
-_Static_assert(LIB_HELD == LIB_ALLIES && LIB_TEAM == LIB_TEAM_MATES + 1, "the board's allies are the mode's");
+_Static_assert(LIB_HELD == LIB_EVERY && MATE_CUSTOM == LIB_CUSTOM_NAVI && LIB_TEAM == LIB_TEAM_MATES + 1, "the board's allies are the mode's");
 
 /* ---- as the board is made ---- */
 

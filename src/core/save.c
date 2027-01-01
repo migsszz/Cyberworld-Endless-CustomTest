@@ -25,7 +25,7 @@
 
 /* (Run is saved as it lies in memory: a change to it does not compile
  * until someone decides about the saves before it, issue #19) */
-_Static_assert(sizeof(Run) == 148, "Run changed: old saves no longer read as they are; bump RUN_MAGIC (and read the "
+_Static_assert(sizeof(Run) == 224, "Run changed: old saves no longer read as they are; bump RUN_MAGIC (and read the "
 	"previous one where it can carry over), then set this size");
 
 Profile profile;
@@ -204,6 +204,8 @@ void save_init(void) {
 /* (side_kind 0: the run's own layer, net.h's LAYER_NORMAL) */
 static bool read_run(Run *out) {
 	if (save_read_blob("run.sav", RUN_MAGIC, out, sizeof *out)) return out->active;
+	/* ("CWEH", all but the Liberation mode's allies of the player's own) */
+	if (save_read_blob_upto("run.sav", RUN_MAGIC_ALLIES, out, sizeof *out)) return out->active;
 	/* ("CWEG", all but the Liberation mode's) */
 	if (save_read_blob_upto("run.sav", RUN_MAGIC_WHO, out, sizeof *out)) return out->active;
 	/* ("CWEF", all but who dives: MegaMan) */

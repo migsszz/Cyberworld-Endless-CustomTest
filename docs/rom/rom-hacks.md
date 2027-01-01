@@ -396,7 +396,9 @@ and the page's box says NEXT START until then.
   virus in mGBA, all ten, with Enemies on and off.
 - **Sprites has the Crosses' looks**: the emotion window's faces (the words
   at `0x01CD04` and `0x01CD74`, the face by form at `0x01E700`) and the
-  rows' name tabs (`0x6E5D50` to `0x6E7510`), the owner's call.
+  rows' name tabs (`0x6E5D50` to `0x6E7510`), the owner's call. The
+  windows of BN6's own Navis, before those faces from `0x72AF50`, go with
+  them: a Liberation teammate is in one.
   `rom_cross_look` gives each Cross the look of the hack's form with its
   form's number, from the ROM that plays or the other version, so HeatCross
   is headed TAURUS with the hack's Sprites on the cartridge's Crosses. With
@@ -499,7 +501,8 @@ player's.
 ## Not done
 
 - With BN5 and BN4 beside it, 33 of 116 scenarios of its forms, looks, PET
-  and title fail. BN5's Souls and the DS chips' Unite do not go in, Falzar's
+  and title fail. BN5's Souls and the DS chips' Unite do not go in (its Navis
+  are still [Liberation allies](../game/liberation/mode.md#their-own-bodies)), Falzar's
   Crosses are never listed, and its cards' counts, folder and HP differ.
 - BN5 and BN4 beside it start and lay out a run, and little more has been
   played. Their songs take slots the hack fills, and a taken slot is passed

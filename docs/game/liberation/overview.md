@@ -57,7 +57,7 @@ way at the next fork (Special routes).
   his command and his turn a phase, play passing on as BN5's board passes
   it (romlab, mission 2); the Navi in play walks as BN6's player in his own
   body (BN5's for a Soul's Navi, BN6's for a Cross's); a teammate's battle
-  is MegaMan in his Soul or Cross from the first turn with his HP, and
+  is his own, seen as himself ([mode.md](mode.md#their-own-bodies)), in his Soul or Cross from the first turn with his HP, and
   deleted there he leaves the board, not the run.
 - **The prototype** (`tools/liberation.py`; `tools/liberation_bn5.py` for
   BN5's own boards) makes 144 missions over acts 2-6 and measures them

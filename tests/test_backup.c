@@ -320,6 +320,13 @@ static void test_pre_emulator_run(void) {
 	CHECK(b && backup_restore(dir, b, n, true) == BACKUP_OK && backup_local_info(dir, &before),
 		"backup: a synthetic pre-emulator v1 carrier restores and exports again");
 	free(b);
+	/* (the build before the player's own allies: read at its own size alone) */
+	static const uint8_t before_allies[148];
+	for (size_t size = 147; size <= 148; ++size) {
+		b = run_carrier(0x43574548u, before_allies, size, &n);
+		CHECK(b && backup_info(b, n, &info) == (size == 148), "backup: a CWEH run is known by its size");
+		free(b);
+	}
 	Run modern = { .active = true, .seed = 7, .depth = 4 };
 	b = run_carrier(RUN_MAGIC, (const uint8_t *)&modern, sizeof modern, &n);
 	CHECK(b && !backup_info(b, n, &info) && backup_restore(dir, b, n, true) == BACKUP_DAMAGED,

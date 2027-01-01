@@ -28,6 +28,9 @@ DsSource *rom_ds_source(const RomDs *ds);
 bool rom_ds_feed(DsSource *src, uint8_t *view, const uint8_t *data, uint32_t off, uint32_t size);
 bool rom_ds_prepare(uint8_t *view, const DsSource *src);
 
+/* The Navis' emotion windows as the cartridge has them (BN5_DS_NAVI_FACES), NULL before one is read */
+const uint8_t *rom_ds_navi_faces(void);
+
 /* Unmapped storage in the verified view, a page of ROM_SPARE_PAGE bytes at
  * a time, each given once (rom_spare.h). */
 uint8_t *rom_ds_spare_page(void);

@@ -249,10 +249,13 @@ CONTINUE the same picture for picture as the nine-bit build's, and
 without the converter not, from the battle on. A ten-bit run's `.cwsave`
 reads as made by a newer version in a build before it.
 
-`RUN_MAGIC` is "CWEH" since [the Liberation mode](../game/liberation/mode.md)
-(its allies, team, pulls and missions won, 148 bytes now); a "CWEG" run is
-read as it was. A board's own file is "CLB6", each ally's HP on the bench
-after the rest. It was "CWEG" since a [character of the player's own](../game/meta/custom-crosses.md#in-megamans-place)
+`RUN_MAGIC` is "CWEI" since the player's own characters are
+[allies](../game/liberation/mode.md#your-own-characters) (`run.lib_custom`
+and `run.lib_command`, past the old end, 224 bytes now); a "CWEH" run is
+read as it was, with none. A board's own file is "CLB7", each ally's HP on
+the bench after the rest, the player's own among them. It was "CWEH" since
+[the Liberation mode](../game/liberation/mode.md) (its allies, team, pulls
+and missions won, 148 bytes); a "CWEG" run is read as it was. It was "CWEG" since a [character of the player's own](../game/meta/custom-crosses.md#in-megamans-place)
 can dive (`run.character`, past the old end, 128 bytes now): "CWEF" and
 "CWEE" runs are read as they were, MegaMan diving. It was "CWEF" since the act's dark layer became a choice at its
 first layer's exit pad (issue #922, `run.dark_taken`, in the byte the

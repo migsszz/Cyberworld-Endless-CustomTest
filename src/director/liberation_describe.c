@@ -31,6 +31,7 @@
  *                    of either chip
  *   boardexit shut|open
  *   inplay NAME      the Navi in play
+ *   matebody own|none whether the Navi in play fights in his own body, none out of a battle
  *   mateK NAME HP/MAX inplay|ready|acted|out [sung]    each Navi of the team, MegaMan
  *                    mate0 (sung: a LifeMelody sung for him this phase)
  *   unitK NAME standing|gone at X Y [weak]    each unit, the Darkloid unit0 (weak:
@@ -59,6 +60,7 @@
  *                    chip), the Darkloids' phase's (warp, flame, blow, heal),
  *                    roulette (its slot's icon); each NAME:blank where it has
  *                    nothing to show, its data not there */
+#include "lib_body.h"
 #include "liberation.h"
 
 #include <stdlib.h>
@@ -165,7 +167,7 @@ static void describe_units(FILE *f) {
 }
 
 static void describe_team(FILE *f) {
-	fprintf(f, "inplay %s\n", lib_mate_name(LB.in_play));
+	fprintf(f, "inplay %s\nmatebody %s\n", lib_mate_name(LB.in_play), lib_body_worn() ? "own" : "none");
 	for (int k = 0; k < LB.b.team.n; ++k)
 		fprintf(f, "mate%d %s %d/%d %s%s\n", k, lib_mate_name(k), lib_mate_hp(k), lib_mate_max(k),
 			LB.b.mate[k].out ? "out" : LB.mate[k].acted ? "acted" : k == LB.in_play ? "inplay" : "ready", LB.mate[k].melody ? " sung" : "");

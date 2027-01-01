@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "bn5_liberation.h"
+#include "lib_mode.h"
 
 static const int dir4[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
 static const int dir8[8][2] = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } };
@@ -128,7 +129,8 @@ int lib_command_of(int navi) {
 	case MATE_SLASHMAN: return LIB_DO_WIDESWRD;
 	case MATE_ERASEMAN: return LIB_DO_SEARCH;
 	case MATE_CHARGEMAN: return LIB_DO_BOMB;
-	default: return LIB_DO_NONE;   /* (KnightMan: his StoneBody, always on; Meddy) */
+	/* (one of the player's own: by his attack, as he was recruited; KnightMan: his StoneBody, always on; Meddy) */
+	default: return lib_custom_command(navi);
 	}
 }
 

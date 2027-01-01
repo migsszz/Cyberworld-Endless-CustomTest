@@ -18,7 +18,7 @@
  * BN6's loop (liberation_battle.c): three turns, the one-turn win, a time
  * up that leaves the panel dark. The team (liberation_team.c): each Navi
  * acts once a phase, play passing on after each, R to the next yet to
- * act; a teammate's battle is MegaMan in his Soul with his HP. */
+ * act; a teammate's battle is his own, in his body (lib_body.h) with his HP. */
 #include "liberation.h"
 
 #include <stdio.h>
@@ -472,7 +472,7 @@ static void fight(int cmd) {
 	int level = lib_battle_field(&e, fx, fy, LB.fight == LIB_FIGHT_DARKLOID);
 	if (cmd == LIB_CMD_LONGSWRD) --LB.op;
 	LB.fight_seen = false;
-	/* (a teammate's: MegaMan in his Soul, with his HP) */
+	/* (a teammate's: in his Soul's powers, with his HP) */
 	lib_team_fight_begin();
 	/* (BN5's rules on BN6's loop: three turns, the Darkloid's too;
 	 * liberation_battle.c. No running from it, as from BN5's) */

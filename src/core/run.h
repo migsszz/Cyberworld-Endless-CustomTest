@@ -94,6 +94,11 @@ typedef struct {
 	uint8_t lib_team[4], lib_made[4];
 	uint16_t lib_pulls;
 	uint8_t lib_dry, lib_wins;
+	/* (new since the "CWEH" save, which reads them as 0) the mode's allies
+	 * of the player's own (custom_hero.h), a slot each as they are
+	 * recruited: the character's number, and his command on the board */
+	uint32_t lib_custom[15];
+	uint8_t lib_command[16];
 } Run;
 
 #define CYCLE_LAYERS 19      /* 6 acts of 3 layers, then the Cybeast Nest */

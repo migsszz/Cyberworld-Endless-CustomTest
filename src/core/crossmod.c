@@ -14,7 +14,6 @@
 #define TEXT_MOST (1u << 20)
 #define FILE_MOST (8u << 20)
 #define FPS 60
-#define EDGE 2               /* pixels a picture may run past its sheet */
 
 /* the file `name` of the mod, a NUL past its end */
 static uint8_t *file_read(const char *path, const char *name, size_t most, size_t *n) {
@@ -131,9 +130,9 @@ static void frame_of(Crossmod *m, const char *l) {
 	f.h = (int16_t)number(l, "h", 0);
 	f.ox = (int16_t)number(l, "originx", 0);
 	f.oy = (int16_t)number(l, "originy", 0);
-	/* (one that runs a row past its sheet is cut there, as its own game draws it) */
-	if (f.x >= 0 && f.x < m->w && f.w > m->w - f.x && f.w <= m->w - f.x + EDGE) f.w = (int16_t)(m->w - f.x);
-	if (f.y >= 0 && f.y < m->h && f.h > m->h - f.y && f.h <= m->h - f.y + EDGE) f.h = (int16_t)(m->h - f.y);
+	/* (one that runs past its sheet is cut there, as its own game draws it: DiVE's last step up-left by three columns) */
+	if (f.x >= 0 && f.x < m->w && f.w > m->w - f.x) f.w = (int16_t)(m->w - f.x);
+	if (f.y >= 0 && f.y < m->h && f.h > m->h - f.y) f.h = (int16_t)(m->h - f.y);
 	bool in = f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 && f.x + f.w <= m->w && f.y + f.h <= m->h;
 	if (!in) f.w = f.h = 0;   /* (a blank picture) */
 	m->frames[m->nframes++] = f;

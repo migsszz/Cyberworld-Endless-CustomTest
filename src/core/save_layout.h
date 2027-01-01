@@ -141,7 +141,7 @@ _Static_assert(offsetof(Profile, lab_realop_on) == 1680 && offsetof(Profile, rea
 	offsetof(Profile, realop_best) == 1683, "Profile.lab_realop_on save layout changed");
 _Static_assert(offsetof(Profile, lab_sets) == 812 && sizeof(LabSaved) == 42 && offsetof(LabSaved, frames) == 38, "Profile.lab_sets save layout changed");
 
-_Static_assert(sizeof(Run) == 148, "Run save size changed");
+_Static_assert(sizeof(Run) == 224, "Run save size changed");
 _Static_assert(offsetof(Run, active) == 0, "Run.active save offset changed");
 _Static_assert(offsetof(Run, seed) == 4, "Run.seed save offset changed");
 _Static_assert(offsetof(Run, depth) == 8, "Run.depth save offset changed");

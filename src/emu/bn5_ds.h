@@ -61,6 +61,13 @@
  * has a place of its own in the view. Its list 0's third object (BN5_DS_LVIEW_BACK) is the key that goes back. */
 #define BN5_DS_VIEW_LVIEW     0x7E6600u
 #define BN5_DS_LVIEW_BACK     2
+/* The twelve Navis' own emotion windows (kokoro_navi.bin), ProtoMan to ToadMan by their Souls' numbers, in BN6's order of tiles
+ * (0x180 bytes: the face's eight, then its right end's four): each as he is, then each worried; then their palettes, each Navi's
+ * own and his in Full Synchro, then each worried's. Team Colonel's view has no such place: kept beside it (rom_ds_navi_faces). */
+#define BN5_DS_NAVI_FACES     0x4A3000u
+#define BN5_DS_NAVI_FACES_SIZE 0x2880u
+#define BN5_DS_NAVIS          12
+#define BN5_DS_NAVI_FACE      0x180u
 #define BN5_DS_SOUL_FACES     0x4A6300u
 #define BN5_DS_SOUL_PALS      0x4A2AC0u
 #define BN5_DS_VIEW_PL00      0x1C9800u

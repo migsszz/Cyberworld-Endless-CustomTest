@@ -9306,6 +9306,16 @@ static void test_lib_mode(void) {
 	CHECK(lib_team_set(team) == LIB_TEAM_MATES && team[1] == lib_ally_navi(5) && team[0] == lib_ally_navi(1), "two of the team trade places");
 	lib_team_put(0, 0);
 	CHECK(lib_team_set(team) == LIB_TEAM_MATES - 1 && team[0] == lib_ally_navi(5), "no hole is left");
+	CHECK(!lib_custom_navi(77) && lib_custom_room(), "none of the player's own yet");
+	for (uint32_t id = 1; id <= LIB_CUSTOMS; ++id) CHECK(lib_recruit_custom(id, (int)id % 5) == LIB_CUSTOM_NAVI + (int)id - 1, "his own %u in a slot", id);
+	CHECK(!lib_custom_room() && !lib_recruit_custom(77, 1) && lib_recruits() == 6 + LIB_CUSTOMS, "no room past them");
+	for (int k = LIB_ALLIES; k < LIB_EVERY; ++k) {
+		int navi = lib_ally_navi(k);
+		CHECK(lib_ally_index(navi) == k && lib_recruited(navi) && lib_custom_navi(lib_custom_id(navi)) == navi && lib_custom_command(navi) == (k - LIB_ALLIES + 1) % 5, "slot %d is himself", k);
+	}
+	lib_team_put(3, lib_custom_navi(9));
+	lib_board_note();
+	CHECK(lib_in_team(lib_custom_navi(9)) && lib_board_ally(lib_custom_navi(9)) && lib_board_team(team) && team[3] == lib_custom_navi(9), "one on the team and the board");
 	for (int pay = 0; pay < PULL_PAYS; ++pay)
 		for (int left = 0; left < 3; ++left) {
 			int odds[PULL_KINDS], n[PULL_KINDS] = { 0 };

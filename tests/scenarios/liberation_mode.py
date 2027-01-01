@@ -7,6 +7,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from custom_crosses import PLAYS  # noqa: E402
 from liberation_board import PRIZED, Course, cleared  # noqa: E402
 
 START = '--scene home --setup liberation --seed 3 --dev quiet,zenny=90000'
@@ -89,3 +90,19 @@ MANY['moved'] = dict(
         ('expect', 'mate1~Meddy 300/300 acted'), ('expect', 'inplay=ChargeMan'), ('keep', 'libteamset'),
     ] + AGAIN + trade(1) + SHUT + [('same', 'libteamset'), ('expect', 'mate2~ChargeMan 300/300 inplay')] + AGAIN + trade(2) + SHUT + [
         ('expect', 'mate3~KnightMan'), ('expect', 'mate3~acted')])
+
+# (seed 8's first ally is Foxtrot, whose charged attack rolls: ScrenDiv)
+mine = Course()
+mine.steps = []
+mine.command('dark').take().add(('expect', 'inplay=Foxtrot'), ('expect', 'matebody=own'), ('expect', 'hp=300/300')).win(1).paged()
+ON_BOARD = ('repeat', 'press B; wait 20', 'board=move', 120)
+MANY['own-character'] = dict(
+    GUARDS="A character of the player's own is an ally like the others: pulled, on the team, his battle fought as himself on "
+           "an ally's HP, MegaMan himself again after it, and CONTINUE has him on the board again.",
+    START=START.replace('--seed 3', '--seed 8') + ',god',
+    FILES=PLAYS,
+    NEEDS=('bn5',),
+    STEPS=TO_PULL + ONE + [('expect', 'pulled~ally'), ('do', 'press A; wait 20; press B; wait 20'), ('expect', 'libteamset~Foxtrot')] +
+        TO_BOARD + [('do', 'press R; wait 30'), ON_BOARD, ('expect', 'inplay=Foxtrot')] + mine.steps + [
+            ('expect', 'matebody=none'), ('expect', 'mate1~Foxtrot 300/300 acted'), ('keep', 'libteamset')] +
+        CONTINUED + [ON_BOARD, ('same', 'libteamset'), ('expect', 'mate1~Foxtrot 300/300')])

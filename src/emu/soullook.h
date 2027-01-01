@@ -37,6 +37,9 @@ bool soullook_install(int breaks);
  * proxy form where a Soul is united on `side`: BN6's kind for BN5's
  * (*kind) and the Soul as its frame (*frame); false where none is */
 bool soullook_flash(uint32_t obj, int *kind, int *frame);
+/* For one battle list 0's sprite `sprite`, in its own colours, and its emotion windows by BN6's five moods (kept by the caller;
+ * NULL the Soul's) in place of any Soul's: a Navi in his own body (crossmod_body), with no count under his face. 0 the Souls' again */
+void soullook_body(int sprite, const uint8_t *faces);
 /* Before each frame of BN6's core (xinstall.c's step): BN4's Souls' room
  * (soul_room.h's SOULS4_*) filled with the look of the BN4 Soul a side is
  * committed to or stands in, MegaMan's side's first, where it holds

@@ -71,8 +71,28 @@ the player pays.
 - No real money is anywhere in it, and nothing is timed.
 
 The allies are BN5's twelve Navis and BN6's five Cross Navis, those whose
-ROM the player has. An ally brings his Cross or Soul as his fall as a
-guardian would.
+ROM the player has, and the player's own characters. An ally brings his
+Cross or Soul as his fall as a guardian would.
+
+### Your own characters
+
+Every mod set to Character on the Mods page is one more ally, but for him
+who dives himself (`custom_mate.c`). A run recruits fifteen at most
+(`LIB_CUSTOMS`) and keeps each by his number. He fights as himself: his
+sprite, his charged attack and his held chips, on the HP of BN6's Cross
+Navis, in no form and giving none. His command goes by his charged attack,
+fixed as he is recruited:
+
+| Charged attack | Command |
+|---|---|
+| MegaMan's shot | LongSwrd |
+| A sword | WideSwrd |
+| Shooting Buster | Napalm |
+| Hell's Rolling | ScrenDiv |
+| Bubbler | MagnetBarrier |
+| A poison wave | TomahawkSwing |
+
+With his file gone he keeps his place on the board, and MegaMan stands in.
 
 ## The team
 
@@ -87,6 +107,27 @@ the phase is as the other left it, or had where he moved before he was benched (
 Each ally's HP is kept through the mission, on the bench as well, so a
 trade heals nobody, and a deleted Navi's place stays empty until the next
 one.
+
+### Their own bodies
+
+A teammate fights as himself (the player's call, 1 January 2027: BN5 has
+its Navis playable), here and on the other nets' dark layers alike
+(`lib_body.c`, `src/emu/navi_body.c`). His powers stay his Soul's or
+Cross's, with their charged attack and weakness, and his HP his own. His
+emotion window is his game's: BN5's twelve have one as he is, one in Full
+Synchro and one worried, BN6's five the first two
+([their places](../../rom/bn5-ds.md#the-navis-emotion-windows)).
+
+Where a hack's Crosses leave BN5's Souls no form (SF Black Ace, SF Red
+Joker), BN5's Navis join all the same, in their own body alone with the
+plain buster.
+
+### Commands
+
+Two of the seventeen have no command that frees panels. KnightMan's
+StoneBody always works: he and the Navis beside him take no harm on the
+board. Meddy has none, since BN5's TwinLiberation is not traced. Both
+still have Liberation and Pass.
 
 A board is generated for the team BN5 has at that stage, as on a dark
 layer, and its par planned again with the five.

@@ -1,7 +1,7 @@
 """A dark layer's board with BN5's ROM beside BN6's (docs/game/liberation/building/stage-3-team.md,
 cross-navis-team.md): BN5's own board and Darkloid, the team of the Navis
 whose Souls or Crosses the run holds, each Navi's turn and his command, a
-teammate's battle fought as MegaMan in his Soul or Cross on his HP, his
+teammate's battle fought in his own body with his Soul or Cross on his HP, his
 being struck down, the team picked, a BonusPanel's roulette. (--dev
 souls=MASK holds BN5's Souls, a bit each from Colonel's, then Team
 ProtoMan's from bit 6 (64 ProtoSoul); --setup's CROSS brings a Cross Navi; a team's board is its own, so a Navi's seed is one
@@ -56,6 +56,16 @@ c.command('dark').take().win(1).paged()
 c.add(('expect', 'boardphase=2'), ('expect', 'inplay=MegaMan'), ('expect', 'mate0~inplay'), ('expect', 'mate1~ready'))
 scene('turns', """The team's turns: Colonel beside MegaMan at BN5's 200 HP; MegaMan's command passes play to him, his to the
       Darkloids' phase, and the next phase begins with MegaMan again.""", soul(1, ',god', 1), c.steps)
+
+c = Course(('expect', 'matebody=none'), *in_play('ProtoMan'))
+c.command('dark').take().add(('expect', 'matebody=own')).win(1).paged()
+c.add(('expect', 'matebody=none'))
+scene('own-body', """ProtoMan fights as himself, his Soul's powers with him, and MegaMan is himself again after it.""", soul(64, ',god', 1), c.steps)
+
+c = Course(*in_play('ChargeMan'))
+c.command('dark').take().add(('expect', 'matebody=own')).win(1).paged()
+c.add(('expect', 'matebody=none'))
+scene('own-body-cross', """ChargeMan, BN6's own, fights as himself with his Cross's powers.""", cross(5, ',god', 1), c.steps)
 
 # (his HP is BN5's own for a mission further on; where the DS's view lacked those he was left out unsaid)
 scene('later-acts', """A Soul's Navi joins on the third act's board as on the second's, at BN5's 350 HP, and takes his turn.""",
@@ -131,7 +141,7 @@ def commanded(name, label, kind, faces, fought, *after):
     c.add(('do', f'board {kind}; wait 4'), ('expect', f'faces={faces}'), ('repeat', 'press A; wait 10', 'board=menu', 4),
           ('repeat', 'press DOWN; wait 2', f'command={label}', 3))
     if fought:
-        # (his battle: MegaMan in his Soul or Cross from the first turn, on his HP)
+        # (his battle: himself, with his Soul or Cross from the first turn, on his HP)
         c.take().win(2, first=[('until', fought, 900), ('expect', 'hp!=100/100')]).paged()
         c.add(('expect', 'lastfight=won'), ('expect', 'freed>0'))
     else:

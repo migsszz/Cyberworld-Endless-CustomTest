@@ -20,8 +20,8 @@ typedef struct {
 	bool board;              /* a board under way: its places, each Navi's HP as it stands */
 	int places;              /* beside MegaMan */
 	int n;                   /* the rows: the places, then the bench's allies */
-	uint8_t navi[LIB_TEAM_MATES + LIB_ALLIES];   /* each row's, 0 an empty place */
-	int16_t left[LIB_TEAM_MATES + LIB_ALLIES];   /* ... and his HP left on a board: 0 all of it, -1 deleted */
+	uint8_t navi[LIB_TEAM_MATES + LIB_EVERY];   /* each row's, 0 an empty place */
+	int16_t left[LIB_TEAM_MATES + LIB_EVERY];   /* ... and his HP left on a board: 0 all of it, -1 deleted */
 	int cursor, first;
 	int taken;               /* the row taken up, -1 none */
 	bool changed;

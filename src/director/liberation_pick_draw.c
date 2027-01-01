@@ -13,8 +13,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "custom_mate.h"
 #include "gfx.h"
 #include "guardians.h"
+#include "lib_mode.h"
 #include "lib_team_screen.h"
 #include "liberation_pick_state.h"
 #include "liberation_pick_text.h"
@@ -109,6 +111,7 @@ static Sprite *face_of(int navi) {
 
 void lib_navi_face(int navi, int x, int y) {
 	fill_rect(x, y, 40, 48, LOOK_SLOT);
+	if (lib_custom_slot(navi) >= 0) { custom_mate_face(lib_custom_id(navi), x, y); return; }
 	Sprite *mug = face_of(navi);
 	if (mug) sprite_draw_frame(mug, 0, 0, x + 20, y + 24, false, 0, 0);
 }

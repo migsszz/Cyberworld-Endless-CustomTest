@@ -20,11 +20,14 @@
 #include "bn5_liberation.h"
 #include "bn6.h"
 #include "bn6_fields.h"
+#include "custom_hero.h"
+#include "custom_mate.h"
 #include "debug.h"
 #include "devtools.h"
 #include "emu.h"
 #include "guardians.h"
 #include "liberation.h"
+#include "lib_body.h"
 #include "lib_mode.h"
 #include "liberation_battle.h"
 #include "liberation_state.h"
@@ -87,16 +90,21 @@ int lib_navi_sprite(int navi) {
 static bool soul_navi(int navi) { return navi >= MATE_COLONEL && navi <= MATE_TOADMAN; }
 
 bool lib_navi_there(int navi) {
+	if (lib_custom_slot(navi) >= 0) return custom_mate_there(lib_custom_id(navi));
 	if (lib_mate_cross(navi)) return true;
-	return lib_mate_team(navi) ? soulunite_has_bn5(navi) : soul_navi(navi) && soulunite_ready();
+	if (lib_mate_team(navi) ? soulunite_has_bn5(navi) : soul_navi(navi) && soulunite_ready()) return true;
+	/* (a hack's Crosses leave BN5's Souls no form: he fights in his own body alone) */
+	return !soulunite_ready() && lib_body_there(navi);
 }
 
 int lib_team_held(uint8_t navi[LIB_HELD]) {
 	int n = 0;
 	/* (the Liberation mode's are the allies recruited, lib_mode.h) */
 	if (run_liberation()) {
-		for (int k = 0; k < LIB_ALLIES; ++k)
-			if (lib_board_ally(lib_ally_navi(k)) && lib_navi_there(lib_ally_navi(k))) navi[n++] = (uint8_t)lib_ally_navi(k);
+		/* (one of the player's own whether his file is there or not: what
+		 * the board is made of must not turn on it) */
+		for (int k = 0; k < LIB_EVERY; ++k)
+			if (lib_board_ally(lib_ally_navi(k)) && (k >= LIB_ALLIES || lib_navi_there(lib_ally_navi(k)))) navi[n++] = (uint8_t)lib_ally_navi(k);
 		return n;
 	}
 	if (soulunite_ready())
@@ -112,6 +120,7 @@ int lib_team_held(uint8_t navi[LIB_HELD]) {
 }
 
 const char *lib_navi_name(int navi) {
+	if (lib_custom_slot(navi) >= 0) return custom_mate_name(lib_custom_id(navi));
 	int g = lib_navi_guardian(navi);
 	if (g) return guardian(g)->name;
 	if (lib_mate_team(navi)) return guardian(GUARDIAN_TEAM_FIRST + navi - MATE_PROTOMAN)->name;
@@ -119,11 +128,12 @@ const char *lib_navi_name(int navi) {
 }
 
 int lib_navi_hp(int navi, int act) {
-	if (!lib_mate_cross(navi) && !lib_mate_team(navi)) return bn5_hp(navi, mission_of[clamp_act(act)]);
+	if (!lib_mate_cross(navi) && !lib_mate_team(navi) && lib_custom_slot(navi) < 0) return bn5_hp(navi, mission_of[clamp_act(act)]);
 	return cross_hp[clamp_act(act)];
 }
 
 const char *lib_navi_form(int navi) {
+	if (lib_custom_slot(navi) >= 0) return custom_mate_moves(lib_custom_id(navi));
 	int c = lib_mate_cross(navi);
 	return c ? powers_cross_name(c) : soul_navi(navi) || lib_mate_team(navi) ? lib_soul_form_name(navi) : "MegaMan";
 }
@@ -145,6 +155,7 @@ const char *lib_navi_weakness(int navi) {
 
 /* Each imported teammate has a separate body and portrait slot. */
 static int body_of(int navi, int k) {
+	if (lib_custom_slot(navi) >= 0) return custom_mate_body(k - 1, lib_custom_id(navi));
 	int g = lib_navi_guardian(navi);
 	if (g) return guardian_sprite(g);
 	int sprite = lib_navi_sprite(navi);
@@ -406,8 +417,13 @@ void lib_team_fight_begin(void) {
 	uint16_t v[2] = { (uint16_t)LB.mate[k].hp, (uint16_t)LB.mate[k].max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
 	int navi = LB.b.team.navi[k], c = lib_mate_cross(navi);
-	if (c) lib_battle_cross(c);
-	else lib_battle_soul(navi);
+	uint32_t own = lib_custom_id(navi);
+	/* (one of the player's own is himself: MegaMan in his body, in no form) */
+	if (own) { lib_battle_own(); lib_body_worn_is(custom_hero_fight(own)); }
+	else if (c) lib_battle_cross(c);
+	else if (soulunite_ready()) lib_battle_soul(navi);
+	else lib_battle_own();
+	if (!own) lib_body_worn_is(lib_body_wear(navi));
 	/* (in his own form the whole battle: no other Cross offered) */
 	powers_crosses_hide(true);
 }
@@ -422,6 +438,8 @@ bool lib_team_fight_end(void) {
 	uint16_t v[2] = { (uint16_t)saved_hp, (uint16_t)saved_max };
 	emu_write(BN6_NAVI_HP, v, sizeof v);
 	powers_crosses_hide(false);
+	custom_hero_wear(run.character);
+	lib_body_worn_is(false);
 	LB.mate[k].hp = down ? 0 : hp < 1 ? 1 : hp;
 	if (down) LB.b.mate[k].out = true;
 	if (emu_debug_on()) fprintf(stderr, "liberation team: %s's battle over, HP %d%s\n", lib_mate_name(k), LB.mate[k].hp, down ? ", deleted" : "");

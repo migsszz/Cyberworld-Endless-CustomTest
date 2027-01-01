@@ -60,10 +60,10 @@ enum { UNIT_DARKLOID, UNIT_BRUTE, UNIT_HAWK, UNIT_BLADIA };
  * those found), each by BN6's navi index (powers.c: HeatMan 1 .. ChargeMan
  * 5) past 0x20 */
 #define LIB_TEAM 5
-#define LIB_HELD 17      /* the Navis a run can hold: BN5's twelve Souls' (Team ProtoMan's and Team Colonel's), Gregar's five Crosses' */
+#define LIB_HELD 32      /* the Navis a run can hold: BN5's twelve Souls' (Team ProtoMan's and Team Colonel's), Gregar's five Crosses', fifteen of the player's own (lib_mode.h) */
 enum { MATE_MEGAMAN = 0, MATE_PROTOMAN, MATE_GYROMAN, MATE_SEARCHMAN, MATE_NAPALMMAN, MATE_MAGNETMAN, MATE_MEDDY,
 	MATE_COLONEL = 7, MATE_SHADOWMAN, MATE_NUMBERMAN, MATE_TOMAHAWKMAN, MATE_KNIGHTMAN, MATE_TOADMAN,
-	MATE_HEATMAN = 0x21, MATE_ELECMAN, MATE_SLASHMAN, MATE_ERASEMAN, MATE_CHARGEMAN };
+	MATE_HEATMAN = 0x21, MATE_ELECMAN, MATE_SLASHMAN, MATE_ERASEMAN, MATE_CHARGEMAN, MATE_CUSTOM = 0x31 };
 /* ... one of Team ProtoMan's, whose Soul the run holds (BN5's Souls 1-6) */
 static inline bool lib_mate_team(int navi) { return navi >= MATE_PROTOMAN && navi <= MATE_MEDDY; }
 /* ... a Cross Navi's BN6 navi index (1-5), 0 another */

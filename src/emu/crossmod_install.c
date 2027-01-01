@@ -592,7 +592,8 @@ static void hero_crosses(const CrossmodSprite *s) {
 	}
 }
 
-bool crossmod_hero(const CrossmodHero *h) {
+/* whoever is in MegaMan's place out of it */
+static void hero_out(void) {
 	/* (the Crosses listed find their places again with the next crossmod_listed) */
 	leave();
 	listed = 0;
@@ -601,8 +602,14 @@ bool crossmod_hero(const CrossmodHero *h) {
 	on[0] = 0;
 	own[HERO].in = false;
 	letters = 0;
+	soullook_body(0, NULL);
 	memset(moods, 0, sizeof moods);
 	memset(tinted, 0, sizeof tinted);
+}
+
+bool crossmod_hero(const CrossmodHero *h) {
+	const uint32_t field = emu_read32(BN6_LOOK_FIELD_WORD), mug = emu_read32(BN6_LOOK_MUGSHOT_WORD);
+	hero_out();
 	if (!h || h->put.sprite->size > CROSSMOD_HERO_BATTLE || !ready()) return false;
 	known(HERO, &h->put, HERO_BATTLE_AT);
 	faces_grow();
@@ -614,14 +621,56 @@ bool crossmod_hero(const CrossmodHero *h) {
 	hero_faces(h);
 	hero_crosses(h->put.sprite);
 	for (uint32_t w = 0; w < BN6_LOOK_STATUS_WORDS; ++w) change32(BN6_LOOK_STATUS_WORD + 4 * w, HERO_BATTLE_AT);
-	sprite_in(BN6_LOOK_FIELD_WORD, HERO_AT, h->field, CROSSMOD_HERO_FIELD);
-	sprite_in(BN6_LOOK_MUGSHOT_WORD, HERO_MUG_AT, h->mug, CROSSMOD_HERO_MUG);
+	if (h->battle) {
+		change32(BN6_LOOK_FIELD_WORD, field);
+		change32(BN6_LOOK_MUGSHOT_WORD, mug);
+	} else {
+		sprite_in(BN6_LOOK_FIELD_WORD, HERO_AT, h->field, CROSSMOD_HERO_FIELD);
+		sprite_in(BN6_LOOK_MUGSHOT_WORD, HERO_MUG_AT, h->mug, CROSSMOD_HERO_MUG);
+	}
 	ninstall = nchanges;
 	uint8_t name[0x10];   /* (a line's end after it, were the way back ever lost) */
 	memset(name, 0xE6, sizeof name);
 	memcpy(name, h->name, (size_t)h->letters);
 	emu_write(HERO_NAME_AT, name, sizeof name);
 	letters = (uint32_t)h->letters;
+	return true;
+}
+
+uint32_t crossmod_body_at(void) { return HERO_BATTLE_AT; }
+
+bool crossmod_body(const CrossmodBody *b, uint32_t form) {
+	static const CrossmodPut plain = { .kind = CROSSMOD_BUSTER };
+	const uint32_t field = emu_read32(BN6_LOOK_FIELD_WORD), mug = emu_read32(BN6_LOOK_MUGSHOT_WORD);
+	_Static_assert(sizeof b->arms == BN6_ARM_RECORD, "a body's arm points as BN6 keeps them");
+	hero_out();
+	if (b->sprite.size > CROSSMOD_HERO_BATTLE || !ready()) return false;
+	CrossmodPut put = plain;
+	put.sprite = &b->sprite;
+	known(HERO, &put, HERO_BATTLE_AT);
+	faces_grow();
+	nbase = nchanges;
+	/* (BN6's moods: as he is, angry, worried, Full Synchro, dark) */
+	static const uint8_t of_mood[CROSSMOD_MOODS_SHOWN] = { 0, 0, 1, 2, 0 };
+	for (uint32_t i = 0; i < (uint32_t)b->faces; ++i) {
+		emu_write(HERO_FACE_AT + i * FACE_SIZE, b->face[i], FACE_SIZE);
+		face_is(HERO_FACE + i, HERO_FACE_AT + i * FACE_SIZE, b->face_pal[i]);
+	}
+	if (b->faces) face_is(HERO_FACE + FACE_TIRED, HERO_FACE_AT, b->face_pal[0]);   /* (his in a Cross worn out) */
+	for (int i = 0; b->faces && i < CROSSMOD_MOODS_SHOWN; ++i) moods[i] = (uint8_t)(HERO_FACE + (b->faces > 1 ? of_mood[i] : 0));
+	/* (MegaMan's plain self too: he is in no form till the first Custom screen's OK, and after his weakness's hit) */
+	on[0] = HERO + 1;
+	byte_put(BN6_FORM_SPRITES, 0, SPRITE + HERO);
+	as_form(BN6_FORM_OVERLAYS, 0, BN6_FORM_BEAST);
+	as_form(BN6_FORM_OVERLAYS_END, 0, BN6_FORM_BEAST);
+	if (form) looks(form, SPRITE + HERO, b->faces ? moods[0] : byte_of(BN6_FORM_MUGSHOTS, form));
+	soullook_body(form ? 0 : SPRITE + HERO, b->faces ? moods : NULL);
+	claims_begin(SOULLOOK_CLAIMS);   /* (list 0's rows, the Souls' where they have grown them) */
+	change(emu_read32(BN6_ARM_LISTS), b->arms, sizeof b->arms);
+	claims_end();
+	change32(BN6_LOOK_FIELD_WORD, field);
+	change32(BN6_LOOK_MUGSHOT_WORD, mug);
+	ninstall = nchanges;
 	return true;
 }
 

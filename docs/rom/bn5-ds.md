@@ -122,6 +122,7 @@ digest. A new ROM revision needs its own checks.
 | `BN5_DS_VIEW_LISTS` | View `0x03272C`, lists 6 and 8, slots `0x40–0x44`. Match the filenames in `data/rom/b/` by adding `0x50` to each slot. | Follow both pointer lists after preparing the view. Compare the five bodies byte for byte and the faces by frame as below. |
 | `BN5_DS_SOUL_FACES`, `BN5_DS_VIEW_FACES` | `kokoro_pix.bin` + `0x900` at `0x4A6300` maps to view `0x7411FC`. | Compare twelve consecutive 256-byte emotion portraits. The six before Colonel now have art. |
 | `BN5_DS_SOUL_PALS`, `BN5_DS_VIEW_PALS` | `kokoro_clt.bin` + `0xC0` at `0x4A2AC0` maps to view `0x742ADC`. | Compare twelve consecutive 32-byte palettes in the same order. |
+| `BN5_DS_NAVI_FACES` | `kokoro_navi.bin` at `0x4A3000`, `0x2880` bytes, has no place in the view: `rom_ds_navi_faces`. | See [the Navis' emotion windows](#the-navis-emotion-windows). |
 | `BN5_DS_LIB_NAVI_HP` | ARM9 at file offset `0xF1DB8`, twelve rows of ten little-endian halfwords. | Locate the six Team Colonel rows by matching GBA offset `0x4F968` at DS `0xF1E30`. The preceding six have ids lower by six and all nine mission values in common with their partners. |
 | `BN5_GUEST_SONGS` | GBA bus address `0x08155BF4` in the differential guest only. | Follow the original song player's table pointer and step by eight bytes per song. The DS view uses `BN5_DS_SONGS` instead. |
 
@@ -508,3 +509,23 @@ checks above of the Crosses and the Darkloids' lines run on Double Team only.
 do. It keeps them in the same lists, but no Twin Leaders was at hand to hear
 them. What both Japanese slots share is in
 [The Japanese cartridges](japan.md).
+
+## The Navis' emotion windows
+
+`data/rom/a/kokoro_navi.bin` holds a window for each of the twelve Navis
+the DS lets be played, ProtoMan to ToadMan in their Souls' order. Each is
+`0x180` bytes as BN6 has MegaMan's: the face's eight tiles, then the right
+end's four. Twelve as they are come first, then twelve with gritted teeth
+on pink. The palettes follow at `0x2400`: each Navi's own and his in Full
+Synchro, by pairs, then the twelve pink ones at `0x2700`. Checked by eye
+against a sheet of the game's windows, all 36.
+
+Team Colonel's view has no such place, so the file is kept beside it. BN6
+shows the pink one while BN5's mood is worried (`soulmood.h`); when the DS
+itself does is not traced.
+
+BN6 has the same for the Navis Lan sends out, drawn by `0x0801CC34`: a
+face each at `0x0872AFD0` (`BN6_LINK_FACES`), one right end for all at
+`0x0872AF50` (`BN6_LINK_FACE_ENDS`), and two palettes each, his own and
+Full Synchro's, at `0x0872B5D0` (`BN6_LINK_FACE_PALS`). HeatMan to
+ChargeMan, then ProtoMan; no worried one.

@@ -25,7 +25,9 @@ as MegaMan in their Soul, co-op later over the server."
 3. **Which Navis:** the run's BN5 Souls lend their Navis, BN5's own
    liberation team; a teammate's battles are fought as MegaMan in his Soul
    from the first turn, with the teammate's own HP. (Not chosen: a
-   teammate as a playable Navi of his own.)
+   teammate as a playable Navi of his own.) The player's call of 1 January
+   2027 has the teammate seen as himself in those battles, his powers the
+   Soul's or Cross's ([their own bodies](mode.md#their-own-bodies)).
 
 Decided on 25 October 2026, as recommended:
 

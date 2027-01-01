@@ -56,6 +56,8 @@ void lib_battle_soul(int soul);
  * weakness's hit breaks it, and he fights on as MegaMan); his deleting
  * blow as a Soul's */
 void lib_battle_cross(int cross);
+/* ... one of the player's own, in no form but his: his HP guarded alike */
+void lib_battle_own(void);
 /* ... whether either is armed (no UNITE offered in it), and whether its blow
  * that would have deleted him came */
 bool lib_battle_soul_armed(void);

@@ -24,10 +24,15 @@ static inline bool run_liberation(void) { return run.mode == RUN_LIBERATION; }
 int lib_mission_depth(int mission);
 int lib_depth_mission(int depth);
 
-/* The allies, numbered 0 on: BN5's twelve, then BN6's five Cross Navis.
+/* The allies, numbered 0 on: BN5's twelve, BN6's five Cross Navis, then
+ * the player's own characters (custom_hero.h) by the run's slots for them.
  * `navi` is BN5's own number for him (liberation_board.h's MATE_*), -1 and
  * 0 where there is none. */
 #define LIB_ALLIES 17
+#define LIB_CUSTOMS 15
+#define LIB_EVERY (LIB_ALLIES + LIB_CUSTOMS)
+#define LIB_CUSTOM_NAVI 0x31   /* (MATE_CUSTOM) the first slot's */
+_Static_assert(sizeof ((Run *)0)->lib_custom == 4 * LIB_CUSTOMS && LIB_EVERY == 32, "a slot and a bit each");
 int lib_ally_index(int navi);
 int lib_ally_navi(int index);
 
@@ -35,6 +40,17 @@ bool lib_recruited(int navi);
 int lib_recruits(void);   /* how many */
 /* An ally recruited: into the team while it has a place, else the bench. */
 void lib_recruit(int navi);
+
+/* The player's own: the slot of `navi`, -1 another's; his character's
+ * number (0 none) and his command, fixed as he is recruited, so a board is
+ * made of the run alone; the navi a character has, 0 not recruited. */
+int lib_custom_slot(int navi);
+uint32_t lib_custom_id(int navi);
+int lib_custom_command(int navi);
+int lib_custom_navi(uint32_t id);
+/* One recruited with `command`: his navi, 0 where the slots are full */
+int lib_recruit_custom(uint32_t id, int command);
+bool lib_custom_room(void);
 
 /* The team beside MegaMan, by place; how many. */
 int lib_team_set(uint8_t navi[LIB_TEAM_MATES]);
