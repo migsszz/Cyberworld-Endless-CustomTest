@@ -136,6 +136,18 @@ static void frame_of(Crossmod *m, const char *l) {
 	++m->states[m->nstates - 1].n;
 }
 
+/* a point of the last picture's: his buster's, by any case of its name */
+static void point_of(Crossmod *m, const char *l) {
+	char label[16];
+	quoted(l, "label", label, sizeof label);
+	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
+	if (strcmp(label, "BUSTER") || !m->states[m->nstates - 1].n) return;
+	CrossmodFrame *f = &m->frames[m->nframes - 1];
+	f->bx = (int16_t)number(l, "x", 0);
+	f->by = (int16_t)number(l, "y", 0);
+	f->armed = true;
+}
+
 static void animation(Crossmod *m, const char *text) {
 	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
 		while (*l == ' ' || *l == '\t') ++l;
@@ -144,6 +156,7 @@ static void animation(Crossmod *m, const char *text) {
 			s->first = (uint16_t)m->nframes;
 			quoted(l, "state", s->name, sizeof s->name);
 		} else if ((!strncmp(l, "frame ", 6) || !strncmp(l, "blank ", 6)) && m->nstates && m->nframes < CROSSMOD_FRAMES) frame_of(m, l);
+		else if (!strncmp(l, "point ", 6) && m->nstates) point_of(m, l);
 	}
 }
 
@@ -155,6 +168,18 @@ const CrossmodState *crossmod_state(const Crossmod *m, const char *name) {
 			size_t len = strlen(before[b]);
 			if (m->states[i].n && !strncmp(s, before[b], len) && !strcmp(s + len, name)) return &m->states[i];
 		}
+	return NULL;
+}
+
+const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f) {
+	int at = (int)(f - m->frames), nth = 0;
+	for (int i = 0; i < m->nstates; ++i)
+		if (at >= m->states[i].first && at < m->states[i].first + m->states[i].n) nth = at - m->states[i].first;
+	/* (picture for picture with his body's, the last held) */
+	for (int i = 0; f->armed && i < m->nstates; ++i) {
+		const CrossmodState *s = &m->states[i];
+		if (s->n && !strcmp(s->name, "BUSTER")) return &m->frames[s->first + (nth < s->n ? nth : s->n - 1)];
+	}
 	return NULL;
 }
 

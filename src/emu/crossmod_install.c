@@ -44,7 +44,7 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 
 static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, ninstall;   /* (the first `ninstall` for good, the rest the places' they stand in) */
-static struct { bool in, sword, chips; uint8_t charged, rate; int slash; uint8_t face; uint32_t sprite; } own[MOST];
+static struct { bool in, sword, chips, armed; uint8_t charged, rate; int slash; uint8_t face; uint32_t sprite; } own[MOST];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
 static uint16_t listed;
@@ -167,6 +167,15 @@ static HookAct shot_strength(HookRegs *r, void *user) {
 	return HOOK_CONTINUE;
 }
 
+/* (r5 he, about to flash as he shoots: the arm is in his pictures, and no other's goes over it) */
+static HookAct own_arm(HookRegs *r, void *user) {
+	(void)user;
+	int k = whose_cross(form_of(r->r[5]));
+	if (k < 0 || !own[k].armed) return HOOK_CONTINUE;
+	r->r[12] = BN6_ARM_FLASH_NONE | 1;
+	return HOOK_JUMP;
+}
+
 /* (r7 the form as the Custom screen sets up: DustCross's button is not his) */
 static HookAct no_button(HookRegs *r, void *user) {
 	(void)user;
@@ -182,7 +191,7 @@ static bool hooks(void) {
 		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
 	return ok && emu_hook(BN6_SWING_BEGUN, own_slash, NULL) && emu_hook(BN6_CHARGE_TEST_ELEMENT, chip_charges, NULL) &&
-		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL);
+		emu_hook(BN6_SHOT_STRENGTH, shot_strength, NULL) && emu_hook(BN6_ARM_FLASH, own_arm, NULL);
 }
 
 /* ---- the tables ---- */
@@ -351,6 +360,7 @@ bool crossmod_install(int k, const CrossmodPut *put) {
 	own[k].charged = power_of(put->charged);
 	own[k].rate = put->rate;
 	own[k].chips = put->chips;
+	own[k].armed = put->armed;
 	own[k].slash = own[k].sword ? put->sprite->slash : -1;
 	own[k].sprite = room_at;
 	own[k].face = put->face ? (uint8_t)(FACE + (uint32_t)k) : byte_of(BN6_FORM_MUGSHOTS, 0);

@@ -23,8 +23,9 @@ typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
 typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER } CrossmodCharged;
 
 /* A picture of a state: where it is in the sheet, the point in it that
- * stands on the panel, and how long it shows, in frames of the game */
-typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip; } CrossmodFrame;
+ * stands on the panel, how long it shows, in frames of the game, and where
+ * in it his buster goes (`armed`), a picture of its own */
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed; int16_t bx, by; } CrossmodFrame;
 #define CROSSMOD_STATES 48
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
@@ -52,6 +53,8 @@ Crossmod *crossmod_read(const char *path);
 void crossmod_free(Crossmod *m);
 /* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
+/* The buster (state "BUSTER") over picture `f` of his, NULL for one that is whole */
+const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f);
 
 /* Its `charged`, `rate` and `chips`, by its kind and its script (NULL none) */
 void crossmod_moves(Crossmod *m, const char *lua);

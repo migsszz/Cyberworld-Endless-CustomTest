@@ -45,6 +45,13 @@ not falls back on a near one. All sprites, faces and their pointer tables
 lie past the cartridge's end, in `CROSSMOD_ROOM` (512 KB) after the free
 space the engine has; a build without that room has none.
 
+The mods cut the shooting arm out of the body: a picture has a point named
+"Buster" and the arm is a state of its own, `BUSTER`. BN6's MegaMan has his
+buster in every picture he shoots in, and a weapon's goes over it, so the
+mod's is drawn into his. BN6 then puts the arm of the Cross whose place he
+has over that (the arm's flash by form, `0x080EC8D8`; the hacks' have none):
+for him a hook takes the routine's way out with no object (`0x080EC916`).
+
 ## His charges
 
 His loadout row (`BN6_FORM_LOADOUTS`, six bytes a form) names the power

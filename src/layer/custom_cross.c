@@ -120,6 +120,12 @@ static bool row_make(const Crossmod *m, uint8_t *art, uint8_t *pals) {
 	return cross_row_custom(px, colours, called, art, pals);
 }
 
+/* whether he shoots with an arm of his own, drawn in the picture or put over it */
+static bool armed(const Crossmod *m) {
+	const CrossmodState *s = crossmod_state(m, "SHOOT");
+	return s && (!m->frames[s->first].armed || crossmod_arm(m, &m->frames[s->first]));
+}
+
 static bool put(int k, const Crossmod *m) {
 	static uint8_t arts[CROSS_CHOICES][2 * CROSSSELECT_ROW_BYTES], all_pals[CROSS_CHOICES][2 * 0x20];
 	uint8_t *art = arts[k], *pals = all_pals[k];
@@ -132,7 +138,7 @@ static bool put(int k, const Crossmod *m) {
 		return false;
 	}
 	bool faced = face_make(m, face, face_pal), rowed = row_make(m, art, pals);
-	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
+	bool ok = crossmod_install(k, &(CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .sprite = &sprite, .face = faced ? face : NULL, .face_pal = face_pal,
 		.row = rowed ? art : NULL, .row_pal = pals });
 	printf("custom cross: %s %s (%d bytes, %d tiles)\n", m->name, ok ? "put in" : "NOT put in", (int)sprite.size, sprite.tiles);
 	free(sprite.data);

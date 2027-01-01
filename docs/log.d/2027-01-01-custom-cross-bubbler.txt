@@ -3,3 +3,4 @@ by: claude-code/claude
 at: 2027-01-01T03:00:00Z
 
 * **Update**: game/meta/custom-crosses.md, rom/custom-crosses.md (Bubbler by BN4's chips, a script's own damage for MegaMan's charged shot, a form's attacks left out, MegaMan by his long name).
+* **Update**: rom/custom-crosses.md (the arm a mod keeps apart from the body, and the other Cross's put away).

@@ -125,17 +125,26 @@ static void shadow(Box box, int half, uint8_t ink) {
 		}
 }
 
-static void paint(const Crossmod *m, Colours *cs, const CrossmodFrame *f, uint8_t dark, Box box) {
-	memset(box, 0, sizeof(Box));
-	shadow(box, 15, dark);
-	for (int y = 0; f && y < f->h; ++y)
+/* picture `f` with its point (ox, oy) on (`at_x`, `at_y`) of the box */
+static void paint_at(const Crossmod *m, Colours *cs, const CrossmodFrame *f, int at_x, int at_y, bool flip, Box box) {
+	for (int y = 0; y < f->h; ++y)
 		for (int x = 0; x < f->w; ++x) {
 			const uint8_t *p = m->sheet + 4 * ((size_t)(f->y + y) * (size_t)m->w + (size_t)(f->x + x));
-			int bx = FEET_X + (f->flip ? f->ox - x : x - f->ox), by = FEET_Y + y - f->oy;
+			int bx = at_x + (flip ? f->ox - x : x - f->ox), by = at_y + y - f->oy;
 			if (p[3] < 128 || bx < 0 || by < 0 || bx >= BOX_W || by >= BOX_H) continue;
 			int c = colour_at(cs, bgr(p), false);
 			if (c >= 0) box[by][bx] = (uint8_t)cs->c[c].to;
 		}
+}
+
+/* (his buster over him: BN6's MegaMan has his in every picture he shoots in, and a weapon's goes over it) */
+static void paint(const Crossmod *m, Colours *cs, const CrossmodFrame *f, uint8_t dark, Box box) {
+	memset(box, 0, sizeof(Box));
+	shadow(box, 15, dark);
+	if (!f) return;
+	const CrossmodFrame *arm = crossmod_arm(m, f);
+	paint_at(m, cs, f, FEET_X, FEET_Y, f->flip, box);
+	if (arm) paint_at(m, cs, arm, FEET_X + (f->flip ? f->ox - f->bx : f->bx - f->ox), FEET_Y + f->by - f->oy, f->flip != arm->flip, box);
 }
 
 static bool inked(Box box, int tx, int ty) {
@@ -303,15 +312,19 @@ static int base_count(const uint8_t *base, size_t size) {
 	return n;
 }
 
+static void picture_count(Making *k, const CrossmodFrame *f) {
+	for (int y = 0; f && y < f->h; ++y)
+		for (int x = 0; x < f->w; ++x) {
+			const uint8_t *p = k->m->sheet + 4 * ((size_t)(f->y + y) * (size_t)k->m->w + (size_t)(f->x + x));
+			int c = p[3] < 128 ? -1 : colour_at(&k->cs, bgr(p), true);
+			if (c >= 0) ++k->cs.c[c].n;
+		}
+}
+
 static void colours_count(Making *k, const CrossmodState *s) {
 	for (int i = 0; s && i < s->n; ++i) {
-		const CrossmodFrame *f = &k->m->frames[s->first + i];
-		for (int y = 0; y < f->h; ++y)
-			for (int x = 0; x < f->w; ++x) {
-				const uint8_t *p = k->m->sheet + 4 * ((size_t)(f->y + y) * (size_t)k->m->w + (size_t)(f->x + x));
-				int c = p[3] < 128 ? -1 : colour_at(&k->cs, bgr(p), true);
-				if (c >= 0) ++k->cs.c[c].n;
-			}
+		picture_count(k, &k->m->frames[s->first + i]);
+		picture_count(k, crossmod_arm(k->m, &k->m->frames[s->first + i]));
 	}
 }
 

@@ -138,6 +138,27 @@ static void check_character(const char *roms, const char *dir, const char *swing
 	crossmod_free(m);
 }
 
+/* a shooting picture with a place for his buster, and the buster a state of its own: put over him, or none to put */
+static void check_arm(const char *dir, bool buster) {
+	char text[600];
+	snprintf(text, sizeof text, "animation state=\"CHARACTER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"0.1\"\n\n"
+		"animation state=\"CHARACTER_SHOOT\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"Buster\" x=\"30\" y=\"18\"\n"
+		"frame x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"BUSTER\" x=\"28\" y=\"18\"\npoint label=\"Head\" x=\"1\" y=\"1\"\n\n"
+		"animation state=\"%s\"\nframe x=\"40\" y=\"8\" w=\"16\" h=\"8\" originy=\"4\" duration=\"2f\"\n", buster ? "BUSTER" : "OTHER");
+	text_write(dir, "fighter.animation", text);
+	Crossmod *m = crossmod_read(dir);
+	CHECK(m != NULL, "an armed one read");
+	if (!m) return;
+	const CrossmodState *s = crossmod_state(m, "SHOOT");
+	const CrossmodFrame *f = &m->frames[s->first];
+	CHECK(f[0].armed && f[0].bx == 30 && f[1].bx == 28 && f[1].by == 18, "where his buster goes: %d, %d, %d", f[0].bx, f[1].bx, f[1].by);
+	CHECK(!crossmod_arm(m, &m->frames[0]), "none as he stands");
+	const CrossmodFrame *arm = crossmod_arm(m, &f[1]);
+	CHECK(buster ? arm && arm->x == 40 && arm->w == 16 : !arm, "his buster's picture, the last held");
+	check_sprite(m, false);
+	crossmod_free(m);
+}
+
 static void check_png(const uint8_t *png, size_t n) {
 	int w = 0, h = 0;
 	uint8_t *px = png_read(png, n, &w, &h);
@@ -206,6 +227,8 @@ int test_crossmod(void) {
 	CHECK(!crossmod_read(dir), "one with no pictures refused");
 	file_write(dir, "fighter.png", png, n);
 	check_character(roms, dir, "SHOOT", CROSSMOD_BUSTER);
+	check_arm(dir, true);
+	check_arm(dir, false);
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	static const char *const files[] = { "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
