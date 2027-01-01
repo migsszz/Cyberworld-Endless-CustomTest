@@ -130,6 +130,14 @@ extern LibState LB;
 
 /* (liberation.c) The panel MegaMan faces, and the unit on panel (x, y), -1 none */
 void lib_faced(int *x, int *y);
+/* ... the panels the command under the menu's cursor does something to, for
+ * the board to show before it is taken: those freed or taken, the unit
+ * struck, the teammates it is for; how many, none where it cannot be */
+#define LIB_HITS 6
+/* ... a panel a command's battle frees beside the one fought for, and the unit a SneakAttack at (fx, fy) reaches, -1 none */
+bool lib_freed_with(int x, int y);
+int lib_sneak_target(int fx, int fy);
+int lib_menu_hits(int xs[LIB_HITS], int ys[LIB_HITS]);
 /* ... nothing else showing (no chat box, card or scene) */
 bool lib_quiet(void);
 /* ... whether no Navi is in play and each shows his HP under him, as

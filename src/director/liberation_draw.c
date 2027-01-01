@@ -62,7 +62,7 @@ static struct {
 	uint8_t bg[4096];      /* ... and the backgrounds' */
 	int fx, fy;            /* the panel MegaMan faces, -1 none */
 	Anim outline;          /* ... outlined by BN5's own sprite, its ripple from the menu's opening */
-	int out_x, out_y;      /* ... the panel it ripples on, -1 none */
+	int hits, hit_x[LIB_HITS], hit_y[LIB_HITS];   /* ... the panels it ripples on: the command's under the menu's cursor (lib_menu_hits) */
 	int out_t;             /* ... frames since */
 	Anim pop[LIB_POPS];    /* the items' icons freed (LB.pop) */
 	bool pop_on[LIB_POPS];
@@ -88,7 +88,7 @@ static void describe_art(FILE *f) {
 	int fx = LB.effect.sprite, n = 0;
 	fputs("boardart", f);
 	if (S.on) {
-		n += describe_sprite(f, "outline", S.out_x >= 0 ? &S.outline : NULL);
+		n += describe_sprite(f, "outline", S.look && S.hits ? &S.outline : NULL);
 		for (int i = 0; i < LIB_POPS; ++i) n += describe_sprite(f, items[LB.pop[i].kind % BN5_LIB_ITEM_KIND_COUNT], S.pop_on[i] ? &S.pop[i] : NULL);
 		n += describe_sprite(f, fx == BN5_LIB_WARP_SPRITE ? "warp" : fx == BN5_LIB_FLAME_SPRITE ? "flame" : fx == BN5_LIB_HEAL_SPRITE ? "heal" : "blow",
 			S.effect_n >= 0 ? &S.effect : NULL);
@@ -114,16 +114,26 @@ static Sprite *bn5_sprite(int index) {
 	return x->data ? sprite_get_rom(x->data, x->layout->sprite_lists, BN5_LIB_SPRITE_LIST, index) : NULL;
 }
 
-/* BN5's outline of the faced panel (sprite list 7's, BN5_LIB_OUTLINE): its
- * ripple, while the command window is open over a panel to liberate */
+/* BN5's outline of a panel (sprite list 7's, BN5_LIB_OUTLINE): its ripple,
+ * while the command window is open, on each the command under the cursor
+ * does something to */
 static void see_outline(void) {
-	int u = S.fx >= 0 ? lib_unit_at(S.fx, S.fy) : 0;
-	bool free = u < 0 && (lib_liberable(&LB.b, S.fx, S.fy) || LB.b.kind[S.fy][S.fx] == LIB_BONUS);
-	if (!S.look || S.fx < 0 || LB.step != LIB_STEP_MENU || !free) { S.out_x = S.out_y = -1; return; }
-	if (S.fx != S.out_x || S.fy != S.out_y) { anim_play(&S.outline, bn5_sprite(BN5_LIB_OUTLINE), BN5_LIB_OUTLINE_RIPPLE); S.out_t = 0; }
+	int xs[LIB_HITS], ys[LIB_HITS], n = lib_menu_hits(xs, ys);
+	size_t size = (size_t)n * sizeof *xs;
+	bool same = n == S.hits && !memcmp(xs, S.hit_x, size) && !memcmp(ys, S.hit_y, size);
+	S.hits = n;
+	memcpy(S.hit_x, xs, size);
+	memcpy(S.hit_y, ys, size);
+	if (!S.look || !n) return;
+	if (!same) { anim_play(&S.outline, bn5_sprite(BN5_LIB_OUTLINE), BN5_LIB_OUTLINE_RIPPLE); S.out_t = 0; }
 	else if (++S.out_t > BN5_LIB_OUTLINE_DELAY) anim_update(&S.outline);
-	S.out_x = S.fx;
-	S.out_y = S.fy;
+}
+
+/* ... one of them */
+static bool hit_panel(int x, int y) {
+	for (int i = 0; i < S.hits; ++i)
+		if (S.hit_x[i] == x && S.hit_y[i] == y) return true;
+	return false;
 }
 
 /* The items' icons over their freed panels: each kind's own sprite (its
@@ -254,7 +264,7 @@ void director_tint_board(void) {
 			int u = x - CAM_X + S.cam_u, v = 2 * (y - CAM_Y + S.cam_v), gx, gy;
 			if (!netmap_panel((u - v) / 2, (u + v) / 2, &gx, &gy) || gx < 0 || gy < 0 || gx >= MAP_W || gy >= MAP_H) continue;
 			int k = LB.b.kind[gy][gx];
-			bool faced = gx == S.fx && gy == S.fy;
+			bool faced = (gx == S.fx && gy == S.fy) || hit_panel(gx, gy);
 			if (LB.reach_lit && LB.reach[gy][gx] && k != LIB_VOID && !S.look) { px[y * EMU_W + x] = recolour(c, -1, false); continue; }
 			/* (BN5's own look, where it lies on the board: only the faced panel's light) */
 			if (k == LIB_VOID || (!faced && (k == LIB_CLEAN || S.look))) continue;
@@ -338,12 +348,14 @@ static void draw_menu(LibBox *o) {
 	}
 }
 
-/* The panel MegaMan faces, outlined as BN5's board outlines it */
-static void draw_faced(void) {
-	if (S.out_x < 0 || S.out_t < BN5_LIB_OUTLINE_DELAY) return;
-	int wx, wy;
-	netmap_world(S.out_x, S.out_y, &wx, &wy);
-	anim_draw(&S.outline, P.core_x + wx + wy - S.cam_u + CAM_X, P.core_y + (wy - wx) / 2 - S.cam_v + CAM_Y + OUTLINE_DOWN, false, 0, 0);
+/* The panels the command does something to, outlined as BN5's board outlines the one faced */
+static void draw_hits(void) {
+	if (!S.look || S.out_t < BN5_LIB_OUTLINE_DELAY) return;
+	for (int i = 0; i < S.hits; ++i) {
+		int wx, wy;
+		netmap_world(S.hit_x[i], S.hit_y[i], &wx, &wy);
+		anim_draw(&S.outline, P.core_x + wx + wy - S.cam_u + CAM_X, P.core_y + (wy - wx) / 2 - S.cam_v + CAM_Y + OUTLINE_DOWN, false, 0, 0);
+	}
 }
 
 /* The items freed, popped over their panels as BN5's: up 8, then down 2 */
@@ -437,7 +449,7 @@ void director_draw_board(void) {
 	 * popped over the line that names it, its shadow over the words) */
 	SDL_Rect within = { P.core_x, P.core_y, EMU_W, S.box ? BOX_TOP : EMU_H };
 	gfx_clip(&within);
-	draw_faced();
+	draw_hits();
 	draw_pops();
 	draw_hp();
 	draw_fx();

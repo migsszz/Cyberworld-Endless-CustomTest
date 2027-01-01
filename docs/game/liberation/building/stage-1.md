@@ -196,7 +196,8 @@ clean and old by turns every 4 frames, 14 times (`BN5_LIB_BLINK`,
 `BN5_LIB_BLINKS`), then clean. The panel MegaMan faces, where A
 takes a command there and while the menu is open, is outlined by BN5's
 own sprite (list 7's 15, `BN5_LIB_OUTLINE`, read from its ROM: its
-yellow blink, 24 frames lit and 24 not, from the moment he turns to it).
+yellow blink, 24 frames lit and 24 not, from the moment he turns to it),
+and so is each panel more a command takes ([Commands](../mode.md#commands)).
 The backdrop is the mission's: map 0x86:00's own animated tiles in its
 purple (`BN5_LIB_BACKDROP`), as BN5's map group 0x86 loads them while a
 mission is on (its LoadBGAnim and LoadGFXAnims each choose a mission's

@@ -13,6 +13,8 @@
 #include "analytics.h"
 #include "bn5.h"
 #include "bn6.h"
+#include "bn6_ai.h"
+#include "bn6_forms.h"
 #include "darkchips.h"
 #include "director.h"
 #include "emu.h"
@@ -368,6 +370,18 @@ static void hold_max_hp(void) {
 	if (base < 1) base = 1;
 	uint8_t v[6] = { (uint8_t)base, (uint8_t)(base >> 8), (uint8_t)now, (uint8_t)(now >> 8), (uint8_t)dev.hp, (uint8_t)(dev.hp >> 8) };
 	emu_write(BN6_NAVI_BASE_MAX_HP, v, sizeof v);
+}
+
+void devtools_weak_hit(void) {
+	uint32_t he = emu_read32(BN6_BATTLE_PLAYERS);
+	if (he) he = emu_read32(he + BN6_T1_AI_DATA);
+	if (he) emu_write32(he + BN6_AI_FLAGS, emu_read32(he + BN6_AI_FLAGS) | BN6_AI_WEAK_HIT);
+}
+
+void devtools_hurt(void) {
+	uint16_t half = emu_read16(BN6_NAVI_MAX_HP) / 2;
+	uint8_t v[2] = { (uint8_t)half, (uint8_t)(half >> 8) };
+	emu_write(BN6_NAVI_HP, v, sizeof v);
 }
 
 void devtools_update(void) {

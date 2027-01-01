@@ -139,7 +139,8 @@ def commanded(name, label, kind, faces, fought, *after):
     yet to act, is in play in the same phase."""
     c = Course(('expect', f'mate1~{name}'), ('keep', 'orderpoints freed darkpanels items boardphase guardians'), *in_play(name))
     c.add(('do', f'board {kind}; wait 4'), ('expect', f'faces={faces}'), ('repeat', 'press A; wait 10', 'board=menu', 4),
-          ('repeat', 'press DOWN; wait 2', f'command={label}', 3))
+          ('repeat', 'press DOWN; wait 2', f'command={label}', 3),
+          ('expect', 'hits!=0'))                                    # (its panels shown before it is taken)
     if fought:
         # (his battle: himself, with his Soul or Cross from the first turn, on his HP)
         c.take().win(2, first=[('until', fought, 900), ('expect', 'hp!=100/100')]).paged()
@@ -164,6 +165,11 @@ scene('command/toadman', """ToadMan's LifeMelody: sung for MegaMan beside him, y
       soul(32, ',god'), commanded('ToadMan', 'LifeMelody', 'mate', 'mate', None, ('expect', 'mate0~sung'), ('moved', 'orderpoints', -1)))
 scene('command/heatman', """HeatMan's Napalm (a Cross Navi's, Team ProtoMan's): by a battle fought as MegaMan in HeatCross.""",
       cross(1, ',god'), commanded('HeatMan', 'Napalm', 'dark', 'dark', 'cross=1'))
+c = Course(*in_play('HeatMan'))
+c.command('dark', down=1).add(('expect', 'command=Napalm'), ('expect', 'hits~3 ')).take().win(1, first=[
+    ('until', 'cross=1', 120), ('do', 'wait 60; weakhit; wait 90'), ('expect', 'cross=1'), ('expect', 'turn=1')])
+scene('battle/form-kept', """HeatMan's battle: his Cross on with no crossing shown, and a hit of its weakness leaves it on (it broke,
+      and he fought on with MegaMan's charged shot: a player's report).""", cross(1, ',god'), c.steps)
 scene('command/slashman', """SlashMan's WideSwrd: by a battle fought in SlashCross.""",
       cross(3, ',god', 1), commanded('SlashMan', 'WideSwrd', 'dark', 'dark', 'cross=3'))
 scene('command/eraseman', """EraseMan's PanelSearch: its line's item panel freed by a battle fought in EraseCross.""",

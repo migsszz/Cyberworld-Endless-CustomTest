@@ -63,7 +63,9 @@ as `--dev onehit` does: a long fight's end, the control Navi's `delete`
 spec. The `wipe` step (`0:wipe`, play.py's `wipe`; `--dev wipe` from the
 start) sets every enemy's HP to 0 from there on: each is deleted where it
 stands and the battle won, whatever it holds or wherever it went, the
-[field check](field-check.md)'s end of each battle. A
+[field check](field-check.md)'s end of each battle. The `weakhit` step
+leaves MegaMan as a hit of his form's weakness does, its damage apart; `hurt`, on a map,
+puts him at half his HP. A
 layer dressed as BN5's area has longer arrival words, and its random
 battles are BN5's: seed 15's first area is BN6's own.
 

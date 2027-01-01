@@ -59,12 +59,12 @@ MANY = {
 
 # (seed 5's second mission, MegaMan alone on it with BN6's ROM: the board of liberation_board.py's cleared/under-par)
 MANY['mission'] = dict(
-    GUARDS="A mission won leads back to Lan's HP, pays its zenny, BugFrags and HPMemory, MegaMan says so, and the next mission waits.",
-    START='--scene emu --setup liberation --seed 5 --run-depth 5 --dev god,quiet',
-    STEPS=cleared(PRIZED, ('expect', 'boardexit=open'), ('keep', 'zenny bugfrags'), ('expect', 'libmission=2'),
+    GUARDS="A mission won leads back to Lan's HP, heals MegaMan (he came back as hurt as he left: a player's report), pays its zenny, BugFrags and HPMemory, MegaMan says so, and the next mission waits.",
+    START='--scene emu --setup liberation --seed 5 --run-depth 5 --dev quiet',
+    STEPS=cleared(PRIZED, ('expect', 'boardexit=open'), ('do', 'hurt; wait 2'), ('expect', 'hp=50/100'), ('keep', 'zenny bugfrags'), ('expect', 'libmission=2'),
                   ('do', 'hold DOWN+RIGHT 60'), ('until', "place=Lan's HP", 1500), ('until', 'chat=open', 900),
-                  ('expect', 'libmission=3'), ('moved', 'zenny', 1500), ('moved', 'bugfrags', 8), ('expect', 'hp=200/200'),
-                  ('repeat', 'press B; wait 30', 'chat=closed', 20)))
+                  ('expect', 'libmission=3'), ('moved', 'zenny', 1500), ('moved', 'bugfrags', 8), 
+                  ('repeat', 'press B; wait 30', 'chat=closed', 20), ('until', 'hp=200/200', 300)))
 
 
 def trade(down):

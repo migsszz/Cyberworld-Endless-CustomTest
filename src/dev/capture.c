@@ -102,14 +102,22 @@ static bool place_parse(const char *words, InputStep *s) {
 	return n >= 3;
 }
 
+/* (onehit 1: every foe held at 1 HP; 2, wipe: every foe's HP 0; 3, weakhit: MegaMan hit by his form's weakness; 4, hurt: he at
+ * half his HP; 0 another step) */
+static int hurt_step(const char *tok) {
+	static const char *const names[] = { "onehit", "wipe", "weakhit", "hurt" };
+	for (int k = 0; k < 4; ++k)
+		if (!strcmp(tok, names[k])) return k + 1;
+	return 0;
+}
+
 /* a dev step that takes its words whole ("foes SPEC", "status SPEC",
- * "swap FORMS", "xrecord ADDR", "chip ID CODE [N]" or "chip ID", "cross F", "folder K", "onehit", "wipe", "by NAME"), into its step;
+ * "swap FORMS", "xrecord ADDR", "chip ID CODE [N]" or "chip ID", "cross F", "folder K", "onehit", "wipe",
+ * "weakhit", "hurt", "by NAME"), into its step;
  * false where `tok` is none */
 static bool text_step(const char *tok, InputStep *s) {
-	/* (onehit 1: every foe held at 1 HP; 2, wipe: every foe's HP 0) */
-	if (!strcmp(tok, "onehit")) s->onehit = 1;
-	else if (!strcmp(tok, "wipe")) s->onehit = 2;
-	else if (!strncmp(tok, "foes ", 5)) snprintf(s->foes, sizeof s->foes, "%s", tok + 5);
+	if ((s->onehit = hurt_step(tok)) != 0) return true;
+	if (!strncmp(tok, "foes ", 5)) snprintf(s->foes, sizeof s->foes, "%s", tok + 5);
 	/* (the foes as the Battle Lab's test battle: lab_battle.h) */
 	else if (!strncmp(tok, "lab ", 4)) { snprintf(s->foes, sizeof s->foes, "%s", tok + 4); s->lab = true; }
 	else if (!strncmp(tok, "swap ", 5)) snprintf(s->swap, sizeof s->swap, "%s", tok + 5);
@@ -296,6 +304,14 @@ static void place_steps(const InputStep *s) {
 	if (s->keynote[0]) director_dev_keynote(s->keynote);
 }
 
+/* hurt_step's, from now on: as --dev onehit, a long fight's end; every enemy deleted, the battle won, whatever stands where */
+static void hurt_run(int step) {
+	if (step == 1) devtools_parse("onehit");
+	if (step == 2) devtools_parse("wipe");
+	if (step == 3) devtools_weak_hit();
+	if (step == 4) devtools_hurt();
+}
+
 /* A step's dev steps on the game: a battle, foes, a record of BN5's, a
  * status, a chip, the form the next Cross chosen takes (soulproxy.h), the
  * signature, the run saved with MegaMan held (a CONTINUE's recovery, issue
@@ -314,10 +330,7 @@ static void emu_steps(const InputStep *s) {
 	if (s->cross) soulproxy_cross(s->cross);
 	place_steps(s);
 	if (s->held) director_dev_hold(s->hold);
-	/* (every enemy held at 1 HP from now on, as --dev onehit: a long fight's end) */
-	if (s->onehit == 1) devtools_parse("onehit");
-	/* (every enemy's HP 0 from now on: each deleted, the battle won, whatever stands where) */
-	if (s->onehit == 2) devtools_parse("wipe");
+	hurt_run(s->onehit);
 	if (s->trade[0]) trade_preview(s->trade);
 	if (s->reconnect[0]) reconnect_preview(s->reconnect);
 	if (s->emote) online_chat_emote(s->emote - 1);

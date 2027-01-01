@@ -47,6 +47,7 @@
  *                    darkhole, ring, barrier, guardian, darkloid, mate
  *   command LABEL    the menu's line under the cursor, and
  *   takes yes|no     ... whether it can be taken
+ *   hits N X,Y ...   the panels it does something to, shown on the board
  *   fights WHAT      the battle under way: panel, guardian, darkhole, darkloid
  *   lastfight HOW    how the board's last battle ended: none, won, oneturn,
  *                    timeup, lost (the Navi in it deleted, or struck down)
@@ -55,8 +56,8 @@
  *   teampick NAMES, teamrow NAME|GO    the arrival's pick (liberation_pick.h)
  *   roulette SLOT, bonus SLOT    a BonusPanel's (liberation_bonus.h)
  *   darkshown N, facedshown N    the picture's (liberation_draw.c)
- *   boardart NAMES|none    BN5's sprites over the board now: outline (the panel
- *                    faced), a freed item's icon (heart, key, orderpoints, zenny,
+ *   boardart NAMES|none    BN5's sprites over the board now: outline (the
+ *                    panels the command hits), a freed item's icon (heart, key, orderpoints, zenny,
  *                    chip), the Darkloids' phase's (warp, flame, blow, heal),
  *                    roulette (its slot's icon); each NAME:blank where it has
  *                    nothing to show, its data not there */
@@ -212,8 +213,12 @@ void lib_describe(FILE *f) {
 	describe_team(f);
 	fprintf(f, "stands %d %d\nunder %s\nfaces %s\n", LB.mx, LB.my, under_word(), kind_word(LB.tx, LB.ty));
 	describe_corner(f);
-	if (LB.step == LIB_STEP_MENU)
-		fprintf(f, "command %s\ntakes %s\n", lib_command_label(LB.menu, lib_mate_command(LB.in_play)), LB.can[LB.menu] ? "yes" : "no");
+	if (LB.step == LIB_STEP_MENU) {
+		int xs[LIB_HITS], ys[LIB_HITS], n = lib_menu_hits(xs, ys);
+		fprintf(f, "command %s\ntakes %s\nhits %d", lib_command_label(LB.menu, lib_mate_command(LB.in_play)), LB.can[LB.menu] ? "yes" : "no", n);
+		for (int i = 0; i < n; ++i) fprintf(f, " %d,%d", xs[i], ys[i]);
+		fputc('\n', f);
+	}
 	if (LB.step == LIB_STEP_BATTLE) fprintf(f, "fights %s\n", fights[LB.fight & 3]);
 	fprintf(f, "lastfight %s\n", fought[LB.fought >= 0 && LB.fought < 5 ? LB.fought : 0]);
 	fprintf(f, "foughton %d\n", lib_battle_ran_on());

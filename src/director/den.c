@@ -15,6 +15,7 @@
 #include "emu.h"
 #include "flags.h"
 #include "lanhp.h"
+#include "lib_mode.h"
 #include "save.h"
 #include "talk.h"
 
@@ -34,10 +35,11 @@ void partner_home(void) {
 }
 
 /* One chime for the team. A trip back only rests partners. On an act
- * clear BN6 counts up MegaMan's HP in green from the field's old total. */
+ * clear, and after each mission of the Liberation mode, BN6 counts up
+ * MegaMan's HP in green from the field's old total. */
 void home_recover(void) {
 	uint16_t max = emu_read16(BN6_NAVI_MAX_HP);
-	bool heal = D.home_beaten && emu_read16(BN6_NAVI_HP) < max;
+	bool heal = (D.home_beaten || run_liberation()) && emu_read16(BN6_NAVI_HP) < max;
 	if (heal) {
 		uint8_t bytes[] = { (uint8_t)max, (uint8_t)(max >> 8) };
 		emu_write(BN6_NAVI_HP, bytes, sizeof bytes);

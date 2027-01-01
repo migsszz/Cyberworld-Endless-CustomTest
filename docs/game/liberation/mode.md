@@ -29,7 +29,9 @@ the run; what was recruited is the run's. The first six won, Beast Out
 comes as it does past the Cybeast.
 
 A board won pays two requests' zenny, 8 BugFrags, five HPMemory and the
-act's ExpMemry (`lib_hub_mission_won`).
+act's ExpMemry (`lib_hub_mission_won`). Back at the base MegaMan's HP is
+full again (`home_recover`, a player's report: it had been an act
+guardian's alone), as the allies' is on the next board.
 
 ## The base
 
@@ -114,6 +116,10 @@ A teammate fights as himself (the player's call, 1 January 2027: BN5 has
 its Navis playable), here and on the other nets' dark layers alike
 (`lib_body.c`, `src/emu/navi_body.c`). His powers stay his Soul's or
 Cross's, with their charged attack and weakness, and his HP his own. His
+form is on with TURN 1 START! and nothing of the crossing shown or heard,
+and a hit of his weakness, which hurts as ever, leaves it on
+(`src/emu/form_kept.c`; a player's reports of 1 January 2027: the Cross's
+own animation played, and the charged shot went back to MegaMan's). His
 emotion window is his game's: BN5's twelve have one as he is, one in Full
 Synchro and one worried, BN6's five the first two
 ([their places](../../rom/bn5-ds.md#the-navis-emotion-windows)).
@@ -127,6 +133,13 @@ form is lent them for the battle and the hack's own Cross given back after
 ([In the hacks](../../rom/rom-hacks.md#its-navis-as-allies)).
 
 ### Commands
+
+With the command window open, the board outlines every panel the command
+under the cursor does something to, on every net's boards: those its
+battle frees, NumberCheck's items and traps, the unit SneakAttack strikes,
+the teammates LifeMelody or MagnetBarrier is for (`lib_menu_hits`; the
+player's call, 1 January 2027, where BN5 outlines the faced panel alone).
+A command that cannot be taken shows none.
 
 Two of the seventeen have no command that frees panels. KnightMan's
 StoneBody always works: he and the Navis beside him take no harm on the

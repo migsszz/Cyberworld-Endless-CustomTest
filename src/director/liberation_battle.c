@@ -35,8 +35,10 @@
 #include "debug.h"
 #include "director.h"
 #include "emu.h"
+#include "form_kept.h"
 #include "grab_search.h"
 #include "hook.h"
+#include "lib_body.h"
 #include "liberation.h"
 #include "liberation_field.h"
 #include "liberation_state.h"
@@ -174,7 +176,7 @@ static HookAct soul_ok(HookRegs *r, void *user) {
 	(void)user;
 	/* (a Cross Navi's: his Cross committed as CROSSSELECT's commit writes
 	 * it, BN6_CROSS_COMMIT: the form, 0 for its chaos, its used bit; from
-	 * then BN6's own rules, his weakness's hit breaking it) */
+	 * then the battle's: no hit of his weakness breaks it, form_kept.h) */
 	if (arm.on && arm.cross && hook_read8(BN6_BATTLE_SCREENS) <= 1) {
 		int form = arm.cross;
 		hook_write8(BN6_CROSS_RECORD, (uint8_t)form);
@@ -220,6 +222,7 @@ void lib_battle_arm(int turns) {
 	down = false;
 	/* (a teammate's: every blow looked at while it runs) */
 	if (arm.soul || arm.cross || arm.own) battle_hurt_guard(soul_guard);
+	form_kept(arm.cross, (arm.soul || arm.cross) && lib_body_worn());
 }
 
 int lib_battle_field(Encounter *e, int x, int y, bool darkloid) {
@@ -237,7 +240,7 @@ void lib_battle_own(void) { arm.soul = arm.cross = 0; arm.own = true; }
 void lib_battle_describe(FILE *f) {
 	fprintf(f, "turn %d\nrules %s\n", emu_read8(BN6_BATTLE_SCREENS), arm.on ? "liberation" : "plain");
 	/* (a teammate's battle: the Soul united, BN5's number, 0 none; his Cross, BN6's form, 0 none) */
-	int form = arm.cross ? emu_read8(BN6_CROSS_RECORD + BN6_RECORD_FORM) : 0;
+	int form = arm.cross && emu_read8(BN6_BATTLE_SCREENS) ? emu_read8(BN6_BATTLE_FORM) : 0;
 	/* (and the foe whose HP the board keeps, as the battle last saw it) */
 	if (arm.on && foe_hp > 0 && foe_left >= 0) fprintf(f, "foehp %d\n", foe_left);
 	if (arm.on) fprintf(f, "soul %d\ncross %d\n", emu_read8(BN6_SOULS + BN6_SOUL_ID), form >= 1 && form <= 10 ? form : 0);
@@ -262,6 +265,7 @@ void lib_battle_disarm(void) {
 	arm.soul = arm.cross = 0;
 	arm.own = false;
 	battle_hurt_guard(NULL);
+	form_kept(false, false);
 	lib_cue_battle(false);
 }
 

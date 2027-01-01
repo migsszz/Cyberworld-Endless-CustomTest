@@ -69,15 +69,16 @@ function replacement), while BN6's code stays the ROM's.
   of its calls is kept one a core (`hook_slot`: `xsea.c`'s and
   `xpanels.c`'s way back through their stubs, `soulchaos.c`'s charge
   stepped), and so are the Souls UNITE offers (`soulunite_held_core`).
-  A table holds `HOOK_MAX` hooks (320; a run's guardian battle with a BN4
+  A table holds `HOOK_MAX` hooks (448; a run's guardian battle with a BN4
   Soul asks 197 of BN6's core, November 2026, and a dark layer's board
   with ProtoSoul held and both other ROMs read 241, December 2026, once
   DarkMegaMan's and Nebula Grey's song's hooks came in). Past it a hook is
-  refused, and the refusal is printed (`hook: the table's 320 slots are
+  refused, and the refusal is printed (`hook: the table's 448 slots are
   full`): at 192 it went unsaid, and player_body's spawn and the win song
   lost their hooks, a Liberation's bodies and a guardian's data with them;
   at 240 player_body's spawn was refused again on that board (0.26.0's
-  candidate). A bucket holds its slot in 16 bits, 512 buckets a table.
+  candidate); at 320 an ally's form on a board with every ROM read and a
+  build of custom Crosses (January 2027). A bucket holds its slot in 16 bits, 512 buckets a table.
 
 The hooks in use (`src/director/encounter.c`; [ROM data](../../rom/overview.md)):
 

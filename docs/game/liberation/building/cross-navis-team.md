@@ -70,8 +70,9 @@ it).
 the Navi's HP: at the first Custom screen's OK the Cross is committed as
 CROSSSELECT's commit writes it (`BN6_CROSS_RECORD`, 0 for its chaos, its
 used bit in `BN6_CROSSES_USED`), so BN6 crosses him as TURN 1 START!
-shows and its own rules run after: a hit of his weakness breaks the
-Cross, and he finishes as plain MegaMan. For any teammate's battle, a
+shows. A hit of his weakness no longer breaks the Cross, as it never broke
+a Soul (`form_kept.h`; the player's call, 1 January 2027: an ally's powers
+are his own). For any teammate's battle, a
 Soul's too, MegaMan's Crosses are off CROSSSELECT (their flags cleared
 and set back after it: `powers_crosses_hide`) and UNITE is not offered,
 so he fights in the teammate's form alone. Deleted there, the Cross Navi
@@ -124,8 +125,7 @@ Navi's one command), give the defender a verb (MagnetBarrier), an honest
 telegraph (the board seen whole before the pick, each command's shape
 and kind on the screen), and the player's time respected (the screen
 only where there is a choice, the last pick ready under one press). The
-costs of a Cross Navi: his form's weakness breaks his Cross in battle,
-and his HP is the stage's middle, not a specialist's.
+costs of a Cross Navi: his form's weakness hits twice as hard, and his HP is the stage's middle, not a specialist's.
 
 **The measures** (`tests/test_core.c`, `test_liberation_team`: 12 layers
 an act, teams of Cross Navis with more held than placed, their HP the

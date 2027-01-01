@@ -204,6 +204,8 @@
 #define BN6_TURN_END_GO       0x08014890u /* ... the end requested (0x08015994: AIData +0x44 bit 0x40, then 0x0801562C, form 0); side 1's 0x080148B8 */
 #define BN6_TURN_END_GO_1     0x080148B8u /* ... side 1's */
 #define BN6_FORM_BREAK        0x0801B034u /* ldrh r0,[r5,#0x28] in the weakness break: a Cross's NameID (0x1AC-0x1C1) breaks it (0x08015766) */
+#define BN6_AI_WEAK_HIT       0x80000000u /* BN6_AI_FLAGS: hit by what he is weak to (set 0x0801A51C, taken 0x0801B024) */
+#define BN6_FORM_BREAK_TEST   0x0801B038u /* cmp r0,r1 in it: the NameID (r0) tested against the first Cross's (r1), r5 the object hit */
 #define BN6_FORM_BREAK_NOT    0x0801B052u /* ... where none breaks */
 /* The art and pictures (literal words, each the only load of its word) */
 #define BN6_EMBLEM_ART_TILES  0x0802874Cu /* the word naming the emblem's art for the chip's window (0x08720F70, 0x540 bytes; 0x0802871C) */
@@ -241,6 +243,16 @@
 #define BN6_CROSSING_PHASE2   0x08014BEEu /* phase 2 (his sprite loaded by the form, the form written, the overlay spawned, sounds 0x8D, 0x77), */
 #define BN6_CROSSING_PHASE3   0x08014CC0u /* phase 3 (the crossing's end); phase 1 (0x08014B98) the Cross's summon (BN6_CROSS_SUMMON) */
 #define BN6_CROSSING_SOUND    0x08014C8Eu /* movs r0,#0x8D in phase 2: the sound BN5's unison plays in its phase 1 (0x08012054), */
+#define BN6_CROSSING_OF       0x08014A3Au /* ldrb r0,[r5,#0x16]: the crossing's frame for the object r5 (0x08014A38, r7 his state: +0 the phase, 0, 4, 8 or
+                                             0xC, +1 1st frame's work done, +0x10 its frames left), before the phase is looked up */
+#define BN6_CROSSING_HEIGHT   0x08014C8Au /* bl 0x0801DC06 in phase 2, his form's work done but its two sounds: */
+#define BN6_CROSSING_HEIGHT_TO 0x0801DC06u /* ... what it calls, */
+#define BN6_CROSSING_QUIET    0x08014C9Au /* ... and the code past the sounds */
+#define BN6_CROSSING_WHITE    0x08014C9Eu /* ldrh r0,[r7,#0x10] in phase 2, each frame, after he is drawn white (0x08002DB0: the high half of his
+                                             sprite's +0x15, the sprite the object's 0x10-byte step of its +2's high half on) */
+#define BN6_CROSSING_STEPS    0x080148D0u /* ldrb r0,[r5,#1]: the controller's steps (r5 BN6_CROSS_SIDES): 0 the battle darkened and its gauge and HP
+                                             hidden (0x080148EC), 4 BN6_CROSS_ACTIVATE, 8 them back (0x0801498E), its mode then 8, */
+#define BN6_CROSSING_STEPS_END 0x080148D8u /* ... on to its pop {pc} */
 #define BN6_CROSSING_SOUND_NEXT 0x08014C94u /* ... on to its movs r0,#0x77 */
 #define BN6_TOOLKIT_CAMERA    0x0C        /* eToolkit +0x0C: the camera's state, +0x0C its shake's frames and +0x0E its strength, as BN6's */
 #define BN6_CAMERA_RENDER_X   0x3C        /* camera's displayed 16.16 world coordinates, after shake (bn6f sub_300631C) */

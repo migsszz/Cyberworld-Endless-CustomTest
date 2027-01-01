@@ -99,7 +99,7 @@ BINARY = os.environ.get('CYBERWORLD_PLAY_BIN', os.path.join(ROOT, 'build', 'linu
 ROM_DIR = os.environ.get('CYBERWORLD_ROM_DIR', os.path.expanduser('~/.cache/mmbn-ref/roms'))
 BUTTONS = {'A', 'B', 'L', 'R', 'START', 'SELECT', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'FAST', 'CAPSULE', 'FOLDER', 'SUBCHIP', 'NAVICUST', 'OPTIONS', 'TILT', 'AHEAD', 'ASKED'}   # (FAST to TILT: the engine's own buttons, BTN_FAST to BTN_TILT; AHEAD: the d-pad the way MegaMan faces; ASKED: the key the area's game asks for)
 SCALE = 3
-DEV_STEPS = ('place', 'flags', 'battle', 'home', 'onehit', 'wipe', 'foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'sig', 'guardian', 'by', 'board', 'camera', 'dump', 'second',
+DEV_STEPS = ('place', 'flags', 'battle', 'home', 'onehit', 'wipe', 'weakhit', 'hurt', 'foes', 'lab', 'swap', 'status', 'xrecord', 'chip', 'cross', 'sig', 'guardian', 'by', 'board', 'camera', 'dump', 'second',
              'stuck', 'drop', 'emote', 'trade', 'reconnect', 'look', 'keynote', 'stap', 'sfinger')   # (steps of no frames)
 MAX_SHOTS = 24
 
@@ -153,8 +153,8 @@ def steps(commands):
                 out.append(('place', int(args[0]), int(args[1]), int(args[2]) if len(args) > 2 else -1, *args[3:4]))
             elif op == 'flags':
                 out.append(('flags', int(args[0], 0), int(args[1], 0), int(args[2]) if len(args) > 2 else 1))
-            elif op in ('battle', 'home', 'onehit', 'wipe'):
-                # (onehit: every foe held at 1 HP from here; wipe: every foe's HP 0, the battle won)
+            elif op in ('battle', 'home', 'onehit', 'wipe', 'weakhit', 'hurt'):
+                # (onehit: every foe held at 1 HP from here; wipe: every foe's HP 0, the battle won; weakhit: MegaMan hit by his form's weakness; hurt: he at half his HP)
                 out.append((op,))
             elif op in ('foes', 'lab'):
                 out.append((op, '/'.join([args[0]] + args[1:])))
@@ -188,7 +188,7 @@ def steps(commands):
                 # (a file dropped on the game's window: a ROM on the ROMs screen, a .cwsave on the title)
                 out.append(('drop', args[0]))
             else:
-                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot, second, stap, sfinger; dev: place, flags, battle, home, onehit, wipe, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look, keynote)')
+                sys.exit(f'unknown command {op!r} (press, hold, wait, mash, shot, second, stap, sfinger; dev: place, flags, battle, home, onehit, wipe, weakhit, hurt, foes, lab, swap, status, xrecord, chip, cross, sig, guardian, by, board, stuck, dump, drop, emote, trade, reconnect, look, keynote)')
         except (IndexError, ValueError):
             sys.exit(f'bad command {cmd.strip()!r}')
     return out
@@ -441,7 +441,7 @@ def send(h, seq, record=None):
             items.append(' '.join(['place', *map(str, s[1:])]))
         elif s[0] == 'flags':
             items.append(f'flags {s[1]} {s[2]} {s[3]}')
-        elif s[0] in ('battle', 'sig', 'home', 'guardian', 'onehit', 'wipe'):
+        elif s[0] in ('battle', 'sig', 'home', 'guardian', 'onehit', 'wipe', 'weakhit', 'hurt'):
             items.append(s[0])
         elif s[0] == 'stuck':
             items.append(f'stuck {s[1]}')

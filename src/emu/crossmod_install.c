@@ -711,7 +711,7 @@ bool crossmod_body(const CrossmodBody *b, uint32_t form) {
 	}
 	if (b->faces) face_is(HERO_FACE + FACE_TIRED, HERO_FACE_AT, b->face_pal[0]);   /* (his in a Cross worn out) */
 	for (int i = 0; b->faces && i < CROSSMOD_MOODS_SHOWN; ++i) moods[i] = (uint8_t)(HERO_FACE + (b->faces > 1 ? of_mood[i] : 0));
-	/* (MegaMan's plain self too: he is in no form till the first Custom screen's OK, and after his weakness's hit) */
+	/* (MegaMan's plain self too: he is in no form till the first Custom screen's OK) */
 	on[0] = HERO + 1;
 	byte_put(BN6_FORM_SPRITES, 0, SPRITE + HERO);
 	as_form(BN6_FORM_OVERLAYS, 0, BN6_FORM_BEAST);

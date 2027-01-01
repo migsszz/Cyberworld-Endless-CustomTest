@@ -338,16 +338,6 @@ static void say_more(const char *words) {
 	snprintf(LB.words + k, sizeof LB.words - k, "%s%s", k ? "|" : "", words);
 }
 
-/* The unit a SneakAttack from the Navi in play reaches: one or two ahead,
- * a guardian not struck already, -1 none */
-static int sneak_target(int fx, int fy) {
-	for (int d = 0; d < 2 && fx >= 0; ++d) {
-		int u = lib_unit_at(fx + d * dirs[LB.face][0], fy + d * dirs[LB.face][1]);
-		if (u > 0 && !LB.weak[u]) return u;
-	}
-	return -1;
-}
-
 /* Whether the Navi in play's command can be taken on the panel he faces
  * (fx, fy, -1 none): a liberating one on a panel to liberate (PanelSearch's
  * where its line holds an item or a trap), NumberCheck where its two by three holds an item or a trap,
@@ -375,7 +365,7 @@ static bool command_can(int fx, int fy) {
 		n = fx >= 0 ? lib_command_panels(&LB.b, LIB_DO_NUMBER, fx, fy, LB.face, xs, ys) : 0;
 		for (int i = 0; i < n; ++i) if (LB.b.kind[ys[i]][xs[i]] == LIB_ITEM || LB.b.kind[ys[i]][xs[i]] == LIB_TRAP) return true;
 		return false;
-	case LIB_DO_SNEAK: return fx >= 0 && sneak_target(fx, fy) > 0;
+	case LIB_DO_SNEAK: return fx >= 0 && lib_sneak_target(fx, fy) > 0;
 	case LIB_DO_MELODY:
 		for (int k = 0; k < LB.b.team.n; ++k)
 			if (k != LB.in_play && !LB.b.mate[k].out && !LB.mate[k].acted && abs(LB.b.mate[k].x - LB.mx) + abs(LB.b.mate[k].y - LB.my) <= 1) return true;
@@ -425,7 +415,7 @@ static void command_done(int command, int fx, int fy) {
 		}
 		n = found;
 	} else if (command == LIB_DO_SNEAK) {
-		int u = sneak_target(fx, fy);
+		int u = lib_sneak_target(fx, fy);
 		if (u > 0) LB.weak[u] = true;
 	} else if (command == LIB_DO_MAGNET) {
 		LB.shield = true;
@@ -610,7 +600,7 @@ static void fight_won(bool one_turn) {
 		for (int i = 0; i < n; ++i) faced |= xs[i] == LB.fx && ys[i] == LB.fy;
 		if (faced) free_panel(LB.fx, LB.fy, held, sizeof held);
 		for (int i = 0; i < n; ++i)
-			if ((xs[i] != LB.fx || ys[i] != LB.fy) && lib_liberable(&LB.b, xs[i], ys[i]) && lib_unit_at(xs[i], ys[i]) < 0 && LB.b.kind[ys[i]][xs[i]] != LIB_HOLE) {
+			if ((xs[i] != LB.fx || ys[i] != LB.fy) && lib_freed_with(xs[i], ys[i])) {
 				free_panel(xs[i], ys[i], held, sizeof held);
 				++freed;
 			}

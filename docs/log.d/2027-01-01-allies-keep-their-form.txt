@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T14:00:00Z
+
+* **Update**: game/liberation/mode.md (an ally's form comes unseen and no weakness breaks it, MegaMan healed at the base, a command's panels outlined), game/liberation/building/cross-navis-team.md (the weakness), game/liberation/building/stage-1.md (the outline), rom/souls.md (the crossing's steps and the weakness break), code/emu.md (form_kept.c), engine/emulation/hooks.md (448 hooks), devtools/battle-on-demand.md (weakhit, hurt).
