@@ -87,6 +87,8 @@ static const char *const words[] = {
 	"NAVI SELECT",   /* SW_NAVIS */
 	"MOVESET",   /* SW_MOVES */
 	"PROGRAMS",   /* SW_BUILT */
+	"BASE",   /* SW_TAB_BASE */
+	"MODS",   /* SW_TAB_MODS */
 	"Charged",   /* SW_CHARGED */
 	"Buster shot",   /* SW_BUSTER */
 	"+ chips",   /* SW_AND_CHIPS */

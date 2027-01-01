@@ -33,7 +33,7 @@ typedef enum {
 	SW_SEED_RANDOM_NOTE, SW_SEED_NOTE, SW_SEED_QUIET,   /* ... its notes, Random's and a typed seed's (what a race needs alike, that it counts for nothing) */
 	SW_SEED_EDIT_NOTE, SW_SEED_UNDO,   /* ... while its digits are typed */
 	SW_NAVI, SW_MEGAMAN, SW_MEGAMAN_NOTE, SW_CHARACTER_NOTE, SW_PROGRAMS, SW_PROGRAMS_NOTE, SW_FULL, SW_FULL_NOTE,   /* the NAVI row with a character of the player's own (custom_hero.h): MegaMan, and what the other keeps of him */
-	SW_NAVIS, SW_MOVES, SW_BUILT, SW_CHARGED, SW_BUSTER, SW_AND_CHIPS,   /* NAVI SELECT (title_navi.h): its band, its other two's (title_moves.h, title_built.h), his charged attack's label, MegaMan's, and that chips charge too */
+	SW_NAVIS, SW_MOVES, SW_BUILT, SW_TAB_BASE, SW_TAB_MODS, SW_CHARGED, SW_BUSTER, SW_AND_CHIPS,   /* NAVI SELECT (title_navi.h): its band, its other two's (title_moves.h, title_built.h), his charged attack's label, MegaMan's, and that chips charge too */
 	SW_LIBERATION, SW_LIBERATION_NOTE,   /* the NET row's Liberation mode (lib_mode.h) */
 	SW_COUNT
 } SetupWord;

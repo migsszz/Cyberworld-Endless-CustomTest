@@ -167,7 +167,10 @@ MANY = {
     'custom-character-run': dict(
         START='--scene setup --dev quiet', FILES=PLAYS,
         # (NAVI SELECT first: round its ends, a short row's; B from the setup back to it, A on the row too)
-        STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'naviplace=1/3'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+        STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'navitab=base'), ('expect', 'naviplace=1/1'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+               # (its tabs by SELECT, the mods' cursor where it was; left and right on through both)
+               ('expect', 'navitab=mods'), ('expect', 'naviplace=2/2'), ('do', 'press SELECT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press DOWN; wait 5'), ('expect', 'naviselect=MegaMan'),
+               ('do', 'press SELECT; wait 30'), ('expect', 'naviselect=Golf'), ('do', 'press RIGHT; wait 5'), ('expect', 'navitab=base'), ('do', 'press LEFT; wait 5'), ('expect', 'naviselect=Golf'),
                # (L or R the moves of the one under the cursor, which still turns there; L, R or B back)
                ('do', 'press L; wait 30; shot'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves~Buster 1x1+1, '), ('do', 'press RIGHT; wait 5'), ('expect', 'navimoves=Buster 1x1+1, Charged shot 10x1+10'),
                ('do', 'press LEFT; wait 30; press B; wait 5'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves=none'), ('do', 'press R; wait 20; press R; wait 5'), ('expect', 'navimoves=none'),
@@ -204,8 +207,8 @@ MANY = {
     # (as many as a folder brings: the list scrolled, round its ends, and B out of it to the title)
     'custom-character-many': dict(
         START='--scene setup --dev quiet', FILES=CROWD,
-        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/24'), ('do', 'press UP; wait 30; shot'), ('expect', 'naviplace=22/24'), ('do', 'press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'naviplace=4/24'),
-               ('do', 'press UP; wait 5; press UP; wait 30'), ('expect', 'naviplace=22/24'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
+        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/1'), ('do', 'press SELECT; wait 5'), ('expect', 'naviplace=1/23'), ('do', 'press UP; wait 30; shot'), ('expect', 'naviplace=22/23'), ('do', 'press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'naviplace=4/23'),
+               ('do', 'press UP; wait 5; press UP; wait 5; press LEFT; wait 30'), ('expect', 'naviplace=21/23'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
                ('do', 'press B; wait 10; press B; wait 20'), ('expect', 'title=menu')]),
     'custom-character-continue': dict(
         START=BASE + 'hp=900,character=1', FILES=PLAYS,

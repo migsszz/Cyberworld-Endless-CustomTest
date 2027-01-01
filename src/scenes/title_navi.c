@@ -1,6 +1,6 @@
 /* title_navi.h. Drawn as the Liberation's team pick is (liberation_pick_draw.c),
  * with Navi Log's grid for its list, as there may be more of them than a
- * list shows. A mod's pictures are its own pixels (crossmod_show.h) on one
+ * list shows, under two tabs: BN6's own and the mods'. A mod's pictures are its own pixels (crossmod_show.h) on one
  * picture of the window's size, made in the update and only shown by the
  * draw; MegaMan's are BN6's, in his colours (looks.h). */
 #include "title_navi.h"
@@ -35,16 +35,17 @@
  * beside his charge, and under it STATUS's slot with his body */
 #define WIN_X 7
 #define WIN_Y 20
+#define GRID_TOP (WIN_Y + LOOK_PILL_H + 2)   /* the grid's window, under the tabs' pills */
 #define WIN_W 112
 #define WIN_H (CORE_H - 6 - WIN_Y)
 #define ACROSS 3
-#define DOWN 4
+#define DOWN 3
 #define CELL 29           /* a cell's portrait, its middle alone, */
 #define STEP 31
 #define CROP_X 5          /* ... from here in it */
 #define CROP_Y 9
 #define GRID_X (WIN_X + 8)
-#define GRID_Y (WIN_Y + 6)
+#define GRID_Y (GRID_TOP + 6)
 #define SIDE_X (WIN_X + WIN_W + 3)
 #define SIDE_W (CORE_W - SIDE_X - 7)
 #define MUG_W 40
@@ -70,6 +71,7 @@ static struct {
 	bool shown, alone;       /* (the PET's: one Navi, no grid to go back to) */
 	int page;                /* his moves or what he has built in in the grid's place, 0 the grid */
 	int at, top, n, t, rest;
+	int mod;                 /* the mod the cursor was last on, where the tab goes back to */
 	Face *face;              /* each one's portrait, MegaMan's place empty */
 	Crossmod *body;          /* who is under the cursor, once read */
 	bool looked;             /* (or could not be) */
@@ -84,9 +86,15 @@ static struct {
 bool title_navi_shown(void) { return S.shown; }
 
 static const char *name_of(int k) { return k ? custom_hero_name(k - 1) : setup_word(SW_MEGAMAN); }
-static int rows(void) { return (S.n + ACROSS - 1) / ACROSS; }
-static SDL_Rect cell_of(int k) { return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
-static bool in_sight(int k) { return k >= 0 && k < S.n && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
+/* (MegaMan alone on the first tab, the mods on the second: the cursor's tab, its first and how many) */
+enum { TAB_BASE, TAB_MODS, TABS };
+static int tab_of(int k) { return k ? TAB_MODS : TAB_BASE; }
+static int first(void) { return S.at ? 1 : 0; }
+static int many(void) { return S.at ? S.n - 1 : 1; }
+static int rows(void) { return (many() + ACROSS - 1) / ACROSS; }
+static SDL_Rect cell_of(int k) { k -= first(); return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
+static bool in_sight(int k) { k -= first(); return k >= 0 && k < many() && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
+static SDL_Rect tab_rect(int tab) { const int w = (WIN_W - LOOK_TAB_GAP) / TABS; return (SDL_Rect){ WIN_X + tab * (w + LOOK_TAB_GAP), WIN_Y, w, LOOK_PILL_H }; }
 
 static SDL_Rect mug_of(void) { return S.page ? (SDL_Rect){ COL_MUG_X, WIN_Y + 2, MUG_W, MUG_H } : (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H }; }
 static SDL_Rect slot_of(void) {
@@ -134,7 +142,7 @@ static void face_read(int k) {
 static bool faces_step(void) {
 	int k = S.at;
 	if (!k || S.face[k].read)
-		for (k = S.top * ACROSS + !S.top; k < S.n && in_sight(k) && S.face[k].read; ++k) { }
+		for (k = S.top * ACROSS + 1; k < S.n && in_sight(k) && S.face[k].read; ++k) { }
 	if (!in_sight(k) || !k) return false;
 	face_read(k);
 	return true;
@@ -184,14 +192,16 @@ static bool body_step(void) {
 /* ---- its keys ---- */
 
 static void scroll(void) {
-	int row = S.at / ACROSS;
+	int row = (S.at - first()) / ACROSS;
 	if (row < S.top) S.top = row;
 	if (row >= S.top + DOWN) S.top = row - DOWN + 1;
 }
 
 static void to(int k) {
 	if (k == S.at) return;
+	if (tab_of(k) != tab_of(S.at)) S.top = 0;
 	S.at = k;
+	if (k) S.mod = k;
 	body_drop();
 	mega_stands();
 	scroll();
@@ -199,11 +209,14 @@ static void to(int k) {
 	audio_sfx(SFX_CURSOR);
 }
 
-/* down `d` rows, a short last row's end for what is past it, and round */
+/* down `d` rows of the tab, a short last row's end for what is past it, and round */
 static void by_rows(int d) {
-	int row = (S.at / ACROSS + d + rows()) % rows(), k = row * ACROSS + S.at % ACROSS;
-	to(k < S.n ? k : S.n - 1);
+	int was = S.at - first(), row = (was / ACROSS + d + rows()) % rows(), k = row * ACROSS + was % ACROSS;
+	to(first() + (k < many() ? k : many() - 1));
 }
+
+/* the tab `tab`, where its cursor was */
+static void to_tab(int tab) { if (tab != tab_of(S.at)) to(tab == TAB_MODS ? S.mod : 0); }
 
 /* his page `page`, and back from it */
 static void turn(int page) {
@@ -219,7 +232,11 @@ static bool tapped(void) {
 	SDL_Point p = { x - P.core_x, y - P.core_y };
 	const SDL_Rect slot = slot_of();
 	if (SDL_PointInRect(&p, &slot)) turn(S.page ? S.page : NAVI_MOVES);
-	for (int k = S.top * ACROSS; !S.page && in_sight(k); ++k) {
+	for (int tab = 0; !S.page && tab < TABS; ++tab) {
+		const SDL_Rect r = tab_rect(tab);
+		if (SDL_PointInRect(&p, &r)) { to_tab(tab); return false; }
+	}
+	for (int k = first() + S.top * ACROSS; !S.page && in_sight(k); ++k) {
 		SDL_Rect r = cell_of(k);
 		if (!SDL_PointInRect(&p, &r)) continue;
 		if (k == S.at) return true;
@@ -238,6 +255,7 @@ void title_navi_open(int chosen) {
 	S.page = 0;
 	S.alone = false;
 	S.at = chosen >= 0 && chosen < S.n ? chosen : 0;
+	S.mod = S.at ? S.at : 1;
 	S.t = 0;
 	S.top = 0;
 	scroll();
@@ -288,7 +306,9 @@ int title_navi_update(void) {
 	if (tap || btn_pressed(BTN_A | BTN_START)) { audio_sfx(SFX_SELECT); return S.at; }
 	if (S.page && btn_pressed(BTN_B)) { turn(S.page); return NAVI_CHOOSING; }
 	if (btn_pressed(BTN_B)) { audio_sfx(SFX_CANCEL); return NAVI_BACK; }
-	if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
+	/* (left and right go on through both tabs) */
+	if (btn_pressed(BTN_SELECT) && !S.page) to_tab(S.at ? TAB_BASE : TAB_MODS);
+	else if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
 	else if (btn_repeat(BTN_RIGHT)) to((S.at + 1) % S.n);
 	/* (no grid on his moves' page: up and down the one before and after) */
 	else if (btn_repeat(BTN_UP)) S.page ? to((S.at + S.n - 1) % S.n) : by_rows(-1);
@@ -303,7 +323,7 @@ static const CrossmodTraits *built(void) { return S.at && S.looked ? custom_hero
 
 void title_navi_describe(FILE *f) {
 	if (!S.shown) return;
-	fprintf(f, "naviselect %s\nnaviplace %d/%d\n", name_of(S.at), S.at + 1, S.n);
+	fprintf(f, "naviselect %s\nnavitab %s\nnaviplace %d/%d\n", name_of(S.at), S.at ? "mods" : "base", S.at - first() + 1, many());
 	if (S.page != NAVI_MOVES) fprintf(f, "navimoves none\n");
 	else if (!S.at || S.body) title_moves_describe(f, S.body);
 	if (S.page == NAVI_BUILT) title_built_describe(f, built());
@@ -350,9 +370,18 @@ static void mega_body(SDL_Rect in) {
 }
 
 static void grid_draw(int x0, int y0) {
-	SDL_Rect win = { x0 + WIN_X, y0 + WIN_Y, WIN_W, WIN_H };
+	SDL_Rect win = { x0 + WIN_X, y0 + GRID_TOP, WIN_W, WIN_Y + WIN_H - GRID_TOP };
 	look_window(win.x, win.y, win.w, win.h, 0, true);
-	for (int k = S.top * ACROSS; in_sight(k); ++k) {
+	for (int tab = 0; tab < TABS; ++tab) {
+		const SDL_Rect r = tab_rect(tab);
+		const char *name = setup_word(tab == TAB_MODS ? SW_TAB_MODS : SW_TAB_BASE);
+		const bool lit = tab == tab_of(S.at);
+		if (lit) look_button(x0 + r.x, y0 + r.y, r.w - 1, r.h - 1);
+		else look_pill(x0 + r.x, y0 + r.y, r.w);
+		look_title(x0 + r.x + (r.w - look_title_width(name)) / 2, y0 + r.y + 4, name, lit ? LOOK_PAGE : LOOK_TEXT);
+	}
+	control_tag(win.x + win.w - 11, win.y + win.h - 13, BTN_SELECT, setup_word(S.at ? SW_TAB_BASE : SW_TAB_MODS));
+	for (int k = first() + S.top * ACROSS; in_sight(k); ++k) {
 		SDL_Rect r = cell_of(k);
 		r.x += x0;
 		r.y += y0;
@@ -407,7 +436,7 @@ void title_navi_draw(int x0, int y0) {
 	char note[24];
 	pet_panel_draw(x0, y0, setup_word(S.page == NAVI_BUILT ? SW_BUILT : S.page ? SW_MOVES : SW_NAVIS));
 	if (S.page) name_caps(note, sizeof note);
-	else snprintf(note, sizeof note, "%d/%d", S.at + 1, S.n);
+	else snprintf(note, sizeof note, "%d/%d", S.at - first() + 1, many());
 	look_band_note(x0, y0, CORE_W, note, LOOK_PAGE);
 	if (S.page) moves_draw(x0, y0);
 	else {

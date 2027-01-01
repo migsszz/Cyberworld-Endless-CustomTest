@@ -68,8 +68,10 @@ the second. With its file gone, the run no longer lists it.
 ## In MegaMan's place
 
 With any mod set to Character a new run opens on **NAVI SELECT**
-(`src/scenes/title_navi.c`), before the setup: MegaMan and up to 64 of them
-by portrait, twelve in sight; beside them the one under the cursor, his name,
+(`src/scenes/title_navi.c`), before the setup: two tabs, **BASE** with
+MegaMan and **MODS** with up to 64 of them, by portrait, nine in sight.
+SELECT or a tap turns to the other tab, its cursor where it was, and Left
+and Right go on from one into the other; L and R are his pages'. Beside them the one under the cursor, his name,
 his charged attack and his battle body standing and firing. It starts on who dived last, so A goes on with him. B from the
 setup comes back to it, and so does A on the **Navi** row the RUN page
 opens with, where Left and Right still turn through them. A mod with no
