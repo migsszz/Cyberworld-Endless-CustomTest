@@ -105,6 +105,32 @@ damage an Attack for that shot is put in by a hook at `0x08011A9E`, the
 power attack 1 (`0x08011A7E`) having just set BN6's 10. The form's Buster
 bonus is not in a charged shot's damage, nor in Bass's.
 
+## Where his hands and head are
+
+BN6 keeps 34 points a body (`BN6_ARM_LISTS`, `0x44` bytes a record) for
+what it draws on one: points 3 to 5 over his head, the chip's icon on the
+first (`0x0801DBC0`), and those from 7 on mostly where a gun goes on his
+arm. Each custom one has a record of his own past the free space, MegaMan's
+with the first raised by how much higher his head is, as he stands, and
+those of the arm (20 to 30 up) by how much higher the mod's `Buster` point
+is (`crossmod_reach`; MegaMan's own are 38 and 25 over his feet in the mods
+made over his pictures).
+
+- The icon is asked for by his sprite's number, a gun by his name
+  (`BN6_ARM_POINTS`, `0x08018810`), which is MegaMan's whatever he wears:
+  the hook at `0x0801888C` answers both.
+- A sword's blade has no point: its pictures are drawn to fit MegaMan's.
+  `0x080BA60C`, as the blade is set up, moves it by the mod's last
+  `ENDPOINT` of its swing, MegaMan's being 5 back and 36 up. A body whose
+  arm is at MegaMan's height is left alone: there the point is for a saber
+  of the mod's own (Zero, DiVE).
+- In the top row a tall one's icon would be under the Custom gauge, which
+  ends at line 16: `0x0801C100`, as it is drawn, stops it there and, with
+  no room over his head, puts it before his face.
+
+The Navis of a liberation in their own bodies have BN5's and BN6's records
+and need none of it but the last.
+
 ## In MegaMan's place
 
 `crossmod_hero` puts a run's character on form 0 as the run is entered, and

@@ -139,7 +139,8 @@ static void frame_of(Crossmod *m, const char *l) {
 	++m->states[m->nstates - 1].n;
 }
 
-/* a point of the last picture's, by any case of its name: his buster's, or a sword's hilt, with which the arm that holds it comes */
+/* a point of the last picture's, by any case of its name: his buster's, his arm's end, where a blade begins, or a sword's hilt, with
+ * which the arm that holds it comes */
 static void point_of(Crossmod *m, const char *l) {
 	char label[16];
 	quoted(l, "label", label, sizeof label);
@@ -147,6 +148,11 @@ static void point_of(Crossmod *m, const char *l) {
 	if (!m->states[m->nstates - 1].n) return;
 	CrossmodFrame *f = &m->frames[m->nframes - 1];
 	f->hilt |= !strcmp(label, "HILT");
+	if (!strcmp(label, "ENDPOINT")) {
+		f->ex = (int16_t)number(l, "x", 0);
+		f->ey = (int16_t)number(l, "y", 0);
+		f->blade = true;
+	}
 	if (strcmp(label, "BUSTER")) return;
 	f->bx = (int16_t)number(l, "x", 0);
 	f->by = (int16_t)number(l, "y", 0);
@@ -202,6 +208,43 @@ const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f) {
 }
 
 const CrossmodFrame *crossmod_worn(const Crossmod *m, const CrossmodFrame *f) { return f->worn ? &m->frames[f->worn - 1] : NULL; }
+
+/* MegaMan's own, in the mods made over his pictures: his head over his feet, his buster, his blade's last place */
+#define HEAD_UP  38
+#define ARM_UP   25
+#define BLADE_X  (-5)
+#define BLADE_UP 36
+
+static int8_t past(int v, int megamans) {
+	int by = v - megamans;
+	/* (a pixel is the mods' own rounding) */
+	return (int8_t)(by >= -1 && by <= 1 ? 0 : by < -32 ? -32 : by > 32 ? 32 : by);
+}
+
+CrossmodReach crossmod_reach(const Crossmod *m) {
+	CrossmodReach r = { 0 };
+	const CrossmodState *idle = crossmod_state(m, "IDLE"), *shoot = crossmod_state(m, "SHOOT"), *swing = crossmod_state(m, "SWING_HILT");
+	const CrossmodFrame *f = idle ? &m->frames[idle->first] : NULL;
+	for (int i = 0; f && i < f->w * f->h; ++i) {
+		if (m->sheet[4 * ((size_t)(f->y + i / f->w) * (size_t)m->w + (size_t)(f->x + i % f->w)) + 3] < 128) continue;
+		r.head = past(f->oy - i / f->w, HEAD_UP);
+		break;
+	}
+	if (r.head < 0) r.head = 0;
+	f = shoot ? &m->frames[shoot->first] : NULL;
+	if (f && f->armed) r.arm = past(f->oy - f->by, ARM_UP);
+	/* (a swing with no such point: as high as his arm is) */
+	r.blade = r.arm;
+	/* (one whose arm is where MegaMan's is stands as he does, and his points are for a blade of his own: Zero's, DiVE's) */
+	for (int i = swing && r.arm ? swing->n : 0; i-- > 0;) {
+		f = &m->frames[swing->first + i];
+		if (!f->blade) continue;
+		r.blade_x = past(f->flip ? f->ox - f->ex : f->ex - f->ox, BLADE_X);
+		r.blade = past(f->oy - f->ey, BLADE_UP);
+		break;
+	}
+	return r;
+}
 
 /* The pictures of `o`, worn over his: its sheet under his own, and over each picture of a state of his the one its state of
  * that name shows by then */

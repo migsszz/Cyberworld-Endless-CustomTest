@@ -8,6 +8,7 @@
 #include "bn6.h"
 #include "bn6_attacks.h"
 #include "bn6_crossmod.h"
+#include "bn6_navis.h"
 #include "bytes.h"
 #include "claims.h"
 #include "crossmod_attacks.h"
@@ -41,7 +42,8 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define BUBBLE_SIZE  0x40u
 #define ROLL_AT      (BUBBLE_AT + BUBBLE_SIZE)           /* crossmod_attacks.h's */
 #define WAVE_AT      (ROLL_AT + ROLL_SIZE)
-#define WAVE_SPRITE_AT ((WAVE_AT + WAVE_SIZE + 15u) & ~15u)
+#define ARMS_AT      ((WAVE_AT + WAVE_SIZE + 15u) & ~15u)   /* where each one's arm is, as BN6 keeps them */
+#define WAVE_SPRITE_AT ((ARMS_AT + (MOST + 1) * BN6_ARM_RECORD + 15u) & ~15u)
 #define SPRITE_AT    ((WAVE_SPRITE_AT + WAVE_SPRITE_SIZE + 15u) & ~15u)
 #define SPRITE       0xF0u     /* the first's number among BN6's MegaMen (list 0), past them all */
 #define SLASHES      3u        /* SlashCross's form, a sword's where BN6 asks by it */
@@ -54,11 +56,13 @@ _Static_assert(FACE_TIRED >= MOST, "a worn out face is another Cross's");
 #define HERO_BATTLE_AT (HERO_FACE_AT + HERO_FACES_ROOM)
 #define HERO_NAME_AT (HERO_BATTLE_AT - 0x10u)   /* past his faces */
 #define CHANGES_MOST (CROSSMOD_ROOM ? 400 : 1)
+#define ICON_SINKS   6        /* a chip's icon is this much lower in the top row, and past it */
+#define ICON_ASIDE   20u      /* ... this much before his face */
 #define FORMS        (2 * BN6_FORM_CROSS_BEAST)
 
 static struct { uint32_t at; uint8_t len, was[32]; } changes[CHANGES_MOST];
 static int nchanges, nbase, ninstall;   /* (the first `nbase` for good, to `ninstall` the run's character's, the rest the places' they stand in) */
-static struct { bool in, sword, armed; uint8_t charged, chips, rate; int slash; uint8_t face; uint32_t sprite; } own[MOST + 1];
+static struct { bool in, sword, armed; uint8_t charged, chips, rate; int slash; uint8_t face; CrossmodReach reach; uint32_t sprite; } own[MOST + 1];
 static uint32_t room_at = SPRITE_AT;   /* the next sprite's */
 static bool tinted[BN6_FORM_CROSS_BEAST];   /* the Crosses the character wears in his own body */
 static int8_t on[FORMS];         /* the one on each form, 1 on, 0 none: his Cross's, and his Beast Out's */
@@ -124,12 +128,17 @@ static HookAct sprite_of(HookRegs *r, void *user) {
 	return HOOK_JUMP;
 }
 
-/* (r1 the sprite's number: where its arm is, MegaMan's) */
+/* the one MegaMan is as form `f`, in a Cross in his own body too, -1 himself */
+static int body_of(uint32_t f) { return f < BN6_FORM_CROSS_BEAST && tinted[f] && !on[f] ? HERO : whose_cross(f); }
+
+/* (r1 the sprite's number: where its arm is, his own. By a name, BN6_ARM_POINTS, MegaMan's is 0 whatever he wears, r5 his side) */
 static HookAct arm_row(HookRegs *r, void *user) {
 	(void)user;
-	if (r->r[1] - SPRITE > HERO) return HOOK_CONTINUE;
-	r->r[1] = 0;
-	r->r[12] = BN6_ARM_ROW_NEXT | 1;
+	uint32_t k = r->r[1] - SPRITE;
+	if (!r->r[1] && r->r[5] < 2) k = (uint32_t)body_of(hook_read8(BN6_BATTLE_NAVI + r->r[5] * BN6_BATTLE_NAVI_SIZE + BN6_NAVI_FORM));
+	if (k > HERO) return HOOK_CONTINUE;
+	r->r[0] = ARMS_AT + k * BN6_ARM_RECORD;
+	r->r[12] = BN6_ARM_ROW_DONE | 1;
 	return HOOK_JUMP;
 }
 
@@ -206,11 +215,37 @@ static HookAct shot_strength(HookRegs *r, void *user) {
 /* (r5 he, about to flash as he shoots: the arm is in his pictures, and no other's goes over it) */
 static HookAct own_arm(HookRegs *r, void *user) {
 	(void)user;
-	uint32_t f = form_of(r->r[5]);
-	int k = f < BN6_FORM_CROSS_BEAST && tinted[f] && !on[f] ? HERO : whose_cross(f);
+	int k = body_of(form_of(r->r[5]));
 	if (k < 0 || !own[k].armed) return HOOK_CONTINUE;
 	r->r[12] = BN6_ARM_FLASH_NONE | 1;
 	return HOOK_JUMP;
+}
+
+/* (r4 a chip's icon, r0 its left and r1 its top: there is no room for it between a tall one's head in the top row and the gauge,
+ * and it goes before his face) */
+static HookAct own_icon(HookRegs *r, void *user) {
+	(void)user;
+	uint32_t he = hook_read32(r->r[4] + BN6_CHIP_ICON_OF);
+	int over = BN6_GAUGE_BOTTOM - (int32_t)r->r[1];
+	if (over <= 0 || hook_read8(he + BN6_T1_ALLIANCE) || (!own[HERO].in && body_of(form_of(he)) < 0)) return HOOK_CONTINUE;
+	r->r[1] = BN6_GAUGE_BOTTOM;
+	if (over > ICON_SINKS) r->r[0] += ICON_ASIDE;
+	return HOOK_CONTINUE;
+}
+
+/* (r5 what goes with an arm, set up: a blade, which BN6 draws where MegaMan's hand is, in his) */
+static HookAct own_blade(HookRegs *r, void *user) {
+	(void)user;
+	uint32_t row = hook_read8(r->r[5] + 4), he = hook_read32(r->r[5] + BN6_ARM_EFFECT_OF), ai = hook_read32(he + BN6_T1_AI_DATA);
+	if (row != BN6_ARM_EFFECT_BLADE && row - BN6_ARM_EFFECT_BLADES > 3) return HOOK_CONTINUE;
+	/* (MegaMan alone: a player's, the first of them) */
+	if (hook_read8(ai) != 2 || hook_read8(ai + 1)) return HOOK_CONTINUE;
+	int k = body_of(form_of(he));
+	if (k < 0) return HOOK_CONTINUE;
+	int x = own[k].reach.blade_x * ((hook_read8(he + BN6_T1_ALLIANCE) ^ hook_read8(he + BN6_T1_FLIP)) & 1 ? -65536 : 65536);
+	hook_write32(r->r[5] + BN6_ARM_EFFECT_X, hook_read32(r->r[5] + BN6_ARM_EFFECT_X) + (uint32_t)x);
+	hook_write32(r->r[5] + BN6_ARM_EFFECT_UP, hook_read32(r->r[5] + BN6_ARM_EFFECT_UP) + (uint32_t)(own[k].reach.blade * 65536));
+	return HOOK_CONTINUE;
 }
 
 /* (r4 the face about to be shown, r0 the window's right end: his own) */
@@ -255,7 +290,8 @@ static HookAct no_button(HookRegs *r, void *user) {
 
 static bool hooks(void) {
 	static const struct { uint32_t at; uint8_t reg; } powers[] = BN6_CROSSMOD_POWERS;
-	bool ok = emu_hook(BN6_SPRITE_WORD, sprite_of, NULL) && emu_hook(BN6_ARM_ROW_READ, arm_row, NULL) &&
+	bool ok = emu_hook(BN6_SPRITE_WORD, sprite_of, NULL) && emu_hook(BN6_ARM_ROW_READ, arm_row, NULL) && emu_hook(BN6_ARM_EFFECT_SET, own_blade, NULL) &&
+		emu_hook(BN6_CHIP_ICON_PUT, own_icon, NULL) &&
 		emu_hook(BN6_CHIP_BONUS_BY_FORM, chip_bonus, NULL) && emu_hook(BN6_CROSS_SUMMON_AT, no_summon, NULL) &&
 		emu_hook(BN6_CROSSMOD_BUTTON, no_button, NULL);
 	for (size_t i = 0; ok && i < sizeof powers / sizeof *powers; ++i) ok = emu_hook(powers[i].at, no_power, (void *)(uintptr_t)&powers[i].reg);
@@ -463,6 +499,21 @@ static void attacks_code(int k) {
 	if (waves < 0) own[k].charged = 0;
 }
 
+/* Where BN6 draws on the k-th: MegaMan's points, those over his head and those of his arm held out moved to his (the rest are at
+ * the panel or before his mouth) */
+static void arms_put(int k, CrossmodReach reach) {
+	uint8_t rec[BN6_ARM_RECORD];
+	const uint32_t from = emu_read32(BN6_ARM_LISTS);
+	for (uint32_t i = 0; i < sizeof rec; ++i) rec[i] = emu_read8(from + i);
+	for (uint32_t p = BN6_ARM_POINT_ICON; p < sizeof rec / 2; ++p) {
+		int up = (int8_t)rec[2 * p + 1];
+		if (p < BN6_ARM_POINT_ICON + 3) up += reach.head;
+		else if (up >= 20 && up <= 30) up += reach.arm;
+		rec[2 * p + 1] = (uint8_t)up;
+	}
+	emu_write(ARMS_AT + (uint32_t)k * BN6_ARM_RECORD, rec, sizeof rec);
+}
+
 /* what the hooks and the tables are to know of the k-th, his sprite at `at`; his charges' own code with him */
 static void known(int k, const CrossmodPut *put, uint32_t at) {
 	emu_write(at, put->sprite->data, put->sprite->size);
@@ -474,6 +525,8 @@ static void known(int k, const CrossmodPut *put, uint32_t at) {
 	own[k].armed = put->armed;
 	own[k].slash = own[k].sword ? put->sprite->slash : -1;
 	own[k].sprite = at;
+	own[k].reach = put->reach;
+	arms_put(k, put->reach);
 	attacks_code(k);
 }
 
@@ -676,6 +729,7 @@ bool crossmod_body(const CrossmodBody *b, uint32_t form) {
 	claims_begin(SOULLOOK_CLAIMS);   /* (list 0's rows, the Souls' where they have grown them) */
 	change(emu_read32(BN6_ARM_LISTS), b->arms, sizeof b->arms);
 	claims_end();
+	emu_write(ARMS_AT + HERO * BN6_ARM_RECORD, b->arms, sizeof b->arms);
 	change32(BN6_LOOK_FIELD_WORD, field);
 	change32(BN6_LOOK_MUGSHOT_WORD, mug);
 	ninstall = nchanges;

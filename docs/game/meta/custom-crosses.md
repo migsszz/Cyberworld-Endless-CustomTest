@@ -145,6 +145,11 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 | MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
 | anything else | MegaMan's charged shot |
 
+What BN6 draws on him goes where the mod has his hands and head, not where
+MegaMan's are: a chip's icon over a tall one's head (beside it in the top
+row, where the Custom gauge leaves no room), guns on his arm, blades in his
+hand.
+
 A chip that stops time never charges, by the mods' own rule
 (`not card.time_freeze`): AreaGrab, which the hacks call AreaEatr, and every
 Navi chip are used at once. NAVI SELECT names a character whose held chips

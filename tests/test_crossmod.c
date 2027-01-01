@@ -154,11 +154,13 @@ static void check_character(const char *roms, const char *dir, const char *swing
 
 /* a shooting picture with a place for his buster, and the buster a state of its own: put over him, or none to put */
 static void check_arm(const char *dir, bool buster) {
-	char text[600];
+	char text[1200];
 	snprintf(text, sizeof text, "animation state=\"CHARACTER_IDLE\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"0.1\"\n\n"
 		"animation state=\"CHARACTER_SHOOT\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"Buster\" x=\"30\" y=\"18\"\n"
 		"frame x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"BUSTER\" x=\"28\" y=\"18\"\npoint label=\"Head\" x=\"1\" y=\"1\"\n\n"
-		"animation state=\"%s\"\nframe x=\"40\" y=\"8\" w=\"16\" h=\"8\" originy=\"4\" duration=\"2f\"\n", buster ? "BUSTER" : "OTHER");
+		"animation state=\"CHARACTER_SWING_HILT\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"ENDPOINT\" x=\"9\" y=\"-10\"\n"
+		"frame x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"30\" duration=\"2f\"\npoint label=\"%s\" x=\"14\" y=\"-20\"\n\n"
+		"animation state=\"%s\"\nframe x=\"40\" y=\"8\" w=\"16\" h=\"8\" originy=\"4\" duration=\"2f\"\n", buster ? "ENDPOINT" : "Head", buster ? "BUSTER" : "OTHER");
 	text_write(dir, "fighter.animation", text);
 	Crossmod *m = crossmod_read(dir);
 	CHECK(m != NULL, "an armed one read");
@@ -169,6 +171,9 @@ static void check_arm(const char *dir, bool buster) {
 	CHECK(!crossmod_arm(m, &m->frames[0]), "none as he stands");
 	const CrossmodFrame *arm = crossmod_arm(m, &f[1]);
 	CHECK(buster ? arm && arm->x == 40 && arm->w == 16 : !arm, "his buster's picture, the last held");
+	const CrossmodReach r = crossmod_reach(m);
+	CHECK(r.arm == 12 - 25 && r.blade_x == (buster ? 3 : -2) && r.blade == (buster ? 50 - 36 : 40 - 36) && !r.head,
+		"his arm and blade by his points, the last with one: %d, %d, %d, %d", r.arm, r.blade_x, r.blade, r.head);
 	check_sprite(m, false);
 	crossmod_free(m);
 }

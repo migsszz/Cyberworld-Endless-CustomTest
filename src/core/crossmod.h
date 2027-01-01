@@ -28,9 +28,10 @@ typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING } 
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, how long it shows, in frames of the game, and where
- * in it his buster goes (`armed`), a picture of its own; `worn` the number
+ * in it his buster goes (`armed`), a picture of its own, or the blade he
+ * swings begins (`blade`); `worn` the number
  * past one of the picture worn over it, a cape's, 0 none */
-typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt; int16_t bx, by; uint16_t worn; } CrossmodFrame;
+typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hilt, blade; int16_t bx, by, ex, ey; uint16_t worn; } CrossmodFrame;
 #define CROSSMOD_STATES 96
 #define CROSSMOD_FRAMES 400
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
@@ -64,6 +65,12 @@ const CrossmodFrame *crossmod_arm(const Crossmod *m, const CrossmodFrame *f);
 
 /* What is worn over picture `f` (his cape), NULL none */
 const CrossmodFrame *crossmod_worn(const Crossmod *m, const CrossmodFrame *f);
+
+/* Where BN6 is to put what it draws on him, in pixels past where MegaMan
+ * has it, 0 as his: a chip's icon higher, over his head; a gun on his arm,
+ * and a blade in his hand, by the mod's own points */
+typedef struct { int8_t head, arm, blade_x, blade; } CrossmodReach;
+CrossmodReach crossmod_reach(const Crossmod *m);
 
 /* What else of his stands in for MegaMan's as a character of the run's
  * (docs/game/meta/custom-crosses.md), each a sheet and its states alone:

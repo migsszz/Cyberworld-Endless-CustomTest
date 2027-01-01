@@ -76,6 +76,7 @@ enum { BN6_GREGAR_LIFT = 14, BN6_GREGAR_HOWL = 11 };
 #define BN6_ARM_LISTS         0x080188A0u /* ... the records' tables by struct1's list offset (0, 4, 8): MegaMan's, the viruses', the Navis' */
 #define BN6_ARM_NAVIS_REF     0x080188A8u /* ... the Navis' table's word (list 2's numbers): 0x080191C8, */
 #define BN6_ARM_NAVIS_COUNT   36          /* ... its records, BN6_ARM_RECORD bytes each: */
+#define BN6_ARM_POINT_ICON    3           /* ... his chip's icon stands on (0x0801DBC0), 8 up; the next two are over his head too */
 #define BN6_ARM_RECORD        0x44        /* ... 34 points (x, y signed bytes); BN5's records 30 (0x3C): BN6's own 30-33 read by the fourth kind's
                                              0x3C (30), the third's 0x95 (31), the engine's 0x08010820 (32) and a freeze's ice block, the fourth
                                              kind's 0x89 (33) */

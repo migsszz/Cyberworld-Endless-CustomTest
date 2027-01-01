@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T12:00:00Z
+
+* **Update**: rom/custom-crosses.md (where his hands and head are: the arm points, the blade, the chip icon in the top row), game/meta/custom-crosses.md (the same, as it plays).

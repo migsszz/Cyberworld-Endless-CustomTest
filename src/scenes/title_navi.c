@@ -57,6 +57,9 @@
 #define COL_MUG_X (WIN_X + (COL_W - MUG_W) / 2)
 #define COL_SLOT_Y (WIN_Y + MUG_H + 7)
 #define FEET_UP 9         /* his feet from the slot's foot, a shadow under them inside it */
+#define TAG_H 15          /* MOVESET's button and word in the slot's corner, */
+#define MEGA_H 38         /* ... MegaMan over his feet under it (crossmod_reach's), */
+#define ASIDE 24          /* ... and the way out from under it */
 #define REST 10           /* frames the cursor rests on one before his battle pictures are read */
 #define STANCE 70         /* frames he stands between two shots */
 
@@ -103,7 +106,9 @@ static void compose(void) {
 	if (S.at) copy(&S.face[S.at], 0, 0, mug);
 	if (S.body && S.state) {
 		const CrossmodShow in = { S.px + (slot.y + 1) * CORE_W + slot.x + 1, slot.w - 2, slot.h - 2, CORE_W };
-		crossmod_show(S.body, &S.body->frames[S.state->first + S.frame], in.w / 2, in.h - FEET_UP, &in);
+		/* (a tall one stands beside the slot's tag) */
+		const int aside = !S.moves && crossmod_reach(S.body).head > SLOT_H - FEET_UP - TAG_H - MEGA_H ? ASIDE : 0;
+		crossmod_show(S.body, &S.body->frames[S.state->first + S.frame], in.w / 2 - aside, in.h - FEET_UP, &in);
 	}
 	++S.drawn;
 }

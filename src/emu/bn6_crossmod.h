@@ -9,7 +9,19 @@
 #define BN6_SPRITE_WORD       0x0800270Eu /* ldr r0,[r4,r3] in sprite_load (0x080026E4): a sprite's address by its list (r2 its offset, r4 it) and number */
 #define BN6_SPRITE_WORD_NEXT  0x08002710u /* ... (r3, four times it), on to the test of its bit 31 */
 #define BN6_ARM_ROW_READ      0x0801888Cu /* ldrb r1,[r2,r1]: the arm's row by list 0's number (r1), */
-#define BN6_ARM_ROW_NEXT      0x0801888Eu /* ... on with it */
+#define BN6_ARM_ROW_DONE      0x08018898u /* ... its way back, r0 the record */
+#define BN6_CHIP_ICON_PUT     0x0801C100u /* movs r2,#0xff as the icon of a Navi's next chip is drawn (0x0801C082, six of eight bytes at 0x020352E0, r4 one:
+                                           * +1 and +2 where it stands from him by his arm's point BN6_ARM_POINT_ICON, +4 he): r0 its left and r1 its top on the screen, */
+#define BN6_CHIP_ICON_OF      4
+#define BN6_GAUGE_BOTTOM      16          /* ... and where the Custom gauge, drawn over it, ends */
+#define BN6_ARM_EFFECT_SET    0x080BA60Cu /* movs r0,#4 as what goes with an arm is set up (the fourth kind's 5, 0x080BA6A0 spawns it, r5 it: +4 its row
+                                           * at 0x080BA444, five bytes, the last the arm's point it stands on, 0 none; +0x4C whose it is), where it
+                                           * stands from him just set, in sixteenths of sixteen bits: */
+#define BN6_ARM_EFFECT_X      0x40        /* ... across, */
+#define BN6_ARM_EFFECT_UP     0x48        /* ... and up, added each frame (0x080BA616) */
+#define BN6_ARM_EFFECT_OF     0x4C
+#define BN6_ARM_EFFECT_BLADE  3           /* a row: the swords' blade, drawn over MegaMan's pictures with no point of its own */
+#define BN6_ARM_EFFECT_BLADES 0x19        /* ... and four more from here */
 #define BN6_CHIP_BONUS_BY_FORM 0x0800EF5Cu /* movs r1,#0x2c: a chip's (r4) bonus by the form of who uses it (r5), before the form is read; its end BN6_CHIP_BONUS_DONE */
 #define BN6_CROSS_SUMMON_AT   0x08014BB2u /* ldrb r0,[r5,#0x12] as the Cross's Navi is about to be summoned behind MegaMan, r4 the form, */
 #define BN6_CROSS_SUMMON_NEXT 0x08014BBCu /* ... past the summon */
@@ -82,7 +94,7 @@
 #define BN6_CROSSMOD_POWERS { { 0x0801289Au, 0 }, { 0x08012920u, 0 }, { 0x08012B12u, 0 }, { 0x08012B66u, 0 }, { 0x08012C6Cu, 0 }, \
 	{ 0x08012C86u, 0 }, { 0x08014B5Cu, 0 }, { 0x0801ACD6u, 0 }, { 0x080F1978u, 0 }, { 0x0802A4D4u, 1 }, \
 	{ 0x080F0A90u, BN6_CROSSMOD_SWORD }, { 0x080F0C10u, BN6_CROSSMOD_SWORD } }
-#define BN6_CROSSMOD_CODE { { BN6_CHAT_LETTER, 0x7821 }, { BN6_CHAT_LETTER_TWIN, 0x7821 }, { BN6_NOTE_LETTER, 0x7801 }, { BN6_SPRITE_WORD, 0x58E0 }, { BN6_ARM_ROW_READ, 0x5C51 }, { BN6_CHIP_BONUS_BY_FORM, 0x212C }, { BN6_CROSS_SUMMON_AT, 0x7CA8 }, \
+#define BN6_CROSSMOD_CODE { { BN6_CHAT_LETTER, 0x7821 }, { BN6_CHAT_LETTER_TWIN, 0x7821 }, { BN6_NOTE_LETTER, 0x7801 }, { BN6_SPRITE_WORD, 0x58E0 }, { BN6_ARM_ROW_READ, 0x5C51 }, { BN6_ARM_ROW_DONE, 0x46F7 }, { BN6_ARM_EFFECT_SET, 0x2004 }, { BN6_CHIP_ICON_PUT, 0x22FF }, { BN6_CHIP_BONUS_BY_FORM, 0x212C }, { BN6_CROSS_SUMMON_AT, 0x7CA8 }, \
 	{ BN6_SWING_BEGUN, 0x2001 }, { BN6_ARM_FLASH, 0x212C }, { BN6_FACE_END_SENT, 0x4962 }, { BN6_FACE_BY_MOOD, 0x1C19 }, { BN6_CHARGE_TEST_ELEMENT, 0x1C07 }, { BN6_PLAIN_CHARGED, 0x2139 }, { BN6_PLAIN_CHIPS, 0x7160 }, { BN6_PLAIN_CHIPS_NULL, 0x7460 },\
 	{ BN6_PLAIN_CHARGED + BN6_PLAIN_TWIN, 0x2139 }, { BN6_PLAIN_CHIPS + BN6_PLAIN_TWIN, 0x7160 }, { BN6_PLAIN_CHIPS_NULL + BN6_PLAIN_TWIN, 0x7460 }, \
 	{ BN6_NAVI_STAT, 0xB540 }, { BN6_SHOT_STRENGTH, 0x214F }, { BN6_CHIP_USE, 0xB5D0 }, { BN6_CHIP_RECORD_OF, 0x4902 }, { BN6_POWER_BY_ATTACK, 0xB500 }, { BN6_CROSSMOD_BUTTON, 0x2F0A }, { 0x0801289Au, 0x2806 }, { 0x08012920u, 0x2807 }, { 0x08012B12u, 0x2807 }, { 0x08012B66u, 0x2806 }, \

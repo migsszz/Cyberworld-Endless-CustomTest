@@ -114,7 +114,7 @@ uint32_t custom_cross_base(uint32_t word) {
 }
 
 CrossmodPut custom_cross_put(const Crossmod *m, const CrossmodSprite *sprite) {
-	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .sprite = sprite };
+	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .reach = crossmod_reach(m), .sprite = sprite };
 }
 
 static bool put(int k, const Crossmod *m) {
