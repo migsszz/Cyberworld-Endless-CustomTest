@@ -88,7 +88,7 @@ static void stands(uint32_t r7, uint32_t step, uint32_t anim) {
 
 /* what the slash does as it lands: a column before him, two panels ahead twice, then BN6's wide one */
 static void strikes(uint32_t he, int slash) {
-	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 10, 10 }, { 2, 10, 10 }, { 2, 10, 10 }, { 0x10, 30, 70 } };
+	static const struct { uint8_t kind, rate, plus; } hits[SLASHES] = { { 1, 12, 18 }, { 2, 12, 18 }, { 2, 12, 18 }, { 0x10, 36, 114 } };
 	call(BN6_SOUND, slash == SLASHES - 1 ? 0xCE : 0xB0);
 	call(BN6_SWORD_HIT, (uint32_t)(hook_read8(he + BN6_T1_PANEL_X) + facing(he)) & 0xFF);
 	Call *c = called();

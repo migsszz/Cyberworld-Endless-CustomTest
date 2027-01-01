@@ -30,7 +30,7 @@ static const Move charged[] = {
 static const Move held_rolling = { BTN_A, "Hell's Rolling", "HOLD NULL CHIP", 20, 3, 3 };
 static const Move held_burst = { BTN_A, "Cannon burst", "HOLD NULL CHIP", 90, 10, 1 };
 /* (his own, crossmod_kit.c's: the three slashes and the charged one, and his shield thrown) */
-static const Move held_combo = { BTN_A, "Saber combo", "HOLD SWORD, x4", 160, 60, 1 };
+static const Move held_combo = { BTN_A, "Saber combo", "HOLD SWORD, x4", 240, 72, 1 };
 static const Move held_shield = { BTN_B, "Shield", "+ BACK, THEN B", 20, 10, 1 };
 static const Move held_sword = { BTN_A, "Double slash", "HOLD SWORD CHIP", 65, 15, 2 };
 

@@ -232,13 +232,13 @@ MANY = {
                ('repeat', 'press A; wait 20', 'screen=map', 40), ('repeat', 'wait 10', 'duel=fought', 60), ('expect', 'verdict=beat'),
                ('until', 'duelprogram>0', 600), *[('do', 'press A; wait 30; shot')] * 12, ('repeat', 'press A; wait 30', 'chat=closed', 20), ('expect', 'powers=none')]),
     # (his gun's charged shot, 10 an Attack; his shield raised on B and Left, B again and it goes through the foe there and back,
-    # 20 each; a Sword held, his three slashes and the charged one: 20 each and 100; the same broken off
+    # 20 each; a Sword held, his three slashes and the charged one: 30 each and 150; the same broken off
     # by a step)
     'custom-character-own-moves': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@42'), ('until', 'phase=custom', 1200),
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
-               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=100')]),
+               ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=20')]),
     'custom-character-own-shield': dict(
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 25@42'), ('until', 'phase=custom', 1200),
