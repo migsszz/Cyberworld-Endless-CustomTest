@@ -10,6 +10,7 @@
 #include "encounter.h"
 #include "events.h"
 #include "gamecall.h"
+#include "hack_chip_navis.h"
 #include "idle.h"
 #include "look_apply.h"
 #include "npc.h"
@@ -63,6 +64,8 @@ void game_hooks_install(void) {
 	look_apply_worn();
 	/* (the player's own Cross in one's place, over all the tables and faces above: custom_cross.h) */
 	custom_cross_install();
+	/* (a hack's Navi chips with the cartridge's bosses, or the other way: hack_chip_navis.h) */
+	hack_chip_navis_install();
 }
 
 void game_hooks_after_boot(void) {

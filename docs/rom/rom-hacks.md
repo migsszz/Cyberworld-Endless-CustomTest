@@ -441,6 +441,18 @@ and the page's box says NEXT START until then.
   one. There the poses are turned into a stand and the sword's swing
   (`RomHack.poses`). GroundCross going under the floor on its charged shot is
   BN6's own move.
+- **A chip's Navi** and the boss of his number draw the same entry of the
+  Navis' sprite list (list 2, `0x031DA4`), and the code that calls him up
+  (`0x0B9AA2` to `0x0C3F88`, its entry's number in a `movs`) is the hack's with
+  Enemies or Chips. So with Enemies off the CncrBbl chip called DiveMan, whose
+  boss needs more poses than Cancer has, and DredJkr and BugStyle were SpoutMan
+  and GroundMan. With one of the two on, each such chip now has an entry of its
+  own among list 9's blank ones (`chip_navis_mix`), list 9 as none of the
+  engine's moves it. What he brings with him, DiveMan's water (`0x0CC5E0`) or
+  ElementMan's rods, is an object the boss has too, so its sprite is told by
+  whose it is as it loads (`src/emu/hack_chip_navis.c`, at `0x080026E4`).
+  With Chips off and Enemies on, GroundMan's chip keeps the hack's attack, so he
+  stands in DreadJoker's poses.
 - **Saves go with Chips**: on, the hack's own folder, off, the player's BN6
   saves. A save holds chips by number, and many numbers are other chips in
   the hack, so the folder is no part of its own. A run begun with other parts goes on, its map made
@@ -461,6 +473,11 @@ themselves kept the hack's HP and dice frame by frame with Enemies alone, and
 the cartridge's with Chips alone. The ten charged shots were compared
 with the whole hack's by picture, twelve frames each, with Crosses beside
 neither, Enemies or Chips, and all 30 were the same.
+
+The Navi chips were filmed on 1 January 2027, the first chip of each of the 17
+Navis, with Enemies off beside the whole hack and with Chips off beside the
+cartridge. DredJkr, CncrBbl and BugStyle were also compared over 30 frames
+each, and once more in SF Red Joker and both versions as one.
 
 The Crosses part was checked the same way: the ten forms and both Beast Outs
 with Crosses alone and with all but Crosses, 11 cases each way in each version,
@@ -489,7 +506,7 @@ player's.
   over, so some would be silent.
 - CncrBbl (chips 260 to 262) is DiveMan's chip with Cancer in his place, in both
   hacks: the same attack number (0x0D), and DiveMan's words still on it, "Snd
-  giant wave acrs area 2pnl".
+  giant wave acrs area 2pnl". So the wave is DiveMan's in the hack too.
 - Its chips' prices, rewards and the difficulty are the engine's for BN6.
 - What Libra, Gemini and Ophiuca give beyond their element is not said.
 - A saves file made with the cartridge can be loaded into the hack's folder

@@ -62,15 +62,23 @@ the second. With its file gone, the run no longer lists it.
 
 With any mod set to Character a new run opens on **NAVI SELECT**
 (`src/scenes/title_navi.c`), before the setup: MegaMan and up to 64 of them
-by portrait, twelve in sight, L and R a page; beside them the one under the
-cursor, his name, his charged attack and his battle body standing and
-firing. It starts on who dived last, so A goes on with him. B from the
+by portrait, twelve in sight; beside them the one under the cursor, his name,
+his charged attack and his battle body standing and firing. It starts on who dived last, so A goes on with him. B from the
 setup comes back to it, and so does A on the **Navi** row the RUN page
 opens with, where Left and Right still turn through them. A mod with no
 portrait shows its battle body's head. Neither is there with no mod set to
 Character. The one chosen
 is the run's, kept by his file's name (`run.character`), so CONTINUE has
 him whatever the Mods page says since; with his file gone MegaMan dives on.
+
+**His moves.** L or R on NAVI SELECT, or a tap on his body, turns to
+MOVESET (`src/scenes/title_moves.c`): a row a move with its button, how it is
+used, its damage at the Attack a run begins with (1) and what each Attack more
+adds. The d-pad goes on through the Navis there, so two are compared without
+leaving it, and L, R or B goes back. It lists what sets one apart: the buster,
+the charged attack and what a held chip becomes. The numbers are at no bonus,
+against a foe with no weakness. Chips, and the Crosses the run's Form gives,
+are the same for all and not on it.
 
 | His own | MegaMan's |
 | --- | --- |

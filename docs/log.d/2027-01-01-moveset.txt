@@ -1,0 +1,5 @@
+by: claude-code/claude
+
+at: 2027-01-01T15:00:00Z
+
+* **Update**: game/meta/custom-crosses.md (MOVESET by L or R on NAVI SELECT, in place of the page turns), rom/rom-hacks.md (a chip's Navi with Enemies or Chips off), code/screens.md (title_moves.c), code/emu.md (hack_chip_navis.c).

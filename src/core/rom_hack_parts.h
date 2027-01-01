@@ -44,6 +44,13 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
  * `data` has: GiveChips' choice, its first. How many were not */
 int rom_hack_codes(uint8_t *data);
 
+/* What a chip's Navi brings with him, an object of his drawn from sprite
+ * `number` of the Navis' list, in the last ROM mixed: the one it has instead,
+ * in list ROM_HACK_CHIP_LIST, for the Navi whose object is of `type`
+ * (BN6_T1_TYPE); -1 as the boss's */
+#define ROM_HACK_CHIP_LIST 9
+int rom_hack_chip_navi(int type, int number);
+
 /* The hack that is in where this part of it plays, else NULL */
 const RomHack *rom_hack_with(HackPart part);
 /* ... where any of its code does (HACK_CODE) */

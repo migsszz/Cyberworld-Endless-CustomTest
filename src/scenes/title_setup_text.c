@@ -83,6 +83,7 @@ static const char *const words[] = {
 	"Programs",   /* SW_PROGRAMS */
 	"No Crosses, Souls or BeastOut. A NaviCust program in their place",   /* SW_PROGRAMS_NOTE */
 	"NAVI SELECT",   /* SW_NAVIS */
+	"MOVESET",   /* SW_MOVES */
 	"Charged",   /* SW_CHARGED */
 	"Buster shot",   /* SW_BUSTER */
 	"+ chips",   /* SW_AND_CHIPS */

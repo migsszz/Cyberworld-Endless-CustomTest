@@ -54,6 +54,7 @@ const uint8_t *rom_hack_rows(bool cartridge) { return rows_kept[cartridge] ? row
 #define PLAYER_MUSIC 31
 
 static uint32_t word_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
+static void word_put(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(v >> 8 * i); }
 
 /* The parts a row plays with, a bit each: a sound the hack's own code plays (RomHack.sounds) goes with any of its code */
 static unsigned song_parts(const RomHack *hack, const uint8_t *row, int song) {
@@ -188,6 +189,98 @@ static void poses_mix(uint8_t *data, const uint8_t *hacks, const RomHack *hack) 
 		for (uint32_t at = w->from; at < w->end; at += 4) poses_turn(data, hacks, at, hack, most);
 }
 
+/* ---- the Navis its chips call up ---- */
+
+#define NAVIS_REF 0x031CCCu       /* the word naming the sprites' list 2, the Navis' */
+#define NAVIS 23                  /* ... its entries */
+#define SPARE_REF 0x031CE8u       /* ... naming the last, 9: the one list with blank entries that nothing of ours moves, grows or fills */
+#define SPARE_OFFSET 0x24u        /* ... as the sprite load is given it */
+#define MOVS_R0 0x2000u           /* movs r0,#, r1's and r2's 0x100 past each */
+#define NAVIS_OFFSET 8u           /* list 2 as the sprite load is given it */
+
+/* A Navi chip's routine, by the chip's subfamily from 1 on: where it loads his sprite (r1 the list, r2 his number), and
+ * where it unpacks a packed one before (r0 the list, r1 the number), 0 where it does not; the type his object is */
+static const struct { uint32_t list, number, unpack; uint8_t type; } chip_navis[] = {
+	{ 0x0C3F84, 0x0C3F86, 0, 0x3C }, { 0x0BA916, 0x0BA918, 0, 0x07 }, { 0x0BAB56, 0x0BAB58, 0, 0x08 }, { 0x0BB7E2, 0x0BB7E4, 0, 0x0D },
+	{ 0x0BCEA6, 0x0BCEA8, 0, 0x15 }, { 0x0BD1B2, 0x0BD1B4, 0, 0x16 }, { 0x0BAD5A, 0x0BAD5C, 0, 0x09 }, { 0x0BB05E, 0x0BB060, 0, 0x0A },
+	{ 0x0BB4B2, 0x0BB4B4, 0, 0x0C }, { 0x0BD436, 0x0BD438, 0, 0x17 }, { 0x0BD7AA, 0x0BD7AC, 0, 0x18 }, { 0x0BA746, 0x0BA748, 0x0BA73E, 0x06 },
+	{ 0x0BB266, 0x0BB268, 0x0BB25E, 0x0B }, { 0x0BBC0A, 0x0BBC0C, 0x0BBC02, 0x0E }, { 0x0BBFAE, 0x0BBFB0, 0x0BBFA6, 0x0F }, { 0x0BC332, 0x0BC334, 0x0BC32A, 0x10 },
+	{ 0x0B9AAC, 0x0B9AAE, 0x0B9AA2, 0x01 } };
+
+static bool moves(const uint8_t *rom, uint32_t at, uint32_t reg) { return ((uint32_t)rom[at] | (uint32_t)rom[at + 1] << 8) >> 8 == (MOVS_R0 + 0x100 * reg) >> 8; }
+
+/* The next entry from `*i` on of the list at `list` with no sprite in any of the three: -1 none */
+static int spare_entry(const uint8_t *data, const uint8_t *own, const uint8_t *cartridge, const RomHack *hack, uint32_t list, int *i) {
+	for (uint32_t at; *i < 256 && (at = list + 4 * (uint32_t)*i) < hack->sprites_end;) {
+		int k = (*i)++;
+		if (word_at(data + at) == hack->sprite_none && word_at(own + at) == hack->sprite_none && word_at(cartridge + at) == hack->sprite_none) return k;
+	}
+	return -1;
+}
+
+/* ... and what he brings with him (DiveMan's ring of water, ElementMan's rods): the number of list 2 it asks for and
+ * the entry it has instead, in the last ROM mixed, 0 none */
+static struct { uint8_t number, entry; } brought[sizeof chip_navis / sizeof *chip_navis];
+
+/* `word` in an entry of its own in `data`, by its number: 0 where none is left */
+static uint8_t entry_of(uint8_t *data, const uint8_t *own, const uint8_t *cartridge, const RomHack *hack, uint32_t word, int *next) {
+	const uint32_t spare = word_at(cartridge + SPARE_REF) - BUS;
+	int entry = spare_entry(data, own, cartridge, hack, spare, next);
+	if (entry < 0) return 0;
+	word_put(data + spare + 4u * (uint32_t)entry, word);
+	return (uint8_t)entry;
+}
+
+/* Whether chip Navi `i`'s code is there to be turned to another entry, in the mix and the chips' game */
+static bool chip_navi_known(const uint8_t *data, const uint8_t *chips, size_t i) {
+	const uint32_t at = chip_navis[i].list, unpack = chip_navis[i].unpack;
+	if (!moves(data, chip_navis[i].number, 2) || !moves(chips, chip_navis[i].number, 2) || !moves(data, at, 1) || data[at] != NAVIS_OFFSET) return false;
+	return !unpack || (moves(data, unpack, 0) && moves(data, unpack + 2, 1));
+}
+
+/* ... turned to entry `entry` of list 9. What the boss's code throws is drawn from the old one, unpacked as it was where
+ * the new is not `packed` */
+static void chip_navi_turn(uint8_t *data, size_t i, uint8_t entry, bool packed) {
+	data[chip_navis[i].list] = SPARE_OFFSET;
+	data[chip_navis[i].number] = entry;
+	if (packed) { data[chip_navis[i].unpack] = SPARE_OFFSET; data[chip_navis[i].unpack + 2] = entry; }
+}
+
+/* A Navi chip and the boss of his number draw one entry of list 2, and the
+ * code that calls him up is the hack's with its Enemies or its Chips, its
+ * number too. So with one of the two alone the hack's Cancer chip was the
+ * cartridge's DiveMan, whose boss needs more poses than Cancer has, and the
+ * cartridge's GroundMan chip another Navi. Each such chip has an entry of its
+ * own: the Navi of the game the chips are of, dressed as Sprites says where
+ * that fits and both games' chip calls up one number. What he brings is the
+ * same object as the boss's, so only its load can tell them apart
+ * (hack_chip_navis.h) */
+static void chip_navis_mix(uint8_t *data, const uint8_t *own, const uint8_t *cartridge, const RomHack *hack, unsigned parts) {
+	const uint8_t *chips = parts & 1u << HACK_CHIPS ? own : cartridge, *look = parts & 1u << HACK_SPRITES ? own : cartridge;
+	const uint32_t list = word_at(cartridge + NAVIS_REF) - BUS, spare = word_at(cartridge + SPARE_REF) - BUS;
+	int next = 1;
+	if (list < hack->sprites_first || list >= hack->sprites_end || spare < hack->sprites_first || spare >= hack->sprites_end) return;
+	for (size_t i = 0; i < sizeof chip_navis / sizeof *chip_navis; ++i) {
+		if (!chip_navi_known(data, chips, i) || chips[chip_navis[i].number] >= NAVIS) continue;
+		const uint32_t number = chip_navis[i].number;
+		const uint8_t his = chips[number], asked = cartridge[number];
+		const bool dressed = look != chips && own[number] == asked && sprite_fits(look, chips, list + 4u * his, hack, true);
+		const uint32_t navi = word_at((dressed ? look : chips) + list + 4u * his), with = word_at(chips + list + 4u * asked);
+		const bool packed = navi & COMPRESSED, there = data[number] < NAVIS && word_at(data + list + 4u * data[number]) == navi;
+		uint8_t entry = there || (packed && !chip_navis[i].unpack) ? 0 : entry_of(data, own, cartridge, hack, navi, &next);
+		if (entry) chip_navi_turn(data, i, entry, packed);
+		/* (the objects are by the cartridge's code, which the hack leaves: they ask for its Navi's number) */
+		if (his != asked) entry = with & COMPRESSED || with == word_at(data + list + 4u * asked) ? 0 : entry_of(data, own, cartridge, hack, with, &next);
+		if (entry) { brought[i].number = asked; brought[i].entry = entry; }
+	}
+}
+
+int rom_hack_chip_navi(int type, int number) {
+	for (size_t i = 0; i < sizeof chip_navis / sizeof *chip_navis; ++i)
+		if (chip_navis[i].type == type) return brought[i].entry && brought[i].number == number ? brought[i].entry : -1;
+	return -1;
+}
+
 /* ---- the attacks its Crosses strike with ---- */
 
 #define ATTACKS_REF 0x0117D4u     /* MegaMan's attacks by number: a routine each, 148 */
@@ -211,7 +304,6 @@ static uint32_t room_at(const RomHack *hack) {
 }
 
 static uint32_t half_at(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8; }
-static void word_put(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(v >> 8 * i); }
 static void half_put(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
 
 /* The record routine `at` strikes with where that is all it does (push {lr}; r0 the record; bl CHIP_WRITE; pop {pc}), else -1 */
@@ -331,7 +423,11 @@ bool rom_hack_mix(uint8_t *data, const uint8_t *cartridge, const RomHack *hack, 
 	if (own && crosses && !(parts & 1u << HACK_CHIPS)) attacks_mix(data, own, hack);
 	bool enemies = parts & 1u << HACK_ENEMIES;
 	if (own && crosses && !enemies) shots_mix(data, hack);
-	if (own && enemies != !!(parts & 1u << HACK_CHIPS)) strikes_mix(data, enemies ? own : cartridge, hack);
+	memset(brought, 0, sizeof brought);
+	if (own && enemies != !!(parts & 1u << HACK_CHIPS)) {
+		strikes_mix(data, enemies ? own : cartridge, hack);
+		chip_navis_mix(data, own, cartridge, hack, parts);
+	}
 	free(own);
 	return true;
 }

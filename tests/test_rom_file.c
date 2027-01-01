@@ -362,6 +362,35 @@ static bool lists_fit(void) {
 	return get32(mixed + LIST) == MANY && get32(mixed + LIST + 4) == MANY && get32(mixed + LIST + 8) == FEW && get32(mixed + LIST + 12) == FEW;
 }
 
+/* DiveMan's chip (code of both's, 0xB), the boss's sprite the cartridge's under it: his own entry of the last list, asked
+ * for by what he brings too, none where one game has both */
+static void test_chip_navis(void) {
+	enum { CODE = 0xBB260, LISTS = 0x31CCC, NAVIS_LIST = LIST, SPARE = LIST + 8, FIGURE = LIST, NUMBER = 0xBB268, UNPACK = 0xBB25E };
+	if (ROM_SIZE == GBA_ROM_SIZE) return;
+	static uint8_t was[2][0x40];
+	for (int r = 0; r < 2; ++r) {
+		uint8_t *rom = r ? hacked : cart;
+		memcpy(was[r], rom + LIST, sizeof was[r]);
+		put32(rom + LISTS, 0x08000000 + NAVIS_LIST);
+		put32(rom + LISTS + 0x1C, 0x08000000 + SPARE);
+		put32(rom + FIGURE, r ? FEW : MANY);
+		put32(rom + SPARE + 4, NONE);
+		put32(rom + UNPACK, 0x21002008);
+		put32(rom + CODE + 6, 0x22002108);
+	}
+	for (int chips = 0; chips < 2; ++chips) {
+		CHECK(parts_made(1u << HACK_SPRITES | 1u << (chips ? HACK_CHIPS : HACK_ENEMIES)), "one of the two");
+		CHECK(get32(mixed + FIGURE) == MANY, "the boss's fuller sprite");
+		if (chips) {
+			CHECK(mixed[NUMBER] == 1 && mixed[NUMBER - 2] == 0x24 && get32(mixed + SPARE + 4) == FEW, "the hack's Navi chip in an entry of his own");
+			CHECK(mixed[UNPACK] == 8 && !mixed[UNPACK + 2], "... what the boss's code throws unpacked as it was");
+			CHECK(rom_hack_chip_navi(0xB, 0) == 1 && rom_hack_chip_navi(0xB, 2) < 0 && rom_hack_chip_navi(0xC, 0) < 0, "... and what he brings");
+		} else CHECK(!mixed[NUMBER] && mixed[NUMBER - 2] == 8 && rom_hack_chip_navi(0xB, 0) < 0, "the cartridge's chip as it is");
+	}
+	CHECK(parts_made(HACK_ALL) && !mixed[NUMBER] && rom_hack_chip_navi(0xB, 0) < 0, "a hack whole as it is");
+	for (int r = 0; r < 2; ++r) memcpy((r ? hacked : cart) + LIST, was[r], sizeof was[r]);
+}
+
 /* MegaMan's sprite, the hack's, under the cartridge's Crosses: a pose it lacks is another of its */
 static void test_poses(void) {
 	uint32_t at = MANY - 0x08000000 + 4;
@@ -447,6 +476,7 @@ static void test_parts(void) {
 	test_attacks();
 	test_shots();
 	test_strikes();
+	test_chip_navis();
 }
 
 int test_rom_file(void) {

@@ -14,6 +14,7 @@
 #include "bn6_faces.h"
 #include "buttons.h"
 #include "crossmod.h"
+#include "controls_prompt.h"
 #include "crossmod_show.h"
 #include "custom_hero.h"
 #include "game.h"
@@ -25,6 +26,7 @@
 #include "pet_panel.h"
 #include "platform.h"
 #include "rom.h"
+#include "title_moves.h"
 #include "title_setup_text.h"
 
 /* where it draws, from the picture's corner: the grid's window at the left
@@ -50,6 +52,10 @@
 #define MUG_Y (WIN_Y + 8)
 #define SLOT_Y (WIN_Y + LOOK_NAV_H + 2)
 #define SLOT_H (WIN_Y + WIN_H - SLOT_Y)
+#define MOVES_X (CORE_W - 7 - TITLE_MOVES_W)   /* his moves' page: his portrait and his body in a column before the list */
+#define COL_W (MOVES_X - 3 - WIN_X)
+#define COL_MUG_X (WIN_X + (COL_W - MUG_W) / 2)
+#define COL_SLOT_Y (WIN_Y + MUG_H + 7)
 #define FEET_UP 9         /* his feet from the slot's foot, a shadow under them inside it */
 #define REST 10           /* frames the cursor rests on one before his battle pictures are read */
 #define STANCE 70         /* frames he stands between two shots */
@@ -57,7 +63,7 @@
 typedef struct { uint32_t px[MUG_W * MUG_H]; bool read, has; } Face;
 
 static struct {
-	bool shown;
+	bool shown, moves;       /* (his moves' page in the grid's place) */
 	int at, top, n, t, rest;
 	Face *face;              /* each one's portrait, MegaMan's place empty */
 	Crossmod *body;          /* who is under the cursor, once read */
@@ -77,6 +83,11 @@ static int rows(void) { return (S.n + ACROSS - 1) / ACROSS; }
 static SDL_Rect cell_of(int k) { return (SDL_Rect){ GRID_X + k % ACROSS * STEP, GRID_Y + (k / ACROSS - S.top) * STEP, CELL, CELL }; }
 static bool in_sight(int k) { return k >= 0 && k < S.n && k / ACROSS >= S.top && k / ACROSS < S.top + DOWN; }
 
+static SDL_Rect mug_of(void) { return S.moves ? (SDL_Rect){ COL_MUG_X, WIN_Y + 2, MUG_W, MUG_H } : (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H }; }
+static SDL_Rect slot_of(void) {
+	return S.moves ? (SDL_Rect){ WIN_X, COL_SLOT_Y, COL_W, WIN_Y + WIN_H - COL_SLOT_Y } : (SDL_Rect){ SIDE_X, SLOT_Y, SIDE_W, SLOT_H };
+}
+
 /* ---- their pictures ---- */
 
 static void copy(const Face *f, int fx, int fy, SDL_Rect to) {
@@ -85,12 +96,13 @@ static void copy(const Face *f, int fx, int fy, SDL_Rect to) {
 
 /* the picture of them all again: the portraits in sight, the cursor's whole, his body */
 static void compose(void) {
+	const SDL_Rect slot = slot_of(), mug = mug_of();
 	memset(S.px, 0, sizeof S.px);
-	for (int k = 1; k < S.n; ++k)
+	for (int k = 1; !S.moves && k < S.n; ++k)
 		if (in_sight(k)) copy(&S.face[k], CROP_X, CROP_Y, cell_of(k));
-	if (S.at) copy(&S.face[S.at], 0, 0, (SDL_Rect){ MUG_X, MUG_Y, MUG_W, MUG_H });
+	if (S.at) copy(&S.face[S.at], 0, 0, mug);
 	if (S.body && S.state) {
-		const CrossmodShow in = { S.px + (SLOT_Y + 1) * CORE_W + SIDE_X + 1, SIDE_W - 2, SLOT_H - 2, CORE_W };
+		const CrossmodShow in = { S.px + (slot.y + 1) * CORE_W + slot.x + 1, slot.w - 2, slot.h - 2, CORE_W };
 		crossmod_show(S.body, &S.body->frames[S.state->first + S.frame], in.w / 2, in.h - FEET_UP, &in);
 	}
 	++S.drawn;
@@ -186,19 +198,21 @@ static void by_rows(int d) {
 	to(k < S.n ? k : S.n - 1);
 }
 
-/* a page of rows, as far as there are */
-static void by_page(int d) {
-	int row = S.at / ACROSS + d * DOWN;
-	row = row < 0 ? 0 : row >= rows() ? rows() - 1 : row;
-	by_rows(row - S.at / ACROSS);
+/* his moves' page and back */
+static void turn(void) {
+	S.moves = !S.moves;
+	compose();
+	audio_sfx(SFX_CURSOR);
 }
 
-/* a tap on a portrait takes the cursor there, on the cursor's chooses him */
+/* a tap on a portrait takes the cursor there, on the cursor's chooses him; on his body it turns the page */
 static bool tapped(void) {
 	int x, y;
 	if (!platform_tap(&x, &y)) return false;
 	SDL_Point p = { x - P.core_x, y - P.core_y };
-	for (int k = S.top * ACROSS; in_sight(k); ++k) {
+	const SDL_Rect slot = slot_of();
+	if (SDL_PointInRect(&p, &slot)) turn();
+	for (int k = S.top * ACROSS; !S.moves && in_sight(k); ++k) {
 		SDL_Rect r = cell_of(k);
 		if (!SDL_PointInRect(&p, &r)) continue;
 		if (k == S.at) return true;
@@ -214,6 +228,7 @@ void title_navi_open(int chosen) {
 	S.face = calloc((size_t)S.n, sizeof *S.face);
 	if (!S.face) return;
 	S.shown = true;
+	S.moves = false;
 	S.at = chosen >= 0 && chosen < S.n ? chosen : 0;
 	S.t = 0;
 	S.top = 0;
@@ -238,13 +253,14 @@ int title_navi_update(void) {
 	++S.t;
 	bool tap = tapped();
 	if (tap || btn_pressed(BTN_A | BTN_START)) { audio_sfx(SFX_SELECT); return S.at; }
+	if (S.moves && btn_pressed(BTN_B)) { turn(); return NAVI_CHOOSING; }
 	if (btn_pressed(BTN_B)) { audio_sfx(SFX_CANCEL); return NAVI_BACK; }
 	if (btn_repeat(BTN_LEFT)) to((S.at + S.n - 1) % S.n);
 	else if (btn_repeat(BTN_RIGHT)) to((S.at + 1) % S.n);
-	else if (btn_repeat(BTN_UP)) by_rows(-1);
-	else if (btn_repeat(BTN_DOWN)) by_rows(1);
-	else if (btn_pressed(BTN_L)) by_page(-1);
-	else if (btn_pressed(BTN_R)) by_page(1);
+	/* (no grid on his moves' page: up and down the one before and after) */
+	else if (btn_repeat(BTN_UP)) S.moves ? to((S.at + S.n - 1) % S.n) : by_rows(-1);
+	else if (btn_repeat(BTN_DOWN)) S.moves ? to((S.at + 1) % S.n) : by_rows(1);
+	else if (btn_pressed(BTN_L | BTN_R)) turn();
 	/* (a file a frame: the cursor is never held up) */
 	bool face = faces_step();
 	if ((!face && body_step()) || face) compose();
@@ -252,7 +268,10 @@ int title_navi_update(void) {
 }
 
 void title_navi_describe(FILE *f) {
-	if (S.shown) fprintf(f, "naviselect %s\nnaviplace %d/%d\n", name_of(S.at), S.at + 1, S.n);
+	if (!S.shown) return;
+	fprintf(f, "naviselect %s\nnaviplace %d/%d\n", name_of(S.at), S.at + 1, S.n);
+	if (!S.moves) fprintf(f, "navimoves none\n");
+	else if (!S.at || S.body) title_moves_describe(f, S.body);
 }
 
 /* ---- drawn ---- */
@@ -308,11 +327,15 @@ static void grid_draw(int x0, int y0) {
 	look_scroll(win, 0, S.top, DOWN, rows());
 }
 
+static void name_caps(char *out, size_t n) {
+	snprintf(out, n, "%s", name_of(S.at));
+	for (char *c = out; *c; ++c) *c = (char)toupper((unsigned char)*c);
+}
+
 /* the NAVIGATOR box's shape: his name its label, his portrait, and on the page what he charges */
 static void side_draw(int x0, int y0) {
 	char label[24];
-	snprintf(label, sizeof label, "%s", name_of(S.at));
-	for (char *c = label; *c; ++c) *c = (char)toupper((unsigned char)*c);
+	name_caps(label, sizeof label);
 	look_info(x0 + SIDE_X, y0 + WIN_Y, SIDE_W, LOOK_NAV_H, label);
 	SDL_Rect mug = { x0 + MUG_X, y0 + MUG_Y, MUG_W, MUG_H }, page = { mug.x + MUG_W, mug.y, SIDE_W - MUG_W - 5, MUG_H };
 	fill_rect(mug.x, mug.y, mug.w, mug.h, LOOK_SLOT);
@@ -333,15 +356,33 @@ static void side_draw(int x0, int y0) {
 	if (!S.at) mega_body(slot);
 }
 
+/* his moves' page: his portrait and his body down the left, the list beside them */
+static void moves_draw(int x0, int y0) {
+	const SDL_Rect mug = mug_of(), slot = slot_of(), face = { x0 + mug.x, y0 + mug.y, mug.w, mug.h };
+	look_box(face.x - 2, face.y - 2, face.w + 4, face.h + 4, LOOK_SLOT);
+	if (!S.at) mega_face(face.x, face.y, face);
+	SDL_Rect in = look_slot(x0 + slot.x, y0 + slot.y, slot.w, slot.h);
+	if (!S.at) mega_body(in);
+	if (!S.at || S.body) title_moves_draw(x0 + MOVES_X, y0 + WIN_Y, S.body);
+	else look_window(x0 + MOVES_X, y0 + WIN_Y, TITLE_MOVES_W, TITLE_MOVES_H, 0, false);
+}
+
 void title_navi_draw(int x0, int y0) {
-	char count[16];
-	pet_panel_draw(x0, y0, setup_word(SW_NAVIS));
-	snprintf(count, sizeof count, "%d/%d", S.at + 1, S.n);
-	look_band_note(x0, y0, CORE_W, count, LOOK_PAGE);
-	grid_draw(x0, y0);
-	side_draw(x0, y0);
+	char note[24];
+	pet_panel_draw(x0, y0, setup_word(S.moves ? SW_MOVES : SW_NAVIS));
+	if (S.moves) name_caps(note, sizeof note);
+	else snprintf(note, sizeof note, "%d/%d", S.at + 1, S.n);
+	look_band_note(x0, y0, CORE_W, note, LOOK_PAGE);
+	if (S.moves) moves_draw(x0, y0);
+	else {
+		grid_draw(x0, y0);
+		side_draw(x0, y0);
+	}
 	pictures_draw(x0, y0);
-	SDL_Rect c = cell_of(S.at);
-	look_corners(x0 + c.x - 2, y0 + c.y - 2, c.w + 4, c.h + 4);
+	if (!S.moves) {
+		SDL_Rect c = cell_of(S.at);
+		look_corners(x0 + c.x - 2, y0 + c.y - 2, c.w + 4, c.h + 4);
+		control_tag(x0 + SIDE_X + SIDE_W - 3, y0 + SLOT_Y + 3, BTN_L, setup_word(SW_MOVES));
+	}
 	look_fade_in(x0, y0, CORE_W, CORE_H, S.t);
 }

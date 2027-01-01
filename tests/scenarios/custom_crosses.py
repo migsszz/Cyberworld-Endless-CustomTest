@@ -144,6 +144,9 @@ MANY = {
         START='--scene setup --dev quiet', FILES=PLAYS,
         # (NAVI SELECT first: round its ends, a short row's; B from the setup back to it, A on the row too)
         STEPS=[('do', 'wait 40; shot'), ('expect', 'naviselect=MegaMan'), ('expect', 'naviplace=1/3'), ('do', 'press LEFT; wait 30; shot'), ('expect', 'naviselect=Golf'),
+               # (L or R the moves of the one under the cursor, which still turns there; L, R or B back)
+               ('do', 'press L; wait 30; shot'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves~Buster 1x1+1, '), ('do', 'press RIGHT; wait 5'), ('expect', 'navimoves=Buster 1x1+1, Charged shot 10x1+10'),
+               ('do', 'press LEFT; wait 30; press B; wait 5'), ('expect', 'naviselect=Golf'), ('expect', 'navimoves=none'), ('do', 'press R; wait 20; press R; wait 5'), ('expect', 'navimoves=none'),
                ('do', 'press RIGHT; wait 5'), ('expect', 'naviselect=MegaMan'), ('do', 'press RIGHT; wait 5; press A; wait 10'), ('expect', 'row=foot'), ('expect', 'character=Foxtrot'),
                ('do', 'press B; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press LEFT; wait 5; press A; wait 10; press DOWN; wait 10'), ('expect', 'row=navi'), ('expect', 'character=MegaMan'),
                ('do', 'press RIGHT; wait 10; shot'), ('expect', 'character=Foxtrot'), ('do', 'press A; wait 10'), ('expect', 'naviselect=Foxtrot'), ('do', 'press START; wait 10'), ('expect', 'row=navi'),
@@ -152,11 +155,11 @@ MANY = {
                ('expect', 'row=threat'), ('do', 'press UP; wait 5; press RIGHT; wait 5'), ('expect', 'form=CROSS'),
                ('do', 'press DOWN; wait 5; shot'), ('expect', 'row=cross'), ('do', 'press UP; wait 5; press LEFT; wait 5'), ('expect', 'form=programs'),
                ('repeat', 'press START; wait 60', 'scene=emu'), ('until', 'screen=map|chat=open', 1200), ('expect', 'diver=Foxtrot')]),
-    # (as many as a folder brings: the list scrolled by a page, and B out of it to the title)
+    # (as many as a folder brings: the list scrolled, round its ends, and B out of it to the title)
     'custom-character-many': dict(
         START='--scene setup --dev quiet', FILES=CROWD,
-        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/24'), ('do', 'press R; wait 10'), ('expect', 'naviplace=13/24'), ('do', 'wait 30; shot; press UP; wait 5'), ('expect', 'naviplace=10/24'),
-               ('do', 'press L; wait 5; press UP; wait 30; shot'), ('expect', 'naviplace=22/24'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
+        STEPS=[('do', 'wait 40'), ('expect', 'naviplace=1/24'), ('do', 'press UP; wait 30; shot'), ('expect', 'naviplace=22/24'), ('do', 'press DOWN; wait 5; press DOWN; wait 5'), ('expect', 'naviplace=4/24'),
+               ('do', 'press UP; wait 5; press UP; wait 30'), ('expect', 'naviplace=22/24'), ('do', 'press A; wait 20'), ('expect', 'row=foot'), ('expect', 'character=Zulu20'),
                ('do', 'press B; wait 10; press B; wait 20'), ('expect', 'title=menu')]),
     'custom-character-continue': dict(
         START=BASE + 'hp=900,character=1', FILES=PLAYS,
