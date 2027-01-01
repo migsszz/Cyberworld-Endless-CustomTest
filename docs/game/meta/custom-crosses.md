@@ -140,7 +140,7 @@ with the file gone MegaMan dives on without them.
 | SuperArmor, FloatShoes, AirShoes, UnderShirt, 1stBarrier, Shield given as he is made | the same of BN6's, with no room on the board taken |
 | a Custom screen larger or smaller | the same, one to eight chips |
 | a rule that doubles each hit | each hit takes twice its HP |
-| a rule that doubles an element's, or an element of his own | that element's hits twice: an aqua body's weakness is Elec |
+| a rule that doubles an element's, or an element of his own | that element's hits twice: an aqua body's weakness is Elec. Where the script sets none, the `element` of its package |
 | no harm from poison panels | poison panels take nothing |
 | bugs by chance each battle (AquaBug) | two of 1stBarr, NumbrOpn and a full buster, and one of the HP, Custom HP and buster bugs, new for each battle by the layer's seed; STATUS shows the buster |
 | DarkChips that heal | 10% of his HP after a battle with one, and no max HP taken |

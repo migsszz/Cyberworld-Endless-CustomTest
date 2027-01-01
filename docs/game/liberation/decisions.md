@@ -92,3 +92,7 @@ The player's call of 1 January 2027:
     deep the run is and its threat ([Allies who join](overview.md#summary)).
     It changes decision 12: past the first cycle and from threat 4 a team
     has places beyond BN5's of the stage, held Navis first in them.
+16. **Minibosses beside the one goal:** asked for a mission of two bosses,
+    the player chose one Darkloid to win by and further Navis who need not
+    be fought, more of them by the layer and the run's difficulty
+    ([Minibosses](overview.md#summary)).

@@ -14,7 +14,7 @@ static const int dirs[4][2] = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } };
 int lib_sneak_target(int fx, int fy) {
 	for (int d = 0; d < 2 && fx >= 0; ++d) {
 		int u = lib_unit_at(fx + d * dirs[LB.face][0], fy + d * dirs[LB.face][1]);
-		if (u > 0 && !LB.weak[u]) return u;
+		if (u > 0 && !lib_unit_navi(u) && !LB.weak[u]) return u;
 	}
 	return -1;
 }

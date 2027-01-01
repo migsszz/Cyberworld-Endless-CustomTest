@@ -154,6 +154,9 @@ of BN6's own field MegaMan stands there instead.
   stands) is taken out of them, and MegaMan's is put under a picture with
   none. Where his boots have the shadow's colour only its wide runs are.
 - **On the field:** the word of list 6's entry 0x37 (`BN6_LOOK_FIELD_WORD`).
+  A mod drawn in the four ways between the grid's alone (Serenade) shows the
+  nearest of them; one with more pictures than `CROSSMOD_HERO_FIELD` holds
+  (PlantMan) runs in its walk's.
   BN6's MegaMan has 73 animations there, looked at one by one against the
   mods' states: 0-7 standing and 8-15 walking (up, up right and on round),
   16-23 running, 24 holding up what he got, 25-32 coming and 33-40 going,

@@ -1,0 +1,3 @@
+by: claude-code/claude
+at: 2027-01-01T20:00:00Z
+* **Update**: game/liberation/overview.md (Minibosses), game/liberation/decisions.md (16), game/liberation/generator.md (where they stand), code/director.md (liberation_minis.c), devtools/dev-menu.md (`minis=N`), game/meta/custom-crosses.md (a package's element), rom/custom-crosses.md (a walk of four ways, a run past the room).

@@ -86,7 +86,7 @@ bool lib_bonus_spinning(void) { return LB.step == LIB_STEP_BONUS && S.phase == P
 static int nearest(bool darkloid) {
 	int best = -1, bd = 1 << 30;
 	for (int u = darkloid ? 0 : 1; u < (darkloid ? 1 : LB.b.nunits); ++u) {
-		if (LB.b.unit[u].gone) continue;
+		if (LB.b.unit[u].gone || (u && lib_unit_navi(u))) continue;   /* (a miniboss falls to his own battle alone) */
 		int dx = LB.b.unit[u].x - LB.mx, dy = LB.b.unit[u].y - LB.my, d = dx * dx + dy * dy;
 		if (d < bd) { bd = d; best = u; }
 	}

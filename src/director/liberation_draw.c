@@ -319,7 +319,7 @@ static void faced_label(char *s, size_t n) {
 	int fx, fy;
 	lib_faced(&fx, &fy);
 	int u = lib_unit_at(fx, fy);
-	if (u == 0) snprintf(s, n, "%s", guardian(LB.darkloid)->name);
+	if (u >= 0 && lib_unit_navi(u)) snprintf(s, n, "%s", guardian(lib_unit_navi(u))->name);
 	else if (u > 0) snprintf(s, n, "%s", lib_unit_name(LB.b.unit[u].kind));
 	else if (fx >= 0 && fy >= 0 && fx < MAP_W && fy < MAP_H) snprintf(s, n, "%s", lib_faced_label(LB.b.kind[fy][fx]));
 	else s[0] = 0;

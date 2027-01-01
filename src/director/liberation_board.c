@@ -49,8 +49,8 @@ static const int dir8[8][2] = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1
 
 /* ---- the units' rules ---- */
 
-static const LibGuardRule rules[4] = { { 0, 0, false }, { 2, 1, true }, { 3, 3, false }, { 2, 1, false } };
-static const int harm[4][5] = { { 40, 50, 80, 80, 100 }, { 20, 40, 50, 60, 80 }, { 20, 30, 40, 60, 70 }, { 50, 50, 70, 100, 120 } };
+static const LibGuardRule rules[UNIT_KINDS] = { { 0, 0, false }, { 2, 1, true }, { 3, 3, false }, { 2, 1, false }, { 0, 2, false } };
+static const int harm[UNIT_KINDS][5] = { { 40, 50, 80, 80, 100 }, { 20, 40, 50, 60, 80 }, { 20, 30, 40, 60, 70 }, { 50, 50, 70, 100, 120 }, { 30, 40, 60, 70, 90 } };
 static const int darkloid_reach[5] = { 2, 2, 3, 2, 3 };
 
 static int tier_of(int act) { int t = act - 1; return t < 0 ? 0 : t > 4 ? 4 : t; }
@@ -58,10 +58,10 @@ static int tier_of(int act) { int t = act - 1; return t < 0 ? 0 : t > 4 ? 4 : t;
 const LibGuardRule *lib_guard_rule(int kind) {
 	static LibGuardRule darkloid;
 	if (kind == UNIT_DARKLOID) return &darkloid;
-	return &rules[kind > 0 && kind < 4 ? kind : 1];
+	return &rules[kind > 0 && kind < UNIT_KINDS ? kind : 1];
 }
 
-int lib_harm(int kind, int act) { return harm[kind >= 0 && kind < 4 ? kind : 1][tier_of(act)]; }
+int lib_harm(int kind, int act) { return harm[kind >= 0 && kind < UNIT_KINDS ? kind : 1][tier_of(act)]; }
 
 /* (BN5's: 50 in missions 5 and 6, 100 later) */
 int lib_trap_harm(int act) { return act >= 5 ? 100 : 50; }
@@ -709,6 +709,39 @@ static void place_traps(LibBoard *b, int want) {
 	}
 }
 
+/* How good a place panel (x, y) is for a miniboss, 0 none: past a third of
+ * the walk, a plain panel the floor does without (none cut off behind
+ * him), apart from the other units, the DarkHoles and the Darkloid; the
+ * better the further off the cheapest way and the nearer the floor's edge */
+static int mini_place(const LibBoard *b, int16_t reach[MAP_H][MAP_W], int far, const uint8_t way[MAP_H][MAP_W], int x, int y) {
+	if ((b->kind[y][x] != LIB_DARK && b->kind[y][x] != LIB_CLEAN) || reach[y][x] * 3 <= far || region[y][x] || cutp[y][x] || by_hole(b, x, y)) return 0;
+	if (manhattan(x, y, b->boss_x, b->boss_y) < 5) return 0;
+	for (int u = 1; u < b->nunits; ++u)
+		if (manhattan(x, y, b->unit[u].x, b->unit[u].y) < (b->unit[u].kind == UNIT_MINIBOSS ? 6 : 3)) return 0;
+	int off = off_way(way, x, y);
+	return 1 + 4 * (off > 3 ? 3 : off) + 8 - floor_around(b, x, y);
+}
+
+/* The minibosses (liberation_minis.h), each on the best such panel, which
+ * is dark under him; a floor with no more of them has fewer */
+static void place_minis(LibBoard *b, int16_t reach[MAP_H][MAP_W], int far, int want) {
+	static uint8_t way[MAP_H][MAP_W];
+	if (want <= 0) return;
+	way_on(b, way);
+	for (int got = 0; got < want && b->nunits < LIB_UNITS; ++got) {
+		int best = 0, bx = 0, by = 0;
+		for (int y = 1; y < MAP_H - 1; ++y)
+			for (int x = 1; x < MAP_W - 1; ++x) {
+				if (!on_board(b, x, y)) continue;
+				int v = mini_place(b, reach, far, way, x, y);
+				if (v && (v = v * 4 + rrange(16)) > best) { best = v; bx = x; by = y; }
+			}
+		if (!best) return;
+		b->kind[by][bx] = LIB_DARK;
+		b->unit[b->nunits++] = (LibUnit){ UNIT_MINIBOSS, (uint8_t)bx, (uint8_t)by, -1, false };
+	}
+}
+
 /* Roaming guardians on dark panels past two fifths of the walk */
 static void place_roamers(LibBoard *b, int16_t reach[MAP_H][MAP_W], int far, int want, int kinds) {
 	for (int got = 0, tries = 0; got < want && b->nunits < LIB_UNITS && tries < 400; ++tries) {
@@ -928,6 +961,9 @@ static int make_once(LibBoard *b, int act, int a, const LibTeam *t, LibFloor flo
 	 * are smaller than BN5's late boards, and their barriers need room) */
 	int lone = spec[a].holes - (spec[a].team - 1) / 2 < 1 ? 1 : spec[a].holes - (spec[a].team - 1) / 2;
 	if (few && lone < holes) holes = lone;
+	/* (a miniboss takes a DarkHole's place where the board's units are as many as it holds) */
+	if (holes > 1 && 1 + holes + t->minis > LIB_UNITS) holes = LIB_UNITS - 1 - t->minis;
+	if (lone > holes) lone = holes;
 	int roam = spec[a].roam - short_by / 2 < 1 ? 1 : spec[a].roam - short_by / 2;
 	memset(b, 0, sizeof *b);
 	b->act = act;
@@ -955,6 +991,7 @@ static int make_once(LibBoard *b, int act, int a, const LibTeam *t, LibFloor flo
 	place_cache(b, reach, t);
 	if (b->rules & LIB_RULE_TOLLS) place_traps(b, spec[a].traps);
 	if ((b->rules & LIB_RULE_TOLLS) && !b->traps) return LIB_WHY_TRAPS;
+	place_minis(b, reach, far, t->minis);
 	if (b->rules & LIB_RULE_REACH) place_roamers(b, reach, far, roam, spec[a].kinds);
 	if (!fair(b, reach)) return LIB_WHY_FAIR;
 	if (!place_team(b, reach, t->n)) return LIB_WHY_FAIR;

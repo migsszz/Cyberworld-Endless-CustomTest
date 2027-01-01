@@ -370,13 +370,14 @@ bool lib_battle_stakes(int x, int y, int cmd, LibStakes *s) {
 	int u = lib_unit_at(x, y);
 	if (u == 0 && lib_holes_left(&LB.b)) return false;
 	s->turns = LIB_TURNS;
-	s->surrounded = lib_field_sides(lib_field_level(x, y, LB.face), u == 0) == BN6_SIDES_SURROUNDED;
+	s->surrounded = lib_field_sides(lib_field_level(x, y, LB.face), u >= 0 && lib_unit_navi(u)) == BN6_SIDES_SURROUNDED;
 	if (u == 0) {
 		s->unit = s->darkloid = true;
 		return true;
 	}
 	if (u > 0) {
 		s->unit = true;
+		s->navi = lib_unit_navi(u) != 0;
 		s->freed = 1;
 		s->one_turn = swept_around(x, y);
 		return true;

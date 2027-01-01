@@ -68,6 +68,20 @@ way at the next fork (Special routes).
   threat, four at most. A held Navi comes before any of them. The board and
   its target are the planner's for the team that came, so more hands are a
   wider choice, not a free win.
+- **Minibosses:** Navis who hold a panel each off the way, seen from it and
+  named in MegaMan's briefing (`src/director/liberation_minis.c`). The
+  Darkloid alone is the goal: one left standing costs nothing. Each has his
+  HP on the board, half the Darkloid's of the act and kept between battles,
+  a reach of two and a blow in the Darkloids' phase, no step and no heal.
+  His battle is a Navi's, three turns as the rest; deleted he pays two Order
+  Points and one of the chips the board's BonusPanels give. None at act 2,
+  one at act 3, two at act 4 and three after, one more past the net's first
+  cycle and one more each four rungs of the threat, three at most; where
+  the board's eight units would be too many he takes a DarkHole's place.
+  With BN5's ROM the first is another of its Darkloids, the rest are BN6's
+  Navis, a hack's own in its game. The planner plays them, so the target
+  counts the phases and the HP they cost; SneakAttack and Major Hit pass
+  them by.
 - **The prototype** (`tools/liberation.py`; `tools/liberation_bn5.py` for
   BN5's own boards) makes 144 missions over acts 2-6 and measures them
   against BN5's nine: the boards keep to BN5's bands of shape and dark,

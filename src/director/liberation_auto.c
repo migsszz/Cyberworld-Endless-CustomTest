@@ -86,7 +86,7 @@ static bool plan(int *face, int *step, int *sx, int *sy) {
 			if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
 			int u = lib_unit_at(nx, ny);
 			bool bonus = u < 0 && LB.b.kind[ny][nx] == LIB_BONUS;
-			bool unit = u >= 0, take = (u > 0) || (u == 0 && !lib_holes_left(&LB.b)) || (u < 0 && lib_liberable(&LB.b, nx, ny)) || bonus;
+			bool unit = u >= 0, take = bonus || (u < 0 ? lib_liberable(&LB.b, nx, ny) : u ? !lib_unit_navi(u) : !lib_holes_left(&LB.b));   /* (a miniboss passed by) */
 			/* (a BonusPanel first where it is near: BN5's, free and no action spent) */
 			int score = bonus && walk[y][x] < 8 ? walk[y][x] : take ? cost[ny][nx] * 64 + walk[y][x] : 1 << 30;
 			if (score < best) { best = score; bx = x; by = y; bf = d; }

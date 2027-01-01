@@ -8,10 +8,13 @@
 /* The act's card's line for an act whose way holds a dark layer. */
 extern const char *const lib_card_line;
 /* As the board begins: what the dark layer is, its DarkHoles and par. */
-const char *lib_briefing_words(int holes, int par);
+const char *lib_briefing_words(int holes, int minis, int par);
 /* After a liberation's battle: what it freed (`panels`, beside the one
  * fought for), whether in one turn, what it held; "" for nothing to say. */
 const char *lib_battle_words(int fight, bool won, bool one_turn, int panels, int holes_left, bool guardian_back);
+/* A miniboss deleted (his name): the Order Points he held (now `op`); his
+ * chip's find follows */
+const char *lib_mini_words(const char *navi, int op);
 /* An item panel liberated: Order Points (now `op`), or a heart. */
 const char *lib_item_words(bool heart, int op);
 /* A BonusPanel faced and liberated (BN5's line), and its roulette's slot

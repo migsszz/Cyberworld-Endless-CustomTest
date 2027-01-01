@@ -16,20 +16,22 @@
 #include "save.h"
 #include "xguardian.h"
 
-void lib_darkloid_dress(void) {
+int lib_unit_navi(int u) { return u == 0 ? LB.darkloid : LB.b.unit[u].kind == UNIT_MINIBOSS ? LB.navi[u] : 0; }
+
+void lib_navi_dress(int navi) {
 	/* (BN5's Darkloid in his own sprite and face, copied in as BN5's
 	 * guardians' are: guardian_objs.c) */
-	if (guardian_darkloid(LB.darkloid)) guardian_set_face(LB.darkloid, xguardian_slot(LB.darkloid));
+	if (guardian_darkloid(navi)) guardian_set_face(navi, xguardian_slot(navi));
 }
 
-Encounter lib_darkloid_battle(void) {
-	if (!guardian_darkloid(LB.darkloid)) return make_boss(run.depth, run.biome, LB.darkloid);
+Encounter lib_navi_battle(int navi) {
+	if (!guardian_darkloid(navi)) return make_boss(run.depth, run.biome, navi);
 	/* (his moved id at the version the act's band takes, his HP held to
 	 * the band as BN5's guardians' are: boss.c) */
-	int v = xguardian_version(LB.darkloid, run.depth);
-	Encounter e = xguardian_encounter(LB.darkloid, v);
-	emu_battle_hp(xguardian_hp(LB.darkloid, v), xguardian_hp_fought(LB.darkloid, v, run.depth));
-	if (emu_debug_on()) fprintf(stderr, "liberation: darkloid %d, enemy id %#x, version %d\n", LB.darkloid, e.foes[0].id, v);
+	int v = xguardian_version(navi, run.depth);
+	Encounter e = xguardian_encounter(navi, v);
+	emu_battle_hp(xguardian_hp(navi, v), xguardian_hp_fought(navi, v, run.depth));
+	if (emu_debug_on()) fprintf(stderr, "liberation: darkloid %d, enemy id %#x, version %d\n", navi, e.foes[0].id, v);
 	return e;
 }
 
@@ -67,24 +69,27 @@ void lib_darkloid_beaten(void) {
  * Darkloid's HP by act) */
 static const int16_t board_top[6] = { 500, 500, 700, 1000, 1200, 1500 };
 
-static int board_hp(int own, int depth) {
+static int board_hp(int own, int depth, bool mini) {
 	int act = pacing_act(depth);
-	if (pacing_loop(depth) > 0 || act >= 6) return own;
+	if (pacing_loop(depth) > 0 || act >= 6) return mini ? own / 2 : own;
 	int top = board_top[act < 0 ? 0 : act];
+	/* (a miniboss's half of it, in whole tens: one battle well played, two at most) */
+	if (mini) top = top / 20 * 10;
 	return own > top ? top : own;
 }
 
-void lib_darkloid_hp(int *hp, int *max) {
+void lib_navi_board_hp(int u, int *hp, int *max) {
+	const int navi = lib_unit_navi(u);
 	/* (his own HP at the version his battle takes, BN5's or make_boss's,
 	 * held to the board's band) */
 	int own;
-	if (guardian_darkloid(LB.darkloid)) own = xguardian_hp(LB.darkloid, xguardian_version(LB.darkloid, run.depth));
+	if (guardian_darkloid(navi)) own = xguardian_hp(navi, xguardian_version(navi, run.depth));
 	else {
-		Encounter e = make_boss(run.depth, run.biome, LB.darkloid);
+		Encounter e = make_boss(run.depth, run.biome, navi);
 		own = navi_hp(e.foes[0].family, e.foes[0].version);
 	}
-	*max = board_hp(own, run.depth);
+	*max = board_hp(own, run.depth, u > 0);
 	/* (--dev libhp=N: he begins at N, his heal and his battle from the
 	 * board's HP seen) */
-	*hp = dev.lib_hp > 0 && dev.lib_hp < *max ? dev.lib_hp : *max;
+	*hp = u == 0 && dev.lib_hp > 0 && dev.lib_hp < *max ? dev.lib_hp : *max;
 }

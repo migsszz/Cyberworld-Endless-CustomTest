@@ -37,6 +37,7 @@
 #include "guardians.h"
 #include "liberation_battle.h"
 #include "liberation_pieces.h"
+#include "liberation_minis.h"
 #include "liberation_state.h"
 #include "liberation_team.h"
 #include "liberation_words.h"
@@ -93,9 +94,9 @@ static void unit_object(int u) {
 	if (layer.nobj >= MAX_OBJS) return;
 	const LibUnit *n = &LB.b.unit[u];
 	int sprite = GUARDIAN_HEEL_SPRITE, anim = 5, list = 6;
-	if (n->kind == UNIT_DARKLOID) {
-		lib_darkloid_dress();
-		NpcBody body = guardian_body(LB.darkloid, 5);
+	if (lib_unit_navi(u)) {
+		lib_navi_dress(lib_unit_navi(u));
+		NpcBody body = guardian_body(lib_unit_navi(u), 5);
 		list = body.list; sprite = body.index; anim = body.anim;
 	} else lib_look_unit(n->kind, &list, &sprite, &anim);
 	LB.anim[u] = (uint8_t)anim;
@@ -111,7 +112,7 @@ static bool x_is_start(int y) { return y == LB.b.start_y; }
 
 /* (debug) the board as text, a row per grid y: '.' clean, '#' dark, 'i'
  * an item's, '?' a BonusPanel, 'O' a DarkHole, 'r' the Darkloid's ring,
- * 'D' him, 'B' a barrier, 't' a trap, 'S' the start, 'g' a guardian */
+ * 'D' him, 'B' a barrier, 't' a trap, 'S' the start, 'g' a guardian, 'm' a miniboss */
 static void board_print(void) {
 	fprintf(stderr, "liberation: %d panels, %d dark, %d holes, %d units, par %d, darkloid %d (board try %d), start %d,%d, rules %x, barriers %d (sealed %d, route %d,%d), traps %d\n",
 		LB.b.panels, LB.b.dark, LB.b.nholes, LB.b.nunits, LB.b.par, LB.darkloid, LB.b.tries, LB.b.start_x, LB.b.start_y, LB.b.rules, LB.b.nbars, LB.b.sealed,
@@ -127,7 +128,7 @@ static void board_print(void) {
 		for (int x = 0; x < MAP_W; ++x) {
 			row[x] = " .#i?OrDBt"[LB.b.kind[y][x] < LIB_KINDS ? LB.b.kind[y][x] : 0];
 			any |= LB.b.kind[y][x] != LIB_VOID;
-			for (int u = 1; u < LB.b.nunits; ++u) if (LB.b.unit[u].x == x && LB.b.unit[u].y == y) row[x] = 'g';
+			for (int u = 1; u < LB.b.nunits; ++u) if (LB.b.unit[u].x == x && LB.b.unit[u].y == y) row[x] = LB.b.unit[u].kind == UNIT_MINIBOSS ? 'm' : 'g';
 		}
 		if (x_is_start(y)) row[LB.b.start_x] = 'S';
 		row[MAP_W] = 0;
@@ -167,6 +168,7 @@ bool lib_layer_made(void) {
 	 * alone at the last) */
 	LibTeam team;
 	lib_team_make(&team, act);
+	team.minis = (uint8_t)lib_minis_due();
 	bool made;
 	for (;;) {
 		made = lib_board_make(&LB.b, run.layer_seed, act, &team, map_floor);
@@ -180,6 +182,7 @@ bool lib_layer_made(void) {
 	if (!made) return false;
 	lib_seat_rest();
 	LB.darkloid = run_darkloid(act, run.biome);
+	lib_minis_named(act);
 	/* (the exit where the Darkloid stands: it shows as he goes) */
 	for (int i = 0; i < layer.nobj; ++i)
 		if (layer.obj[i].type == OBJ_EXIT) { layer.obj[i].x = (float)LB.b.boss_x; layer.obj[i].y = (float)LB.b.boss_y; }
@@ -224,7 +227,8 @@ void lib_begin(void) {
 	 * viruses) */
 	memset(LB.hp, 0, sizeof LB.hp);
 	memset(LB.hp_max, 0, sizeof LB.hp_max);
-	lib_darkloid_hp(&LB.hp[0], &LB.hp_max[0]);
+	for (int u = 0; u < LB.b.nunits; ++u)
+		if (lib_unit_navi(u)) lib_navi_board_hp(u, &LB.hp[u], &LB.hp_max[u]);
 	if (emu_debug_on()) fprintf(stderr, "liberation: the Darkloid's HP %d of %d on the board\n", LB.hp[0], LB.hp_max[0]);
 	memcpy(LB.hp_shown, LB.hp, sizeof LB.hp_shown);
 	LB.harm_mates = 0;
@@ -447,7 +451,8 @@ static void fight(int cmd) {
 	LB.fight_unit = u;
 	LB.fx = fx; LB.fy = fy;
 	Encounter e;
-	if (u == 0) { LB.fight = LIB_FIGHT_DARKLOID; e = lib_darkloid_battle(); }
+	if (u == 0) { LB.fight = LIB_FIGHT_DARKLOID; e = lib_navi_battle(LB.darkloid); }
+	else if (u > 0 && lib_unit_navi(u)) { LB.fight = LIB_FIGHT_MINIBOSS; e = lib_navi_battle(lib_unit_navi(u)); }
 	/* (a guardian SneakAttack struck: the easier battle) */
 	else if (u > 0) { LB.fight = LIB_FIGHT_GUARDIAN; e = make_encounter(run.depth, run.biome, LB.weak[u] ? ENC_NORMAL : ENC_CHALLENGE); }
 	else if (LB.b.kind[fy][fx] == LIB_HOLE) { LB.fight = LIB_FIGHT_HOLE; e = make_encounter(run.depth, run.biome, ENC_CHALLENGE); }
@@ -459,7 +464,7 @@ static void fight(int cmd) {
 	}
 	/* (its field BN5's by the dark round the panel: Surrounded where it is
 	 * thick, liberation_field.c) */
-	int level = lib_battle_field(&e, fx, fy, LB.fight == LIB_FIGHT_DARKLOID);
+	int level = lib_battle_field(&e, fx, fy, LB.fight == LIB_FIGHT_DARKLOID || LB.fight == LIB_FIGHT_MINIBOSS);
 	if (cmd == LIB_CMD_LONGSWRD) --LB.op;
 	LB.fight_seen = false;
 	/* (a teammate's: in his Soul's powers, with his HP) */
@@ -565,6 +570,14 @@ static bool guardian_back(int u) {
 	return h >= 0 && LB.b.kind[LB.b.hole_y[h]][LB.b.hole_x[h]] == LIB_HOLE;
 }
 
+/* What a miniboss held: Order Points, and one of the chips the board's
+ * BonusPanels give, a different one each */
+static void mini_paid(void) {
+	LB.op = LB.op + LIB_MINI_OP > LIB_OP_MAX ? LIB_OP_MAX : LB.op + LIB_MINI_OP;
+	find_due(D.objs.lib_bonus[LB.fight_unit % LIB_BONUS_CHIPS]);
+	say_more(lib_mini_words(guardian(lib_unit_navi(LB.fight_unit))->name, LB.op));
+}
+
 static void fight_won(bool one_turn) {
 	char held[320] = "";
 	int freed = 0;
@@ -577,7 +590,7 @@ static void fight_won(bool one_turn) {
 		lib_look_freed(LB.fx, LB.fy);
 		return;
 	}
-	if (LB.fight == LIB_FIGHT_GUARDIAN) {
+	if (LB.fight_unit > 0) {
 		/* (his panel liberated with him: the prototype's rule) */
 		LB.b.unit[LB.fight_unit].gone = true;
 		LB.weak[LB.fight_unit] = false;
@@ -609,6 +622,7 @@ static void fight_won(bool one_turn) {
 	/* (a teammate's own line for his panel's battle, MegaMan's for the rest) */
 	if (LB.in_play && LB.fight == LIB_FIGHT_PANEL) say_more(lib_mate_says(LB.in_play, one_turn ? LIB_SAYS_ONE_TURN : LIB_SAYS_WON, 0));
 	else say_more(lib_battle_words(LB.fight, true, one_turn, freed, lib_holes_left(&LB.b), back));
+	if (LB.fight == LIB_FIGHT_MINIBOSS) mini_paid();
 	say_more(held);
 	/* (BN5's banner was the battle's own, LIBERATE SUCCESS! or 1 TURN
 	 * LIBERATE!, as BN5 shows it at the win: liberation_battle.c) */
@@ -781,7 +795,7 @@ static bool darkloid_framed(void) {
 /* The opening's words: L's briefing, the par the team's, the team named
  * ("Colonel and KnightMan") */
 static void brief(void) {
-	say(lib_briefing_words(LB.b.nholes, LB.b.par), LIB_STEP_BANNER);
+	say(lib_briefing_words(LB.b.nholes, lib_minis_left(), LB.b.par), LIB_STEP_BANNER);
 	char names[96] = "";
 	for (int k = 1; k < LB.b.team.n; ++k) {
 		size_t n = strlen(names);

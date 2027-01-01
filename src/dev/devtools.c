@@ -65,7 +65,7 @@ static bool dev_switch(const char *t) {
 	};
 	static const struct { const char *name; int *value; } numbers[] = {
 		{ "speed=", &dev.speed }, { "duels=", &dev.duels }, { "looks=", &dev.looks }, { "looksnew=", &dev.looks_new }, { "emblems=", &dev.emblems }, { "runs=", &dev.runs }, { "pack=", &dev.pack }, { "library=", &dev.library }, { "archive=", &dev.archive }, { "alias=", &dev.alias }, { "reward=", &dev.reward }, { "programs=", &dev.programs }, { "program=", &dev.program }, { "codes=", &dev.codes }, { "clock=", &dev.clock },
-		{ "job=", &dev.job }, { "jobstate=", &dev.job_state }, { "zenny=", &dev.zenny }, { "libpar=", &dev.lib_par }, { "libhp=", &dev.lib_hp },
+		{ "job=", &dev.job }, { "jobstate=", &dev.job_state }, { "zenny=", &dev.zenny }, { "libpar=", &dev.lib_par }, { "libhp=", &dev.lib_hp }, { "minis=", &dev.minis },
 		{ "crosstalk=", &director_dev_crosstalk }, { "side=", &dev.side }, { "glitchstage=", &dev.glitch_stage }, { "battler=", &layer_battler_forced }, { "game=", &layer_game_forced }, { "train=", &run_debug_train }, { "bass=", &dev.bass }, { "legend=", &dev.legend }, { "beast=", &dev.beast }, { "heard=", &dev.heard }, { "proxybreak=", &dev.proxybreak },
 		{ "unitebreak=", &dev.unitebreak }, { "soulbreak=", &dev.soulbreak }, { "form=", &dev.form }, { "crosses=", &run_debug_crosses }, { "character=", &run_debug_character }, { "formless=", &run_debug_programs }, { "season=", &run_debug_season },
 		{ "arenadelay=", &dev.arena_delay }, { "arenalag=", &dev.arena_lag }, { "arenaown=", &dev.arena_own }, { "arenahp=", &dev.arena_hp }, { "arenacarry=", &dev.arena_carry }, { "arenadesync=", &dev.arena_desync },

@@ -10041,6 +10041,37 @@ static void test_liberation_team(void) {
 		for (int w = 1; w < LIB_WHYS; ++w) if (why[w]) printf(" %d:%d", w, why[w]);
 		printf("\n");
 	}
+	/* (the minibosses asked for, liberation_minis.h: on the floor that does without
+	 * their panels, apart from the start, each asked for on nearly every board,
+	 * which is made as often as one with none) */
+	int asked = 0, had = 0, mini_made = 0, mini_tried = 0;
+	for (int act = 1; act <= 3; ++act)
+		for (uint32_t s = 1; s <= 10; ++s) {
+			int depth = act * 3 + 2;
+			LibTeam t = teams[act];
+			t.minis = (uint8_t)(1 + s % LIB_MINIS);
+			layer_make_dark = true;
+			layer_generate(s * 7919u + (uint32_t)act, depth, biome_for_depth(depth), LAYER_NORMAL, &kit);
+			layer_make_dark = false;
+			++mini_tried;
+			if (!lib_board_make(&a, s, act, &t, NULL)) continue;
+			++mini_made;
+			uint8_t cut[MAP_H][MAP_W];
+			lib_cut_panels(&a, cut);
+			int n = 0;
+			for (int u = 0; u < a.nunits; ++u) {
+				const LibUnit *m = &a.unit[u];
+				if (m->kind != UNIT_MINIBOSS) continue;
+				++n;
+				CHECK(m->hole < 0 && a.kind[m->y][m->x] == LIB_DARK && !cut[m->y][m->x], "miniboss %u act %d: on a panel of his own, off the only way", s, act);
+			}
+			CHECK(n <= t.minis, "minibosses %u act %d: %d of %d", s, act, n, t.minis);
+			asked += t.minis;
+			had += n;
+		}
+	CHECK(!lib_guard_rule(UNIT_MINIBOSS)->move && lib_guard_rule(UNIT_MINIBOSS)->reach == 2, "a miniboss stands his ground, and reaches two panels");
+	printf("liberation: %d of %d minibosses on %d boards of %d\n", had, asked, mini_made, mini_tried);
+	CHECK(had * 10 >= asked * 7 && mini_made * 10 >= mini_tried * 8, "liberation: %d of %d minibosses on %d boards of %d", had, asked, mini_made, mini_tried);
 	/* (acts 5 and 6, --dev dark's alone, a smaller team where the whole one
 	 * finds no board: liberation.c's lib_layer_made) */
 	printf("liberation: %d team boards of %d layers in acts 5 and 6\n", made, tried);

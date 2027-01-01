@@ -79,6 +79,7 @@ typedef struct {
 	int one_turn;   /* ... and, won in its first turn, the dark around freed too */
 	bool hole;      /* a DarkHole closed */
 	bool unit;      /* a guardian deleted */
+	bool navi;      /* ... a miniboss */
 	bool darkloid;  /* ... the Darkloid */
 	bool surrounded;   /* its foes on both sides, L or R to turn round (liberation_field.h) */
 } LibStakes;

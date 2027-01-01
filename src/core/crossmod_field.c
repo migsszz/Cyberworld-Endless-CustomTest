@@ -16,13 +16,20 @@
 static const char *const ways[WAYS] = { "U", "UR", "R", "DR", "D", "DL", "L", "UL" };   /* (BN6's order) */
 enum { IN = 25, OUT = 33, FIGHT = 41, SPUN = 45, GUARD = 46, AIM = 51, GOT = 24, DOWN = 4 };
 
-static const CrossmodState *way_state(const Crossmod *m, const char *what, int way) {
+static const CrossmodState *drawn(const Crossmod *m, const char *what, int way) {
 	char name[32];
 	size_t n = strlen(what);
 	memcpy(name, what, n);
 	name[n] = '_';
 	strcpy(name + n + 1, ways[way]);
 	return crossmod_state(m, name);
+}
+
+/* (one drawn between the grid's ways alone, as Serenade: the nearest of them) */
+static const CrossmodState *way_state(const Crossmod *m, const char *what, int way) {
+	static const int8_t near[WAYS] = { 1, 1, 3, 3, 3, 5, 5, 7 };
+	const CrossmodState *s = drawn(m, what, way);
+	return s ? s : drawn(m, what, near[way]);
 }
 
 /* his state for what he does `way`, else what comes near it */
@@ -104,7 +111,17 @@ static bool field_make(Making *k, const uint8_t *base, size_t size, int anims) {
 	return !k->out.full;
 }
 
-bool crossmod_field(const Crossmod *walk, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out) {
+/* `walk` without its run, whose pictures its walk's stand in for */
+static Crossmod *walks_alone(const Crossmod *walk) {
+	Crossmod *m = malloc(sizeof *m);
+	if (!m) return NULL;
+	*m = *walk;
+	for (int i = 0; i < m->nstates; ++i)
+		if (strstr(m->states[i].name, "RUN_")) m->states[i].n = 0;
+	return m;
+}
+
+static bool field_of(const Crossmod *walk, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out) {
 	const int anims = base_size > 8 ? (int)(get32(base + 4) / 4) : 0;
 	if (anims <= AIM + 4 || anims > 255 || !way_state(walk, "IDLE", DOWN) || !way_state(walk, "WALK", DOWN)) return false;
 	Making *k = calloc(1, sizeof *k);
@@ -121,6 +138,15 @@ bool crossmod_field(const Crossmod *walk, const uint8_t *base, size_t base_size,
 	if (ok) *out = (CrossmodSprite){ k->out.b, k->out.n, -1, k->most };
 	else free(k->out.b);
 	free(k);
+	return ok;
+}
+
+bool crossmod_field(const Crossmod *walk, const uint8_t *base, size_t base_size, size_t most, CrossmodSprite *out) {
+	if (field_of(walk, base, base_size, most, out)) return true;
+	/* (more pictures than the room holds: PlantMan's walk and run, each way) */
+	Crossmod *less = walks_alone(walk);
+	bool ok = less && field_of(less, base, base_size, most, out);
+	free(less);
 	return ok;
 }
 

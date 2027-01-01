@@ -176,6 +176,25 @@ scene('fence/corner', """Two clean panels that meet at a corner alone, the panel
     ('do', 'board corner; wait 4; hold AHEAD+B 60'), ('same', 'stands'), ('expect', 'under=clean|under=rim'),
 ])
 
+# (seed 1's act 2 board asked for three minibosses, one of them beside a panel MegaMan walks as it begins)
+MINIS = '--scene emu --seed 1 --run-depth 5 --dev dark,god,minis=3'
+MINI_AGAIN = [(w, a.replace('--dev dark', '--dev dark,minis=3'), *r) if w == 'restart' else (w, a, *r) for w, a, *r in CONTINUED if w != 'same']
+scene('minibosses', """A board's minibosses: each a Navi with his HP on the board beside its DarkHoles' guardians, none needed to
+      win. One deleted pays two Order Points and a chip, his panel liberated, and the board goes on, the Darkloid's prize
+      still to come; a CONTINUE brings back who stands, and with what HP.""", MINIS,
+      Course(('expect', 'minibosses=3'), ('expect', 'guardians=2'), ('expect', 'darkholes=2'), ('expect', 'orderpoints=3')).command('miniboss').take().add(
+          ('expect', 'fights=miniboss')).win().add(('repeat', 'press A; wait 20', 'minibosses=2', 60)).add(
+          ('expect', 'orderpoints=5'), ('expect', 'guardians=2'), ('expect', 'prize=pending'), ('expect', 'boardexit=shut'),
+          ('repeat', 'press A; wait 20', 'boardphase=2', 90), ('repeat', 'press A; wait 20', 'board=move', 60), ('do', 'wait 30'),
+          ('keep', 'minibosses miniboss3 miniboss4 miniboss5 darkloidhp orderpoints boardphase'), *MINI_AGAIN,
+          ('same', 'minibosses miniboss3 miniboss4 miniboss5 darkloidhp orderpoints boardphase')).steps)
+scene('minibosses/strike', """A miniboss passed by within his reach strikes in the Darkloids' phase as the Darkloid does, and
+      stays where he stands.""", MINIS.replace(',god', ''), Course().passed('miniboss').add(
+    ('keep', 'miniboss3 miniboss4 miniboss5 unit3 unit4 unit5'), PHASED, ('expect', 'boardphase=2'), ('expect', 'mate0!~100/100'),
+    ('same', 'miniboss3 miniboss4 miniboss5 unit3 unit4 unit5')).steps)
+scene('minibosses/none', """A run's first missions have none below the threat that brings them.""",
+      '--scene emu --seed 5 --run-depth 5 --dev dark', BRIEFED + [('expect', 'minibosses=0')])
+
 scene('fence/bladia', """A clean panel a Bladia darkens, stepping onto it, is fenced from then on: MegaMan beside it, the pad held at
       it, stops at its edge (no wall stood round a panel that was clean as the board was made, and he walked over it,
       the Bladia on it).""", BLADIA, Course().passed('dark').add(

@@ -380,6 +380,10 @@ int run_glitch_forms(int depth, int forms[GLITCH_FORMS]);
  * docs/game/liberation/ stage 4); else a Navi of BN6's whose HP fits the act's
  * band, the area's own first, no act's guardian. */
 int run_darkloid(int act, int biome);
+/* ... and the Navis of its minibosses (liberation_minis.h), by the layer's
+ * seed: `want` into `navi`, each another than the others and than the
+ * Darkloid `lead`; how many */
+int run_minibosses(int act, int biome, int lead, uint8_t navi[], int want);
 /* run.dark_taken's bits: the act's dark layer chosen at its first layer's
  * exit pad, until that layer is left; and, from then until the next fork
  * at home is passed, that its board's special route stayed unfound

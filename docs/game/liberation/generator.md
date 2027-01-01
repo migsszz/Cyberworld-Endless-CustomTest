@@ -61,6 +61,10 @@ The steps (`tools/liberation.py` `generate`):
    guarantee below), keys and the commands' caches as well. From act 5 **traps**: dark panels on a
    cheapest way that a way round, a dark panel or two longer, avoids, shown
    as traps (BN5 hides them in item panels).
+   Then the **minibosses** the run asks for, each on the plain panel
+   furthest off the cheapest way, past a third of the walk, that the floor
+   does without, six from each other, five from the Darkloid and three from
+   any guardian; a floor with no such panel has one fewer.
 6. **The par** from the planner, then **the command rule** (below).
 
 ## Guarantees, and what is rejected

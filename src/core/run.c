@@ -364,6 +364,27 @@ int run_darkloid(int act, int biome) {
 	return g;
 }
 
+int run_minibosses(int act, int biome, int lead, uint8_t navi[], int want) {
+	static const uint8_t dark[] = { 31, 30, 32, 33 };   /* BN5's Darkloids, as bn5_darkloid's */
+	uint32_t keep = rng_state();
+	rng_seed(run.layer_seed ^ 0x4D494E49u);   /* "MINI" */
+	const int first = (int)(rng_next() % sizeof dark);
+	int n = 0;
+	for (int tries = 0; n < want && tries < 64; ++tries) {
+		/* (one of BN5's other Darkloids first, where its ROM brought them, then BN6's) */
+		int g = dark[(first + tries) % (int)sizeof dark];
+		if (n || tries >= (int)sizeof dark || !run_extra(EXTRA_OLDER) || !xguardian_fightable(g))
+			g = pacing_guardian_pick(pools[biome >= 0 && biome < BIOME_COUNT ? biome : 0], navis, (int)sizeof navis, act, 0, false, navi_hp);
+		/* (the band fits few Navis at some acts: any of BN6's after) */
+		if (tries >= 24) g = navis[rng_range(0, (int)sizeof navis - 1)];
+		bool taken = g <= 0 || g == lead || (tries < 24 && guardian_taken(g));
+		for (int i = 0; i < n; ++i) taken |= navi[i] == g;
+		if (!taken) navi[n++] = (uint8_t)g;
+	}
+	rng_restore(keep);
+	return n;
+}
+
 static const uint8_t nest_pool[4] = { 3, 4, 11, 3 };   /* SlashMan, EraseMan, ProtoMan */
 
 int run_nest_second(void) {

@@ -15,7 +15,7 @@ void lib_stakes_words(const LibStakes *s, char *a, size_t na, char *b, size_t nb
 		snprintf(a, na, "%d turns: closes it,frees %d", s->turns, s->freed);
 		return;
 	}
-	if (s->unit) snprintf(a, na, "%d turns: deletes it", s->turns);
+	if (s->unit) snprintf(a, na, s->navi ? "%d turns: deletes him" : "%d turns: deletes it", s->turns);
 	else snprintf(a, na, "%d turns: frees %d", s->turns, s->freed);
 	if (s->one_turn > 0) snprintf(b, nb, "1 turn: %d more", s->one_turn);
 }

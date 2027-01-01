@@ -279,6 +279,9 @@ static void check_traits(void) {
 	check_built(NULL, "function player_init(player)\n\tlocal a = AuxProp.new()\n\t\t:require_hit_element(Element.Fire)\n\t\t:increase_hit_damage(\"DAMAGE\")\n"
 		"\tplayer:add_aux_prop(a)\nend\n", "Fire x2");
 	check_built(NULL, "function player_init(player)\n\tplayer:set_element(Element.Aqua)\nend\n", "Elec x2");
+	/* (the package's word for his element, and its tile effects' rule said out) */
+	check_built("element = \"wood\"\n", "function player_init(player)\n\tplayer:ignore_negative_tile_effects(true)\nend\n", "FloatShoes, Fire x2");
+	check_built("secondary_element = \"fire\"\nelement = \"null\"\n", NULL, "");
 }
 
 static void check_png(const uint8_t *png, size_t n) {
@@ -376,6 +379,22 @@ static void check_field(const char *dir, const uint8_t *png, size_t n) {
 		free(s.data);
 	}
 	CHECK(m && !crossmod_field(m, base, sizeof base, 2000, &s) && !crossmod_field(m, base, 90, 0x10000, &s), "the field's refused past its room, and on a MegaMan cut short");
+	crossmod_free(m);
+	/* (one drawn between the grid's ways alone walks every way) */
+	text_write(dir, "overworld.animation", "animation state=\"IDLE_DR\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\"\n\nanimation state=\"WALK_DR\"\nframe x=\"32\" y=\"0\" w=\"32\" h=\"32\"\n");
+	m = crossmod_part(dir, CROSSMOD_WALK);
+	s = (CrossmodSprite){ 0 };
+	CHECK(m && crossmod_field(m, base, sizeof base, 0x10000, &s), "a walk drawn between the ways alone");
+	/* (a run of its own past the room: his walk's pictures in its place) */
+	const size_t room = s.size;
+	free(s.data);
+	crossmod_free(m);
+	text_write(dir, "overworld.animation", "animation state=\"IDLE_DR\"\nframe x=\"0\" y=\"0\" w=\"32\" h=\"32\"\n\nanimation state=\"WALK_DR\"\nframe x=\"32\" y=\"0\" w=\"32\" h=\"32\"\n\n"
+		"animation state=\"RUN_DR\"\nframe x=\"16\" y=\"0\" w=\"32\" h=\"32\"\n");
+	m = crossmod_part(dir, CROSSMOD_WALK);
+	s = (CrossmodSprite){ 0 };
+	CHECK(m && crossmod_field(m, base, sizeof base, room, &s) && s.size == room, "a run past the room shown as his walk");
+	free(s.data);
 	crossmod_free(m);
 }
 

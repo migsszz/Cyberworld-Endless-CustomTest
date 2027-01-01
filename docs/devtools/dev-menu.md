@@ -165,7 +165,7 @@ flips and battles, with `glitchlook=AREA` its flips' looks from AREA first
 `glitchhold` its first look held on its floor and no other glitch over it
 ([Checking an area's look](../game/glitch-layer.md)), and with `side=4` the run starts on one; the debug
 output names the copy's forms, and stdout the stage a Glitch layer's
-exit was reached at), `guests` (with `dark`, the run's [allies who join](../game/liberation/overview.md#summary), which a `dark` board leaves out so that it stays the same one), `character=N` (the N-th of the player's [characters](../game/meta/custom-crosses.md#in-megamans-place) dives), `formless=1` (a run on Programs, `formless=2` on Full), `missed` (with `--scene home`, a special route left unfound on the act before's board: the ROUTE screen's faded row, [the ways on](../game/ways-on.md), The teases), `route` (a special route found: with
+exit was reached at), `guests` (with `dark`, the run's [allies who join](../game/liberation/overview.md#summary), which a `dark` board leaves out so that it stays the same one), `minis=N` (a dark layer asked for N [minibosses](../game/liberation/overview.md#summary); a `dark` board has none without it), `character=N` (the N-th of the player's [characters](../game/meta/custom-crosses.md#in-megamans-place) dives), `formless=1` (a run on Programs, `formless=2` on Full), `missed` (with `--scene home`, a special route left unfound on the act before's board: the ROUTE screen's faded row, [the ways on](../game/ways-on.md), The teases), `route` (a special route found: with
 `--scene home` on the act before's board, from a layer on its own act's,
 so the next fork offers its third way, [Special routes](../game/liberation/special-routes.md), Special
 routes), `veteran` (a profile that has met seven

@@ -91,9 +91,9 @@ static int face_target(int u, int wx, int wy) {
  * 6 (his pose his strike), else as it was installed */
 static void pose(int u, int face, bool strike) {
 	int a = -1;
-	if (u > 0) a = lib_look_unit_anim(LB.b.unit[u].kind, face, strike);
+	if (!lib_unit_navi(u)) a = lib_look_unit_anim(LB.b.unit[u].kind, face, strike);
 	else {
-		NpcBody body = guardian_body(LB.darkloid, face);
+		NpcBody body = guardian_body(lib_unit_navi(u), face);
 		if (body.list == 6) a = strike && body.pose >= 0 ? body.pose : body.anim;
 	}
 	if (a >= 0) LB.anim[u] = (uint8_t)a;
@@ -260,7 +260,7 @@ static bool hawk_strike(int u, int t) {
 static bool strike(int u, int t) {
 	int kind = u == 0 ? UNIT_DARKLOID : LB.b.unit[u].kind;
 	if (kind == UNIT_HAWK) return hawk_strike(u, t);
-	const Strike *k = kind == UNIT_DARKLOID ? &darkloid_strike : kind == UNIT_BLADIA ? &bladia_strike : &brute_strike;
+	const Strike *k = kind == UNIT_DARKLOID || kind == UNIT_MINIBOSS ? &darkloid_strike : kind == UNIT_BLADIA ? &bladia_strike : &brute_strike;
 	int face = face_target(u, LB.ux[u], LB.uy[u]), wx, wy;
 	target_world(u, &wx, &wy);
 	unsigned hurt = harmed(victims(u));
@@ -314,12 +314,13 @@ static void warp_frame(int u, int t) {
 }
 
 /* Its reach lit, then its line once nothing else shows: the attack's
- * name, the Darkloid's with his mugshot */
+ * name, a Navi's with his mugshot */
 static void reach_frame(int u, int t) {
 	reach_blink(t);
 	if (t < BN5_LIB_REACH_LINE) return;
-	const char *line = lib_strike_words(u == 0 ? UNIT_DARKLOID : LB.b.unit[u].kind, guardian(LB.darkloid)->name);
-	if (!lib_quiet() || !talk_start(line, u == 0 ? guardian_face(LB.darkloid) : FACE_NONE)) { LB.enemy_t = t; return; }
+	const int navi = lib_unit_navi(u);
+	const char *line = lib_strike_words(navi ? UNIT_DARKLOID : LB.b.unit[u].kind, guardian(navi)->name);
+	if (!lib_quiet() || !talk_start(line, navi ? guardian_face(navi) : FACE_NONE)) { LB.enemy_t = t; return; }
 	line_at = D.frame;
 	step(T_LINE);
 }

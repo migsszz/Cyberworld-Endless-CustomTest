@@ -10,19 +10,21 @@
 
 const char *const lib_card_line = "A layer here has gone dark";
 
-const char *lib_briefing_words(int holes, int par) {
-	static char words[320];
+const char *lib_briefing_words(int holes, int minis, int par) {
+	static char words[400];
+	const char *others = minis < 1 ? "" : minis == 1 ? "@M There's another strong Navi off to the side,too.|@L Your call if we take that one on!|"
+		: "@M There are more strong Navis off to the side,too.|@L Your call if we take them on!|";
 	snprintf(words, sizeof words, "@L Whoa! This whole layer's gone dark!|@M Like Nebula's dark areas,Lan!|"
-		"@M %s out there... And a Darkloid behind %s.|@L Then let's liberate it! Par's %d phases.",
+		"@M %s out there... And a Darkloid behind %s.|%s@L Then let's liberate it! Par's %d phases.",
 		holes == 1 ? "A DarkHole" : holes == 2 ? "Two DarkHoles" : holes == 3 ? "Three DarkHoles" : holes == 4 ? "Four DarkHoles" : "Five DarkHoles",
-		holes == 1 ? "it" : "them", par);
+		holes == 1 ? "it" : "them", others, par);
 	return words;
 }
 
 const char *lib_battle_words(int fight, bool won, bool one_turn, int panels, int holes_left, bool guardian_back) {
 	static char words[200];
 	if (!won) return "@M Phew... It's still dark there.";
-	if (fight == LIB_FIGHT_DARKLOID) return "";
+	if (fight == LIB_FIGHT_DARKLOID || fight == LIB_FIGHT_MINIBOSS) return "";
 	if (fight == LIB_FIGHT_HOLE)
 		return holes_left ? "@M The DarkHole's closed!" : "@M That's every DarkHole!|@L The Darkloid's open now. Let's go!";
 	if (fight == LIB_FIGHT_GUARDIAN)
@@ -32,6 +34,12 @@ const char *lib_battle_words(int fight, bool won, bool one_turn, int panels, int
 		return words;
 	}
 	return "";
+}
+
+const char *lib_mini_words(const char *navi, int op) {
+	static char words[120];
+	snprintf(words, sizeof words, "@M %s's deleted!|@M Order Points! We've got %d now.", navi, op);
+	return words;
 }
 
 const char *lib_item_words(bool heart, int op) {
@@ -186,8 +194,8 @@ const char *lib_entrance_words(const char *darkloid) {
 }
 
 const char *lib_unit_name(int kind) {
-	static const char *const names[4] = { "Darkloid", "BigBrute", "TinHawk", "Bladia" };
-	return names[kind & 3];
+	static const char *const names[UNIT_KINDS] = { "Darkloid", "BigBrute", "TinHawk", "Bladia", "Navi" };
+	return names[kind >= 0 && kind < UNIT_KINDS ? kind : 0];
 }
 
 const char *lib_command_label(int cmd, int command) {

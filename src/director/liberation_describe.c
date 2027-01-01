@@ -24,6 +24,8 @@
  *   darkholes N      standing (closed N: gone)
  *   guardians N      standing (deleted N: gone; a DarkHole sends its own back)
  *   darkloid NAME standing|deleted, darkloidhp HP/MAX (his HP on the board)
+ *   minibosses N     standing, and minibossK NAME standing|deleted HP/MAX
+ *                    each, K his unit
  *   shield on|off    no harm on the board this phase
  *   sealed none|shut|open, sealedroute none|hidden|found
  *   prize pending|under|par|over    the par's prize's tier, once he is deleted
@@ -44,11 +46,12 @@
  *   corner X Y|none  the clean panel that meets his at a corner alone, the
  *                    two beside it none he walks: no way (liberation_fence.c)
  *   faces KIND       what he faces: none, clean, dark, item, trap, bonus,
- *                    darkhole, ring, barrier, guardian, darkloid, mate
+ *                    darkhole, ring, barrier, guardian, miniboss, darkloid, mate
  *   command LABEL    the menu's line under the cursor, and
  *   takes yes|no     ... whether it can be taken
  *   hits N X,Y ...   the panels it does something to, shown on the board
- *   fights WHAT      the battle under way: panel, guardian, darkhole, darkloid
+ *   fights WHAT      the battle under way: panel, guardian, darkhole, darkloid,
+ *                    miniboss
  *   lastfight HOW    how the board's last battle ended: none, won, oneturn,
  *                    timeup, lost (the Navi in it deleted, or struck down)
  *   foughton N       the frames that battle's fight ran on under its closing
@@ -73,6 +76,7 @@
 #include "guardians.h"
 #include "liberation_battle.h"
 #include "liberation_bonus.h"
+#include "liberation_minis.h"
 #include "liberation_pick.h"
 #include "liberation_state.h"
 #include "liberation_team.h"
@@ -119,7 +123,7 @@ static const char *panel_word(int x, int y) {
 static const char *kind_word(int x, int y) {
 	if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return "none";
 	int u = lib_unit_at(x, y), m = lib_mate_at(&LB.b, x, y);
-	if (u >= 0) return u ? "guardian" : "darkloid";
+	if (u >= 0) return !u ? "darkloid" : lib_unit_navi(u) ? "miniboss" : "guardian";
 	if (m >= 0 && m != LB.in_play) return "mate";
 	return panel_word(x, y);
 }
@@ -156,14 +160,18 @@ static void describe_corner(FILE *f) {
 static void describe_units(FILE *f) {
 	int standing = 0, gone = 0;
 	for (int u = 1; u < LB.b.nunits; ++u) {
+		if (lib_unit_navi(u)) continue;
 		standing += !LB.b.unit[u].gone;
 		gone += LB.b.unit[u].gone;
 	}
 	const char *darkloid = guardian(LB.darkloid)->name;
 	fprintf(f, "darkholes %d\nclosed %d\nguardians %d\ndeleted %d\n", lib_holes_left(&LB.b), LB.b.nholes - lib_holes_left(&LB.b), standing, gone);
 	fprintf(f, "darkloid %s %s\ndarkloidhp %d/%d\n", darkloid, LB.b.unit[0].gone ? "deleted" : "standing", LB.b.unit[0].gone ? 0 : LB.hp[0], LB.hp_max[0]);
+	fprintf(f, "minibosses %d\n", lib_minis_left());
+	for (int u = 1; u < LB.b.nunits; ++u)
+		if (lib_unit_navi(u)) fprintf(f, "miniboss%d %s %s %d/%d\n", u, guardian(lib_unit_navi(u))->name, LB.b.unit[u].gone ? "deleted" : "standing", LB.b.unit[u].gone ? 0 : LB.hp[u], LB.hp_max[u]);
 	for (int u = 0; u < LB.b.nunits; ++u)
-		fprintf(f, "unit%d %s %s at %d %d%s\n", u, u ? lib_unit_name(LB.b.unit[u].kind) : darkloid, LB.b.unit[u].gone ? "gone" : "standing", LB.b.unit[u].x,
+		fprintf(f, "unit%d %s %s at %d %d%s\n", u, lib_unit_navi(u) ? guardian(lib_unit_navi(u))->name : lib_unit_name(LB.b.unit[u].kind), LB.b.unit[u].gone ? "gone" : "standing", LB.b.unit[u].x,
 			LB.b.unit[u].y, LB.weak[u] ? " weak" : "");
 }
 
@@ -193,7 +201,7 @@ static void describe_view(FILE *f) {
 void lib_describe(FILE *f) {
 	static const char *const steps[] = { "opening", "banner", "move", "menu", "battle", "darkloids", "talk", "prize", "done", "bonus", "clear", "switch", "pick" };
 	static const char *const prizes[] = { "under", "par", "over" };
-	static const char *const fights[] = { "panel", "guardian", "darkhole", "darkloid" };
+	static const char *const fights[] = { "panel", "guardian", "darkhole", "darkloid", "miniboss" };
 	static const char *const fought[] = { "none", "won", "oneturn", "timeup", "lost" };
 	if (!D.active || D.town) return;
 	if (!LB.on) { fprintf(f, "board none\n"); return; }
@@ -219,7 +227,7 @@ void lib_describe(FILE *f) {
 		for (int i = 0; i < n; ++i) fprintf(f, " %d,%d", xs[i], ys[i]);
 		fputc('\n', f);
 	}
-	if (LB.step == LIB_STEP_BATTLE) fprintf(f, "fights %s\n", fights[LB.fight & 3]);
+	if (LB.step == LIB_STEP_BATTLE) fprintf(f, "fights %s\n", fights[LB.fight >= 0 && LB.fight <= LIB_FIGHT_MINIBOSS ? LB.fight : 0]);
 	fprintf(f, "lastfight %s\n", fought[LB.fought >= 0 && LB.fought < 5 ? LB.fought : 0]);
 	fprintf(f, "foughton %d\n", lib_battle_ran_on());
 	lib_pick_describe(f);
@@ -242,6 +250,8 @@ static bool wanted(const char *what, int x, int y) {
 	return it < (int)(sizeof got / sizeof *got) && !strcmp(what, got[it]);
 }
 
+static bool guardian_at(int x, int y) { int u = lib_unit_at(x, y); return u > 0 && !lib_unit_navi(u); }
+
 /* (pair: a dark panel with another to liberate behind it, LongSwrd's two;
  * sneak: a guardian on the panel faced or the one behind it, SneakAttack's
  * reach; over: a plain dark panel BombLiberation's flier hovers over) */
@@ -249,7 +259,7 @@ static bool wanted_from(const char *what, int x, int y, int d) {
 	int bx = x + dirs[d][0], by = y + dirs[d][1];
 	bool behind = bx >= 0 && by >= 0 && bx < MAP_W && by < MAP_H;
 	if (!strcmp(what, "over")) return lib_mate_command(LB.in_play) == LIB_DO_BOMB && LB.b.kind[y][x] == LIB_DARK && lib_unit_at(x, y) < 0;
-	if (!strcmp(what, "sneak")) return LB.b.kind[y][x] != LIB_VOID && (lib_unit_at(x, y) > 0 || (behind && lib_unit_at(bx, by) > 0));
+	if (!strcmp(what, "sneak")) return LB.b.kind[y][x] != LIB_VOID && (guardian_at(x, y) || (behind && guardian_at(bx, by)));
 	if (strcmp(what, "pair")) return wanted(what, x, y);
 	return wanted("dark", x, y) && behind && wanted("dark", bx, by);
 }

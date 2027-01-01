@@ -38,7 +38,10 @@ enum {
 /* The units BN5 sets on a board: the Darkloid, and the guardians of its
  * DarkHoles (BN5's BigBrute, TinHawk and Bladia: their rules, not their
  * looks, docs/game/liberation/) */
-enum { UNIT_DARKLOID, UNIT_BRUTE, UNIT_HAWK, UNIT_BLADIA };
+enum { UNIT_DARKLOID, UNIT_BRUTE, UNIT_HAWK, UNIT_BLADIA,
+	UNIT_MINIBOSS,   /* a Navi who holds his panel off the way, never needed to win (liberation_minis.h) */
+	UNIT_KINDS };
+#define LIB_MINIS 3
 #define LIB_UNITS 8
 #define LIB_HOLES 5
 #define LIB_BARS  3
@@ -47,6 +50,7 @@ enum { UNIT_DARKLOID, UNIT_BRUTE, UNIT_HAWK, UNIT_BLADIA };
 /* Order Points: BN5's, 3 at the start and 8 at most (BN5_LIB_OP_ADD) */
 #define LIB_OP_START 3
 #define LIB_OP_MAX   8
+#define LIB_MINI_OP  2   /* a miniboss deleted */
 /* BN5's Pass gives a Navi this part of his max HP back (romlab, mission 2:
  * MegaMan 32 to 52 of 100, Colonel 32 to 72 of 200) */
 #define LIB_REST_PART 5
@@ -74,6 +78,7 @@ typedef struct {
 	int16_t hp[LIB_TEAM];       /* each one's max HP on the board (MegaMan's 0: the act's, liberation_plan.c's) */
 	int nheld;                  /* every Navi the run holds (MegaMan not among them), on the team or not: the */
 	uint8_t held[LIB_HELD];     /* ... command rule gives each one's command its spot */
+	uint8_t minis;              /* the minibosses its board is to have, LIB_MINIS at most (liberation_minis.h) */
 } LibTeam;
 /* A Navi of the team where the board stands: his panel, and whether he
  * is out (deleted in a battle: BN5's Navi leaves the mission) */
@@ -82,7 +87,7 @@ typedef struct { uint8_t x, y; bool out; } LibMate;
 typedef struct {
 	uint8_t kind;      /* UNIT_* */
 	uint8_t x, y;      /* its panel */
-	int8_t hole;       /* the DarkHole it guards, -1 a roamer or the Darkloid */
+	int8_t hole;       /* the DarkHole it guards, -1 a roamer, a miniboss or the Darkloid */
 	bool gone;         /* deleted */
 } LibUnit;
 

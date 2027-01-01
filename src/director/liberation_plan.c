@@ -42,6 +42,7 @@ bool lib_plan_lax;
  * The Darkloid's HP by act), three fewer for each dark panel round him
  * (the battle's field, by its level) */
 #define DARKLOID_BITE 400
+#define MINIBOSS_BITE 600   /* ... a miniboss's: two battles */
 #define DARKLOID_FULL 1000
 
 /* MegaMan's HP on the board by act (a run's: about a hundred more an act,
@@ -73,6 +74,7 @@ static struct {
 	int mhp[LIB_TEAM], mmax[LIB_TEAM];
 	bool acted[LIB_TEAM], melody[LIB_TEAM], weak[LIB_UNITS];
 	bool shield, strip, lost;
+	int16_t mini[LIB_UNITS];   /* a miniboss's HP, the same */
 	int boss;              /* the Darkloid's HP, per thousand of his max */
 	int taste;             /* percent: his care for the sealed region's route (0 the par's player) */
 	uint32_t rs;
@@ -339,7 +341,7 @@ static void number_option(int s, int t, int dir, int extra) {
 static void sneak_option(int s, int t, int dir, int extra) {
 	for (int d = 0; d < 2 && t >= 0; ++d, t = nb[t][dir]) {
 		int u = unit_on(t);
-		if (u < 0 || P.weak[u] || (u == 0 && lib_holes_left(&P.b))) continue;
+		if (u < 0 || P.weak[u] || P.b.unit[u].kind == UNIT_MINIBOSS || (u == 0 && lib_holes_left(&P.b))) continue;
 		add((u == 0 ? 700 : 350) - command_price() + extra, CMD_LONG, WHY_UNIT + u, s, t, dir);
 		return;
 	}
@@ -387,7 +389,14 @@ static void fight_option(int s, int t, int u, int dir, int extra) {
 	P.b.unit[u].gone = true;
 	int without = lib_threat(&P.b, px[s], py[s]);
 	P.b.unit[u].gone = false;
-	int removed = (threat_at(s) - without) * 600 / (P.hp > 0 ? P.hp : 1), wc = 70 - 2 * d + weak;
+	int removed = (threat_at(s) - without) * 600 / (P.hp > 0 ? P.hp : 1);
+	/* (a miniboss: his reward the more, the nearer he is to falling) */
+	if (P.b.unit[u].kind == UNIT_MINIBOSS) {
+		int prize = P.strip ? 0 : 400 * DARKLOID_BITE / (P.mini[u] > DARKLOID_BITE ? P.mini[u] : DARKLOID_BITE);
+		add((panel_worth(t, -1, NULL) + removed) / 3 + prize - risk(lib_harm(UNIT_MINIBOSS, P.b.act) * 5 / 2) + extra, CMD_FIGHT, WHY_UNIT + u, s, t, dir);
+		return;
+	}
+	int wc = 70 - 2 * d + weak;
 	int v = (panel_worth(t, -1, NULL) + removed) * wc / 100;
 	int h = P.b.unit[u].hole;
 	if (h >= 0 && P.b.kind[P.b.hole_y[h]][P.b.hole_x[h]] == LIB_HOLE) v = v * 8 / 10;
@@ -532,6 +541,16 @@ static void unit_fight(int t, int u) {
 		if (P.boss <= 0) P.b.unit[0].gone = true;
 		return;
 	}
+	if (P.b.unit[u].kind == UNIT_MINIBOSS) {
+		battle_hurt(lib_harm(UNIT_MINIBOSS, P.b.act) * (100 + rr(151)) / 100);
+		if (down()) return;
+		P.mini[u] = (int16_t)(P.mini[u] - MINIBOSS_BITE * (60 + rr(81)) / 100 * (100 - 3 * d) / 100);
+		if (P.mini[u] > 0) return;
+		P.b.unit[u].gone = true;
+		free_panel(t);
+		if (!P.strip) P.op = P.op + LIB_MINI_OP > LIB_OP_MAX ? LIB_OP_MAX : P.op + LIB_MINI_OP;
+		return;
+	}
 	battle_hurt(virus_harm() * 2 * (50 + rr(101)) / (weak ? 160 : 100));
 	if (down() || rr(100) >= 70 - 2 * d + weak) return;
 	P.b.unit[u].gone = true;
@@ -550,7 +569,7 @@ static void bonus(int s) {
 	int near = -1, nd = 1 << 30;
 	for (int u = 1; u < P.b.nunits; ++u) {
 		int dx = P.b.unit[u].x - px[s], dy = P.b.unit[u].y - py[s];
-		if (!P.b.unit[u].gone && dx * dx + dy * dy < nd) { nd = dx * dx + dy * dy; near = u; }
+		if (!P.b.unit[u].gone && P.b.unit[u].kind != UNIT_MINIBOSS && dx * dx + dy * dy < nd) { nd = dx * dx + dy * dy; near = u; }
 	}
 	int r = rr(5) == 0 ? rr(5) : P.hp * 2 < P.max ? 1 : near > 0 && nd <= 9 ? 4 : P.op + 5 <= LIB_OP_MAX ? 2 : 0;
 	if (r == 0) P.shield = true;
@@ -696,6 +715,7 @@ static int play(const LibBoard *b, uint32_t seed, bool strip, int taste) {
 	}
 	P.op = LIB_OP_START;
 	P.boss = DARKLOID_FULL;
+	for (int u = 0; u < LIB_UNITS; ++u) P.mini[u] = DARKLOID_FULL;
 	int order[LIB_TEAM], n = turn_order(order);
 	for (int phase = 1; phase <= PHASE_CAP; ++phase) {
 		memset(P.acted, 0, sizeof P.acted);

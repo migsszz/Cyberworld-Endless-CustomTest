@@ -125,7 +125,7 @@ static void by_script(const char *lua, CrossmodTraits *t) {
 	if (!own) return;
 	for (size_t i = 0; i < COUNT(programs); ++i)
 		if (given(own, programs[i].name) > 0) t->has |= programs[i].is;
-	if (strstr(own, "player:ignore_negative_tile_effects()")) t->has |= TRAIT_FLOAT;
+	if (strstr(own, "player:ignore_negative_tile_effects()") || strstr(own, "player:ignore_negative_tile_effects(true)")) t->has |= TRAIT_FLOAT;
 	int hand = given(own, ".Hand+") - given(own, ".Bugs.Custom-");
 	static const char boost[] = "player:boost_hand_size(";
 	for (const char *p = own; (p = strstr(p, boost)) != NULL; p += sizeof boost - 1) hand += atoi(p + sizeof boost - 1);
@@ -135,12 +135,34 @@ static void by_script(const char *lua, CrossmodTraits *t) {
 	rules(lua, dark_rule, t);
 	if (strstr(own, "require_tile_state(TileState.Poison)") && strstr(lua, "IgnoreNegativeTileEffects")) t->has |= TRAIT_NO_POISON;
 	if (strstr(lua, "math.random(") && strstr(lua, "FirstBarrier") && strstr(lua, ".Bugs.")) t->has |= TRAIT_BUGS;
-	/* (an element of his own is weak to the one that beats it, as a virus's is) */
-	static const char element[] = "player:set_element(Element.";
-	const char *p = strstr(own, element);
-	unsigned e = p ? element_bit(p + sizeof element - 1) : 0;
-	if (e) t->weak |= (uint8_t)(e == 1u << 4 ? 1u << 1 : e << 1);
 	free(own);
+}
+
+/* the element player_init sets him, a bit, 0 none */
+static unsigned script_element(const char *lua) {
+	static const char element[] = "player:set_element(Element.";
+	char *own = own_lines(lua);
+	const char *p = own ? strstr(own, element) : NULL;
+	unsigned e = p ? element_bit(p + sizeof element - 1) : 0;
+	free(own);
+	return e;
+}
+
+/* ... and the one his package's line names ("aqua", in any letters) */
+static unsigned package_element(const char *toml) {
+	static const char *const names[] = { "", "fire", "aqua", "elec", "wood" };
+	static const char key[] = "element";
+	for (const char *l = toml; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
+		if (strncmp(l, key, sizeof key - 1)) continue;
+		const char *p = l + sizeof key - 1;
+		while (*p == ' ' || *p == '=' || *p == '"' || *p == '\'') ++p;
+		for (unsigned e = 1; e < COUNT(names); ++e) {
+			size_t i = 0;
+			while (names[e][i] && (p[i] | 0x20) == names[e][i]) ++i;
+			if (!names[e][i]) return 1u << e;
+		}
+	}
+	return 0;
 }
 
 void crossmod_traits_of(const char *toml, const char *lua, CrossmodTraits *t) {
@@ -154,6 +176,11 @@ void crossmod_traits_of(const char *toml, const char *lua, CrossmodTraits *t) {
 		if (dark <= -3) t->has |= TRAIT_NO_DARK;   /* (his Hub's limit is three) */
 	}
 	if (lua) by_script(lua, t);
+	/* (an element of his own is weak to the one that beats it, as a
+	 * virus's is: his script's, else the one his package names) */
+	unsigned e = lua ? script_element(lua) : 0;
+	if (!e && toml) e = package_element(toml);
+	if (e) t->weak |= (uint8_t)(e == 1u << 4 ? 1u << 1 : e << 1);
 }
 
 bool crossmod_traits_any(const CrossmodTraits *t) { return t->has || t->hand || t->mega || t->giga || t->dark || t->weak || t->hp != 100; }

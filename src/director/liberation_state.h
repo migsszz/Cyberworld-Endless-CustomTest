@@ -40,7 +40,7 @@ enum { LIB_CHEER_NONE, LIB_CHEER_SUCCESS, LIB_CHEER_ONE_TURN };
 #define LIB_POPS 4
 #define LIB_FINDS 4
 /* What a battle liberates */
-enum { LIB_FIGHT_PANEL, LIB_FIGHT_GUARDIAN, LIB_FIGHT_HOLE, LIB_FIGHT_DARKLOID };
+enum { LIB_FIGHT_PANEL, LIB_FIGHT_GUARDIAN, LIB_FIGHT_HOLE, LIB_FIGHT_DARKLOID, LIB_FIGHT_MINIBOSS };
 
 typedef struct {
 	bool on;               /* a dark layer's board, made */
@@ -77,7 +77,7 @@ typedef struct {
 	uint8_t harm_mates;            /* ... bit k over Navi k */
 	/* each unit's HP on the board, as BN5 keeps it (its battle begins
 	 * from it and leaves it what it took; the Darkloid's heal raises it):
-	 * its max (0 none: our guardians', whose battles are the act's
+	 * its max (0 none: our guardians', not the minibosses': whose battles are the act's
 	 * viruses), and the HP its digits show, stepped toward it */
 	int hp[LIB_UNITS], hp_max[LIB_UNITS], hp_shown[LIB_UNITS];
 	/* where each unit's sprite is (its object), and where it shows */
@@ -91,6 +91,7 @@ typedef struct {
 	int ux[LIB_OBJS], uy[LIB_OBJS];   /* world units, gliding */
 	int from_x[LIB_OBJS], from_y[LIB_OBJS];   /* ... and where the map puts its object */
 	int darkloid;          /* the Darkloid's navi (guardians.h) */
+	uint8_t navi[LIB_UNITS];   /* ... each miniboss's */
 	int tour, tour_t;      /* the opening's look at the Darkloid (1 there, 2 back) and its frames there */
 	bool briefed;          /* MegaMan's word on the board, said */
 	bool met;              /* the Darkloid's word at his first turn, said (not kept: phase 1's alone) */
@@ -177,17 +178,21 @@ void lib_seats_frame(void);
 /* ... the board won: its way out open, and told to the run's request (director_jobs.h) */
 void lib_mission_told(void);
 
-/* (liberation_darkloid.c) The Darkloid in his own sprite and face where
- * he is BN5's (guardians.h's 30-33), before his unit's object is made; his
- * battle: BN5's at the act's version and band, else make_boss's */
-void lib_darkloid_dress(void);
-Encounter lib_darkloid_battle(void);
+/* (liberation_darkloid.c) The Navi unit u is, the Darkloid or a miniboss,
+ * 0 a guardian */
+int lib_unit_navi(int u);
+/* ... a Navi in his own sprite and face where he is BN5's (guardians.h's
+ * 30-33), before his unit's object is made; his battle: BN5's at the act's
+ * version and band, else make_boss's */
+void lib_navi_dress(int navi);
+Encounter lib_navi_battle(int navi);
 /* ... and he deleted: the version beaten noted in the profile, where he is BN5's own */
 void lib_darkloid_beaten(void);
 /* The script the board's prize is given by (LayerObjs.lib_prize), -1 none */
 int lib_prize_script(void);
-/* ... and his HP on the board as it begins: his battle's, `hp` lowered by
- * --dev libhp=N */
-void lib_darkloid_hp(int *hp, int *max);
+/* ... and unit u's HP on the board as it begins, a Navi's: his battle's,
+ * a miniboss's half the Darkloid's; the Darkloid's `hp` lowered by --dev
+ * libhp=N */
+void lib_navi_board_hp(int u, int *hp, int *max);
 
 #endif

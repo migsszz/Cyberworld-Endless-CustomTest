@@ -215,11 +215,25 @@ const CrossmodFrame *crossmod_worn(const Crossmod *m, const CrossmodFrame *f) { 
 #define ARM_UP   25
 #define BLADE_X  (-5)
 #define BLADE_UP 36
+#define TALL     8   /* ... and a head this far over his is another stature */
 
 static int8_t past(int v, int megamans) {
 	int by = v - megamans;
 	/* (a pixel is the mods' own rounding) */
 	return (int8_t)(by >= -1 && by <= 1 ? 0 : by < -32 ? -32 : by > 32 ? 32 : by);
+}
+
+/* How high over his feet the hand he holds out in `f` is: the middle of
+ * what reaches the furthest the way he faces */
+static int hand_up(const Crossmod *m, const CrossmodFrame *f) {
+	for (int c = 0; c < f->w; ++c) {
+		const int x = f->flip ? c : f->w - 1 - c;
+		int sum = 0, n = 0;
+		for (int y = 0; y < f->h; ++y)
+			if (m->sheet[4 * ((size_t)(f->y + y) * (size_t)m->w + (size_t)(f->x + x)) + 3] >= 128) { sum += y; ++n; }
+		if (n) return f->oy - sum / n;
+	}
+	return ARM_UP;
 }
 
 CrossmodReach crossmod_reach(const Crossmod *m) {
@@ -234,6 +248,8 @@ CrossmodReach crossmod_reach(const Crossmod *m) {
 	if (r.head < 0) r.head = 0;
 	f = shoot ? &m->frames[shoot->first] : NULL;
 	if (f && f->armed) r.arm = past(f->oy - f->by, ARM_UP);
+	/* (a taller Navi whose mod marks no place for a gun: Serenade's) */
+	else if (f && r.head >= TALL) r.arm = past(hand_up(m, &m->frames[shoot->first + (shoot->n > 1)]), ARM_UP);
 	/* (a swing with no such point: as high as his arm is) */
 	r.blade = r.arm;
 	/* (one whose arm is where MegaMan's is stands as he does, and his points are for a blade of his own: Zero's, DiVE's) */
