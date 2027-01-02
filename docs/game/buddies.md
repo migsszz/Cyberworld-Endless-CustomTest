@@ -24,7 +24,7 @@ guardian's too, then goes his own way at the exit.
 
 | | |
 | --- | --- |
-| Who | BN6's five Navis, with BN5 there its twelve, an add-on's Navis in its own art, and [the player's own characters](meta/custom-crosses.md) set to Character, but for the one who dives; each as likely as the next |
+| Who | BN6's five Navis, with BN5 there its twelve, an add-on's Navis in its own art, and [the player's own characters and encounters](meta/custom-crosses.md) set to Buddy, but for the one who dives; each as likely as the next |
 | When | by the layer's seed alone: a CONTINUE has the same one again |
 | Not on | the first layer, dark layers, side layers, the Liberation mode, shared dives; a duel, a tournament, a Virus Battler, Real Operation, the Battle Lab and a fight with one of the player's characters for its enemy are MegaMan's alone. The week's net has the games' Navis only |
 | His HP | what he has on a liberation's board of that act (about 300 on), whole again each battle |
@@ -41,10 +41,11 @@ person at the pad (a step about every 26 frames), uses no chips, and the
 Custom screen stays MegaMan's alone.
 
 **One of the player's own characters has all his mod's kit**, the player's call of
-2 January 2027: his buster and charged attack, his shield, combo and held chips, what his mod has
+2 January 2027: his buster and charged attack, his shield, combo, special and held chips, what his mod has
 built in, and the chips he fights with [as an enemy](meta/custom-crosses.md#met-in-a-run),
 two kinds in acts 1 and 2, four in 3 and 4, six from act 5. Attack by attack he
 is held to what a Navi deals, as there, and he never takes a panel. His HP is a Cross Navi's.
+An [encounter](meta/custom-crosses.md#encounters) has his own moves for the version of the act.
 
 **His HP is under him**, in the numbers BN6 has under an enemy, orange as he is hit. The chip he holds, its name and
 the sparks of a charge are not shown: they are the player's own to read, and two sets of them cover the field.

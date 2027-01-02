@@ -24,6 +24,7 @@
 #define HAND      (BN6_BATTLE_HAND + BN6_HAND_SIZE)          /* ... its hand, */
 #define KEYS      (BN6_BATTLE_KEYS + BN6_BATTLE_KEYS_STEP + 2)   /* ... and its keys held */
 #define PLAYER    (BN6_BATTLE_PLAYERS + BN6_BATTLE_PLAYER_STEP)  /* ... and its player's object */
+#define ATTACK_MOST 5                                        /* a Navi's Attack */
 
 static struct { uint32_t id; int hp, attack; RivalWay way; HeroRival is; uint32_t archive; } who;
 static bool in;          /* his battle is on, he spawned */
@@ -128,7 +129,7 @@ static bool hooks(void) {
 
 bool rival_field_next(uint32_t id, int hp, int tier) {
 	rival_field_over();
-	if (!id || hp <= 0 || !hooks() || !custom_hero_rival(id, &who.is)) return false;
+	if (!id || hp <= 0 || !hooks() || !custom_hero_rival(id, tier, hp, &who.is)) return false;
 	uint8_t letters[CROSSMOD_RIVAL_CALLED + 4];
 	char name[CROSSMOD_RIVAL_CALLED + 1];
 	/* (as many as the Custom screen has room for, a longer one's spaces left out first) */
@@ -139,10 +140,14 @@ bool rival_field_next(uint32_t id, int hp, int tier) {
 	name[n] = 0;
 	if (tier && n + 2 <= CROSSMOD_RIVAL_CALLED) snprintf(name + n, sizeof name - n, "%s", tier == 1 ? "EX" : "SP");
 	who.archive = crossmod_rival_name(letters, ta_encode(name, letters, sizeof letters));
-	who.hp = hp;
-	who.attack = 1 + 2 * tier;
+	who.hp = who.is.rank.hp > hp ? who.is.rank.hp : hp;   /* (an encounter's rank has at least its own) */
+	/* (an encounter's moves come to what its rank's hits do) */
+	const int own = who.is.nmoves ? who.is.rank.hit / CROSSMOD_BOSS_RATE : 0;
+	who.attack = own > 0 ? own < ATTACK_MOST ? own : ATTACK_MOST : 1 + 2 * tier;
 	/* (all his mod has from his plain version on) */
 	who.way = rival_way(who.is.charged, who.is.held, who.is.element, id, 1, tier, crossmod_rival_shields(), crossmod_rival_combo());
+	rival_way_more(&who.way, who.is.holds, who.is.special, (CrossmodCharged)who.is.moves[CROSSMOD_ON_LEFT]);
+	rival_way_boss(&who.way, who.is.moves, who.is.nmoves, who.is.rank.idle);
 	navi_traits_foe_set(&who.is.traits);
 	who.id = id;
 	return true;
@@ -155,12 +160,12 @@ void rival_field_over(void) {
 	who.id = 0;
 	in = false;
 	navi_traits_foe_set(NULL);
-	custom_hero_rival(0, NULL);
+	custom_hero_rival(0, 0, 0, NULL);
 	buddy_field_dress();
 }
 
 void rival_field_describe(FILE *f) {
 	const uint32_t he = in ? emu_read32(PLAYER) : 0;
 	if (he) fprintf(f, "rivalnavi %s hp %d @%d,%d%s\n", who.is.name, emu_read16(he + BN6_T1_HP), emu_read8(he + BN6_T1_PANEL_X), emu_read8(he + BN6_T1_PANEL_Y), rival_brain_aims() ? " aims" : "");
-	if (he) fprintf(f, "rivalkit tier %d shield %d combo %d held %d moves %d element %d\n", who.way.tier, who.way.shield, who.way.combo, who.way.held, rival_brain_moves(), who.way.element);
+	if (he) fprintf(f, "rivalkit tier %d shield %d special %d combo %d held %d moves %d element %d\n", who.way.tier, who.way.shield, who.way.special, who.way.combo, who.way.held, rival_brain_moves(), who.way.element);
 }

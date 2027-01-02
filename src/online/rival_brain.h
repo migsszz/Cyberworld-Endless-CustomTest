@@ -21,11 +21,22 @@ typedef struct {
 	int reach;            /* ... and how many panels ahead it reaches, 0 all of his row */
 	bool slash;           /* ... whether his charged attack is a saber's, two panels deep, which lights them first */
 	bool shield, combo;   /* his own of each (crossmod_kit.h) */
-	CrossmodHeld held;    /* what a chip held charges for him */
+	CrossmodHeld held;    /* what a chip held charges for him, */
+	CrossmodHolding holds;   /* ... which, where it is his mod's own */
+	bool special;         /* his mod's special on B and back, */
+	int again;            /* ... and the iterations till he does it again */
+	uint8_t moves[CROSSMOD_BOSS];   /* an encounter's own moves, no chip of BN6's (boss_brain.h), */
+	int nmoves, idle;     /* ... how many (0 a player's character), and the frames he stands between two */
 } RivalWay;
 
 /* ... all of it by his mod's charged attack, `shield` and `combo` whether his own play */
 RivalWay rival_way(CrossmodCharged charged, CrossmodHeld held, uint8_t element, uint32_t who, int side, int tier, bool shield, bool combo);
+
+/* ... what else his mod gives him: the chips he charges, and his special (`on_left` which, where it is the mod's own) */
+void rival_way_more(RivalWay *way, CrossmodHolding holds, CrossmodSpecial special, CrossmodCharged on_left);
+
+/* ... and an encounter's moves in it: those its tier has, the warp last */
+void rival_way_boss(RivalWay *way, const uint8_t moves[CROSSMOD_BOSS], int n, int idle);
 
 /* a battle begun */
 void rival_brain_begin(const RivalWay *way);

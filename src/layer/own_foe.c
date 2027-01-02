@@ -6,6 +6,7 @@
 #include "run.h"
 
 int own_foe_debug;
+int own_foe_tier(int tier) { return own_foe_debug >= OWN_FOE_TIERS ? own_foe_debug / OWN_FOE_TIERS : tier; }
 static bool none;
 
 static uint32_t dice(int depth, uint32_t salt) {
@@ -18,7 +19,8 @@ void own_foe_none(bool shared) { none = shared; }
 uint32_t own_foe_draw(int depth, uint32_t salt) {
 	uint32_t there[CUSTOM_FOES], n = 0;
 	const int all = custom_hero_foes(there);
-	if (own_foe_debug > 0) return own_foe_debug <= all ? there[own_foe_debug - 1] : 0;
+	const int asked = own_foe_debug % OWN_FOE_TIERS;
+	if (asked > 0) return asked <= all ? there[asked - 1] : 0;
 	if (none) return 0;
 	for (int k = 0; k < all; ++k)
 		if (there[k] != run.character && !(run_liberation() && lib_custom_navi(there[k]))) there[n++] = there[k];

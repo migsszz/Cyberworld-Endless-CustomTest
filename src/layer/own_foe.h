@@ -7,7 +7,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* (--dev ownfoe=K: the K-th installed, and in every place one may take) */
+/* (--dev ownfoe=K: the K-th installed, and in every place one may take; K + 100 * T has them all stand as version T, 1 EX and 2 SP) */
+#define OWN_FOE_TIERS 100
 extern int own_foe_debug;
 
 /* None of them in a run that is the same for everybody (the week's, a shared dive) */
@@ -17,5 +18,7 @@ void own_foe_none(bool shared);
 uint32_t own_foe_draw(int depth, uint32_t salt);
 /* ... and only for one place in `each` */
 uint32_t own_foe_once_in(int depth, uint32_t salt, int each);
+/* The version a foe stands as, `tier` his place's, unless one is asked for above */
+int own_foe_tier(int tier);
 
 #endif

@@ -156,6 +156,28 @@ as an animation past MegaMan's (`CrossmodMove`), a second sheet
   buster's mouth left out at `0x080EC826` and `0x080ED1D0`. His sparks: the
   glow's sprite at `0x080E2274`.
 
+## His chips
+
+A chip he charges is power attack `0x2E` (`BN6_POWER_UNUSED6`, a twin of `0x2D` no loadout names), whose
+routine is ours (`src/emu/crossmod_hold.c`): it uses the chip as BN6 does (`BN6_CHIP_USE`) and asks two hooks
+what becomes of the attack it set up, at +8 its damage.
+
+- **Stronger:** the damage at +8 by tenths. **Another chip's attack:** `BN6_CHIP_ROUTE` with its number, then
+  the damage over it. **One of his own:** the strike's family, with its place in `CrossmodKit.boss`.
+- **A step up:** BN6 has one for SlashCross's Beast Out, asked for by 1 at +0x1D of the attack (`BN6_HELD_STEPS`), which
+  the hook on `BN6_HELD_SET` (`0x0800FBCC`) writes. It steps to Beast Out's lock: with none out (`BN6_AI_LOCK` 0) the
+  three places that read it (`0x080E298A` its panel, `0x080E2994` held, `0x080E29A2` let go) are answered with the nearest foe's.
+- **The afterimages** of a step load a Navi's sprite by his number (`0x080E4632`), which for one of ours is
+  MegaMan's: past it, at `BN6_GHOST_LOADED` (`0x080E463C`), it is loaded again by whose it is (+0x4C).
+- **The ice cube** is BN6's own (list 4's sprite 0, animation 2, its second palette) copied past the free space as
+  a wave's sprite, with that palette in all eight places, as a wave picks its own.
+
+**B and back:** `BN6_LEFT_POWER_SET` has his family put in place of the Shield's: AntiDmg's `0x5A` for 0x1E frames
+(+0x10), Reflect's `0x2B` of kind 4 and look `0x114`, or a strike of his own with its wait at +5.
+
+An [encounter's](../game/meta/custom-crosses.md#encounters) moves go the same way, each a strike in
+`CrossmodKit.boss`, begun for the panel `kit_boss_next` was told.
+
 ## Where his hands and head are
 
 BN6 keeps 34 points a body (`BN6_ARM_LISTS`, `0x44` bytes a record) for

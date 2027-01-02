@@ -4,6 +4,7 @@
 #include "battle_hurt.h"
 #include "guardians.h"
 #include "loot.h"
+#include "own_foe.h"
 #include "rival_field.h"
 #include "run.h"
 
@@ -17,6 +18,7 @@ int rival_tier(int navi, int version) {
 const char *rival_tier_mark(int tier) { return tier == 1 ? " EX" : tier == 2 ? " SP" : ""; }
 
 bool rival_fight_next(uint32_t id, int hp, int tier, Encounter *e) {
+	tier = own_foe_tier(tier);
 	if (!rival_field_next(id, hp, tier)) return false;
 	battle_hurt_settle();
 	*e = make_boss_at(run.depth, run.biome, STAND_IN, 0);

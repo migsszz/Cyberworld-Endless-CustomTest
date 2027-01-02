@@ -20,11 +20,12 @@
 #define MUG_W 40
 #define MUG_H 48
 #define MATES CHARACTER_CHOICES   /* as many as the setup lists: the pull shows any of them */
+#define NORMAL_NAVI 0x3E          /* who stands for an encounter, made for a battle alone: BN6's Normal Navi, his sprite and his portrait (docs/rom/graphics.md) */
 #define BODY_MOST 0x11000u        /* a teammate's place less his portrait (xnavi.c, MATE_ROOM) */
 
 typedef struct {
 	uint32_t id;
-	bool there, moves_known, face_known, made;
+	bool there, encounter, moves_known, face_known, made;
 	char path[1400], name[CROSSMOD_NAME + 1];
 	CrossmodCharged charged;
 	CrossmodSprite body, mug;      /* BN6's format, made the first time a board has him */
@@ -55,7 +56,8 @@ static Mate *mate(uint32_t id) {
 	memset(m, 0, sizeof *m);
 	m->id = id;
 	m->there = custom_hero_path(id, m->path, sizeof m->path);
-	if (m->there) crossmod_name_of(m->path, m->name, sizeof m->name);
+	m->encounter = m->there && crossmod_foe_there(m->path);
+	if (m->there) (m->encounter ? crossmod_foe_name : crossmod_name_of)(m->path, m->name, sizeof m->name);
 	return m;
 }
 
@@ -104,6 +106,7 @@ int custom_mate_command(uint32_t id) {
 int custom_mate_body(int k, uint32_t id) {
 	Mate *m = mate(id);
 	if (!m || !m->there) return -1;
+	if (m->encounter) return NORMAL_NAVI;
 	if (!m->made) {
 		m->made = true;
 		if (!custom_hero_field(m->path, BODY_MOST, &m->body) || !custom_hero_mug(m->path, &m->mug))

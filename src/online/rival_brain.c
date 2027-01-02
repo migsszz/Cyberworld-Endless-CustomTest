@@ -3,14 +3,17 @@
 #include "rival_brain.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "bn6.h"
 #include "bn6_chips.h"
 #include "bn6_forms.h"
 #include "bn6_link.h"
 #include "bn6_panels.h"
+#include "boss_brain.h"
 #include "bytes.h"
 #include "chips.h"
+#include "crossmod_chips.h"
 #include "crossmod_strike.h"
 #include "emu.h"
 #include "hook.h"
@@ -34,12 +37,16 @@
 #define SHIELD_ALL 22    /* ... and all of its keys */
 #define AIMS       30    /* a blade's panels lit before he swings, as BN6's own swordsmen's are in their wind-up, */
 #define AIM_BLINK  4     /* ... so long on and so long off */
+#define IDLE       40    /* an encounter that does not say how long it stands */
 #define FRONT      4     /* his side's first column, counted from the other's last */
 
 /* What he does with a chip: rival_moves.h's kinds his version has, the one he holds for his mod's own attack where it has one,
  * and as SP AreaGrab too and, once, a barrier as his HP is half gone (docs/game/meta/custom-crosses.md, Met in a run) */
 enum { HELD_CHIP = RIVAL_KINDS, GRAB, GUARD };
 static const RivalMove held_blade = { BN6_CHIP_WIDESWRD, REACH_NEAR, 2, BESIDE_FIRST, 60 }, held_gun = { BN6_CHIP_CANNON, REACH_ROW, 0, BESIDE_NONE, 40 },
+	/* (by a mod's own charge's element, BN6_CHIP_ELEMENT's; a blade he steps up with reaches all of his row) */
+	held_by[] = { { 20, REACH_ROW, 0, BESIDE_NONE, 50 }, { 24, REACH_ROW, 0, BESIDE_NONE, 30 }, { 30, REACH_ROW, 0, BESIDE_NONE, 40 }, { 64, REACH_ROW, 0, BESIDE_NONE, 30 }, { 0 },
+		{ BN6_CHIP_WIDESWRD, REACH_ROW, 0, BESIDE_NONE, 60 }, { 0 }, { 0 }, { 4, REACH_ROW, 0, BESIDE_NONE, 30 }, { 50, REACH_ROW, 0, BESIDE_NONE, 40 }, { BN6_CHIP_CANNON, REACH_ROW, 0, BESIDE_NONE, 40 } },
 	grab = { BN6_CHIP_AREAGRAB, REACH_ANY, 0, BESIDE_NONE, 10 }, guard = { BN6_CHIP_BARR100, REACH_ANY, 0, BESIDE_NONE, 0 };
 static const uint8_t quicker[3] = { 0, 20, 40 };   /* percent off all his waits, */
 static const uint8_t harder[3] = { 100, 140, 180 };   /* ... and of his chips' power */
@@ -63,7 +70,24 @@ RivalWay rival_way(CrossmodCharged c, CrossmodHeld held, uint8_t element, uint32
 		.style = c == CROSSMOD_SLASH || combo ? RIVAL_SABER : c == CROSSMOD_BUBBLER || c == CROSSMOD_WAVE || c == CROSSMOD_ROLLING ? RIVAL_AREA : RIVAL_GUN };
 }
 
+void rival_way_more(RivalWay *way, CrossmodHolding holds, CrossmodSpecial special, CrossmodCharged on_left) {
+	const CrossmodStrike *s = special == CROSSMOD_OWN_SPECIAL ? crossmod_strike(on_left) : NULL;
+	way->holds = holds;
+	way->special = special != CROSSMOD_NO_SPECIAL && !way->shield;
+	way->again = s && s->wait > SHIELD_EACH ? s->wait : SHIELD_EACH;
+}
+
+void rival_way_boss(RivalWay *way, const uint8_t moves[CROSSMOD_BOSS], int n, int idle) {
+	const int has = CROSSMOD_BOSS_PLAIN + RIVAL_EACH * way->tier;
+	way->nmoves = n;
+	memcpy(way->moves, moves, sizeof way->moves);
+	way->idle = idle > 0 ? idle : IDLE;
+	/* (kept by their places, which the kit knows them by: those of a later version 0) */
+	for (int i = has; i < n - 1; ++i) way->moves[i] = 0;
+}
+
 void rival_brain_begin(const RivalWay *way) {
+	boss_brain_begin(way);
 	B = (__typeof__(B)){ .deal = DEAL_FIRST, .shield = SHIELD_EACH, .w = *way, .tier = way->tier < 0 ? 0 : way->tier > 2 ? 2 : way->tier };
 }
 
@@ -97,6 +121,14 @@ static uint32_t other(int y) {
 	}
 	return best;
 }
+
+/* the chip he is dealt to hold */
+static const RivalMove *to_hold(void) {
+	const unsigned e = B.w.holds.element;
+	if (B.w.held == CROSSMOD_HELD_ELEMENT && e < sizeof held_by / sizeof *held_by && held_by[e].chip) return &held_by[e];
+	return B.w.combo ? &held_blade : &held_gun;
+}
+static bool steps_up(void) { return B.w.held == CROSSMOD_HELD_ELEMENT && crossmod_hold(B.w.holds.row) && crossmod_hold(B.w.holds.row)->steps; }
 
 static uint32_t wait(uint32_t n) { return n * (100u - quicker[B.tier]) / 100u; }
 
@@ -166,7 +198,7 @@ static void deal(uint32_t he, uint32_t hand, uint32_t tick) {
 	if (tick < B.deal) return;
 	const int k = next_move(he);
 	B.holds = k == HELD_CHIP;
-	B.move = k == GUARD ? &guard : k == GRAB ? &grab : B.holds ? (B.w.combo ? &held_blade : &held_gun) : rival_move(B.w.element, B.w.style == RIVAL_SABER, B.w.who, k);
+	B.move = k == GUARD ? &guard : k == GRAB ? &grab : B.holds ? to_hold() : rival_move(B.w.element, B.w.style == RIVAL_SABER, B.w.who, k);
 	const uint8_t *rec = B.move ? chips_record(B.move->chip) : NULL;
 	if (!rec) return;
 	hook_write8(hand + BN6_HAND_AT, 0);
@@ -199,7 +231,7 @@ static void lit(int x, int y) { if (x > 0 && x <= 6 && y > 0 && y < 4) hook_writ
 static void light(int x, int y) {
 	if (B.holds && !B.w.combo) {
 		/* (a shell's, where it bursts: all around where the other stood in his row as he took aim) */
-		for (int i = 0; i < 9; ++i) lit(B.at + i % 3 - 1, y + i / 3 - 1);
+		for (int i = 0; i < 9; ++i) if (!steps_up() || i % 3 == 1) lit(B.at + i % 3 - 1, y + i / 3 - 1);
 		return;
 	}
 	/* (none in his hand: his charged slash) */
@@ -243,11 +275,11 @@ static uint16_t buster(bool lined, bool ready, uint32_t tick) {
 	return KEY_B;
 }
 
-/* his shield's keys: B let go, B and back at once, B let go and pressed again, which throws it */
+/* his shield's keys, or his special's, which are but the first: B let go, B and back at once, B let go and pressed again, which throws it */
 static uint16_t shield(uint32_t tick) {
 	const uint32_t t = tick - B.seq;
 	B.held = 0;
-	if (t >= SHIELD_ALL) { B.seq = 0; rest(tick); return 0; }
+	if (t >= (B.w.special ? SHIELD_UP : SHIELD_ALL)) { B.seq = 0; rest(tick); return 0; }
 	return t < 2 ? 0 : t < SHIELD_UP ? KEY_B | BACK : t < SHIELD_UP + 3 ? BACK : KEY_B;
 }
 
@@ -255,7 +287,7 @@ static uint16_t shield(uint32_t tick) {
 static bool charging(uint32_t he) { return B.holds && hook_read8(hook_read32(he + BN6_T1_AI_DATA) + BN6_AI_CHARGE) < 2; }
 
 /* whether what he has in hand warns first: a blade, a bomb, or a shell that bursts over more than its row */
-static bool warns(void) { return B.holds ? B.w.combo || B.w.held == CROSSMOD_HELD_CHIPS : B.move->reach == REACH_NEAR || B.move->reach == REACH_AT; }
+static bool warns(void) { return B.holds ? B.w.combo || B.w.held == CROSSMOD_HELD_CHIPS || steps_up() : B.move->reach == REACH_NEAR || B.move->reach == REACH_AT; }
 
 /* A's part with a chip in hand: held till it is charged, where his do, and till the other, in column `col`, is where it reaches */
 static uint16_t chip(uint32_t he, int col, bool lined, bool ready, uint32_t tick) {
@@ -274,8 +306,8 @@ static uint16_t chip(uint32_t he, int col, bool lined, bool ready, uint32_t tick
 /* his attack's keys where he stands, the other `off` columns from him in `col`, `lined` up in his row, a step being taken or `still` */
 static uint16_t acts(uint32_t he, int off, int col, bool lined, bool ready, bool still, bool has, uint32_t tick) {
 	/* (never with a chip held: A let go would use it there and then) */
-	if (B.seq || (B.w.shield && !B.chip && lined && ready && tick >= B.shield)) {
-		if (!B.seq) { B.seq = tick; B.shield = tick + wait(SHIELD_EACH); }
+	if (B.seq || ((B.w.shield || B.w.special) && !B.chip && lined && ready && tick >= B.shield)) {
+		if (!B.seq) { B.seq = tick; B.shield = tick + wait(SHIELD_EACH > B.w.again ? SHIELD_EACH : B.w.again); }
 		return shield(tick);
 	}
 	const int far = lands(has);
@@ -284,7 +316,16 @@ static uint16_t acts(uint32_t he, int off, int col, bool lined, bool ready, bool
 	return chip(he, col, (lined && reaches) || tick - B.dealt > GIVES_UP, ready && still, tick);
 }
 
+/* a step more of his way, off a panel about to be struck first: what he holds goes on through that one alone */
+static uint16_t walks(int x, int y, int col, int row, bool has, uint32_t tick) {
+	uint16_t key = harm(x, y) ? away(x, y, tick) : 0;
+	if (key) return step_to(tick, key, DODGE_GAP) | (B.chip ? KEY_A : KEY_B);
+	key = nearer(x, y, col, row, lands(has), tick < B.rest || (B.w.style == RIVAL_AREA && !has), tick);
+	return key ? step_to(tick, key, STEP_GAP) : 0;
+}
+
 uint16_t rival_brain(uint32_t he, uint32_t hand, uint32_t tick) {
+	if (B.w.nmoves) return boss_brain(he, tick);
 	const int x = column_of(hook_read8(he + BN6_T1_PANEL_X)), y = hook_read8(he + BN6_T1_PANEL_Y);
 	const uint32_t foe = other(y);
 	const int col = foe ? column_of(hook_read8(foe + BN6_T1_PANEL_X)) : 0, row = foe ? hook_read8(foe + BN6_T1_PANEL_Y) : 0;
@@ -300,9 +341,8 @@ uint16_t rival_brain(uint32_t he, uint32_t hand, uint32_t tick) {
 	if (B.busy > BUSY && !B.aim && !B.seq && !B.chip) { B.held = 0; return keys; }
 	if (B.aim) return aims(x, y, ready, tick);
 	if (!keys && tick >= B.next && ready) {
-		uint16_t key = harm(x, y) ? away(x, y, tick) : 0;
-		if (key) return step_to(tick, key, DODGE_GAP) | (B.chip ? KEY_A : KEY_B);
-		if ((key = nearer(x, y, col, row, lands(has), tick < B.rest || (B.w.style == RIVAL_AREA && !has), tick))) keys = step_to(tick, key, STEP_GAP);
+		keys = walks(x, y, col, row, has, tick);
+		if (keys & (KEY_A | KEY_B)) return keys;
 	}
 	const uint16_t does = acts(he, x - col, col, !keys && row == y, ready, !keys, has, tick);
 	return B.seq ? does : keys | does;   /* (no step while his shield is out: its keys are its own) */
@@ -310,4 +350,4 @@ uint16_t rival_brain(uint32_t he, uint32_t hand, uint32_t tick) {
 
 bool rival_brain_aims(void) { return B.aim != 0; }
 
-int rival_brain_moves(void) { return B.moves; }
+int rival_brain_moves(void) { return B.w.nmoves ? boss_brain_moves() : B.moves; }

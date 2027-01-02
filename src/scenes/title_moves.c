@@ -8,6 +8,7 @@
 
 #include "buttons.h"
 #include "controls_prompt.h"
+#include "crossmod_chips.h"
 #include "crossmod_strike.h"
 #include "gfx.h"
 #include "lib_body.h"
@@ -41,18 +42,18 @@ static const Move held_sword = { BTN_A, "Double slash", "HOLD SWORD CHIP", 65, 1
  * (navi_powers5.h, each power its group's at Attack 1); one whose place a hack gave another has the hack's, by no name of ours */
 static const struct { int navi; Move of[3]; } theirs[] = {
 	{ MATE_HEATMAN, { { BTN_B, "Flame", "HOLD: WIDENS", 40, 20, 1 } } },
-	{ MATE_ELECMAN, { { BTN_B, "Thunder", "HOLD: FINDS A FOE", 60, 20, 1 } } },
+	{ MATE_ELECMAN, { { BTN_B, "Thunder", "HOLD: SEEKS FOE", 60, 20, 1 } } },
 	{ MATE_SLASHMAN, { { BTN_B, "Claws", "HOLD: ALL ROWS", 20, 10, 1 } } },
 	{ MATE_ERASEMAN, { { BTN_B, "Scythe", "HOLD: 2 AHEAD", 70, 20, 1 } } },
 	{ MATE_CHARGEMAN, { { BTN_B, "Train", "HOLD: EACH CAR", 30, 10, 1 }, { BTN_A, "Chip charge", "HOLD FIRE CHIP", 0, 0, 1 } } },
 	{ MATE_PROTOMAN, { { BTN_B, "Wide slash", "HOLD", 80, 20, 1 }, { BTN_A, "Step slash", "HOLD SWORD CHIP", 0, 0, 1 }, { BTN_B, "Reflect", "+ BACK", 0, 0, 1 } } },
 	{ MATE_GYROMAN, { { BTN_B, "Tornado", "HOLD", 20, 0, 1 }, { BTN_B, "Gatling", "OVER A HOLE", 1, 1, 1 } } },
 	{ MATE_SEARCHMAN, { { BTN_B, "Scope gun", "HOLD", 10, 0, 5 } } },
-	{ MATE_NAPALMMAN, { { BTN_B, "Fire vulcan", "HOLD: KEEPS FIRING", 5, 0, 1 }, { BTN_A, "Chip charge", "HOLD FIRE CHIP: x2", 0, 0, 1 } } },
+	{ MATE_NAPALMMAN, { { BTN_B, "Fire vulcan", "HOLD: FIRES ON", 5, 0, 1 }, { BTN_A, "Chip charge", "HOLD FIRE CHIP: x2", 0, 0, 1 } } },
 	{ MATE_MAGNETMAN, { { BTN_B, "Magnet ball", "HOLD", 40, 0, 1 }, { BTN_A, "Chip charge", "HOLD ELEC CHIP: x2", 0, 0, 1 } } },
 	{ MATE_MEDDY, { { BTN_B, "Capsule", "HOLD: 3 AHEAD", 80, 0, 1 } } },
-	{ MATE_COLONEL, { { BTN_B, "Screen Divide", "HOLD: FINDS A FOE", 50, 0, 1 } } },
-	{ MATE_SHADOWMAN, { { BTN_B, "Shuriken", "HOLD: FINDS A FOE", 60, 0, 1 }, { BTN_B, "Decoy", "+ BACK", 0, 0, 1 } } },
+	{ MATE_COLONEL, { { BTN_B, "Screen Divide", "HOLD: SEEKS FOE", 50, 0, 1 } } },
+	{ MATE_SHADOWMAN, { { BTN_B, "Shuriken", "HOLD: SEEKS FOE", 60, 0, 1 }, { BTN_B, "Decoy", "+ BACK", 0, 0, 1 } } },
 	{ MATE_NUMBERMAN, { { BTN_B, "Dice bomb", "HOLD: xROLL, 3 AHEAD", 10, 0, 1 } } },
 	{ MATE_TOMAHAWKMAN, { { BTN_B, "Axe throw", "HOLD: FLIES BACK", 60, 0, 1 }, { BTN_A, "Chip charge", "HOLD WOOD CHIP: x2", 0, 0, 1 } } },
 	{ MATE_KNIGHTMAN, { { BTN_B, "Wrecking ball", "HOLD: ALL AROUND", 80, 0, 1 } } },
@@ -72,15 +73,36 @@ const char *title_moves_charged(int navi) {
 	return of ? of->name : hacks.name;
 }
 
+/* a chip he holds as his mod has it, and his special: each `how` kept in `said` */
+static int own_moves(Move *out, const Crossmod *m, char said[32]) {
+	int n = 0, base = 0, rate = 0;
+	if (m->chips == CROSSMOD_HELD_ELEMENT) {
+		const CrossmodHold *h = crossmod_hold(m->holds.row);
+		const CrossmodStrike *s = crossmod_strike(h->strike);
+		crossmod_hold_how(&m->holds, said, 32);
+		if (s) { base = s->base; rate = s->rate; }
+		else if (h->chip) { base = h->base; rate = h->rate; }
+		out[n++] = (Move){ BTN_A, h->name, said, base || rate ? base + rate : 0, rate, 1 };
+	}
+	crossmod_special_power(m->special, (CrossmodCharged)m->boss[CROSSMOD_ON_LEFT], &base, &rate);
+	if (m->special != CROSSMOD_NO_SPECIAL && !crossmod_shields(m))
+		out[n++] = (Move){ BTN_B, crossmod_special_name(m->special, (CrossmodCharged)m->boss[CROSSMOD_ON_LEFT]), m->special == CROSSMOD_OWN_SPECIAL ? "+ BACK" : "+ BACK, IF HIT", base + rate, rate, 1 };
+	return n;
+}
+
+/* one of the games' */
+static int navi_moves(Move out[MOST], int navi) {
+	const Move *of = moves_of_navi(navi);
+	int n = 0;
+	if (navi != MATE_NAPALMMAN || !of) out[n++] = buster;   /* (his vulcan is what B is) */
+	if (!of) out[n++] = hacks;
+	for (int k = 0; of && k < 3 && of[k].name; ++k) out[n++] = of[k];
+	return n;
+}
+
 static int moves_of(Move out[MOST], const Crossmod *m, int navi) {
 	int n = 0;
-	if (!m && navi) {
-		const Move *of = moves_of_navi(navi);
-		if (navi != MATE_NAPALMMAN || !of) out[n++] = buster;   /* (his vulcan is what B is) */
-		if (!of) out[n++] = hacks;
-		for (int k = 0; of && k < 3 && of[k].name; ++k) out[n++] = of[k];
-		return n;
-	}
+	if (!m && navi) return navi_moves(out, navi);
 	out[n++] = buster;
 	const CrossmodStrike *strike = m ? crossmod_strike(m->charged) : NULL;
 	out[n] = strike ? (Move){ BTN_B, strike->name, strike->how, crossmod_strike_power(strike, 1), strike->rate, 1 } : charged[m ? m->charged : CROSSMOD_SHOT];
@@ -93,6 +115,8 @@ static int moves_of(Move out[MOST], const Crossmod *m, int navi) {
 		out[n++] = held_burst;
 		out[n++] = held_sword;
 	}
+	static char said[32];
+	if (m && n + 2 <= MOST) n += own_moves(out + n, m, said);
 	return n;
 }
 

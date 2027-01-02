@@ -17,7 +17,7 @@ static const char *base_of(const char *path) {
 }
 
 /* (a folder is asked for its package alone; one with none may hold others) */
-static bool each_in(const char *dir, bool deeper, bool (*take)(const char *path, void *user), void *user) {
+static bool each_in(const char *dir, bool deeper, bool (*there)(const char *path), bool (*take)(const char *path, void *user), void *user) {
 	DIR *d = opendir(dir);
 	struct dirent *e;
 	bool done = false;
@@ -26,24 +26,27 @@ static bool each_in(const char *dir, bool deeper, bool (*take)(const char *path,
 		struct stat st;
 		if (e->d_name[0] == '.' || snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
 		if (rom_file_zipped(e->d_name)) {
-			done = crossmod_there(path) && take(path, user);
+			done = there(path) && take(path, user);
 			continue;
 		}
 		if (strchr(e->d_name, '.') && rom_file_ours(e->d_name)) continue;
 		snprintf(file, sizeof file, "%s/package.toml", path);
 		if (stat(file, &st)) snprintf(file, sizeof file, "%s/entry.lua", path);
-		if (!stat(file, &st)) done = crossmod_there(path) && take(path, user);
-		else if (deeper && !stat(path, &st) && S_ISDIR(st.st_mode)) done = each_in(path, false, take, user);
+		if (!stat(file, &st)) done = there(path) && take(path, user);
+		else if (deeper && !stat(path, &st) && S_ISDIR(st.st_mode)) done = each_in(path, false, there, take, user);
 	}
 	if (d) closedir(d);
 	return done;
 }
 
-bool crossmod_each(const char *dir, bool (*take)(const char *path, void *user), void *user) {
+static bool each(const char *dir, bool (*there)(const char *path), bool (*take)(const char *path, void *user), void *user) {
 	if (!dir || !dir[0]) return false;
 	/* (the folder may be one itself) */
-	return (crossmod_there(dir) && take(dir, user)) || each_in(dir, true, take, user);
+	return (there(dir) && take(dir, user)) || each_in(dir, true, there, take, user);
 }
+
+bool crossmod_each(const char *dir, bool (*take)(const char *path, void *user), void *user) { return each(dir, crossmod_there, take, user); }
+bool crossmod_foe_each(const char *dir, bool (*take)(const char *path, void *user), void *user) { return each(dir, crossmod_foe_there, take, user); }
 
 typedef struct { const char *file; char *path; size_t n; } Wanted;
 

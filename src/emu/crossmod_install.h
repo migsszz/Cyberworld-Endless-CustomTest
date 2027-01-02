@@ -23,11 +23,16 @@ typedef struct {
 	CrossmodKind kind;
 	CrossmodCharged charged;
 	uint8_t rate;               /* his charged shot's damage an Attack, 0 as it is */
-	CrossmodHeld chips;         /* what a held chip charges */
+	CrossmodHeld chips;         /* what a held chip charges, */
+	CrossmodHolding holds;      /* ... which where it is his mod's own, and his special on B and back */
+	CrossmodSpecial special;
 	bool armed;                 /* his pictures have an arm of his own to shoot with */
 	CrossmodReach reach;        /* where his head, arm and blade are */
 	const CrossmodSprite *sprite;
 	const CrossmodSprite *sparks, *thrown, *flown;   /* his charge's, his shield's and his charged attack's (crossmod_effect), NULL none */
+	const CrossmodSprite *boss[CROSSMOD_BOSS];       /* what each of `moves` sends, by its place, NULL none */
+	const uint8_t *moves;       /* his others, CrossmodCharged: an encounter's `nmoves`, or (0) a player's character's CROSSMOD_ONS */
+	int nmoves;
 	const uint8_t *face;        /* the emotion window, crossmod_face's, and its palette, 0x20 (NULL: MegaMan's) */
 	const uint8_t *face_pal;
 	const uint8_t *row, *row_pal;   /* CROSSSELECT's row, as crossselect_custom takes it (kept by the caller) */

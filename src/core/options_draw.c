@@ -78,10 +78,11 @@ int options_tap(int x, int y) {
 	default: if (O.asking) return TAP_NONE;
 	}
 	/* (the Add-ons and the Mods pages have none, their own title in the place) */
-	if (O.page >= PAGE_COUNT && y < ROW_Y - 2) return TAP_NONE;
+	const bool mods = O.page == PAGE_MODS;
+	if (O.page >= PAGE_COUNT && !mods && y < ROW_Y - 2) return TAP_NONE;
 	/* (the tabs' row: an arrow's end turns a page, a tab shows its own) */
 	if (y >= TABS_Y - 2 && y < TABS_Y + LOOK_PILL_H + 2 && x >= WIN_X && x < WIN_X + WIN_W)
-		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - look_tab_at(WIN_W, PAGE_COUNT, page_words(), x - WIN_X);
+		return x < TABS_L ? TAP_PREV : x >= TABS_R ? TAP_NEXT : TAP_PAGE - look_tab_at(WIN_W, mods ? OPTIONS_CROSS_TABS : PAGE_COUNT, mods ? options_cross_tabs() : page_words(), x - WIN_X);
 	int kinds[LINES_MAX], n = options_lines(kinds), row = (y - ROW_Y + 2) / ROW_H;
 	if (y < ROW_Y - 2 || row >= OPTIONS_ROWS || O.top + row >= n || x < WIN_X || x >= WIN_X + WIN_W) return TAP_NONE;
 	return O.top + row;
@@ -326,8 +327,9 @@ static const char *note_words(int kind) {
  * (Valhalla's tab row and its Q and E: docs/engine/settings-screens.md) */
 static void tabs_draw(int x0, int y0) {
 	if (O.page < PAGE_COUNT) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, PAGE_COUNT, O.page, page_words()); return; }
-	/* (the Add-ons and the Mods pages are none of them: the add-on's name, the Crosses' places taken or the character's name, no arrows) */
-	const char *name = O.page == PAGE_MODS || O.page == PAGE_MOD ? options_cross_title() : options_addons_title();
+	if (O.page == PAGE_MODS) { look_tabs(x0 + WIN_X, y0 + TABS_Y, WIN_W, OPTIONS_CROSS_TABS, options_cross_tab(), options_cross_tabs()); return; }
+	/* (the Add-ons page and a character's own are none of them: the add-on's name or his, no arrows) */
+	const char *name = O.page == PAGE_MOD ? options_cross_title() : options_addons_title();
 	int w = look_title_width(name) + 16, x = x0 + WIN_X + (WIN_W - w) / 2;
 	look_button(x, y0 + TABS_Y, w - 1, LOOK_PILL_H - 1);
 	look_title(x + 8, y0 + TABS_Y + 4, name, LOOK_PAGE);

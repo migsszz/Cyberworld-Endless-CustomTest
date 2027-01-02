@@ -422,8 +422,16 @@ static void leave(void) {
 	O.open = false;
 }
 
+/* the Mods page's other tab, from its first line */
+static void turn_mods(void) {
+	options_cross_turn_tab();
+	O.at[PAGE_MODS] = 0;
+	show_page(PAGE_MODS, SFX_CURSOR);
+}
+
 /* L or R: the next page (`dir`) */
 static void turn_page(int dir) {
+	if (O.page == PAGE_MODS) turn_mods();
 	if (O.page < PAGE_COUNT) show_page((O.page + PAGE_COUNT + dir) % PAGE_COUNT, SFX_CURSOR);
 }
 
@@ -556,7 +564,8 @@ static void tapped(int at) {
 	}
 	if (at == TAP_PREV || at == TAP_NEXT) turn_page(at == TAP_PREV ? -1 : 1);
 	else if (at <= TAP_PAGE && at > TAP_PAGE - PAGE_COUNT) {
-		if (TAP_PAGE - at != O.page) show_page(TAP_PAGE - at, SFX_CURSOR);
+		if (O.page == PAGE_MODS) { if (TAP_PAGE - at != options_cross_tab()) turn_mods(); }
+		else if (TAP_PAGE - at != O.page) show_page(TAP_PAGE - at, SFX_CURSOR);
 	}
 	else if (at == TAP_DEFAULT && options_page_resets()) ask(false);
 	else if (at >= 0) {

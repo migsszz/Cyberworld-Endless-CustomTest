@@ -9,16 +9,16 @@
 #include <string.h>
 
 #include "crossmod_onb.h"
+#include "crossmod_parts.h"
 #include "crossmod_traits.h"
 #include "png_read.h"
 #include "rom_file.h"
 
-#define TEXT_MOST (1u << 20)
 #define FILE_MOST (8u << 20)
 #define FPS 60
 
 /* the file `name` of the mod, a NUL past its end */
-static uint8_t *file_read(const char *path, const char *name, size_t most, size_t *n) {
+uint8_t *mod_file(const char *path, const char *name, size_t most, size_t *n) {
 	if (!name[0] || strstr(name, "..")) return NULL;
 	uint8_t *out = NULL;
 	if (rom_file_zipped(path)) out = rom_file_member(path, name, most, n);
@@ -37,9 +37,9 @@ static uint8_t *file_read(const char *path, const char *name, size_t most, size_
 	return out;
 }
 
-static uint8_t *picture(const char *path, const char *name, int *w, int *h) {
+uint8_t *mod_picture(const char *path, const char *name, int *w, int *h) {
 	size_t n = 0;
-	uint8_t *file = file_read(path, name, FILE_MOST, &n), *px = file ? png_read(file, n, w, h) : NULL;
+	uint8_t *file = mod_file(path, name, FILE_MOST, &n), *px = file ? png_read(file, n, w, h) : NULL;
 	free(file);
 	return px;
 }
@@ -85,7 +85,7 @@ static void field(const char *toml, const char *key, char *out, size_t n) {
 /* (one of OpenNetBattle's: what its script says for it) */
 static char *script_package(const char *path) {
 	size_t n = 0;
-	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n), *toml = lua ? onb_package(lua) : NULL;
+	char *lua = (char *)mod_file(path, "entry.lua", TEXT_MOST, &n), *toml = lua ? onb_package(lua) : NULL;
 	free(lua);
 	return toml;
 }
@@ -98,7 +98,7 @@ static bool from_onb(const char *toml) {
 
 static char *package(const char *path) {
 	size_t n = 0;
-	char *toml = (char *)file_read(path, "package.toml", TEXT_MOST, &n), kind[16];
+	char *toml = (char *)mod_file(path, "package.toml", TEXT_MOST, &n), kind[16];
 	if (!toml) toml = script_package(path);
 	if (!toml) return NULL;
 	field(toml, "category", kind, sizeof kind);
@@ -123,13 +123,13 @@ void crossmod_name_of(const char *path, char *name, size_t n) {
 }
 
 /* Whether the line `p` is in is the script's, and not a comment */
-static bool live(const char *lua, const char *p) {
+bool mod_live(const char *lua, const char *p) {
 	while (p > lua && p[-1] != '\n') --p;
 	return strncmp(p + strspn(p, " \t"), "--", 2) != 0;
 }
 
 /* the file in quotes at `p`, in its line, whose name ends in `ends`; false none */
-static bool file_at(const char *p, const char *ends, char *out, size_t n) {
+bool mod_file_at(const char *p, const char *ends, char *out, size_t n) {
 	const char *q = p + strcspn(p, "\"'\n");
 	const size_t i = *q && *q != '\n' ? strcspn(q + 1, "\"'\n") : 0, e = strlen(ends);
 	if (i <= e || i >= n || strncmp(q + 1 + i - e, ends, e)) return false;
@@ -144,14 +144,14 @@ static bool given(const char *lua, const char *call, const char *ends, char *out
 		const char *at = p;
 		char set[64];
 		p += strlen(call);
-		if (!live(lua, at)) continue;
-		if (file_at(p, ends, out, n)) return true;
+		if (!mod_live(lua, at)) continue;
+		if (mod_file_at(p, ends, out, n)) return true;
 		const size_t len = strspn(p, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_");
 		if (!len || len > 40 || p[len] != ')') continue;
 		snprintf(set, sizeof set, "%.*s", (int)len, p);
 		for (const char *q = lua; (q = strstr(q, set)) != NULL && q < at; q += len) {
 			const char *v = q + len + strspn(q + len, " \t");
-			if ((q == lua || isspace((unsigned char)q[-1])) && *v == '=' && live(lua, q) && file_at(v, ends, out, n)) return true;
+			if ((q == lua || isspace((unsigned char)q[-1])) && *v == '=' && mod_live(lua, q) && mod_file_at(v, ends, out, n)) return true;
 		}
 	}
 	return false;
@@ -160,7 +160,7 @@ static bool given(const char *lua, const char *call, const char *ends, char *out
 /* the battle files' name less its end, as the script loads them ("battle" where it does not say), and his sheet's */
 static void stem_of(const char *path, char *stem, size_t n, char *sheet, size_t most) {
 	size_t len = 0;
-	char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &len), name[80];
+	char *lua = (char *)mod_file(path, "entry.lua", TEXT_MOST, &len), name[80];
 	snprintf(stem, n, "battle");
 	const bool said = lua && (given(lua, "player:load_animation(", ".animation", name, sizeof name) || given(lua, "load_animation(", ".animation", name, sizeof name));
 	if (said && strlen(name) - 10 < n) snprintf(stem, n, "%.*s", (int)(strlen(name) - 10), name);
@@ -237,7 +237,7 @@ static void point_of(Crossmod *m, const char *l) {
 	f->armed = true;
 }
 
-static void animation(Crossmod *m, const char *text) {
+void mod_animation(Crossmod *m, const char *text) {
 	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
 		while (*l == ' ' || *l == '\t') ++l;
 		if (!strncmp(l, "animation ", 10) && m->nstates < CROSSMOD_STATES) {
@@ -347,7 +347,7 @@ CrossmodReach crossmod_reach(const Crossmod *m) {
 }
 
 /* The pictures of `o` after his, its sheet under his own: the first's number, -1 with no room */
-static int joined(Crossmod *m, const Crossmod *o) {
+int mod_joined(Crossmod *m, const Crossmod *o) {
 	const int w = m->w > o->w ? m->w : o->w, first = m->nframes;
 	if (!o->sheet || first + o->nframes > CROSSMOD_FRAMES || m->h + o->h > INT16_MAX) return -1;
 	uint8_t *sheet = calloc((size_t)w * (size_t)(m->h + o->h), 4);
@@ -368,7 +368,7 @@ static int joined(Crossmod *m, const Crossmod *o) {
 
 /* ... worn over his: over each picture of a state of his the one its state of that name shows by then */
 static bool wear(Crossmod *m, const Crossmod *o) {
-	const int first = joined(m, o);
+	const int first = mod_joined(m, o);
 	if (first < 0) return false;
 	for (int i = 0; i < m->nstates; ++i) {
 		const CrossmodState *s = &m->states[i], *t = NULL;
@@ -391,19 +391,19 @@ static void dressed(Crossmod *m, const char *path, const char *lua) {
 		char call[96], name[80];
 		size_t n = 0;
 		while (from > lua && (isalnum((unsigned char)from[-1]) || from[-1] == '_')) --from;
-		if (!live(lua, p) || p - from > 48) continue;
+		if (!mod_live(lua, p) || p - from > 48) continue;
 		snprintf(call, sizeof call, "%.*s%s", (int)(p - from), from, loads);
 		const char *file = strstr(p, call);
-		if (!file || !live(lua, file)) continue;
+		if (!file || !mod_live(lua, file)) continue;
 		file += strlen(call);
 		size_t len = strcspn(file, "\"\n");
 		if (len < sizeof ends || len >= sizeof name || strncmp(file + len - (sizeof ends - 1), ends, sizeof ends - 1)) continue;
 		snprintf(name, sizeof name, "%.*s", (int)len, file);
-		char *text = (char *)file_read(path, name, TEXT_MOST, &n);
+		char *text = (char *)mod_file(path, name, TEXT_MOST, &n);
 		snprintf(name, sizeof name, "%.*s.png", (int)(len - (sizeof ends - 1)), file);
 		Crossmod *o = text ? calloc(1, sizeof *o) : NULL;
-		if (o) o->sheet = picture(path, name, &o->w, &o->h);
-		if (o && o->sheet) animation(o, text);
+		if (o) o->sheet = mod_picture(path, name, &o->w, &o->h);
+		if (o && o->sheet) mod_animation(o, text);
 		bool worn = o && wear(m, o);
 		crossmod_free(o);
 		free(text);
@@ -418,18 +418,32 @@ static Crossmod *sheet_of(const char *path, const char *stem) {
 	size_t n = 0;
 	snprintf(png, sizeof png, "%s.png", stem);
 	snprintf(anim, sizeof anim, "%s.animation", stem);
-	if (o) o->sheet = picture(path, png, &o->w, &o->h);
-	if (o && o->sheet) text = (char *)file_read(path, anim, TEXT_MOST, &n);
-	if (text) animation(o, text);
+	if (o) o->sheet = mod_picture(path, png, &o->w, &o->h);
+	if (o && o->sheet) text = (char *)mod_file(path, anim, TEXT_MOST, &n);
+	if (text) mod_animation(o, text);
 	free(text);
 	if (o && !o->nframes) { crossmod_free(o); o = NULL; }
 	return o;
 }
 
+/* ... its states by its file's name too ("vine:DEFAULT"), for what his script calls up */
+static void beside(Crossmod *m, const char *path, const char *stem) {
+	Crossmod *o = sheet_of(path, stem);
+	const char *name = strrchr(stem, '/') ? strrchr(stem, '/') + 1 : stem;
+	const int states = m->nstates, first = o && states + o->nstates <= CROSSMOD_STATES ? mod_joined(m, o) : -1;
+	for (int i = 0; first >= 0 && i < o->nstates; ++i) {
+		CrossmodState *s = &m->states[m->nstates++];
+		*s = o->states[i];
+		snprintf(s->name, sizeof s->name, "%.8s:%.20s", name, o->states[i].name);
+		s->first = (uint16_t)(first + o->states[i].first);
+	}
+	crossmod_free(o);
+}
+
 /* What a mod has beside his own pictures: his shield's among his states, and the sparks of his charge */
 static void more_of(Crossmod *m, const char *path) {
 	Crossmod *ex = sheet_of(path, "EX_Skills");
-	const int states = m->nstates, first = ex && states + ex->nstates <= CROSSMOD_STATES ? joined(m, ex) : -1;
+	const int states = m->nstates, first = ex && states + ex->nstates <= CROSSMOD_STATES ? mod_joined(m, ex) : -1;
 	for (int i = 0; first >= 0 && i < ex->nstates; ++i) {
 		m->states[m->nstates] = ex->states[i];
 		m->states[m->nstates++].first = (uint16_t)(first + ex->states[i].first);
@@ -446,7 +460,7 @@ static void coloured(Crossmod *m, const char *path, const char *stem, const char
 	char name[80];
 	int w = 0, h = 0;
 	if (!lua || !given(lua, "player:set_palette(", ".png", name, sizeof name)) snprintf(name, sizeof name, "%s.palette.png", stem);
-	uint8_t *pal = picture(path, name, &w, &h);
+	uint8_t *pal = mod_picture(path, name, &w, &h);
 	for (size_t i = 0, n = (size_t)m->w * (size_t)m->h; pal && i < n; ++i) {
 		uint8_t *p = m->sheet + 4 * i;
 		if (p[3] && p[0] < w * h) memcpy(p, pal + 4 * p[0], 3);
@@ -457,9 +471,9 @@ static void coloured(Crossmod *m, const char *path, const char *stem, const char
 /* a picture's state `state` alone, its first frame, where an animation beside it says where that is: a portrait's or an
  * emotion window's sheet has all of them (the latter's may be numbered, `number_in`: NULL where none is) */
 static uint8_t *still(const char *path, const char *png, const char *anim, const char *state, int *w, int *h, bool *number_in) {
-	uint8_t *px = picture(path, png, w, h);
+	uint8_t *px = mod_picture(path, png, w, h);
 	size_t n = 0;
-	char *text = px ? (char *)file_read(path, anim, TEXT_MOST, &n) : NULL, name[32];
+	char *text = px ? (char *)mod_file(path, anim, TEXT_MOST, &n) : NULL, name[32];
 	bool in = false;
 	for (const char *l = text; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
 		while (*l == ' ' || *l == '\t') ++l;
@@ -530,20 +544,22 @@ Crossmod *crossmod_read(const char *path) {
 		called(toml, m->name, sizeof m->name);
 		m->element = element_of(toml);
 		battle_of(path, toml, stem, sizeof stem, name, sizeof name);
-		m->sheet = picture(path, name, &m->w, &m->h);
+		m->sheet = mod_picture(path, name, &m->w, &m->h);
 		snprintf(name, sizeof name, "%s.png", stem);
-		if (!m->sheet) m->sheet = picture(path, name, &m->w, &m->h);
-		char *lua = (char *)file_read(path, "entry.lua", TEXT_MOST, &n);
+		if (!m->sheet) m->sheet = mod_picture(path, name, &m->w, &m->h);
+		char *lua = (char *)mod_file(path, "entry.lua", TEXT_MOST, &n);
 		if (m->sheet) coloured(m, path, stem, lua);
 		snprintf(name, sizeof name, "%s.animation", stem);
-		char *text = m->sheet ? (char *)file_read(path, name, TEXT_MOST, &n) : NULL;
-		if (text) animation(m, text);
+		char *text = m->sheet ? (char *)mod_file(path, name, TEXT_MOST, &n) : NULL;
+		if (text) mod_animation(m, text);
 		if (from_onb(toml)) onb_states(m);
 		else swings_held(m);
 		free(text);
 		if (m->nframes) dressed(m, path, lua);
 		swings_armed(m);
 		if (m->nframes) more_of(m, path);
+		static const struct { const char *word, *stem; } called_up[] = { { "\"vine.png\"", "vine" }, { "create_thorn(", "thorn" }, { "make_icespike(", "attacks/ice/ice" } };
+		for (size_t i = 0; m->nframes && lua && i < sizeof called_up / sizeof *called_up; ++i) if (strstr(lua, called_up[i].word)) beside(m, path, called_up[i].stem);
 		field(toml, "mugshot_texture_path", from, sizeof from);
 		field(toml, "mugshot_animation_path", name, sizeof name);
 		m->mug = still(path, from, name, "IDLE", &m->mug_w, &m->mug_h, NULL);
@@ -572,14 +588,14 @@ Crossmod *crossmod_part(const char *path, CrossmodPart part) {
 	if (m) {
 		field(toml, parts[part].png, png, sizeof png);
 		field(toml, parts[part].anim, anim, sizeof anim);
-		m->sheet = picture(path, png[0] ? png : parts[part].png_else, &m->w, &m->h);
-		if (m->sheet) text = (char *)file_read(path, anim[0] ? anim : parts[part].anim_else, TEXT_MOST, &n);
+		m->sheet = mod_picture(path, png[0] ? png : parts[part].png_else, &m->w, &m->h);
+		if (m->sheet) text = (char *)mod_file(path, anim[0] ? anim : parts[part].anim_else, TEXT_MOST, &n);
 		char moods[ONB_MOODS_TEXT];
 		if (m->sheet && !text && part == CROSSMOD_MOODS && from_onb(toml)) {
 			onb_moods(m->w, m->h, moods);
-			animation(m, moods);
+			mod_animation(m, moods);
 		}
-		if (text) animation(m, text);
+		if (text) mod_animation(m, text);
 		if (!m->nframes) { crossmod_free(m); m = NULL; }
 	}
 	free(text);
@@ -590,7 +606,7 @@ Crossmod *crossmod_part(const char *path, CrossmodPart part) {
 bool crossmod_traits(const char *path, CrossmodTraits *t) {
 	char *toml = package(path);
 	size_t n = 0;
-	char *lua = toml ? (char *)file_read(path, "entry.lua", TEXT_MOST, &n) : NULL;
+	char *lua = toml ? (char *)mod_file(path, "entry.lua", TEXT_MOST, &n) : NULL;
 	crossmod_traits_of(toml, lua, t);
 	free(lua);
 	free(toml);

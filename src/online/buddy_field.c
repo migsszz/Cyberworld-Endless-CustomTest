@@ -112,10 +112,12 @@ static bool dress_own(void) {
 	HeroRival is;
 	crossmod_mate(NULL, NULL);
 	navi_traits_foe_set(NULL);
-	if (!custom_hero_rival(who.own, &is)) return false;
+	if (!custom_hero_rival(who.own, who.tier, who.max, &is)) return false;
 	kit_beside(&beside);
 	navi_traits_foe_set(&is.traits);
 	who.way = rival_way(is.charged, is.held, is.element, who.own, 0, who.tier, crossmod_rival_shields(), crossmod_rival_combo());
+	rival_way_more(&who.way, is.holds, is.special, (CrossmodCharged)is.moves[CROSSMOD_ON_LEFT]);
+	rival_way_boss(&who.way, is.moves, is.nmoves, is.rank.idle);
 	return true;
 }
 
@@ -130,7 +132,7 @@ static bool dress(void) {
 }
 
 static void alone(void) {
-	if (who.own) { navi_traits_foe_set(NULL); custom_hero_rival(0, NULL); }
+	if (who.own) { navi_traits_foe_set(NULL); custom_hero_rival(0, 0, 0, NULL); }
 	kit_beside(NULL);
 	who.navi = 0;
 	who.own = 0;
@@ -161,5 +163,5 @@ void buddy_field_describe(FILE *f) {
 	if (who.own) snprintf(name, sizeof name, "own");
 	else snprintf(name, sizeof name, "%02X", (unsigned)who.navi);
 	fprintf(f, "buddy %s hp %d @%d,%d\n", name, field.seen_hp[0][1], o ? emu_read8(o + BN6_T1_PANEL_X) : 0, o ? emu_read8(o + BN6_T1_PANEL_Y) : 0);
-	if (who.own) fprintf(f, "buddykit tier %d shield %d combo %d held %d moves %d element %d\n", who.way.tier, who.way.shield, who.way.combo, who.way.held, rival_brain_moves(), who.way.element);
+	if (who.own) fprintf(f, "buddykit tier %d shield %d special %d combo %d held %d moves %d element %d\n", who.way.tier, who.way.shield, who.way.special, who.way.combo, who.way.held, rival_brain_moves(), who.way.element);
 }

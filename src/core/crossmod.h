@@ -27,11 +27,22 @@ typedef enum { CROSSMOD_BUSTER, CROSSMOD_SWORD } CrossmodKind;
  * mod's own pictures and numbers (crossmod_strike.h) */
 typedef enum { CROSSMOD_SHOT, CROSSMOD_SLASH, CROSSMOD_SHOOTING, CROSSMOD_ROLLING, CROSSMOD_BUBBLER, CROSSMOD_WAVE,
 	CROSSMOD_TORNADO, CROSSMOD_SPARK, CROSSMOD_PLANET, CROSSMOD_PRESS, CROSSMOD_FIST, CROSSMOD_FIRELINE, CROSSMOD_BURNER, CROSSMOD_FIREBALL,
-	CROSSMOD_MAGICIAN, CROSSMOD_BIKE, CROSSMOD_SHURIKEN } CrossmodCharged;
+	CROSSMOD_MAGICIAN, CROSSMOD_BIKE, CROSSMOD_SHURIKEN,
+	/* (an encounter's: StarMan's, and what any of them goes by) */
+	CROSSMOD_STAR_ARROW, CROSSMOD_STAR_FALL, CROSSMOD_MOON_DANCE, CROSSMOD_TWIN_ARROW, CROSSMOD_STAR_SHOWER, CROSSMOD_STAR_LINE, CROSSMOD_TWIN_MOON, CROSSMOD_WARP,
+	/* (what a held chip charges or brings with it, and what B and back does: crossmod_chips.h) */
+	CROSSMOD_TORNADOS, CROSSMOD_BURNERS, CROSSMOD_TOWER, CROSSMOD_CUBE, CROSSMOD_BOMB, CROSSMOD_HOLY,
+	CROSSMOD_GUST, CROSSMOD_GRENADES, CROSSMOD_BURST, CROSSMOD_VINES,
+	CROSSMOD_THORN, CROSSMOD_SPIKES } CrossmodCharged;   /* (PlantMan's and Berkana's charged attacks) */
 /* ... and what a chip held charges: a Null one a cannon's burst and a
  * sword's two swings, a Null one Hell's Rolling, or a sword's his own
- * saber's slashes (CROSSMOD_MOVE_SABER) and the charged one after them */
-typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING, CROSSMOD_HELD_COMBO } CrossmodHeld;
+ * saber's slashes (CROSSMOD_MOVE_SABER) and the charged one after them;
+ * or chips of one element as his mod has it (`holds`, crossmod_chips.h) */
+typedef enum { CROSSMOD_HELD_NONE, CROSSMOD_HELD_CHIPS, CROSSMOD_HELD_ROLLING, CROSSMOD_HELD_COMBO, CROSSMOD_HELD_ELEMENT } CrossmodHeld;
+typedef struct { uint8_t row, element, time; } CrossmodHolding;   /* which (past 0), the chips' BN6_CHIP_ELEMENT, and for how many frames */
+/* His mod's special, on B and back: BN6's own AntiDmg or Reflect with its damage, or one of the mod's own (`boss[CROSSMOD_ON_LEFT]`) */
+typedef enum { CROSSMOD_NO_SPECIAL, CROSSMOD_ANTIDMG, CROSSMOD_REFLECT, CROSSMOD_OWN_SPECIAL } CrossmodSpecial;
+enum { CROSSMOD_ON_CHIP = 1, CROSSMOD_ON_LEFT, CROSSMOD_ONS };   /* (a player's character's places in `boss`: what a held chip does, and B and back) */
 
 /* A picture of a state: where it is in the sheet, the point in it that
  * stands on the panel, how long it shows, in frames of the game, and where
@@ -45,6 +56,14 @@ typedef struct { int16_t x, y, w, h, ox, oy; uint16_t time; bool flip, armed, hi
 #define CROSSMOD_FRAMES 480
 typedef struct { char name[32]; uint16_t first, n; } CrossmodState;
 
+/* An encounter's moves (crossmod_foe.c) at most, each a CrossmodCharged: those of its plain version, two more each of the
+ * next, and its warp last; and its four ranks, V1 to V3 and SP, as its script has them: HP, a hit's damage and the frames it stands between two moves */
+#define CROSSMOD_BOSS 8
+#define CROSSMOD_BOSS_PLAIN 3
+#define CROSSMOD_BOSS_RATE 20   /* ... and what one does for each Attack */
+typedef enum { CROSSMOD_V1, CROSSMOD_V2, CROSSMOD_V3, CROSSMOD_SP, CROSSMOD_RANKS } CrossmodRank;
+typedef struct { uint16_t hp, hit, idle; } CrossmodRanked;
+
 typedef struct Crossmod {
 	char name[CROSSMOD_NAME + 1];
 	uint8_t element;           /* its package's (CrossmodElement) */
@@ -52,6 +71,8 @@ typedef struct Crossmod {
 	CrossmodCharged charged;
 	uint8_t rate;              /* a MegaMan's shot's damage an Attack, 0 as BN6's (10) */
 	CrossmodHeld chips;
+	CrossmodHolding holds;
+	CrossmodSpecial special;
 	uint8_t *sheet;            /* its battle pictures in their colours, 4 bytes a pixel */
 	int w, h;
 	uint8_t *mug, *emotions;   /* its portrait, and its emotion window's pictures (NULL: none) */
@@ -61,6 +82,9 @@ typedef struct Crossmod {
 	int nstates;
 	CrossmodFrame frames[CROSSMOD_FRAMES];
 	int nframes;
+	uint8_t boss[CROSSMOD_BOSS];   /* an encounter's moves (a player's character's: CROSSMOD_ON_CHIP), */
+	int nboss;                 /* ... 0 a player's character, or one whose moves are not known */
+	CrossmodRanked ranks[CROSSMOD_RANKS];
 	struct Crossmod *charge;   /* what shows round him as he charges (states "CHARGING" and "CHARGED"), NULL none */
 } Crossmod;
 
@@ -69,6 +93,13 @@ bool crossmod_there(const char *path);
 /* It read; NULL where it is none or its pictures cannot be read. */
 Crossmod *crossmod_read(const char *path);
 void crossmod_free(Crossmod *m);
+
+/* An encounter made for OpenNetBattle (docs/game/meta/custom-crosses.md, Encounters): a Navi or a virus one fights there, in the
+ * file that has the character itself. Whether `path` is one, its name alone, and it read in the colours of `rank`, as a mod of
+ * a player's is (its states by MegaMan's names); its script is never run. */
+bool crossmod_foe_there(const char *path);
+void crossmod_foe_name(const char *path, char *name, size_t n);
+Crossmod *crossmod_foe_read(const char *path, CrossmodRank rank);
 /* The state named (its "CHARACTER_" or "PLAYER_" left out), NULL none */
 const CrossmodState *crossmod_state(const Crossmod *m, const char *name);
 /* ... by its whole name first: what leaves him may be called as the state he sends it in is */
@@ -92,7 +123,7 @@ CrossmodReach crossmod_reach(const Crossmod *m);
 typedef enum { CROSSMOD_WALK, CROSSMOD_TALK, CROSSMOD_MOODS } CrossmodPart;
 Crossmod *crossmod_part(const char *path, CrossmodPart part);
 
-/* Its `charged`, `rate` and `chips`, by its kind and its script (NULL none) */
+/* Its `charged`, `rate`, `chips` and `special`, by its kind and its script (NULL none) */
 void crossmod_moves(Crossmod *m, const char *lua);
 
 /* MegaMan's battle animations as a sprite of BN6's, from the mod's: each as
@@ -107,7 +138,8 @@ void crossmod_moves(Crossmod *m, const char *lua);
  * thrown, his own charged attack (crossmod_strike.h) and how it goes on. `anim` -1 none; in frames how long it is, when it strikes (or
  * lets go, or is down) and from when the next may follow */
 enum { CROSSMOD_MOVE_GUN, CROSSMOD_MOVE_GUN_CHARGED, CROSSMOD_MOVE_SABER, CROSSMOD_MOVE_SHIELD = CROSSMOD_MOVE_SABER + 3,
-	CROSSMOD_MOVE_SHIELD_HELD, CROSSMOD_MOVE_SHIELD_LOWERED, CROSSMOD_MOVE_SHIELD_THROWN, CROSSMOD_MOVE_STRIKE, CROSSMOD_MOVE_STRIKE_HELD, CROSSMOD_MOVES };
+	CROSSMOD_MOVE_SHIELD_HELD, CROSSMOD_MOVE_SHIELD_LOWERED, CROSSMOD_MOVE_SHIELD_THROWN, CROSSMOD_MOVE_STRIKE, CROSSMOD_MOVE_STRIKE_HELD,
+	CROSSMOD_MOVE_BOSS, CROSSMOD_MOVES = CROSSMOD_MOVE_BOSS + CROSSMOD_BOSS };   /* (an encounter's, by their place in `boss`) */
 typedef struct { int16_t anim; uint8_t time, hit, next; } CrossmodMove;
 typedef struct { uint8_t *data; size_t size; int slash; int tiles; CrossmodMove moves[CROSSMOD_MOVES]; } CrossmodSprite;
 /* Whether he has all of his shield's, and the shield thrown; and all his saber's slashes */
@@ -156,6 +188,8 @@ bool crossmod_mood(const Crossmod *moods, const char *state, uint8_t tiles[CROSS
 /* Each such character in `dir` (the ROMs' folder) or in a folder of it, by
  * its .zip or folder: `take` until it says true; what it said */
 bool crossmod_each(const char *dir, bool (*take)(const char *path, void *user), void *user);
+/* ... and each encounter */
+bool crossmod_foe_each(const char *dir, bool (*take)(const char *path, void *user), void *user);
 /* The one whose file or folder is named `file`; false none */
 bool crossmod_find(const char *dir, const char *file, char *path, size_t n);
 /* Its name alone, by its package, "" none */

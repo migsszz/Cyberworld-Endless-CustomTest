@@ -1,6 +1,6 @@
 /* Which of the player's own characters are Crosses (custom_cross.h), which
  * dive in MegaMan's place (custom_hero.h), which a run's foes are drawn from
- * (own_foe.h), each of the three as it is turned on, and the
+ * (own_foe.h), which its buddies are (stage_buddy.h), each as it is turned on, and the
  * folder they chose for them: crosses.txt in the data folder every BN6
  * shares, a line each (settings.ini's lines are one word long, and a
  * folder's name has spaces). A character keeps its place in the list while
@@ -14,14 +14,15 @@
 #define CROSS_CHOICES 5   /* as many at once as CROSSSELECT has rows */
 #define CHARACTER_CHOICES 64   /* ... and as many as the setup's NAVI SELECT lists */
 
-/* What a character of theirs can be in the game, any of them at once: one of MegaMan's Crosses, a diver in his place, a foe */
-typedef enum { CROSS_ROLE_CROSS, CROSS_ROLE_CHARACTER, CROSS_ROLE_ENEMY, CROSS_ROLES } CrossRole;
+/* What a character of theirs can be in the game, any of them at once: one of MegaMan's Crosses, a diver in his place, a foe, a layer's buddy; an encounter (crossmod.h) the last two alone */
+typedef enum { CROSS_ROLE_CROSS, CROSS_ROLE_CHARACTER, CROSS_ROLE_ENEMY, CROSS_ROLE_BUDDY, CROSS_ROLES } CrossRole;
 
 typedef struct {
 	char dir[1024];                    /* "" none: among the ROMs alone */
 	char file[CROSS_CHOICES][256];     /* their .zip's or folder's names, "" a place free */
 	char character[CHARACTER_CHOICES][256];   /* ... those who dive in MegaMan's place */
 	char enemy[CHARACTER_CHOICES][256];       /* ... those met as foes */
+	char buddy[CHARACTER_CHOICES][256];       /* ... and who may come along for a layer */
 	char last[256];                    /* ... the one who dived last, "" MegaMan */
 } CrossChoice;
 

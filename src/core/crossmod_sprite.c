@@ -574,7 +574,11 @@ size_t crossmod_palettes(const CrossmodSprite *s) {
 }
 
 const CrossmodState *crossmod_move(const Crossmod *m, int move) {
-	const CrossmodStrike *strike = move >= CROSSMOD_MOVE_STRIKE ? crossmod_strike(m->charged) : NULL;
+	const CrossmodStrike *strike = move >= CROSSMOD_MOVE_STRIKE && !m->nboss ? crossmod_strike(m->charged) : NULL;
+	if (move >= CROSSMOD_MOVE_BOSS) {
+		strike = move - CROSSMOD_MOVE_BOSS < (m->nboss ? m->nboss : CROSSMOD_ONS) ? crossmod_strike((CrossmodCharged)m->boss[move - CROSSMOD_MOVE_BOSS]) : NULL;
+		return strike && strike->pose ? crossmod_state(m, strike->pose) : NULL;
+	}
 	if (move >= CROSSMOD_MOVE_STRIKE) {
 		const char *name = !strike ? NULL : move == CROSSMOD_MOVE_STRIKE ? strike->pose : strike->held;
 		return name ? crossmod_state(m, name) : NULL;
@@ -619,7 +623,7 @@ bool crossmod_sprite(const Crossmod *m, const uint8_t *base, size_t base_size, s
 		const bool has = i < CROSSMOD_MOVE_SABER || i >= CROSSMOD_MOVE_STRIKE || (i < CROSSMOD_MOVE_SHIELD ? combo : shields);
 		const CrossmodState *s = has ? crossmod_move(m, i) : NULL;
 		moves[i] = (CrossmodMove){ .anim = -1 };
-		if (s && i == CROSSMOD_MOVE_STRIKE && strike->pictures && strike->pictures < s->n) {   /* (as far as an object of BN6's reaches) */
+		if (s && i == CROSSMOD_MOVE_STRIKE && strike && strike->pictures && strike->pictures < s->n) {   /* (as far as an object of BN6's reaches) */
 			pose = *s;
 			pose.n = strike->pictures;
 			s = &pose;
@@ -691,10 +695,11 @@ bool crossmod_effect(const Crossmod *m, const char *const *states, int n, int up
 	if (ok) {
 		*raised = *m;
 		for (int i = 0; n > 1 && s[1].s && i < s[1].s->n; ++i) raised->frames[s[1].s->first + i].oy += (int16_t)up;
-		CrossmodState stays = n > 2 && s[2].s ? *s[2].s : (CrossmodState){ .n = 0 };
-		if (stays.n) {
+		/* (the last of them, where it is asked to: what stays, or an encounter's as it flies) */
+		CrossmodState stays = s[n > 2 ? 2 : n - 1].s ? *s[n > 2 ? 2 : n - 1].s : (CrossmodState){ .n = 0 };
+		if (stays.n && stays_for) {
 			repeated(raised, &stays, stays_for);
-			s[2].s = &stays;
+			s[n > 2 ? 2 : n - 1].s = &stays;
 		}
 		k->m = raised;
 		k->shade = -1;

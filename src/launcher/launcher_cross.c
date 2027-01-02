@@ -31,7 +31,7 @@ bool cross_file_keep(const char *path, const char *rom_dir, char *name, size_t n
 	char dir[1100], to[1400];
 	struct stat st;
 	size_t size = 0;
-	if (!rom_dir[0] || !crossmod_there(path)) return false;
+	if (!rom_dir[0] || (!crossmod_there(path) && !crossmod_foe_there(path))) return false;
 	uint8_t *data = backup_read_file(path, &size);
 	bool ok = false;
 	snprintf(dir, sizeof dir, "%s/Crosses", rom_dir);

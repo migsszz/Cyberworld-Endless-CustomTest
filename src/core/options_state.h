@@ -26,7 +26,7 @@
 #define CROSSES_SHOWN 64   /* the most of the player's characters listed */
 enum { LINE_CONTROLS, LINE_SHORTCUTS, LINE_STATS, LINE_UPDATE, LINE_FULLSCREEN, LINE_SCALE, LINE_SMOOTH, LINE_SOUND, LINE_MUSIC, LINE_EFFECTS, LINE_FAST,
 	LINE_VIBRATION, LINE_TRIGGERS, LINE_COLOUR, LINE_BLEND, LINE_LCD3X, LINE_SECOND, LINE_OUTPUT, LINE_VOXEL, LINE_TILT, LINE_CHIPS, LINE_JACK, LINE_UPDATES, LINE_DISCORD, LINE_TOUCH, LINE_RUN, LINE_REACH, LINE_BN5_MUSIC, LINE_OP_HUD, LINE_TITLE, LINE_SAVES, LINE_ROMS, LINE_ADDONS, LINE_MODS,
-	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_ENEMIES, LINE_ADDON_CHIPS, LINE_ADDON_LAST, LINE_PATCHES, LINE_ROLE, LINE_ROLE_LAST = LINE_ROLE + 2, LINE_CROSS_FILES, LINE_CROSS_WHO, LINE_CROSS_LAST = LINE_CROSS_WHO + CROSSES_SHOWN - 1, LINE_ASSIST };
+	LINE_ADDON, LINE_ADDON_SPRITES, LINE_ADDON_SOUNDS, LINE_ADDON_MUSIC, LINE_ADDON_UI, LINE_ADDON_ENEMIES, LINE_ADDON_CHIPS, LINE_ADDON_LAST, LINE_PATCHES, LINE_ROLE, LINE_ROLE_LAST = LINE_ROLE + 3, LINE_CROSS_FILES, LINE_CROSS_WHO, LINE_CROSS_LAST = LINE_CROSS_WHO + CROSSES_SHOWN - 1, LINE_ASSIST };
 #define LINES_MAX (12 + CROSSES_SHOWN)
 
 /* A line whose value Left, Right, A or a tap turns, and keeps at once */
@@ -78,14 +78,19 @@ bool options_addons_choosing(void);
 bool options_addons_resets(void);
 void options_addons_defaults(void);
 
-/* (options_cross.c) The Mods page: the player's own characters, each off, a
- * Cross or one to play as, the same way, there in a build that knows no hack
+/* (options_cross.c) The Mods page, in two tabs: the player's own characters, and the encounters made for OpenNetBattle;
+ * each off, or what is on of its own page, the same way, there in a build that knows no hack
  * too: its lines always have a value of their own, and nothing is START's */
 bool options_cross_here(void);
 void options_cross_look(void);
 const char *options_cross_title(void);
 int options_cross_lines(int *kinds);
 int options_role_lines(int *kinds);
+/* ... its tabs: which is shown, their names, and the other one turned to */
+#define OPTIONS_CROSS_TABS 2
+int options_cross_tab(void);
+const char *const *options_cross_tabs(void);
+void options_cross_turn_tab(void);
 /* The character of line `kind` the one its own page is about */
 void options_cross_open(int kind);
 bool options_cross_turn(int kind);

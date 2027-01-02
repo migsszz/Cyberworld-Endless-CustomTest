@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "Custom Crosses and characters"
-description: "The player's own Hub OS characters, each set on Options' Mods page to be a Cross, a character who dives in MegaMan's place, an enemy met in a run, or all three; the games' own Navis who dive beside them: the Crosses, up to five at once, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
+description: "The player's own Hub OS characters, each set on Options' Mods page to be a Cross, a character who dives in MegaMan's place, an enemy met in a run, a buddy, or all of them, and OpenNetBattle's encounters as enemies and buddies; the games' own Navis who dive beside them: the Crosses, up to five at once, added past the ten and taking none of theirs, brought from the setup or given by a Navi with no Cross of his own; what a character becomes, and what of it is not carried over."
 tags: [game, meta, crosses, characters, mods]
 generated: { by: claude-code/claude, at: 2026-12-31T21:00:00Z }
 sources:
@@ -20,6 +20,9 @@ sources:
   - id: owner-programs
     resource: "conversation"
     title: "The owner's calls of 1 January 2027: Crosses, Souls and Beast Out, or NaviCust programs instead, a choice of every run whoever dives; a character in a Cross wears his own body recoloured; his name and looks in dialogue and menus"
+  - id: owner-encounters
+    resource: "conversation"
+    title: "The owner's calls of 2 January 2027: OpenNetBattle's encounters as enemies or buddies, on a tab of their own; a Buddy switch for characters too; CROSSSELECT's picture from the emotion window; the mods' specials and chip charges"
   - id: hub-os
     resource: "https://github.com/Hub-OS/Hub-OS"
     title: "The player packages: package.toml, entry.lua, .animation files and their pictures"
@@ -36,16 +39,19 @@ player's, read as the core starts, on Gregar's cartridge and
 
 Options' **Mods** page, on the title's Game page under Add-ons, has a
 **Mod folder** line (A chooses it, a phone copies what it finds in among
-the ROMs), and under it each character found, with a page of three switches
-behind A: **Cross**, **Character** (on NAVI SELECT) and **Enemy** ([met in a
-run](#met-in-a-run)), any of them together. Characters in a `Crosses` folder among the
+the ROMs), and under it each character found, with a page of four switches
+behind A: **Cross**, **Character** (on NAVI SELECT), **Enemy** ([met in a
+run](#met-in-a-run)) and **Buddy** ([beside MegaMan](../buddies.md)), any of them together. Characters in a `Crosses` folder among the
 ROMs, or dropped on the ROMs screen, are found without choosing. A folder
 just chosen makes its characters Crosses, those past the fifth Characters,
-none an Enemy. A `crosses.txt` from before the switches has its Characters
-as Enemies too, as they were met then. Up to **five** are Crosses at
+none an Enemy or a Buddy. A `crosses.txt` from before the switches has its Characters
+as Enemies and Buddies too, as they were met then. Up to **five** are Crosses at
 once, the rows CROSSSELECT has, counted over the page; past that the switch
 stays off. A change of the Crosses plays from the next
-start, the other two at once.
+start, the others at once.
+
+The page has two tabs, turned with L and R: **CHARACTERS** and **ENCOUNTERS**, the
+[foes of their own making](#encounters), who have the last two switches alone.
 
 One made for **OpenNetBattle**, the engine the Hub OS grew from, is taken
 the same: a .zip or folder with an `entry.lua` that has a `package_init` and
@@ -54,7 +60,7 @@ read off those lines (`src/core/crossmod_onb.c`), his animations' older
 names turned to the Hub OS's, his emotion windows taken in that engine's
 order. His arm in a swing is a picture of its own there, put at his hilt.
 
-The folder, the five, the characters and who dived last are lines in `crosses.txt` beside `settings.ini`.
+The folder, the five, the characters, the enemies, the buddies and who dived last are lines in `crosses.txt` beside `settings.ini`.
 Each keeps its place there while it is on, as a run holds a Cross by its
 place: turn one off and another on, and a run that held the first holds
 the second. With its file gone, the run no longer lists it.
@@ -92,7 +98,7 @@ MOVESET (`src/scenes/title_moves.c`): a row a move with its button, how it is
 used, its damage at the Attack a run begins with (1) and what each Attack more
 adds. The d-pad goes on through the Navis there, so two are compared without
 leaving it, and L or B goes back. It lists what sets one apart: the buster,
-the charged attack and what a held chip becomes. The numbers are at no bonus,
+the charged attack, what a held chip becomes and the special on B and back. The numbers are at no bonus,
 against a foe with no weakness. Chips, and the Crosses the run's Form gives,
 are the same for all and not on it.
 
@@ -195,7 +201,8 @@ on a board and no guest. `src/director/run_hero.c` has who may dive.
 
 ## Met in a run
 
-A mod whose Enemy is on is a foe, and one whose Character is on an ally. The seed
+A mod whose Enemy is on is a foe, one whose Character is on a liberation's ally, and one whose Buddy is on a
+[buddy](../buddies.md). The seed
 draws them (`src/layer/own_foe.c`), never the one who dives, and the week's net
 and a shared dive have none.
 
@@ -223,7 +230,7 @@ combo where he has them, and a hand of plain chips.
 | buster shots a round | his own | one more | two more |
 
 **All he has from his plain version on** (the player's call of 2 January 2027): his buster, his charged
-attack, his mod's shield, its combo and what a held chip does in it. **A version up, two kinds of chip more**, as the
+attack, his mod's shield, its combo, [its special and what a held chip does in it](#specials-and-held-chips). **A version up, two kinds of chip more**, as the
 games' own bosses gain attacks:
 
 | By his element, or how he fights | plain | EX also has | SP also has |
@@ -250,6 +257,27 @@ BN6's patterns; a hit as he takes aim has him begin again. The chip he holds is 
 shown, AreaGrab's among them, and he has no sparks nor their sound as he charges, as BN6's bosses have none of it.
 The same goes for one who fights beside MegaMan as a [buddy](../buddies.md).
 
+## Encounters
+
+OpenNetBattle has a second kind of mod, a mob: a foe with a script of his own and no player's moves. One that has
+his character with him (`entry.lua` with a `package_build` and a `define_character`) is on the Mods page's
+ENCOUNTERS tab. He is met where a character of the player's is, or comes along as a buddy, never worn or played:
+he has no buster, no walk and no portrait. On the field and in a chat box BN6's Normal Navi stands for him.
+
+His ranks are the versions: V1 plain, V2 and V3 EX, SP SP, each in its own colours, with the mod's HP or that of the Navi he
+replaces, whichever is more, and the mod's damage (StarMan's 20, 40, 80 and 100). What he does is made anew like a
+[charged attack of a mod's own](#what-a-cross-becomes), found by its name in his script; StarMan's are there, and two more a
+version as the characters have:
+
+| Version | Moves |
+| --- | --- |
+| plain | Star Arrow down a row, Falling Star on MegaMan's panel, Moon Dance round him and out |
+| EX | and Twin Arrow (two rows), Star Shower (three in turn) |
+| SP | and Star Line (a column at once), Twin Moon |
+
+He warps between them. The panels are lit first, as the mod has them. The mod's background and music are left out, and
+so is one whose file only asks for a character that is in another.
+
 ## What a Cross becomes
 
 | Its battle pictures | The Cross |
@@ -259,8 +287,9 @@ The same goes for one who fights beside MegaMan as a [buddy](../buddies.md).
 
 Either is weak to Breaker, as a Cross without an element would be weak to
 nothing. Two kinds and one weakness keep it level with the ten, whatever
-its author gave it: a variety, not a power. Its battle pictures, its
-portrait on CROSSSELECT's row and its emotion window are its own. Beast
+its author gave it: a variety, not a power. Its battle pictures and its
+emotion window are its own, and the picture on CROSSSELECT's row is the face in that window, as the ten's are (its
+portrait where the window is empty, which then has the portrait's eyes in battle too). Beast
 Out is Gregar's, or a hack's own final form.
 
 **Its own charged attack** is BN6's own of the same one, found by the words
@@ -276,7 +305,7 @@ Gregar as in its hacks, so none needs another ROM but Bubbler, BN4's:
 | a poison wave (Medicine) | BN6's ground wave in violet, 8 an Attack; whom it strikes is poisoned, a point each 7 frames for 42 frames a Rapid, and grass it crosses on the other side turns to poison |
 | its own cannon and sword for a held chip (DiVE) | A held 50 frames: a Null chip a cannon's burst, 80 and 10 an Attack; a Sword chip a LifeSword swung twice, 50 and 15 each |
 | the Bubbler card (AquaBug) | BN4's Bubbler, 20 and 10 an Attack, bursting one panel behind; held 65 frames, 5 fewer a Charge |
-| one of its own, of the eleven below | that attack, made anew in BN6 |
+| one of its own, of the thirteen below | that attack, made anew in BN6 |
 | MegaMan's `Buster.new` | MegaMan's charged shot, at its own damage an Attack (Hub Style's 16; 20 at most) |
 | anything else | MegaMan's charged shot |
 
@@ -296,9 +325,48 @@ pictures that go with it, and made anew from BN6's own hits and waves in the mod
 | Magician Girl | Yami Yugi | she appears before him and sends a spell down the row | 30 + 15 | 70 |
 | Casket Bike | Red Django | rides down the row and back, over holes | 100 + 10, Breaking | 120 |
 | Wood Shuriken | Kunoichi | a quick star down the row | 2 an Attack, Wood | 20 |
+| Thorn | PlantMan | a thorn down the whole row | 5 + 10, Wood | 100 |
+| Ice spikes | Berkana | out of the second and third columns ahead, row by row | 30 + 20, Aqua | 100 |
 
 Held is the frames B is down, five or ten fewer a Charge. Three are less than in the mod: Hadouken's other motions, the
 rest of Yugi's cards and Django's sun gauge are not there.
+
+### Specials and held chips
+
+Two more things a script can have, as a Cross, in MegaMan's place, as a foe and as a buddy alike
+(`src/core/crossmod_chips.c`, found by their words as the attacks are; the player's call of 2 January 2027). The
+damage and the frames are the scripts' own.
+
+**B and back:**
+
+| Special | Whose | What it does | Again after |
+| --- | --- | --- | --- |
+| Anti-damage | Kunoichi | BN6's AntiDmg: struck in the next half second he was a decoy, and his stars come down for 10 an Attack | 70 frames |
+| Reflect | Serenade | BN6's Reflect, a wave of 30 and 10 an Attack down the row | 40 |
+| Wind blast | AirMan | three rows of wind, 5 an Attack, each pushes a panel back | 600 |
+| Fire grenades | FireMan | three at the foe's column, 10 an Attack each | 480 |
+| Burst | TorchMan | flames all round him, 5 an Attack | 180 |
+| Vines | PlantMan | three in turn under the nearest foe, 5 and 5 an Attack, and he is held | 1000 |
+
+**A held**, on a chip of one element that stops no time:
+
+| Chip | Whose | What it becomes | Held |
+| --- | --- | --- | --- |
+| Sword | Kunoichi | itself, a step up to the nearest foe and back for it. Her mod steps behind the foe; BN6's own step is before it | 20 |
+| Wind | AirMan | itself, and two tornados beside him, 5 and 5 an Attack | 45 |
+| Fire | BurnerMan | itself, and a burner on the foe, 15 and 10 | 60 |
+| Fire | FireMan | a fire tower that walks the row after a foe, 20 an Attack | 98 |
+| Elec | FlashMan | BN6's FlashBomb, 20 and 20 | 60 |
+| Wood | PlanetMan | itself, twice as strong | 90 |
+| Breaking | MetalMan | itself, half as strong again | 90 |
+| Aqua | Berkana | an ice cube that slides down the row, the chip's own damage | 100 |
+| no element | Red Django | a big bomb on the third panel ahead and round it, 70 and 10 | 30 |
+| no element | Serenade | her panel holy, for 10% of her HP as in her mod | 100 |
+
+One whose own picture the mod has not is left as MegaMan's. Not there: Serenade's sleep (its card is not in her
+mod), JunkMan's Poltergeist, BassSV's card and Dark MegaMan's Dark Unison.
+
+### Where things are drawn
 
 What BN6 draws on him goes where the mod has his hands and head, not where
 MegaMan's are: a chip's icon over a tall one's head (beside it in the top

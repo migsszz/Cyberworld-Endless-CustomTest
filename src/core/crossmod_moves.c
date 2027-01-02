@@ -2,6 +2,7 @@
  * words alone: which cards and files of its own its charged attack names.
  * Nothing of the script is run. */
 #include "crossmod.h"
+#include "crossmod_chips.h"
 #include "crossmod_strike.h"
 
 #include <ctype.h>
@@ -123,6 +124,14 @@ static void charged_by(Crossmod *m, char *lua) {
 	if (m->charged == CROSSMOD_SHOT && !m->rate) m->charged = crossmod_strike_of(m, lua);
 }
 
+/* ... a copy of it, NULL none */
+static char *taken(char *lua, const char *name) {
+	char *end, was, *f = body(lua, name, &end, &was), *own = f ? malloc(strlen(f) + 1) : NULL;
+	if (own) strcpy(own, f);
+	if (f) *end = was;
+	return own;
+}
+
 void crossmod_moves(Crossmod *m, const char *lua) {
 	char *text = lua ? bare(lua) : NULL, *end, was;
 	const bool combo = crossmod_combo(m);
@@ -130,7 +139,8 @@ void crossmod_moves(Crossmod *m, const char *lua) {
 	m->chips = combo ? CROSSMOD_HELD_COMBO : CROSSMOD_HELD_NONE;
 	if (!text) return;
 	charged_by(m, text);
-	char *f = body(text, "charged_card_func", &end, &was);
+	crossmod_special(m, text);
+	char *asks = taken(text, "calculate_card_charge_time_func"), *f = body(text, "charged_card_func", &end, &was);
 	if (f) {
 		char *own = malloc(strlen(f) + 1);
 		if (own) strcpy(own, f);
@@ -139,7 +149,9 @@ void crossmod_moves(Crossmod *m, const char *lua) {
 		if (own && strstr(own, "Element.None") && strstr(own, "Element.Sword")) {
 			if (strstr(text, "cannon.lua") && strstr(text, "sword.lua")) m->chips = CROSSMOD_HELD_CHIPS;
 		} else if (own && (card_in(own) == CROSSMOD_ROLLING || card_kept(text, own) == CROSSMOD_ROLLING)) m->chips = CROSSMOD_HELD_ROLLING;
+		if (own && m->chips == CROSSMOD_HELD_NONE) (void)crossmod_holds(m, text, asks ? asks : "", own);
 		free(own);
 	}
+	free(asks);
 	free(text);
 }

@@ -9,6 +9,7 @@
 
 #include "cross_rows.h"
 #include "cross_choice.h"
+#include "crossmod_chips.h"
 #include "crossmod.h"
 #include "crossmod_install.h"
 #include "crossmod_strike.h"
@@ -21,6 +22,8 @@
 
 #define BUS     0x08000000u
 #define SHIELD_UP 20         /* his shield flies as high as he holds it, in pixels */
+#define BOSS_FLIES 36       /* frames an encounter's star or moon is in the air between two panels at most, its pictures over again till then */
+#define PLAIN_WINDOW 4   /* an emotion window of no more colours has nobody in it */
 #define EYES    40           /* where a portrait's eyes are down it, in hundredths: the row's face starts there (and at its right, the way he looks) */
 
 static bool tried;                    /* (the core has started: what was on then, and what of it plays) */
@@ -54,6 +57,10 @@ bool custom_cross_each(bool (*take)(const char *path, void *user), void *user) {
 	return crossmod_each(cross_choice()->dir, take, user) || crossmod_each(rom_folder(), take, user);
 }
 
+bool custom_cross_foes(bool (*take)(const char *path, void *user), void *user) {
+	return crossmod_foe_each(cross_choice()->dir, take, user) || crossmod_foe_each(rom_folder(), take, user);
+}
+
 /* one that is on, read; NULL where it is not there or none */
 static Crossmod *read_in(const char *file) {
 	char path[1400];
@@ -68,6 +75,7 @@ const char *custom_cross_strong(const Crossmod *m) {
 	if (m->charged == CROSSMOD_BUBBLER) return "Bubbler";
 	if (m->charged == CROSSMOD_WAVE) return "Poison wave";
 	if (m->chips == CROSSMOD_HELD_CHIPS) return "Charges chips";
+	if (m->chips == CROSSMOD_HELD_ELEMENT) return crossmod_hold_name(&m->holds);
 	return m->kind == CROSSMOD_SWORD ? "Sword chips +50" : "Buster attack +1";
 }
 
@@ -90,13 +98,26 @@ void custom_cross_ready(void) {
 	}
 }
 
-/* the row's: his portrait round the eyes, else his head as he stands */
+/* his face out of his emotion window, inside its frame: false where the mod has none, or an empty one it draws into as it plays */
+#define WINDOW_H 16
+static bool row_window(const Crossmod *m, uint8_t px[CROSS_FACE_H * CROSS_FACE_W], uint16_t colours[16]) {
+	int shown = 0;
+	if (!m->emotions || m->emotions_w <= CROSS_FACE_W || m->emotions_h < WINDOW_H) return false;
+	crossmod_window(m->emotions, m->emotions_w, m->emotions_h, 0, 1, CROSS_FACE_W, WINDOW_H - 2, 15, px, colours);
+	/* (the row's last lines are under the window's frame) */
+	for (int y = WINDOW_H - 2; y < CROSS_FACE_H; ++y) memcpy(px + y * CROSS_FACE_W, px + (WINDOW_H - 3) * CROSS_FACE_W, CROSS_FACE_W);
+	for (int i = 1; i < 16; ++i) shown += memchr(px, i, CROSS_FACE_H * CROSS_FACE_W) != NULL;
+	return shown > PLAIN_WINDOW;
+}
+
+/* the row's: his face in the emotion window, else his portrait round the eyes, else his head as he stands */
 static bool row_make(const Crossmod *m, uint8_t *art, uint8_t *pals) {
 	uint8_t px[CROSS_FACE_H * CROSS_FACE_W];
 	uint16_t colours[16];
 	char called[CROSSMOD_ROW_NAME + 1] = "";
 	for (int i = 0, n = 0; m->name[i] && n < CROSSMOD_ROW_NAME; ++i)
 		if (isalnum((unsigned char)m->name[i])) { called[n++] = (char)toupper((unsigned char)m->name[i]); called[n] = 0; }
+	if (row_window(m, px, colours)) return cross_row_custom(px, colours, called, art, pals);
 	if (m->mug) crossmod_window(m->mug, m->mug_w, m->mug_h, m->mug_w - CROSS_FACE_W, m->mug_h * EYES / 100, CROSS_FACE_W, CROSS_FACE_H, 15, px, colours);
 	else {
 		const CrossmodFrame *f = &m->frames[crossmod_state(m, "IDLE")->first];
@@ -117,13 +138,29 @@ uint32_t custom_cross_base(uint32_t word) {
 }
 
 CrossmodPut custom_cross_put(const Crossmod *m, const CrossmodSprite *sprite) {
-	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .reach = crossmod_reach(m), .sprite = sprite };
+	return (CrossmodPut){ .kind = m->kind, .charged = m->charged, .rate = m->rate, .chips = m->chips, .armed = armed(m), .reach = crossmod_reach(m), .sprite = sprite, .moves = m->boss, .nmoves = m->nboss, .holds = m->holds, .special = m->special };
+}
+
+/* what each of an encounter's moves, or a character's others, sends, one sprite for those that send the same */
+static void boss_effects(const Crossmod *m, CrossEffects *of, CrossmodPut *put) {
+	for (int i = m->nboss ? 0 : CROSSMOD_ON_CHIP; i < (m->nboss ? m->nboss : CROSSMOD_ONS); ++i) {
+		const CrossmodStrike *s = crossmod_strike((CrossmodCharged)m->boss[i]);
+		if (!s) continue;
+		const char *const flown[] = { NULL, s->flies };
+		for (int k = m->nboss ? 0 : i; s->flies && k < i && !put->boss[i]; ++k) {
+			const char *had = crossmod_strike((CrossmodCharged)m->boss[k])->flies;
+			if (had && !strcmp(had, s->flies)) put->boss[i] = put->boss[k];
+		}
+		if (s->flies && !put->boss[i] && crossmod_effect(m, flown, 2, s->up, s->act == STRIKE_ROOTS ? s->each : BOSS_FLIES, CROSSMOD_EFFECTS, &of->boss[i])) put->boss[i] = &of->boss[i];
+	}
 }
 
 void custom_cross_effects(const Crossmod *m, CrossEffects *of, CrossmodPut *put) {
 	/* (BN6's wave plays its second animation; its glow none, then charging, then full) */
 	static const char *const thrown[] = { NULL, "BOOMERANG" }, *const sparks[] = { NULL, "CHARGING", "CHARGED" };
 	memset(of, 0, sizeof *of);
+	boss_effects(m, of, put);
+	if (m->nboss) return;
 	if (crossmod_shields(m) && crossmod_effect(m, thrown, 2, SHIELD_UP, 0, CROSSMOD_EFFECTS, &of->thrown)) put->thrown = &of->thrown;
 	if (m->charge && crossmod_effect(m->charge, sparks, 3, 0, 0, CROSSMOD_EFFECTS, &of->sparks)) put->sparks = &of->sparks;
 	const CrossmodStrike *strike = crossmod_strike(m->charged);
@@ -135,6 +172,7 @@ void custom_cross_effects_free(CrossEffects *of) {
 	free(of->sparks.data);
 	free(of->thrown.data);
 	free(of->flown.data);
+	for (int i = 0; i < CROSSMOD_BOSS; ++i) free(of->boss[i].data);
 	memset(of, 0, sizeof *of);
 }
 

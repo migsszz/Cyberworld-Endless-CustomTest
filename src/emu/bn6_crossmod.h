@@ -7,6 +7,9 @@
 #define CW_BN6_CROSSMOD_H
 
 #define BN6_SPRITE_WORD       0x0800270Eu /* ldr r0,[r4,r3] in sprite_load (0x080026E4): a sprite's address by its list (r2 its offset, r4 it) and number */
+#define BN6_GHOST_LOADED      0x080E463Cu /* past the load of an afterimage's sprite (the fourth kind's 0x28, its first parameter 0xFF: 0x080E4632) by the Navi's
+                                           * number alone, MegaMan's his own, whose it is at +0x4C */
+#define BN6_GHOST_OF          0x4C
 #define BN6_SPRITE_WORD_NEXT  0x08002710u /* ... (r3, four times it), on to the test of its bit 31 */
 #define BN6_ARM_ROW_READ      0x0801888Cu /* ldrb r1,[r2,r1]: the arm's row by list 0's number (r1), */
 #define BN6_ARM_ROW_DONE      0x08018898u /* ... its way back, r0 the record */
@@ -56,6 +59,7 @@
 #define BN6_POWER_UNUSED3     0x38        /* ... an empty one again: a chip held for Hell's Rolling, */
 #define BN6_CROSSMOD_ROLL_HELD 60         /* ... and its charge */
 #define BN6_POWER_UNUSED5     0x2D        /* ... and an empty one: a mod's own charged attack (crossmod_blows.c), */
+#define BN6_POWER_UNUSED6     0x2E        /* ... its twin no loadout names either: a chip held as his mod has it (crossmod_hold.c) */
 #define BN6_POWER_UNUSED4     0x4D        /* ... a plain shot's twin (0x08011A26) no loadout names either: the poison wave */
 #define BN6_POWER_ROLLING     0x0801263Au /* power attack BN6_POWER_BASS_SILVER's routine: 10 an Attack, family 0x38 */
 #define BN6_CHARGE_TEST_ELEMENT 0x08013248u /* adds r7,r0,#0 in the chip charge's test (BN6_CHARGE_TEST), r0 the chip's record, r5 MegaMan; on to */
@@ -74,6 +78,8 @@
  * four a kind at 0x080C8370: its sprite in list 4, its animation, the frames to the next, what it makes of a panel */
 #define BN6_T3_WAVE           0x16
 #define BN6_WAVE_SPRITE       3
+#define BN6_CUBES_SPRITE      0           /* ... and its cubes' (the third kind's 0xA3: 0x080DB0E2), */
+#define BN6_CUBES_ICE         2           /* ... the ice one's animation, in the second of its palettes */
 #define BN6_WAVE_KIND         8           /* 11 frames a panel (0 22, 1 16, 3 6) */
 #define BN6_WAVE_NO_PANEL     0xFF
 #define BN6_FAMILY_WAVE       0x31        /* the wave chips' (0x080EE98C): a hand's swing, the wave on its third frame */
@@ -130,7 +136,21 @@
 #define BN6_LEFT_POWER        0x08011798u /* ldrb r0,[r6,#8]: B and Left's power attack (BN6_AI_POWER_C) about to be set up, r7 its attack's variables, */
 #define BN6_LEFT_POWER_SET    0x080117A2u /* ... its way out, r0 the family */
 #define BN6_POWER_SHIELD      0x3B        /* ... BN6's own Shield (0x0801216E) */
-#define BN6_POWER_ANTIDMG     0x3D        /* ... and its AntiDmg (0x0813E6BE) */
+#define BN6_POWER_REFLECT     0x3C        /* ... its Reflect (0x08012194) */
+#define BN6_POWER_ANTIDMG     0x3D        /* ... and its AntiDmg (0x080121BC), what each sets his attack's variables to: */
+#define BN6_REFLECT_FAMILY    0x2B        /* ... its family, and at +3 its kind, at +0xC its look, */
+#define BN6_REFLECT_KIND      4
+#define BN6_REFLECT_LOOK      0x114u
+#define BN6_REFLECT_LOCK      0x28        /* ... and at +5 the frames till B and back does it again */
+#define BN6_ANTIDMG_FAMILY    0x5A        /* ... and the other's, for so many frames at +0x10 */
+#define BN6_ANTIDMG_FOR       0x1E
+#define BN6_ANTIDMG_LOCK      0x46
+#define BN6_HELD_SET          0x0800FBCCu /* pop {r0}: a held chip's power attack set, its family r0, r7 his attack's variables: */
+#define BN6_LOCK_PANEL        0x080E298Au /* ldr r1,[r5,#0x58]: r0, r1 the column and row of Beast Out's lock, which a step up is to (0x080EC1D2), */
+#define BN6_LOCK_HELD         0x080E2994u /* ... and the lock held still for it, */
+#define BN6_LOCK_LET_GO       0x080E29A2u /* ... and let go: none of the three where no lock is, its object */
+#define BN6_AI_LOCK           0x40        /* ... by his AI data, 0 out of Beast Out */
+#define BN6_HELD_STEPS        0x1D        /* ... 1 and he steps up to the foe for it, as SlashCross's Beast Out does */
 #define BN6_KEYS_NEW          0x08012E2Au /* ldrh r2,[r4,#0x22] in BN6_KEY_COPY, every iteration: r3 a side's new keys, r4 his AI data, r7 the side */
 #define BN6_LEFT_ASKED        0x08013136u /* ldrb r0,[r4,#0x15] where he could act: whether B and then, within 8 frames, the one back ask for it (r4 his AI data); on to */
 #define BN6_SHOT_ASKED        0x080131D8u /* ... past that and past B's shot (0x08013176), which B let go in the same iteration would ask for and get first */

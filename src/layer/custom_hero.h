@@ -16,7 +16,7 @@
 
 /* Their files looked for again: the setup, as it opens */
 void custom_hero_look(void);
-/* How many are there; the k-th's number for run.character (0 none such,
+/* How many dive; the k-th's number for run.character (0 none such,
  * MegaMan), and the place of the one with a number, -1 none */
 int custom_hero_count(void);
 uint32_t custom_hero_id(int k);
@@ -24,6 +24,8 @@ int custom_hero_at(uint32_t id);
 /* Those whose Enemy is on, by number, into `id`: how many */
 #define CUSTOM_FOES 64
 int custom_hero_foes(uint32_t id[CUSTOM_FOES]);
+/* ... and those whose Buddy is */
+int custom_hero_buddies(uint32_t id[CUSTOM_FOES]);
 /* The k-th's file, "" none */
 const char *custom_hero_file(int k);
 /* The k-th's name, and what his charged attack is (read the first time it is asked) */
@@ -56,8 +58,16 @@ typedef struct {
 	uint8_t element;       /* his mod's (CrossmodElement) */
 	CrossmodTraits traits;
 	const char *name;
+	CrossmodHolding holds;   /* ... which, where it is his mod's own, and his special on B and back */
+	CrossmodSpecial special;
+	uint8_t moves[CROSSMOD_BOSS];   /* an encounter's (crossmod.h; a character's others, CROSSMOD_ONS), */
+	int nmoves;            /* ... 0 a player's character, or one whose moves are not known here */
+	CrossmodRanked rank;   /* ... and how strong its rank is */
 } HeroRival;
-bool custom_hero_rival(uint32_t id, HeroRival *out);
+/* (`tier` 0 to 2 and `hp` what an encounter's rank goes by: V1; V2, or V3 where the place has its HP; SP) */
+bool custom_hero_rival(uint32_t id, int tier, int hp, HeroRival *out);
+/* Whether `id` is an encounter: no body of his own on the field, and never one who dives */
+bool custom_hero_encounter(uint32_t id);
 /* ... who was put in last, NULL where MegaMan dives */
 const char *custom_hero_worn(void);
 /* Who dives in the run, a line of the state where he is not MegaMan */

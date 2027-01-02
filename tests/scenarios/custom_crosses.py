@@ -20,7 +20,7 @@ FOLDER = os.path.join(ROOT, '.build', 'custom-crosses')
 NAMES = ('Alpha', 'Bravo', 'Carol', 'Delta', 'Echo')
 GIVEN = '50 HP, 2x damage, SuperArmor, No DarkChips, Custom+2, Mega+2, Giga-1'
 DIVERS = ('Foxtrot', 'Golf')
-ALONE = ('Hotel', 'India', 'Juliet')
+ALONE = ('Hotel', 'India', 'Juliet', 'November')   # (November: a held sword chip with a step up, and a decoy on B and back)
 # (one with moves of his own drawn: a gun, a saber's three slashes, a shield in a sheet past his own, sparks as he charges)
 THROWER = ('Mike',)   # (one with a charged attack of his own, a tornado)
 OWNED = ('Kilo', 'Lima')   # (Lima with a walk and a portrait besides, so whoever a run has him be)
@@ -33,6 +33,8 @@ SCRIPTS = {
     'Foxtrot': b'player.charged_attack_func = function() return card("x.HelzRoln") end\n',
     'Delta': b'player.charged_attack_func = function()\n return Buster.new(player, true, player:attack_level() * 16)\nend\n',
     'Mike': b'player.charged_attack_func = function() return create_tornado(player) end\n',
+    'November': b'player.calculate_card_charge_time_func = function(_, c)\nif c.element == Element.Sword then\nreturn 20\nend\nend\n'
+                b'player.charged_card_func = function(_, c)\nreturn step:wrap_action(a)\nend\nplayer.special_attack_func = function()\nreturn create_antidamage(player)\nend\n',
     'Hotel': b'local wave = require("blightwave/entry.lua")\nplayer.charged_attack_func = function() return wave(player) end\n',
     'India': b'local helz = require("attacks/helz_rolling.lua")\nplayer.charged_card_func = function(self, c)\n'
              b'if c.element == Element.None then return helz(player) end end\n',
@@ -55,6 +57,14 @@ def png(w, h, dots):
         return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
     rows = b''.join(b'\0' + b''.join(dots(x, y) for x in range(w)) for y in range(h))
     return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows)) + part(b'IEND', b'')
+
+
+def write(path, data):
+    if os.path.exists(path) and open(path, 'rb').read() == data:
+        return
+    with open(path + f'.{os.getpid()}', 'wb') as f:
+        f.write(data)
+    os.replace(path + f'.{os.getpid()}', path)
 
 
 def character(k, name):
@@ -96,21 +106,55 @@ def character(k, name):
         files.update({'EX_Skills.png': png(96, 48, dot), 'EX_Skills.animation': states(SHIELDS, 6),
                       'charge.png': png(96, 48, dot), 'charge.animation': states(('CHARGING', 'CHARGED'), 2)})
     for file, data in files.items():
-        path = os.path.join(folder, file)
-        if os.path.exists(path) and open(path, 'rb').read() == data:
-            continue
-        with open(path + f'.{os.getpid()}', 'wb') as f:
-            f.write(data)
-        os.replace(path + f'.{os.getpid()}', path)
+        write(os.path.join(folder, file), data)
+
+
+def encounter(name):
+    """A mob's package (OpenNetBattle's): a foe of blocks with a star for his arrow"""
+    folder = os.path.join(FOLDER, name)
+    os.makedirs(os.path.join(folder, 'Foe', 'gfx'), exist_ok=True)
+    frame = '"\nframe duration="0.1" x="{}" y="0" w="48" h="48" originx="24" originy="44"\n'
+    shown = ('IDLE_1', 'IDLE_2', 'WARP_1', 'FLINCH_1', 'STARARROW', 'MOONDANCE')
+    files = {
+        'entry.lua': b'function package_requires_scripts()\n  Engine.define_character("made.up", _modpath.."Foe")\nend\nfunction package_build(mob)\nend\n',
+        'Foe/entry.lua': f"""local sheet = Engine.load_texture(_modpath.."foe.png")
+local star = Engine.load_texture(_modpath.."gfx/stararrow.png")
+function package_init(self)
+  self:set_name("{name}")
+  self:set_texture(sheet, true)
+  anim:load(_modpath.."foe.animation")
+  anim:set_state("IDLE", {{
+  {{duration=10, state="IDLE_1"}},
+  {{duration=4, state="IDLE_2"}},
+  }})
+  if rank == Rank.V1 then
+    self:set_health(500)
+    self.damage = 20
+  elseif rank == Rank.SP then
+    self:set_health(1500)
+    self.damage = 100
+    end
+  create_stararrow(self)
+end
+""".encode(),
+        'Foe/foe.png': png(96, 48, lambda x, y: b'\x30\xc0\xa0\xff' if 12 <= x % 48 < 36 and 8 <= y < 46 else bytes(4)),
+        'Foe/foe.animation': ''.join('animation state="' + s + frame.format(48 * (i % 2)) for i, s in enumerate(shown)).encode(),
+        'Foe/gfx/stararrow.png': png(48, 48, lambda x, y: b'\xf0\xe0\x20\xff' if 16 <= x < 32 and 20 <= y < 36 else bytes(4)),
+        'Foe/gfx/stararrow.animation': ('animation state="0' + frame.format(0)).encode(),
+    }
+    for file, data in files.items():
+        write(os.path.join(folder, file), data)
 
 
 for number, called in enumerate(NAMES + DIVERS + ALONE + OWNED + THROWER + tuple(f'Zulu{n:02}' for n in range(23))):
     character(number, called)
+encounter('Nova')
 
 FILES = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'{i + 1} {n}\n' for i, n in enumerate(NAMES))}
 PLAYS = {'crosses.txt': f'folder {FOLDER}\n1 Alpha\n' + ''.join(f'play {n}\n' for n in DIVERS)}
 LIMA = {'crosses.txt': f'folder {FOLDER}\nplay Lima\n'}
 KILO = {'crosses.txt': f'folder {FOLDER}\nplay Kilo\n'}
+NOVEMBER = {'crosses.txt': f'folder {FOLDER}\nplay November\n'}
 BLOWS = {'crosses.txt': f'folder {FOLDER}\n1 Mike\n'}
 ODD = {'crosses.txt': f'folder {FOLDER}\n1 Hotel\n2 India\n'}
 CROWD = {'crosses.txt': f'folder {FOLDER}\n' + ''.join(f'play Zulu{n:02}\n' for n in range(23))}
@@ -171,10 +215,14 @@ MANY = {
                ('do', 'press DOWN; wait 8'), ('expect', 'value=Off'), ('do', 'press A; wait 20'), ('expect', 'screen=options-mod'), ('expect', 'line=modcross'), ('expect', 'value=Off'),
                ('do', 'press RIGHT; wait 8'), ('expect', 'value=On'), ('do', 'press DOWN; wait 8'), ('expect', 'line=modcharacter'), ('expect', 'value=Off'),
                ('do', 'press DOWN; wait 8'), ('expect', 'line=modenemy'), ('do', 'press A; wait 8; shot'), ('expect', 'value=On'),
-               ('do', 'press B; wait 20; shot'), ('expect', 'screen=options-mods'), ('expect', 'value=Cross Enemy'),
-               ('do', 'press A; wait 20; press A; wait 8; press DOWN; wait 8; press A; wait 8; press B; wait 20; shot'), ('expect', 'value=Char Enemy'),
-               ('do', 'press A; wait 20; press UP; wait 8; press LEFT; wait 8; press B; wait 20'), ('expect', 'value=Character'),
-               ('do', 'press B; wait 20'), ('expect', 'line=mods')]),
+               ('do', 'press DOWN; wait 8'), ('expect', 'line=modbuddy'), ('expect', 'value=Off'), ('do', 'press A; wait 8; shot'), ('expect', 'value=On'),
+               ('do', 'press B; wait 20; shot'), ('expect', 'screen=options-mods'), ('expect', 'value=3 On'),
+               ('do', 'press A; wait 20; press A; wait 8; press DOWN; wait 8; press A; wait 8; press DOWN; wait 8; press DOWN; wait 8; press A; wait 8; press B; wait 20; shot'), ('expect', 'value=Char Enemy'),
+               ('do', 'press A; wait 20; press DOWN; wait 8; press DOWN; wait 8; press LEFT; wait 8; press B; wait 20'), ('expect', 'value=Character'),
+               # (an encounter on a tab of its own, a foe or a buddy and nothing else)
+               ('do', 'press R; wait 20; press DOWN; wait 8; shot'), ('expect', 'value=Off'), ('do', 'press A; wait 20'), ('expect', 'line=modenemy'), ('do', 'press DOWN; wait 8; press A; wait 8; shot'),
+               ('expect', 'line=modbuddy'), ('expect', 'value=On'), ('do', 'press DOWN; wait 8'), ('expect', 'line=modenemy'), ('do', 'press B; wait 20'), ('expect', 'value=Buddy'),
+               ('do', 'press L; wait 20; press B; wait 20'), ('expect', 'line=mods')]),
     # (chosen in the setup, he dives; CONTINUE and the title and back keep him, and the Cross beside him its name)
     'custom-character-run': dict(
         START='--scene setup --dev quiet', FILES=PLAYS,
@@ -255,6 +303,18 @@ MANY = {
                ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'),
                ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=260'), ('do', 'hold A 70; shot; wait 20; shot; wait 90; shot'), ('expect', 'enemyhp=20')]),
     # (from the top row at a foe in the bottom one: the last slash alone, which takes the column)
+    # (a Sword held: from his place two columns off he is up to the foe with it, and back)
+    'custom-character-chip-step': dict(
+        START=BASE + 'god,hp=900,character=1,folder=71', FILES=NOVEMBER,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@52'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press RIGHT; wait 5; press A; wait 10'), ('repeat', 'press START; wait 10; press A; wait 60', 'phase=fight'), ('repeat', 'wait 10', 'custom>0', 60), ('do', 'status freeze 900; wait 20'),
+               ('expect', 'enemyhp=260'), ('do', 'hold A 60; wait 90; shot'), ('expect', 'enemyhp=180')]),
+    # (B and back: struck, he was a decoy, and his shuriken comes down on who did it for 10, where six plain shots are 6)
+    'custom-character-antidamage': dict(
+        START=BASE + 'hp=900,character=1', FILES=NOVEMBER,
+        STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 01@42'), ('until', 'phase=custom', 1200),
+               ('do', 'wait 60; press START; wait 10; press A'), ('until', 'phase=fight', 600), ('repeat', 'wait 10', 'custom>0', 60), ('expect', 'enemyhp=40'),
+               ('repeat', 'hold LEFT+B 6; wait 100', 'enemyhp<33', 7), ('do', 'shot')]),
     'custom-character-own-lifesword': dict(   # (the row below him, two columns on as the last slash lands: it alone)
         START=BASE + 'god,hp=900,character=1', FILES=KILO,
         STEPS=[('until', 'screen=map', 1200), ('repeat', 'mash A 60; wait 30', 'chat=closed'), ('do', 'foes 28@53'), ('until', 'phase=custom', 1200),

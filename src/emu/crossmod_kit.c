@@ -3,6 +3,7 @@
  * BN6's routines it is to call, one after the other. All that lasts from a
  * frame to the next is in the attack's own variables and in the objects,
  * so that a state has it. */
+#include "crossmod_chips.h"
 #include "crossmod_kit.h"
 
 #include <stdio.h>
@@ -19,6 +20,7 @@
 #include "bn6_panels.h"
 #include "bytes.h"
 #include "crossmod_blows.h"
+#include "crossmod_hold.h"
 #include "crossselect.h"
 #include "emu.h"
 #include "rom.h"
@@ -60,12 +62,12 @@ static bool in[WHO], placed;
 static uint32_t code_at;
 static int (*rules_of)(uint32_t), (*looks_of)(uint32_t);
 
-#define CALLS 20
+#define CALLS 40
 static struct { KitCall call[CALLS]; int n, at; uint32_t r5, r7; } queue[HOOK_CORES];   /* (within a frame alone) */
 
-typedef struct { uint8_t held, left; } Asked;
+typedef struct { uint8_t held, left; uint16_t waits; } Asked;
 #define BESIDE 2
-static struct { Asked of[BESIDE + 1]; } asked[HOOK_CORES];   /* (a side's, and his who is beside MegaMan: the frames B is held, and those his shield is still asked for) */
+static struct { Asked of[BESIDE + 1]; } asked[HOOK_CORES];   /* (a side's, and his who is beside MegaMan: the frames B is held, those his shield is still asked for, and those till his special is his again) */
 
 void kit_known(int k, const CrossmodKit *kit) {
 	in[k] = kit != NULL;
@@ -74,10 +76,48 @@ void kit_known(int k, const CrossmodKit *kit) {
 
 static const CrossmodMove *move(int k, int m) { return k >= 0 && in[k] && kits[k].moves[m].anim >= 0 ? &kits[k].moves[m] : NULL; }
 
+/* (an encounter's moves, or a player's character's charged attack and his other two) */
+static const CrossmodStrike *strike_at(int k, int i) { return i < CROSSMOD_BOSS && (i || kits[k].nboss) ? kits[k].boss[i] : kits[k].strike; }
+static uint32_t sent_at(int k, int i) { return i < CROSSMOD_BOSS && (i || kits[k].nboss) ? kits[k].sent[i] : kits[k].flown; }
+
+const CrossmodKit *kit_of(int k) { return k >= 0 && k < WHO && placed && in[k] ? &kits[k] : NULL; }
+int kit_whose(uint32_t he) { return rules_of(he); }
+
+uint8_t kit_left(int k) {
+	static const uint8_t powers[] = { [CROSSMOD_ANTIDMG] = BN6_POWER_ANTIDMG, [CROSSMOD_REFLECT] = BN6_POWER_REFLECT, [CROSSMOD_OWN_SPECIAL] = BN6_POWER_SHIELD };
+	return kit_shields(k) ? BN6_POWER_SHIELD : kit_of(k) ? powers[kits[k].special] : 0;
+}
+
 bool kit_shields(int k) { return placed && move(k, CROSSMOD_MOVE_SHIELD) && kits[k].thrown; }
 bool kit_combo(int k) { return placed && move(k, CROSSMOD_MOVE_SABER) && kits[k].slash >= 0; }
 
-bool kit_strikes(int k) { return placed && move(k, CROSSMOD_MOVE_STRIKE) && kits[k].strike && (kits[k].flown || !(kits[k].strike->flies || kits[k].strike->stays)); }
+static struct { uint8_t move, x, y; } next_of[HOOK_CORES];
+void kit_boss_next(int m, int x, int y) { next_of[hook_slot()] = (__typeof__(next_of[0])){ (uint8_t)m, (uint8_t)x, (uint8_t)y }; }
+
+/* which of an encounter's moves an attack is, and the panel it is for, kept in its variables from its first frame on */
+#define BOSS_MOVE 4
+#define BOSS_X    6
+#define BOSS_Y    7
+
+/* the move he is at, as a blow */
+static Blow boss_blow(int k, uint32_t r7) {
+	if (!hook_read16(r7 + 0x10)) {
+		hook_write8(r7 + BOSS_MOVE, next_of[hook_slot()].move);
+		hook_write8(r7 + BOSS_X, next_of[hook_slot()].x);
+		hook_write8(r7 + BOSS_Y, next_of[hook_slot()].y);
+	}
+	const int i = hook_read8(r7 + BOSS_MOVE) < kits[k].nboss ? hook_read8(r7 + BOSS_MOVE) : 0;
+	return (Blow){ .s = kits[k].boss[i], .k = k, .i = i, .pose = kits[k].moves[CROSSMOD_MOVE_BOSS + i].anim, .held = -1, .foe = k == FOE,
+		.x = hook_read8(r7 + BOSS_X), .y = hook_read8(r7 + BOSS_Y) };
+}
+
+/* (... or one of his others, by its place in them) */
+static Blow other_blow(int k, uint32_t r7) {
+	const int i = hook_read8(r7 + BOSS_MOVE);
+	return (Blow){ .s = strike_at(k, i), .k = k, .i = i, .pose = kits[k].moves[CROSSMOD_MOVE_BOSS + i].anim, .held = -1, .foe = k == FOE, .power = hook_read16(r7 + 8) };
+}
+
+bool kit_strikes(int k) { return k >= 0 && placed && in[k] && kits[k].nboss ? true : placed && move(k, CROSSMOD_MOVE_STRIKE) && kits[k].strike && (kits[k].flown || !(kits[k].strike->flies || kits[k].strike->stays)); }
 
 KitCall *kit_call(uint32_t fn, uint32_t r0) {
 	const int s = hook_slot();
@@ -223,37 +263,49 @@ static void shield(int k, uint32_t he, uint32_t r7) {
 	hook_write16(r7 + 0x12, (uint16_t)(up + 1));
 }
 
-/* (the family's first hook: r5 he, r7 his attack) */
-static HookAct begun(HookRegs *r, void *user) {
-	(void)user;
-	const int s = hook_slot(), k = rules_of(r->r[5]);
+void kit_calls(const HookRegs *r) {
+	const int s = hook_slot();
 	queue[s].n = queue[s].at = 0;
 	queue[s].r5 = r->r[5];
 	queue[s].r7 = r->r[7];
+}
+
+/* (the family's first hook: r5 he, r7 his attack) */
+static HookAct begun(HookRegs *r, void *user) {
+	(void)user;
+	const int k = rules_of(r->r[5]);
+	kit_calls(r);
 	const uint8_t which = hook_read8(r->r[7] + 3);
 	if (which == KIT_IS_COMBO && kit_combo(k)) combo(k, r->r[5], r->r[7]);
 	else if (which == KIT_IS_SHIELD && kit_shields(k)) shield(k, r->r[5], r->r[7]);
-	else if (which == KIT_IS_STRIKE && kit_strikes(k)) {
-		const Blow b = { kits[k].strike, k, kits[k].moves[CROSSMOD_MOVE_STRIKE].anim, kits[k].moves[CROSSMOD_MOVE_STRIKE_HELD].anim, k == FOE };
+	else if (which == KIT_IS_STRIKE && kit_of(k) && !kits[k].nboss && hook_read8(r->r[7] + BOSS_MOVE) && hook_read8(r->r[7] + BOSS_MOVE) < CROSSMOD_ONS && strike_at(k, hook_read8(r->r[7] + BOSS_MOVE))) {
+		const Blow b = other_blow(k, r->r[7]);
+		blows_step(&b, r->r[5], r->r[7]);
+	} else if (which == KIT_IS_STRIKE && kit_strikes(k)) {
+		const Blow b = kits[k].nboss ? boss_blow(k, r->r[7]) : (Blow){ kits[k].strike, k, 0, kits[k].moves[CROSSMOD_MOVE_STRIKE].anim, kits[k].moves[CROSSMOD_MOVE_STRIKE_HELD].anim, k == FOE, 0, 0, 0 };
 		blows_step(&b, r->r[5], r->r[7]);
 	} else call(BN6_EXIT_ATTACK, 0);
 	return HOOK_CONTINUE;
 }
 
-/* (... and its second, come back to after each) */
-static HookAct next_call(HookRegs *r, void *user) {
-	(void)user;
+bool kit_calls_next(HookRegs *r, uint32_t back) {
 	const int s = hook_slot();
 	r->r[5] = queue[s].r5;
 	r->r[7] = queue[s].r7;
-	if (queue[s].at >= queue[s].n) return HOOK_CONTINUE;
+	if (queue[s].at >= queue[s].n) return false;
 	const KitCall *c = &queue[s].call[queue[s].at++];
 	memcpy(r->r, c->r, sizeof c->r);
 	r->r[6] = c->r6;
 	r->r[7] = c->r7;
-	r->lr = (code_at + NEXT) | 1;
+	r->lr = back | 1;
 	r->r[12] = c->fn | 1;
-	return HOOK_JUMP;
+	return true;
+}
+
+/* (... and its second, come back to after each) */
+static HookAct next_call(HookRegs *r, void *user) {
+	(void)user;
+	return kit_calls_next(r, code_at + NEXT) ? HOOK_JUMP : HOOK_CONTINUE;
 }
 
 /* what an attack of ours starts from */
@@ -264,26 +316,61 @@ static void set_up(uint32_t r7, uint8_t which) {
 	hook_write32(r7 + 0xC, 0);
 }
 
+uint8_t kit_strike_set(uint32_t r7, int i, int power) {
+	set_up(r7, KIT_IS_STRIKE);
+	hook_write8(r7 + BOSS_MOVE, (uint8_t)i);
+	hook_write16(r7 + 8, (uint16_t)power);
+	hook_write16(r7 + 0x10, 0);
+	return KIT_FAMILY;
+}
+
 void kit_combo_set(HookRegs *r) {
 	if (!placed || !kit_combo(rules_of(r->r[5])) || hook_read8(r->r[7] + 3) != BN6_SWORD_TWICE) return;
 	set_up(r->r[7], KIT_IS_COMBO);
 	r->r[0] = KIT_FAMILY;
 }
 
-/* (r6 his AI data, the power attack on B and Left about to be set up: BN6's Shield, which is his own) */
+static Asked *asked_of(uint32_t he) { return &asked[hook_slot()].of[kit_is_beside(he) ? BESIDE : hook_read8(he + BN6_T1_ALLIANCE) & 1u]; }
+
+/* his special in r7: its family */
+static uint8_t special_set(int k, uint32_t he, uint32_t r7) {
+	const CrossmodSpecial is = kits[k].special;
+	const CrossmodStrike *own = is == CROSSMOD_OWN_SPECIAL ? strike_at(k, CROSSMOD_ON_LEFT) : NULL;
+	int base, rate;
+	if (own) {
+		asked_of(he)->waits = own->wait;
+		return kit_strike_set(r7, CROSSMOD_ON_LEFT, 0);
+	}
+	crossmod_special_power(is, CROSSMOD_SHOT, &base, &rate);
+	set_up(r7, is == CROSSMOD_REFLECT ? BN6_REFLECT_KIND : 0);
+	hook_write8(r7 + 5, is == CROSSMOD_REFLECT ? BN6_REFLECT_LOCK : BN6_ANTIDMG_LOCK);
+	hook_write16(r7 + 8, (uint16_t)(base + rate * (int)kit_attack_of(he)));
+	if (is == CROSSMOD_REFLECT) hook_write32(r7 + 0xC, BN6_REFLECT_LOOK);
+	else hook_write16(r7 + 0x10, BN6_ANTIDMG_FOR);
+	return is == CROSSMOD_REFLECT ? BN6_REFLECT_FAMILY : BN6_ANTIDMG_FAMILY;
+}
+
+/* (r6 his AI data, the power attack on B and Left about to be set up: where it is his own, his shield or his special) */
 static HookAct left_power(HookRegs *r, void *user) {
 	(void)user;
-	if (hook_read8(r->r[6] + BN6_AI_POWER_C) != BN6_POWER_SHIELD || !kit_shields(rules_of(r->r[5]))) return HOOK_CONTINUE;
-	set_up(r->r[7], KIT_IS_SHIELD);
-	hook_write8(r->r[7] + 5, GUARD_LOCK);
-	r->r[0] = KIT_FAMILY;
+	const int k = rules_of(r->r[5]);
+	if (!kit_left(k) || hook_read8(r->r[6] + BN6_AI_POWER_C) != kit_left(k)) return HOOK_CONTINUE;
+	if (kit_shields(k)) {
+		set_up(r->r[7], KIT_IS_SHIELD);
+		hook_write8(r->r[7] + 5, GUARD_LOCK);
+		r->r[0] = KIT_FAMILY;
+	} else r->r[0] = special_set(k, r->r[5], r->r[7]);
 	r->r[12] = BN6_LEFT_POWER_SET | 1;
 	return HOOK_JUMP;
 }
 
 /* (BN6 has the one back come within 8 frames of B, and looks only where he could act as it does. His shield is asked for by the
- * two together, whichever was first, and comes up as soon as he can: `last` his keys before `keys`) */
-static void asks(Asked *a, uint32_t he, uint32_t keys, uint32_t last) {
+ * two together, whichever was first, and comes up as soon as he can: `last` his keys before `keys`. His special is BN6's own lock's
+ * to keep till it is his again, which counts no further than a byte) */
+static void asks(Asked *a, uint32_t he, uint32_t keys) {
+	const uint32_t ai = hook_read32(he + BN6_T1_AI_DATA), last = hook_read16(ai + BN6_AI_HELD);
+	if (!hook_read32(BN6_BATTLE_TIMER)) a->waits = 0;
+	if (a->waits && --a->waits) hook_write8(ai + BN6_AI_LEFT_HOLD, 2);
 	const uint32_t both = BN6_KEY_B | (facing(he) > 0 ? BN6_KEY_LEFT : BN6_KEY_RIGHT);
 	a->held = keys & BN6_KEY_B ? (uint8_t)(a->held < 0xFF ? a->held + 1 : 0xFF) : 0;
 	if ((keys & both) == both && (last & both) != both && a->held <= ASKED_WITHIN) a->left = ASKED_FOR;
@@ -294,20 +381,21 @@ static void asks(Asked *a, uint32_t he, uint32_t keys, uint32_t last) {
 static HookAct keys_new(HookRegs *r, void *user) {
 	(void)user;
 	const uint32_t he = hook_read32(BN6_BATTLE_PLAYERS + (r->r[7] & 1u) * BN6_BATTLE_PLAYER_STEP);
-	if (he) asks(&asked[hook_slot()].of[r->r[7] & 1u], he, r->r[3], hook_read16(r->r[4] + BN6_AI_HELD));
+	if (he) asks(&asked[hook_slot()].of[r->r[7] & 1u], he, r->r[3]);
 	return HOOK_CONTINUE;
 }
 
 void kit_beside_keys(uint32_t he, uint16_t keys) {
-	asks(&asked[hook_slot()].of[BESIDE], he, keys, hook_read16(hook_read32(he + BN6_T1_AI_DATA) + BN6_AI_HELD));
+	asks(&asked[hook_slot()].of[BESIDE], he, keys);
 }
 
 /* (r5 he, r4 his AI data: as he stands, for asked for in a step it is lost at the step's end) */
 static HookAct left_asked(HookRegs *r, void *user) {
 	(void)user;
-	Asked *a = &asked[hook_slot()].of[kit_is_beside(r->r[5]) ? BESIDE : hook_read8(r->r[5] + BN6_T1_ALLIANCE) & 1u];
+	Asked *a = asked_of(r->r[5]);
+	const int k = rules_of(r->r[5]);
 	if (!a->left || hook_read8(r->r[4] + BN6_AI_LEFT_HOLD) || hook_read8(r->r[5] + BN6_T1_ACTION) != BN6_MEGAMAN_READY) return HOOK_CONTINUE;
-	if (hook_read8(r->r[4] + BN6_AI_POWER_C) != BN6_POWER_SHIELD || !kit_shields(rules_of(r->r[5]))) return HOOK_CONTINUE;
+	if (!kit_left(k) || hook_read8(r->r[4] + BN6_AI_POWER_C) != kit_left(k)) return HOOK_CONTINUE;
 	a->left = 0;
 	hook_write32(r->r[4] + BN6_AI_FLAGS, (hook_read32(r->r[4] + BN6_AI_FLAGS) & ~GUN_ASKED) | BN6_LEFT_REQUEST);   /* (the gun is looked at before it) */
 	hook_write8(r->r[4] + BN6_AI_LEFT_WINDOW, 0);
@@ -406,8 +494,8 @@ uint32_t kit_sprite_of(const HookRegs *r) {
 	const uint32_t k = r->r[3] / 4 - KIT_SPARKS;
 	if (r->r[2] == 4 * BN6_SPRITES_GLOW) return k < WHO && in[k] ? kits[k].sparks : 0;
 	if (r->r[2] != 4 * BN6_SPRITES_ATTACKS || r->r[3] != 4 * BN6_WAVE_SPRITE) return 0;
-	const uint32_t o = hook_read32(r->sp + 4), whose = hook_read8(o + BN6_T1_PARAM + 1);   /* (as wave_sprite_of) */
-	if (blows_sent(o)) return whose < WHO && in[whose] ? kits[whose].flown : 0;
+	const uint32_t o = hook_read32(r->sp + 4), by = hook_read8(o + BN6_T1_PARAM + 1), whose = by & 0xF;   /* (as wave_sprite_of) */
+	if (blows_sent(o)) return whose >= WHO || !in[whose] ? 0 : sent_at((int)whose, by >> 4 & (CROSSMOD_BOSS - 1));
 	return is_thrown(o) && whose < WHO && in[whose] ? kits[whose].thrown : 0;
 }
 
@@ -425,8 +513,8 @@ static HookAct flies_over(HookRegs *r, void *user) {
 
 /* the charged attack that sent wave `o`, NULL none of these */
 static const CrossmodStrike *sent_by(uint32_t o) {
-	const uint32_t whose = blows_sent(o) ? hook_read8(o + BN6_T1_PARAM + 1) : WHO;
-	return whose < WHO && in[whose] ? kits[whose].strike : NULL;
+	const uint32_t by = blows_sent(o) ? hook_read8(o + BN6_T1_PARAM + 1) : WHO, whose = by & 0xF;
+	return whose >= WHO || !in[whose] ? NULL : strike_at((int)whose, by >> 4 & (CROSSMOD_BOSS - 1));
 }
 
 /* (r5 a wave come up on a panel, about to rumble: his comes in from the panel's edge, in silence) */
@@ -480,9 +568,12 @@ static HookAct flies_on(HookRegs *r, void *user) {
 /* (each mod's its own, the power attack's row in BN6's table every one's) */
 static HookAct charge_read(HookRegs *r, void *user) {
 	(void)user;
-	const int k = r->r[1] / BN6_CHARGE_ROW == BN6_POWER_UNUSED5 ? rules_of(r->r[5]) : -1;
-	if (!kit_strikes(k)) return HOOK_CONTINUE;
-	const int held = kits[k].strike->charge - kits[k].strike->less * (int)(r->r[1] % BN6_CHARGE_ROW / 2);
+	const uint32_t of = r->r[1] / BN6_CHARGE_ROW;
+	const int k = of == BN6_POWER_UNUSED5 || of == BN6_POWER_UNUSED6 ? rules_of(r->r[5]) : -1;
+	const bool chip = of == BN6_POWER_UNUSED6;
+	if (chip ? !kit_of(k) : !kit_strikes(k)) return HOOK_CONTINUE;
+	const CrossmodStrike *s = strike_at(k, 0);
+	const int held = chip ? kits[k].holds.time : s->charge - s->less * (int)(r->r[1] % BN6_CHARGE_ROW / 2);
 	r->r[0] = (uint32_t)(held < 1 ? 1 : held);
 	r->r[12] = BN6_CHARGE_WAS_READ | 1;
 	return HOOK_JUMP;
@@ -536,6 +627,38 @@ bool kit_install(uint32_t at, int (*rules)(uint32_t object), int (*looks)(uint32
 	placed = xattack_grow() && xattack_set(KIT_FAMILY, at | 1) && emu_hook(at + KIT_BEGIN, begun, NULL) && emu_hook(at + NEXT, next_call, NULL) &&
 		hook_keep_slots(asked, sizeof *asked);
 	for (size_t i = 0; placed && i < sizeof hooks / sizeof *hooks; ++i) placed = emu_hook(hooks[i].at, hooks[i].fn, hooks[i].user);
+	placed = placed && hold_install(at + KIT_HOLD);
 	if (!placed) fprintf(stderr, "crossmod: a hook of his own moves found no place\n");
 	return placed;
+}
+
+uint32_t kit_put(int k, const CrossmodPut *put, uint32_t at, uint32_t most) {
+	const CrossmodSprite *of[3] = { put->thrown, put->sparks, put->flown };
+	CrossmodKit kit = { .slash = put->sprite->slash, .strike = crossmod_strike(put->charged), .nboss = put->nmoves, .holds = put->holds, .special = put->special };
+	uint32_t *to[3] = { &kit.thrown, &kit.sparks, &kit.flown };
+	const uint32_t end = at + most;
+	memcpy(kit.moves, put->sprite->moves, sizeof kit.moves);
+	bool any = of[0] || of[1] || put->holds.row || put->special != CROSSMOD_NO_SPECIAL;
+	for (int i = 0; i < CROSSMOD_MOVES; ++i) any |= kit.moves[i].anim > 0;
+	if (!any) { kit_known(k, NULL); return at; }
+	for (int i = 0; put->moves && i < (kit.nboss ? kit.nboss : CROSSMOD_ONS); ++i) {
+		kit.boss[i] = crossmod_strike((CrossmodCharged)put->moves[i]);
+		for (int j = 0; j < i; ++j) if (put->boss[i] && put->boss[j] == put->boss[i]) kit.sent[i] = kit.sent[j];
+		if (kit.boss[i] && kit.boss[i]->other && kit.boss[i]->act == STRIKE_FLIES && !kit.boss[i]->flies && end - at >= BLOWS_ICE) {
+			uint8_t ice[BLOWS_ICE];
+			const uint32_t size = blows_ice(ice);
+			if (size) emu_write(kit.sent[i] = at, ice, size), at = (at + size + 15u) & ~15u;
+		}
+		if (kit.sent[i] || !put->boss[i] || put->boss[i]->size > end - at) continue;
+		emu_write(kit.sent[i] = at, put->boss[i]->data, put->boss[i]->size);
+		at = (at + (uint32_t)put->boss[i]->size + 15u) & ~15u;
+	}
+	for (int i = 0; i < 3; ++i) {
+		if (!of[i] || of[i]->size > end - at) continue;
+		emu_write(at, of[i]->data, of[i]->size);
+		*to[i] = at;
+		at = (at + (uint32_t)of[i]->size + 15u) & ~15u;
+	}
+	kit_known(k, &kit);
+	return at;
 }

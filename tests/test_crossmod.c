@@ -10,6 +10,7 @@
 
 #include "bytes.h"
 #include "crossmod.h"
+#include "crossmod_chips.h"
 #include "crossmod_onb.h"
 #include "crossmod_strike.h"
 #include "crossmod_traits.h"
@@ -264,6 +265,21 @@ static void check_face(int w, bool number) {
 	CHECK(get16(pal + 2) == 0x10 << 10 && get16(pal + 4) == 0x18 << 5, "the frame's colour and what is behind: %x %x", get16(pal + 2), get16(pal + 4));
 	m.emotions_w = 30;
 	CHECK(!crossmod_face(&m, tiles, pal), "none from a picture too narrow");
+}
+
+/* an empty one: his portrait's eyes in it; clear columns past it none of its width */
+static void check_empty_face(void) {
+	static uint8_t empty[4 * 52 * 16], mug[4 * 40 * 48];
+	uint8_t tiles[CROSSMOD_FACE_BYTES], pal[0x20];
+	const uint8_t *end = tiles + 9 * 32 + 4 * 2;
+	for (int i = 0; i < 52 * 16; ++i) put32(empty + 4 * i, i % 52 >= 43 ? 0 : !(i % 52) || i < 52 || i % 52 == 42 || i >= 52 * 15 ? 0xFF800000u : 0xFF00C000u);
+	for (int i = 0; i < 40 * 48; ++i) put32(mug + 4 * i, 0xFF0000FFu);
+	Crossmod m = { .emotions = empty, .emotions_w = 52, .emotions_h = 16 };
+	CHECK(crossmod_face(&m, tiles, pal) && (end[2] >> 4) == 1 && !end[3] && (tiles[36] & 15) == 2, "a picture wider than its window: %x %x", end[2], end[3]);
+	m.mug = mug;
+	m.mug_w = 40;
+	m.mug_h = 48;
+	CHECK(crossmod_face(&m, tiles, pal) && get16(pal + 2 * (tiles[36] & 15)) == 0x1F && (end[2] & 15) == 2, "his portrait in an empty one: %x", get16(pal + 2 * (tiles[36] & 15)));
 }
 
 /* what a mod has built in, said: by its package's limits and player_init's own lines */
@@ -556,12 +572,80 @@ static void check_onb(const char *roms, const char *dir, const uint8_t *png, siz
 	CHECK(strstr(text, "\"ANXIOUS\"\nframe x=\"0\" y=\"64\" w=\"43\" h=\"16\"") && strstr(text, "\"HAPPY\"\nframe x=\"0\" y=\"144\""), "all ten of them in their order");
 }
 
+/* the chips he charges by holding A and his special, by his script's words: the element and the time as he says them */
+static void check_chips(void) {
+#define ASKS(e, t) "p.calculate_card_charge_time_func = function(_, c)\nif c.element == " e " then\n" t "\nend\nend\n"
+#define DOES(f) "p.charged_card_func = function(_, c)\n" f "\nend\n"
+	static const struct { const char *lua, *name; int element, time; CrossmodSpecial special; } of[] = {
+		{ ASKS("Element.Sword", "return 20") DOES("return step:wrap_action(a)"), "Chip, stepping up", 5, 20, CROSSMOD_NO_SPECIAL },
+		{ ASKS("Element.Elec", "return 0") DOES("return make(\"FlashBomb\")"), "Flash bomb", 2, 60, CROSSMOD_NO_SPECIAL },
+		{ "local CARD_CHARGE_TIME = 45\nplayer:increase_card_multiplier(1)\n" ASKS("Element.Fire", "return CARD_CHARGE_TIME") DOES("return Action.from_card(p, c)"), "Chip x2", 0, 45, CROSSMOD_NO_SPECIAL },
+		/* (one that gives the card back as it is, one he has no picture for, and one that is a comment) */
+		{ ASKS("Element.Sword", "return 20") DOES("return Action.from_card(p, c)"), "", 0, 0, CROSSMOD_NO_SPECIAL },
+		{ ASKS("Element.Wind", "return 90") DOES("return create_tornado(p)"), "", 0, 0, CROSSMOD_NO_SPECIAL },
+		{ ASKS("Element.Sword", "return 20") DOES("-- step:wrap_action(a)\n"), "", 0, 0, CROSSMOD_NO_SPECIAL },
+		{ "player.special_attack_func = function() return create_antidamage(p) end", "", 0, 0, CROSSMOD_ANTIDMG },
+		{ "player.special_attack_func = function() return shield_reflect(p) end", "", 0, 0, CROSSMOD_REFLECT },
+		{ "create_antidamage(p)", "", 0, 0, CROSSMOD_NO_SPECIAL },
+	};
+	for (size_t i = 0; i < sizeof of / sizeof *of; ++i) {
+		Crossmod m = { .kind = CROSSMOD_BUSTER };
+		char how[40];
+		crossmod_moves(&m, of[i].lua);
+		CHECK(!strcmp(crossmod_hold_name(&m.holds), of[i].name) && m.holds.element == of[i].element && m.holds.time == of[i].time && m.special == of[i].special,
+			"script %d: \"%s\" of element %d in %d, special %d", (int)i, crossmod_hold_name(&m.holds), m.holds.element, m.holds.time, (int)m.special);
+		CHECK((m.chips == CROSSMOD_HELD_ELEMENT) == (of[i].name[0] != 0), "script %d: held %d", (int)i, (int)m.chips);
+		if (!i) { crossmod_hold_how(&m.holds, how, sizeof how); CHECK(!strcmp(how, "HOLD SWORD CHIP"), "%s", how); }
+	}
+}
+
+/* an encounter's package: a foe in a folder of its own, his pictures put together by his script, his ranks and what he does */
+static void check_encounter(const char *dir, const uint8_t *png, size_t n) {
+	static const char *const files[] = { "entry.lua", "Foe/entry.lua", "Foe/foe.png", "Foe/foe.animation", "Foe/gfx/stararrow.png", "Foe/gfx/stararrow.animation" };
+	char foe[200], gfx[220], name[40];
+	snprintf(foe, sizeof foe, "%s/Foe", dir);
+	snprintf(gfx, sizeof gfx, "%s/gfx", foe);
+	CHECK(!mkdir(foe, 0700) && !mkdir(gfx, 0700), "his folders");
+	remove_at(dir, "entry.lua");
+	text_write(dir, "entry.lua", "function package_requires_scripts()\n  Engine.define_character(\"made.up\", _modpath..\"Foe\")\nend\nfunction package_build(mob)\nend\n");
+	text_write(foe, "entry.lua", "local sheet = Engine.load_texture(_modpath..\"foe.png\")\nlocal star = Engine.load_texture(_modpath..\"gfx/stararrow.png\")\n"
+		"function package_init(self)\n  self:set_name(\"Star Foe\")\n  self:set_texture(sheet, true)\n  anim:load(_modpath..\"foe.animation\")\n"
+		"  anim:set_state(\"IDLE\", {\n  {duration=10, state=\"IDLE_1\"},\n  {duration=4, state=\"IDLE_2\"},\n  })\n"
+		"  if rank == Rank.V1 then\n    self:set_health(500)\n    self.damage = 20\n  elseif rank == Rank.SP then\n    self:set_health(1500)\n    self.damage = 100\n    end\n"
+		"  create_stararrow(self)\nend\n");
+	file_write(foe, "foe.png", png, n);
+	file_write(foe, "gfx/stararrow.png", png, n);
+#define FRAME "\"\nframe duration=\"0.1\" x=\"0\" y=\"0\" w=\"32\" h=\"32\" originx=\"16\" originy=\"28\"\n"
+	text_write(foe, "foe.animation", "animation state=\"IDLE_1" FRAME "animation state=\"IDLE_2" FRAME "animation state=\"WARP_1" FRAME "animation state=\"FLINCH_1" FRAME "animation state=\"STARARROW" FRAME);
+	text_write(foe, "gfx/stararrow.animation", "animation state=\"0" FRAME);
+	crossmod_foe_name(dir, name, sizeof name);
+	CHECK(crossmod_foe_there(dir) && !crossmod_there(dir) && !strcmp(name, "Star Foe"), "an encounter and no character: %s", name);
+	static const int hp[] = { 500, 500, 500, 1500 }, hit[] = { 20, 20, 20, 100 };
+	for (int r = 0; r < CROSSMOD_RANKS; ++r) {
+		Crossmod *m = crossmod_foe_read(dir, (CrossmodRank)r);
+		const CrossmodState *s = m ? crossmod_state(m, "IDLE") : NULL;
+		CHECK(s && s->n == 2 && m->frames[s->first].time == 10 && m->frames[s->first + 1].time == 4 && crossmod_state(m, "HIT"), "rank %d: put together", r);
+		CHECK(m && m->ranks[r].hp == hp[r] && m->ranks[r].hit == hit[r], "rank %d: HP %d, damage %d", r, m ? m->ranks[r].hp : 0, m ? m->ranks[r].hit : 0);
+		CHECK(m && m->nboss >= 2 && m->boss[0] == CROSSMOD_STAR_ARROW && m->boss[m->nboss - 1] == CROSSMOD_WARP && crossmod_thing(m, "stararrow:0"), "rank %d: what he does, %d of them", r, m ? m->nboss : 0);
+		crossmod_free(m);
+	}
+	remove_at(foe, "foe.png");
+	CHECK(!crossmod_foe_read(dir, CROSSMOD_V1), "none without his pictures");
+	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
+		char path[400];
+		snprintf(path, sizeof path, "%s/%s", dir, files[i]);
+		remove(path);
+	}
+	CHECK(!rmdir(gfx) && !rmdir(foe), "his folders gone");
+}
+
 int test_crossmod(void) {
 	static uint8_t png[W * H * 4 + 1000];
 	char roms[] = "/tmp/cw-crossmod-XXXXXX", crosses[100], dir[120];
 	size_t n = png_make(png, 20);
 	check_png(png, n);
 	check_moves();
+	check_chips();
 	if (!mkdtemp(roms)) { CHECK(false, "a folder"); return failures; }
 	snprintf(crosses, sizeof crosses, "%s/Crosses", roms);
 	snprintf(dir, sizeof dir, "%s/Blocky", crosses);
@@ -582,12 +666,14 @@ int test_crossmod(void) {
 	check_traits();
 	check_face(43, false);
 	check_face(47, true);
+	check_empty_face();
 	check_character(roms, dir, "SABER", CROSSMOD_SWORD);
 	check_field(dir, png, n);
 	check_portrait(dir, png, n);
 	check_kit(dir, png, n);
 	check_strike(dir, png, n);
 	check_onb(roms, dir, png, n);
+	check_encounter(dir, png, n);
 	static const char *const files[] = { "EX_Skills.png", "EX_Skills.animation", "cape.png", "cape.animation", "overworld.png", "overworld.animation", "mug.png", "mug.animation", "emotions.png", "emotions.animation", "package.toml", "entry.lua", "fighter.png", "fighter.animation" };
 	for (size_t i = 0; i < sizeof files / sizeof *files; ++i) {
 		char path[300];

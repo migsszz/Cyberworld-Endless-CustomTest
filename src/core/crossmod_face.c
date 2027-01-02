@@ -16,18 +16,49 @@
 #define WIDE   46   /* ... and as wide as BN6's window is */
 #define SEAM   34   /* past the face a mod's is as wide as BN6's by this column, left out or again */
 
+#define EYES   40   /* a portrait's are this far down it, in hundredths */
+#define PLAIN   4   /* a window of no more colours has nobody in it: one the mod draws into as it plays */
+
 static const uint8_t *at(const Crossmod *m, int x, int y) { return m->emotions + 4 * (y * m->emotions_w + x); }
 
-/* the mod's window, its right edge where BN6's is */
-static void fitted(const Crossmod *m, uint8_t px[4 * W * H]) {
+/* how wide the window is in its picture, which may be wider */
+static int drawn(const Crossmod *m) {
+	for (int w = m->emotions_w; w; --w)
+		for (int y = 0; y < H; ++y)
+			if (at(m, w - 1, y)[3]) return w;
+	return 0;
+}
+
+static bool plain(const Crossmod *m, int wide) {
+	uint8_t had[PLAIN][4];
+	int n = 0;
+	for (int i = 0; i < H * wide; ++i) {
+		const uint8_t *p = at(m, i % wide, i / wide);
+		int k = 0;
+		while (k < n && memcmp(had[k], p, 4)) ++k;
+		if (k < n || !p[3]) continue;
+		if (n == PLAIN) return false;
+		memcpy(had[n++], p, 4);
+	}
+	return true;
+}
+
+/* the mod's window, `wide` of it, its right edge where BN6's is */
+static void fitted(const Crossmod *m, int wide, uint8_t px[4 * W * H]) {
 	memset(px, 0, 4 * W * H);
 	for (int y = 0; y < H; ++y)
 		for (int x = 0; x < WIDE; ++x) {
-			int from = x - (WIDE - m->emotions_w);
+			int from = x - (WIDE - wide);
 			if (x < SEAM) from = x;
 			else if (from < SEAM) from = SEAM;
-			if (from < m->emotions_w) memcpy(px + 4 * (y * W + x), at(m, from, y), 4);
+			if (from < wide) memcpy(px + 4 * (y * W + x), at(m, from, y), 4);
 		}
+	/* (the portrait's eyes in an empty one, inside its frame) */
+	for (int i = 0; m->mug && plain(m, wide) && i < (H - 2) * (FACE - 1); ++i) {
+		const int x = i % (FACE - 1), y = i / (FACE - 1), from = m->mug_w - FACE + 1 + x, down = m->mug_h * EYES / 100 + y;
+		const uint8_t *p = from >= 0 && down < m->mug_h ? m->mug + 4 * (down * m->mug_w + from) : NULL;
+		if (p && p[3]) memcpy(px + 4 * ((y + 1) * W + x + 1), p, 4);
+	}
 }
 
 /* the colour most of the right end is but for `a` and `b`, 0 none */
@@ -67,8 +98,9 @@ static void swap(uint8_t ink[W * H], uint16_t pal[16], int a, int b) {
 bool crossmod_face(const Crossmod *m, uint8_t tiles[CROSSMOD_FACE_BYTES], uint8_t pal[0x20]) {
 	uint8_t px[4 * W * H], ink[W * H];
 	uint16_t colours[16];
-	if (!m->emotions || m->emotions_h < H || m->emotions_w <= SEAM || m->emotions_w > W) return false;
-	fitted(m, px);
+	const int wide = m->emotions && m->emotions_h >= H ? drawn(m) : 0;
+	if (wide <= SEAM) return false;
+	fitted(m, wide, px);
 	crossmod_window(px, W, H, 0, 0, W, H, 15, ink, colours);
 	if (ink[8]) swap(ink, colours, ink[8], 1);
 	int c = behind(ink, 1, 0);

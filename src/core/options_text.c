@@ -173,7 +173,7 @@ static const char *const words[] = {
 	"Add-ons",   /* OW_ADDONS */
 	"Play a hack of BN6 you added, whole or only parts of it",   /* OW_ADDONS_NOTE */
 	"Mods",   /* OW_MODS */
-	"Your own characters: Crosses, Navis to play as, enemies",   /* OW_MODS_NOTE */
+	"Your own characters and encounters: Crosses, Navis, enemies, buddies",   /* OW_MODS_NOTE */
 	"Add-on",   /* OW_ADDON */
 	"Sprites",   /* OW_SPRITES */
 	"Sounds",   /* OW_SOUNDS */
@@ -221,11 +221,17 @@ static const char *const words[] = {
 	"Cross",   /* OW_ROLE_CROSS */
 	"Character",   /* OW_ROLE_CHARACTER */
 	"Enemy",   /* OW_ROLE_ENEMY */
+	"Buddy",   /* OW_ROLE_BUDDY */
 	"Char",   /* OW_ROLE_PLAY */
-	"A: choose what this character is: a Cross, one to play as, an enemy",   /* OW_MOD_NOTE */
+	"CHARACTERS",   /* OW_TAB_CHARACTERS */
+	"ENCOUNTERS",   /* OW_TAB_ENCOUNTERS */
+	"A: make them a Cross, a character to play as, an enemy or a buddy",   /* OW_MOD_NOTE */
 	"Not in NAVI SELECT, and no ally in a Liberation",   /* OW_CHARACTER_OFF_NOTE */
 	"Met in place of some bosses, in tournaments and in Liberations",   /* OW_ENEMY_ON_NOTE */
 	"Never met as an opponent",   /* OW_ENEMY_OFF_NOTE */
+	"A: choose whether to meet this Navi as an enemy, a buddy or both",   /* OW_ENCOUNTER_NOTE */
+	"May join you for a layer and fight beside you",   /* OW_BUDDY_ON_NOTE */
+	"Never joins you for a layer",   /* OW_BUDDY_OFF_NOTE */
 	"Bring it to a dive, or get it from a Navi you beat who has no Cross of his own",   /* OW_CROSS_ON_NOTE */
 	"Dives as Lan's Navi, picked as you set up a run, and joins Liberations as an ally",   /* OW_CHARACTER_NOTE */
 	"Not one of MegaMan's Crosses",   /* OW_CROSS_OFF_NOTE */
@@ -233,11 +239,11 @@ static const char *const words[] = {
 	"Its file is no longer there. Choose its folder again, or turn it off",   /* OW_CROSS_GONE_NOTE */
 	"This character could not be made into a Cross: it needs BN6-sized battle pictures",   /* OW_CROSS_FAILED_NOTE */
 	"This character cannot dive: it needs BN6-sized battle pictures",   /* OW_CHARACTER_FAILED_NOTE */
-	"A: choose the folder with your Hub OS characters",   /* OW_CROSS_PICK */
-	"Put Hub OS characters' .zips in a Crosses folder among the ROMs",   /* OW_CROSS_PUT */
-	"Choose the characters' folder",   /* OW_CROSS_OPEN */
-	"Characters found. Set what each is below",   /* OW_CROSS_ADDED */
-	"No Hub OS characters in that folder",   /* OW_CROSS_LOST */
+	"A: choose the folder with your Hub OS characters and encounters",   /* OW_CROSS_PICK */
+	"Put Hub OS mods' .zips in a Crosses folder among the ROMs",   /* OW_CROSS_PUT */
+	"Choose the mods' folder",   /* OW_CROSS_OPEN */
+	"Mods found. Set what each is below",   /* OW_CROSS_ADDED */
+	"No Hub OS characters or encounters in that folder",   /* OW_CROSS_LOST */
 };
 _Static_assert(sizeof words / sizeof *words == OW_COUNT, "a word for each OptionsWord");
 

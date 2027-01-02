@@ -291,7 +291,7 @@ static bool picked_bn6(const char *path, const RomHack *hack, bool have, RomScan
 /* A file with no ROM to read in it */
 static int no_rom(const char *path, long size, bool packed, RomScan *scan, bool picked) {
 	const char *file = base_name(path);
-	if (size == ROM_FILE_NONE && picked && custom_cross_here() && crossmod_there(path)) {
+	if (size == ROM_FILE_NONE && picked && custom_cross_here() && (crossmod_there(path) || crossmod_foe_there(path))) {
 		snprintf(scan->cross, sizeof scan->cross, "%s", path);
 		return -1;
 	}

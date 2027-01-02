@@ -26,8 +26,7 @@
 #define ONE_IN     4     /* layers, one with a buddy */
 #define SEED_OWN   0xB0DDu
 #define ATTACK_MAX 5
-#define OWN_MOST   64    /* the player's characters looked at, */
-#define OWN_DEV    100   /* ... --dev buddy=101 the first of them */
+#define OWN_DEV    100   /* --dev buddy=101 the first of the player's whose Buddy is on */
 #define OWN_PLACE  3     /* custom_mate_body's place, the Liberation's team's last: none of it is out on such a layer */
 
 static Buddy with;   /* who is along, by `navi` or `own`; 0 both, none */
@@ -36,17 +35,18 @@ static bool met;     /* ... and his words said */
 #ifndef __PSP__
 static uint32_t next(uint32_t *r) { return (*r = *r * 1103515245u + 12345u) >> 16; }
 
-/* whoever has a body to stand in: BN6's five, with BN5's ROM its twelve, and the player's characters but the one who dives
+/* whoever has a body to stand in: BN6's five, with BN5's ROM its twelve, and those of the player's whose Buddy is on, but the one who dives
  * (none in a run that is the same for everybody) */
 static Buddy whoever(uint32_t *r) {
-	Buddy b[LIB_ALLIES + OWN_MOST];
+	Buddy b[LIB_ALLIES + CUSTOM_FOES];
 	unsigned n = 0;
 	for (int k = 0; k < LIB_ALLIES; ++k) {
 		const int a = lib_ally_navi(k);
 		if (lib_navi_there(a) && (lib_mate_cross(a) || lib_body_there(a))) b[n++] = (Buddy){ .navi = a };
 	}
-	for (int k = 0, all = weekly_on() ? 0 : custom_hero_count(); k < all && k < OWN_MOST; ++k)
-		if (custom_hero_id(k) != run.character) b[n++] = (Buddy){ .own = custom_hero_id(k) };
+	uint32_t own[CUSTOM_FOES];
+	for (int k = 0, all = weekly_on() ? 0 : custom_hero_buddies(own); k < all; ++k)
+		if (own[k] != run.character) b[n++] = (Buddy){ .own = own[k] };
 	return n ? b[next(r) % n] : (Buddy){ 0 };
 }
 
@@ -56,7 +56,10 @@ static bool has_room(void) { return !dive_link_diving() && run.side_kind == LAYE
 static Buddy rolled(void) {
 	uint32_t r = run.layer_seed ^ SEED_OWN;
 	if (!has_room()) return (Buddy){ 0 };
-	if (dev.buddy > OWN_DEV) return (Buddy){ .own = custom_hero_id(dev.buddy - OWN_DEV - 1) };
+	if (dev.buddy > OWN_DEV) {
+		uint32_t own[CUSTOM_FOES];
+		return (Buddy){ .own = dev.buddy - OWN_DEV <= custom_hero_buddies(own) ? own[dev.buddy - OWN_DEV - 1] : 0 };
+	}
 	if (dev.buddy) return (Buddy){ .navi = dev.buddy };
 	if (dev.quiet || run.depth < FROM_LAYER || next(&r) % ONE_IN) return (Buddy){ 0 };
 	return whoever(&r);
